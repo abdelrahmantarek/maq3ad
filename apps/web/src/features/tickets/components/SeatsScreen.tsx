@@ -1,0 +1,229 @@
+"use client";
+
+import { SeatSession, type StadiumLayout } from "@maq3ad/seatmap/core";
+import dynamic from "next/dynamic";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useEffectEvent, useState } from "react";
+import { Button, LinkButton } from "@/components/ui/button";
+import { ErrorState } from "@/components/ui/error-state";
+import { SeatIcon } from "@/components/ui/icons";
+import { Notice } from "@/components/ui/notice";
+import { Page, PageHeader } from "@/components/ui/page";
+import { Spinner } from "@/components/ui/spinner";
+import { toast } from "@/components/ui/toast";
+import { matchesApi, type MatchDetail } from "@/features/matches/api";
+import { BackLink } from "@/features/matches/components/BackLink";
+import { matchName } from "@/features/matches/domain/names";
+import { statusAt } from "@/features/matches/domain/sale";
+import { useLatest, type Snapshot } from "@/features/matches/use-latest";
+import { serverNow, useNow } from "@/lib/clock";
+import { useLocale, useMessages } from "@/lib/messages";
+import { localePath } from "@/lib/routes";
+import { fill } from "@/lib/text";
+import { ticketErrorText } from "../domain/errors";
+import { seatSource, stadiumLayout } from "../seat-source";
+import { SeatList } from "./SeatList";
+
+const loadStage = () => import("./Stage");
+const Stage = dynamic(loadStage, { ssr: false, loading: () => <StageLoading /> });
+
+type View = "3d" | "list";
+/** Why the stadium cannot be drawn on this device or connection. */
+type Broken = "webgl" | "download" | "layout";
+
+/** `?view=list` opens the list; anything else opens the stadium. */
+export function SeatsScreen(props: { slug: string; snapshot: Snapshot<MatchDetail> | null }) {
+  const view: View = useSearchParams().get("view") === "list" ? "list" : "3d";
+  return <Screen {...props} view={view} />;
+}
+
+/** The empty stage, before anything about the address is known. */
+export function SeatsFallback() {
+  return (
+    <Page width="bleed" immersive>
+      <StageFrame>
+        <StageLoading />
+      </StageFrame>
+    </Page>
+  );
+}
+
+function StageFrame({ children }: { children: React.ReactNode }) {
+  return <div className="relative h-[calc(100dvh-var(--mq-header-h))] min-h-72 overflow-hidden">{children}</div>;
+}
+
+function StageLoading() {
+  const t = useMessages("common").ui;
+  return (
+    <div role="status" className="absolute inset-0 grid place-content-center justify-items-center gap-4 text-muted">
+      <Spinner className="size-8 text-accent-text" />
+      <span className="sr-only">{t.loading}</span>
+    </div>
+  );
+}
+
+function Screen({ slug, snapshot, view }: { slug: string; snapshot: Snapshot<MatchDetail> | null; view: View }) {
+  const names = useMessages("matches");
+  const messages = useMessages("tickets");
+  const common = useMessages("common");
+  const t = messages.seats;
+  const locale = useLocale();
+  const router = useRouter();
+  const now = useNow();
+  const { data: match, error, busy, reload } = useLatest(snapshot, () => matchesApi.getMatch(slug));
+  const [world, setWorld] = useState<{ session: SeatSession; layout: StadiumLayout; ready: boolean } | null>(null);
+  const [failure, setFailure] = useState<{ error: unknown } | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const [broken, setBroken] = useState<Broken | null>(null);
+
+  const matchHref = localePath(locale, `/matches/${slug}`);
+  const checkoutHref = localePath(locale, `/checkout/tickets/${slug}`);
+  const matchId = match?.id;
+  const stadium = match?.stadium.slug;
+  const limit = match?.policy.maxSeatsPerCustomer ?? 0;
+  const status = match ? statusAt(match, now) : null;
+  // Sold out is not closed: the visitor may hold the last seats, and others may come back.
+  const open = status === "onSale" || status === "soldOut";
+  const shown: View = broken ? "list" : view;
+
+  // Everything the stadium needs is asked for at once rather than one after the other.
+  useEffect(() => {
+    if (shown !== "3d") return;
+    void loadStage().then(
+      (stage) => stage.preloadStadium(),
+      () => undefined,
+    );
+  }, [shown]);
+
+  const word = useEffectEvent((reason: unknown) => ticketErrorText(reason, messages.errors, common.errors));
+  const expired = useEffectEvent(() => toast({ message: messages.list.expired, tone: "info", duration: 0 }));
+
+  // One basket for both ways of choosing, for as long as the screen is open.
+  useEffect(() => {
+    if (!matchId || !stadium || !open) return;
+    let live = true;
+    let session: SeatSession | null = null;
+    stadiumLayout(stadium)
+      .then(async (layout) => {
+        if (!live) return;
+        const source = seatSource(matchId, (reason) => word(reason));
+        session = new SeatSession(layout.seatCount, source, { limit, now: serverNow });
+        // The 3D view can be built while the seats are still on their way.
+        setWorld({ session, layout, ready: false });
+        await session.open();
+        if (live) setWorld({ session, layout, ready: true });
+      })
+      .catch((reason: unknown) => {
+        if (live) setFailure({ error: reason });
+      });
+    return () => {
+      live = false;
+      session?.close();
+      setWorld(null);
+      setFailure(null);
+    };
+  }, [matchId, stadium, limit, open, attempt]);
+
+  // The stadium says so itself; the list has only the site's own messages.
+  useEffect(() => {
+    if (!world || shown !== "list") return;
+    return world.session.subscribe((event) => {
+      if (event.type === "expired") expired();
+    });
+  }, [world, shown]);
+
+  const show = (next: View) => {
+    window.history.replaceState(null, "", window.location.pathname + (next === "list" ? "?view=list" : ""));
+  };
+
+  const problem = error ? { error, retry: reload } : failure ? { error: failure.error, retry: () => setAttempt((n) => n + 1) } : null;
+  const title = match ? fill(t.titleFor, { match: matchName(match, locale, names) }) : t.title;
+
+  if (problem || (match && !open)) {
+    return (
+      <Page width="narrow">
+        <PageHeader title={title} back={<BackLink href={matchHref}>{t.backToMatch}</BackLink>} />
+        {problem ? (
+          <ErrorState title={t.failure.data} error={problem.error} onRetry={problem.retry} busy={busy} />
+        ) : (
+          <Notice
+            title={t.closedTitle}
+            action={
+              <LinkButton href={matchHref} variant="secondary" size="sm">
+                {t.backToMatch}
+              </LinkButton>
+            }
+          >
+            {status ? names.status[status] : null}
+          </Notice>
+        )}
+      </Page>
+    );
+  }
+
+  if (shown === "3d") {
+    return (
+      <Page width="bleed" immersive>
+        <h1 className="sr-only">{title}</h1>
+        <StageFrame>
+          {match && world ? (
+            <Stage
+              match={match}
+              layout={world.layout}
+              session={world.session}
+              onCheckout={() => router.push(checkoutHref)}
+              onExit={() => router.push(matchHref)}
+              onList={() => show("list")}
+              onFailure={(reason) => {
+                // "data" is the session's own failure and is shown above.
+                if (reason !== "data") setBroken(reason);
+              }}
+            />
+          ) : (
+            <StageLoading />
+          )}
+        </StageFrame>
+      </Page>
+    );
+  }
+
+  return (
+    <Page>
+      <PageHeader
+        title={messages.list.title}
+        intro={match ? `${matchName(match, locale, names)}. ${messages.list.intro}` : messages.list.intro}
+        back={<BackLink href={matchHref}>{t.backToMatch}</BackLink>}
+        action={
+          broken ? null : (
+            <Button variant="secondary" icon={<SeatIcon />} onClick={() => show("3d")}>
+              {t.as3d}
+            </Button>
+          )
+        }
+      />
+      {broken ? (
+        <Notice
+          tone="warn"
+          live
+          className="mb-6"
+          action={
+            broken === "download" ? (
+              <Button variant="secondary" size="sm" onClick={() => setBroken(null)}>
+                {common.actions.retry}
+              </Button>
+            ) : null
+          }
+        >
+          {t.failure[broken]}
+        </Notice>
+      ) : null}
+      {match && world?.ready ? (
+        <SeatList match={match} layout={world.layout} session={world.session} checkoutHref={checkoutHref} />
+      ) : (
+        <div className="relative h-96">
+          <StageLoading />
+        </div>
+      )}
+    </Page>
+  );
+}

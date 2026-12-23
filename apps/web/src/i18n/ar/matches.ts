@@ -65,6 +65,8 @@ const matches = {
     other: "{n} مقعد متاح",
   },
 
+  placeOf: "{stadium}، {city}",
+
   detail: {
     kickoffIn: "الوقت المتبقي على صافرة البداية",
     running: "بدأت المباراة.",

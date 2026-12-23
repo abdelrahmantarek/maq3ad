@@ -67,6 +67,8 @@ const matches: typeof ar = {
     other: "{n} seats available",
   },
 
+  placeOf: "{stadium}, {city}",
+
   detail: {
     kickoffIn: "Time left until kick-off",
     running: "The match has started.",

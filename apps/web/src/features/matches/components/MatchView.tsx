@@ -19,11 +19,12 @@ import { useLocale, useMessages } from "@/lib/messages";
 import { localePath } from "@/lib/routes";
 import { fill, plural } from "@/lib/text";
 import { matchesApi, type MatchDetail, type SalesStatus } from "../api";
-import { roundName } from "../domain/names";
+import { placeName, roundName } from "../domain/names";
 import { canStillCancel, statusAt } from "../domain/sale";
 import { isoOf } from "../domain/zoned";
 import { useLatest, type Snapshot } from "../use-latest";
 import { BackLink } from "./BackLink";
+import { Fact } from "./Fact";
 import { FaceOff } from "./FaceOff";
 import { SaleState } from "./SaleState";
 
@@ -75,9 +76,7 @@ export function MatchView({
             {when(match.kickoffAt)} {zoneName(timeZone, locale)}
           </Fact>
           <Fact icon={<MapPinIcon />} label={t.detail.where}>
-            {match.stadium.name[locale]}
-            {locale === "ar" ? "، " : ", "}
-            {match.stadium.city[locale]}
+            {placeName(match.stadium, locale, t)}
           </Fact>
           <Fact icon={<ClockIcon />} label={t.detail.gates}>
             {when(gatesAt, "time")}
@@ -218,18 +217,6 @@ function Buy({ match, status }: { match: MatchDetail; status: SalesStatus }) {
 /** Languages without a "zero" form still say "none" for 0. */
 function zeroed<T extends { zero: string; other: string }>(forms: T, n: number): T {
   return n === 0 ? { ...forms, other: forms.zero } : forms;
-}
-
-function Fact({ icon, label, children }: { icon: ReactNode; label: string; children: ReactNode }) {
-  return (
-    <div className="flex items-start gap-2.5 text-start">
-      <span className="mt-0.5 text-accent-text">{icon}</span>
-      <div>
-        <dt className="text-xs text-muted">{label}</dt>
-        <dd className="font-bold">{children}</dd>
-      </div>
-    </div>
-  );
 }
 
 function Rule({ icon, children }: { icon: ReactNode; children: ReactNode }) {
