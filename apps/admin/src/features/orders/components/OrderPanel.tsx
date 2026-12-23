@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { CustomerLink } from '../../../components/CustomerLink'
 import { History } from '../../../components/History'
 import { ReasonField } from '../../../components/ReasonField'
 import { RevealPhone } from '../../../components/RevealPhone'
@@ -70,6 +71,7 @@ export function OrderPanel({ id, onClose, onChanged }: { id: string; onClose: ()
               {order.refundedMinor !== null && <Fact term={t.payment.refunded}>{money(order.refundedMinor)}</Fact>}
               <Fact term={t.orders.columns.created}>{instant(order.createdAt, zone, 'dateTimeFull')}</Fact>
             </Facts>
+            <CustomerLink id={order.customer?.id} />
             {order.tickets.length > 0 && (
               <section>
                 <h3 className="mb-2 font-semibold">{t.orders.panel.tickets}</h3>
