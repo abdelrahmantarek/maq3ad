@@ -99,7 +99,7 @@ public sealed class PitchBooking : IVersioned
 
     public Pitch? Pitch { get; init; }
 
-    /// <summary>The account it belongs to; null for a walk-in entered by staff and after erasure.</summary>
+    /// <summary>The account it belongs to, which an erasure empties but keeps; null for a walk-in entered by staff.</summary>
     public Guid? CustomerId { get; set; }
 
     public required string Source { get; init; }

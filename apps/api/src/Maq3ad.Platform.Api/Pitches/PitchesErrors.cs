@@ -69,6 +69,14 @@ public static class PitchesErrors
         "هذا الحجز مدفوع بالفعل أو لا يقبل الدفع في المكان.",
         "This booking is already paid or cannot be paid on site.");
 
+    public static readonly ErrorDef ContactErased = new("contact_erased", 409,
+        "لا توجد بيانات تواصل على هذا الحجز لتصحيحها: مُحيت، أو لم تُكتب بعد.",
+        "This booking has no contact details to correct: they were erased, or not given yet.");
+
+    public static readonly ErrorDef BookingHasAccount = new("booking_has_account", 409,
+        "هذا الحجز تابع لحساب عميل. امحُ بياناته من ملف العميل.",
+        "This booking belongs to a customer's account. Erase the details from the customer's file.");
+
     private static readonly FieldErrorDef InvalidWeekday = new("invalid_weekday",
         "اختر يومًا واحدًا على الأقل من أيام الأسبوع، بلا تكرار.",
         "Choose at least one day of the week, each of them once.");

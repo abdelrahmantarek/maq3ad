@@ -111,6 +111,8 @@ public sealed record VersionedRequest(int? Version = null);
 
 public sealed record RevealedPhone(string Phone);
 
+public sealed record PanelContactCorrection(string? Name = null, string? Phone = null, int? Version = null);
+
 public sealed record PanelBlockRequest(
     Guid? PitchId = null,
     DateTimeOffset? StartsAt = null,

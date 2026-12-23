@@ -102,7 +102,7 @@ public sealed class PitchBookingsService(
         Guid customerId, Guid bookingId, PitchCheckoutRequest request, string language, CancellationToken cancellationToken)
     {
         var checks = new InputChecks();
-        var contact = PitchRequests.CheckContact(checks, request.Contact, "contact");
+        var contact = PitchRequests.CheckContact(checks, request.Contact, "contact.");
         checks.That(request.Players is null or (>= 1 and <= PitchLimits.MaxPlayers), "players", FieldErrors.OutOfRange)
             .OptionalText(request.Note, "note", PitchLimits.NoteLength)
             .RequestId(request.RequestId);

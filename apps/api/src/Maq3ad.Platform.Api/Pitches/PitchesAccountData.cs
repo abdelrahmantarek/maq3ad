@@ -90,7 +90,7 @@ internal sealed class PitchesAccountData(
             await db.SaveChangesAsync(cancellationToken);
         }
 
-        await ForgetAsync(db.PitchBookings.Where(row => row.CustomerId == erasure.UserId), cancellationToken);
+        await db.ForgetPersonAsync(db.PitchBookings.Where(row => row.CustomerId == erasure.UserId), cancellationToken);
     }
 
     public Task MergeAsync(Guid guestId, Guid memberId, CancellationToken cancellationToken) =>
@@ -100,29 +100,12 @@ internal sealed class PitchesAccountData(
     public Task<int> EraseStaleAsync(StaleCutoffs cutoffs, CancellationToken cancellationToken)
     {
         var (unpaid, ended) = (cutoffs.UnpaidBefore, cutoffs.EndedBefore);
-        return ForgetAsync(
+        return db.ForgetPersonAsync(
             db.PitchBookings.Where(row =>
                 (row.Status == PitchBookingStatus.Expired && (row.PaymentDueAt ?? row.HoldExpiresAt) < unpaid)
                 || (row.Status == PitchBookingStatus.Cancelled && row.CancelledAt < (row.ConfirmedAt == null ? unpaid : ended))
                 || (PitchBookingStatus.Sold.Contains(row.Status) && row.EndsAt < ended)),
             cancellationToken);
-    }
-
-    /// <summary>Removes the person from bookings that still have one; returns how many there were.</summary>
-    private async Task<int> ForgetAsync(IQueryable<PitchBooking> bookings, CancellationToken cancellationToken)
-    {
-        var ids = await bookings
-            .Where(row => row.ContactName != null || row.ContactPhone != null || row.Note != null || row.NoticeReason != null
-                || db.PitchBookingHistory.Any(step => step.BookingId == row.Id && step.Reason != null))
-            .Select(row => row.Id).ToListAsync(cancellationToken);
-        await db.PitchBookingHistory.Where(row => ids.Contains(row.BookingId) && row.Reason != null)
-            .ExecuteUpdateAsync(set => set.SetProperty(row => row.Reason, (string?)null), cancellationToken);
-        return await db.PitchBookings.Where(row => ids.Contains(row.Id)).ExecuteUpdateAsync(set => set
-            .SetProperty(row => row.ContactName, (string?)null)
-            .SetProperty(row => row.ContactPhone, (string?)null)
-            .SetProperty(row => row.Note, (string?)null)
-            .SetProperty(row => row.NoticeReason, (string?)null)
-            .SetProperty(row => row.Version, row => row.Version + 1), cancellationToken);
     }
 
     private IQueryable<PitchBooking> Upcoming(Guid userId, DateTimeOffset now) =>
