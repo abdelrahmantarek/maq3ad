@@ -15,7 +15,7 @@ import { localePath } from "@/lib/routes";
 import { pitchesApi, type PitchBooking } from "../api";
 import { bookingPath, checkoutStep, pitchPath, unpaidDeadline } from "../domain/booking";
 import { writeDraft } from "../domain/draft";
-import { useBooking } from "../hooks/use-booking";
+import { rememberBooking, useBooking } from "../hooks/use-booking";
 import { useIntent, withSession } from "../hooks/use-intent";
 import { useLabels } from "../hooks/use-labels";
 import { useProblemText } from "../hooks/use-problem-text";
@@ -47,6 +47,13 @@ export function PitchCheckout({ bookingId }: { bookingId: string }) {
   if (!booking || step === null || step === "done") return <BookingFallback state={state} label={t.loading} />;
   if (step === "ended") return <EndedBooking booking={booking} />;
 
+  /** The paid booking is read first, so its page never opens on the unpaid one. */
+  async function openPaid() {
+    if (await state.reload()) return;
+    rememberBooking(null);
+    router.replace(localePath(locale, bookingPath(bookingId)));
+  }
+
   const deadline = unpaidDeadline(booking);
   return (
     <div className="grid gap-6">
@@ -69,7 +76,12 @@ export function PitchCheckout({ bookingId }: { bookingId: string }) {
             onStale={() => void state.reload()}
           />
         ) : (
-          <CheckoutPayment booking={booking} takeFocus={advanced} onStale={() => void state.reload()} />
+          <CheckoutPayment
+            booking={booking}
+            takeFocus={advanced}
+            onPaid={openPaid}
+            onStale={() => void state.reload()}
+          />
         )}
       </div>
     </div>

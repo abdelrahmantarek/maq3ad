@@ -1,28 +1,25 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { CancellationNotice } from "@/components/booking/cancellation-notice";
 import { DemoPayPanel, type PayOutcome } from "@/components/booking/demo-pay-panel";
 import { isApiError } from "@/lib/api";
-import { useLocale } from "@/lib/messages";
-import { localePath } from "@/lib/routes";
 import { pitchesApi, type PitchBooking } from "../api";
-import { bookingPath } from "../domain/booking";
 import { withSession } from "../hooks/use-intent";
 
 /** The last step: until when it can be cancelled, then the demo payment. */
 export function CheckoutPayment({
   booking,
   takeFocus,
+  onPaid,
   onStale,
 }: {
   booking: PitchBooking;
   takeFocus: boolean;
+  /** Resolves once the visitor is on the way to the paid booking. */
+  onPaid: () => Promise<void>;
   onStale: () => void;
 }) {
-  const locale = useLocale();
-  const router = useRouter();
   const box = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -39,7 +36,7 @@ export function CheckoutPayment({
       if (isApiError(error) && error.status === 409) onStale();
       throw error;
     }
-    router.replace(localePath(locale, bookingPath(booking.id)));
+    await onPaid();
     return "paid";
   }
 

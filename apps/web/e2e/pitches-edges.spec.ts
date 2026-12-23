@@ -50,6 +50,16 @@ test.describe("holding a time", () => {
     await expect(bookButton(page, "en")).toHaveCount(0);
   });
 
+  test("hours that fail to load are asked for again", async ({ page }) => {
+    await openPitch(page, "en");
+    await setScenario(page, { dropNext: ["getAvailability"] });
+    await page.reload();
+    const problem = page.getByRole("alert").filter({ hasText: "The hours could not be loaded" });
+    await expect(problem).toContainText("We couldn't reach the server.");
+    await page.getByRole("button", { name: "Try again" }).click();
+    await expect(seen(page, "[data-slot]").first()).toBeVisible();
+  });
+
   test("a double press makes one booking", async ({ page }) => {
     await openPitch(page, "en");
     await choose(page, await freeRun(page, 1));
@@ -190,6 +200,39 @@ test.describe("checkout", () => {
     await page.getByRole("button", { name: "ألغِ هذا الحجز" }).click();
     await expect(page.getByRole("heading", { name: "أُلغي هذا الحجز" })).toBeVisible();
     expect(await live(page)).toHaveLength(0);
+  });
+
+  test("an unpaid booking's own page counts down and leads back to finishing it", async ({ page }) => {
+    await openPitch(page, "ar");
+    await hold(page, "ar");
+    const { id } = (await stored(page))[0]!;
+    await page.goto(`/ar/bookings/pitches/${id}`);
+    await expect(page.getByRole("heading", { level: 1, name: "أكمل حجزك" })).toBeVisible();
+    await expect(page.getByRole("timer")).toBeVisible();
+    await page.getByRole("main").getByRole("link", { name: "أكمل الحجز" }).click();
+    await page.waitForURL("**/checkout/pitch/*");
+    await toPayment(page, "ar");
+    await page.goto(`/ar/bookings/pitches/${id}`);
+    await page.clock.fastForward(5 * 60_000 + 1000);
+    await expect(page.getByRole("heading", { level: 1, name: "انتهت مهلة هذا الحجز" })).toBeVisible();
+  });
+
+  test("a paid booking never opens as an unpaid one", async ({ page }) => {
+    await openPitch(page, "en");
+    await hold(page, "en");
+    await toPayment(page, "en");
+    await setScenario(page, { latencyMs: 400 });
+    await page.evaluate(() => {
+      const seenTitles: string[] = [];
+      Object.assign(window, { seenTitles });
+      new MutationObserver(() => {
+        for (const title of document.querySelectorAll("h1")) if (title.checkVisibility()) seenTitles.push(title.innerText);
+      }).observe(document.body, { childList: true, subtree: true });
+    });
+    await payButton(page, "en").click();
+    await expect(page.getByRole("heading", { level: 1, name: words.en.booked })).toBeVisible();
+    const titles = await page.evaluate(() => [...new Set((window as unknown as { seenTitles: string[] }).seenTitles)]);
+    expect(titles.filter((title) => !["Finish your pitch booking", words.en.booked].includes(title))).toEqual([]);
   });
 
   test("an unknown booking says so on both pages", async ({ page }) => {

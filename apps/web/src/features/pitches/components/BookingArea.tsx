@@ -50,7 +50,7 @@ export function BookingArea({ pitch, children }: { pitch: PitchDetail; children:
   const problemText = useProblemText();
 
   const wantedDay = new URLSearchParams(useUrlSearch()).get("day");
-  const { data, failed, reload } = useAvailability({
+  const { data, error: loadError, reload } = useAvailability({
     pitchId: pitch.id,
     timeZone: zone,
     bookAheadDays: pitch.policy.bookAheadDays,
@@ -161,7 +161,7 @@ export function BookingArea({ pitch, children }: { pitch: PitchDetail; children:
         {data && day ? (
           <>
             <DayStrip days={data.days} selected={day.date} onSelect={selectDay} />
-            {failed ? (
+            {loadError ? (
               <Notice
                 tone="warn"
                 action={
@@ -192,8 +192,8 @@ export function BookingArea({ pitch, children }: { pitch: PitchDetail; children:
               onTap={tap}
             />
           </>
-        ) : failed ? (
-          <ErrorState title={t.schedule.errorTitle} onRetry={retry} busy={retrying} />
+        ) : loadError ? (
+          <ErrorState error={loadError} title={t.schedule.errorTitle} onRetry={retry} busy={retrying} />
         ) : (
           <LoadingRegion label={t.schedule.loading} className="grid gap-4">
             <DayStripSkeleton days={Math.min(pitch.policy.bookAheadDays, 14)} />

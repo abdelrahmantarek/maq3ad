@@ -37,7 +37,7 @@ function OpenMoveDialog({ booking, state, onClose }: Props) {
   const labels = useLabels(booking.timeZone);
   const problemText = useProblemText();
   const { busy, run } = useIntent();
-  const { data, failed, reload } = useAvailability({
+  const { data, error: loadError, reload } = useAvailability({
     pitchId: booking.pitch.id,
     timeZone: booking.timeZone,
     bookAheadDays: 14,
@@ -138,8 +138,8 @@ function OpenMoveDialog({ booking, state, onClose }: Props) {
               <p className="text-sm text-muted">{t.move.none}</p>
             )}
           </>
-        ) : failed ? (
-          <ErrorState title={t.schedule.errorTitle} onRetry={reload} />
+        ) : loadError ? (
+          <ErrorState error={loadError} title={t.schedule.errorTitle} onRetry={reload} />
         ) : (
           <LoadingRegion label={t.schedule.loading} className="grid gap-5">
             <DayStripSkeleton />

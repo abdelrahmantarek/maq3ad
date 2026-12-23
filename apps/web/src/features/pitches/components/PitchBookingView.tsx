@@ -177,7 +177,7 @@ function Heading({ booking, state }: { booking: PitchBooking; state: BookingStat
         {text ? <p className="max-w-prose text-muted">{text}</p> : null}
       </div>
       {deadline ? (
-        <div className="grid gap-3 sm:max-w-md">
+        <div className="grid gap-3 sm:max-w-112">
           <HoldTimer kind={status === "held" ? "hold" : "payment"} expiresAt={deadline} onExpire={state.settle} />
           <LinkButton size="lg" href={localePath(locale, checkoutPath(booking.id))}>
             {t.continue}

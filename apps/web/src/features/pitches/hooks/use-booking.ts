@@ -8,7 +8,7 @@ import { unpaidDeadline } from "../domain/booking";
 /** The booking this visit worked on last, so the next page can show it at once. */
 let recent: PitchBooking | null = null;
 
-export function rememberBooking(booking: PitchBooking): void {
+export function rememberBooking(booking: PitchBooking | null): void {
   recent = booking;
 }
 
