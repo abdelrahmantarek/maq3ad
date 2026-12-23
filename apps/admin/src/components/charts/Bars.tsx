@@ -29,7 +29,9 @@ export function Bars({
   const [active, setActive] = useState<number | null>(null)
   const ticks = ticksFor(Math.max(0, ...bars.map((b) => b.value)))
   const top = ticks[ticks.length - 1]
-  const shows = labelled(bars.length, roomy ? 8 : 5)
+  const shows = labelled(bars.length, roomy ? 5 : 4)
+  // Many thin bars: the label starts under its bar, so the last one does not run out of the chart.
+  const centred = bars.length <= 12
   const focus = active === null ? null : bars[active]
 
   function point(event: PointerEvent<HTMLDivElement>) {
@@ -112,7 +114,7 @@ export function Bars({
           {bars.map((bar, i) => (
             <span key={bar.key} className="relative min-w-0 flex-1">
               {shows(i) && (
-                <span className={`absolute whitespace-nowrap ${i === 0 ? 'start-0' : 'start-1/2 -translate-x-1/2 rtl:translate-x-1/2'}`}>{bar.tick}</span>
+                <span className={`absolute whitespace-nowrap ${centred ? 'start-1/2 -translate-x-1/2 rtl:translate-x-1/2' : 'start-0'}`}>{bar.tick}</span>
               )}
             </span>
           ))}

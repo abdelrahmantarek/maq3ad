@@ -5,7 +5,7 @@ import { Button } from './Button'
 import { Icon, type IconName } from './Icon'
 
 export function Skeleton({ className = '' }: { className?: string }) {
-  return <span aria-hidden="true" className={`shimmer block rounded-md bg-line ${className}`} />
+  return <span aria-hidden="true" className={`shimmer block rounded-md bg-line/70 ${className}`} />
 }
 
 export function SkeletonRows({ rows = 8 }: { rows?: number }) {
@@ -111,7 +111,7 @@ export function Pager({ page, pageSize, total, onPage }: { page: number; pageSiz
 export function Page({ title, intro, actions, children }: { title: string; intro?: string; actions?: ReactNode; children: ReactNode }) {
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-5 md:px-6 md:py-7">
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
         <div className="min-w-0">
           <h1 className="text-2xl leading-tight font-semibold">{title}</h1>
           {intro && <p className="mt-1 max-w-2xl text-ink-2">{intro}</p>}

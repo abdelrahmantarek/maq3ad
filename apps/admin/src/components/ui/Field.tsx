@@ -1,4 +1,4 @@
-import { useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
+import { useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes, type Ref } from 'react'
 import { useText } from '../../lib/prefs'
 import { Icon } from './Icon'
 
@@ -44,7 +44,7 @@ const describe = (id: string, hint: unknown, error: unknown) => (error ? `${id}-
 
 export function TextField({
   label, hint, error, optional, className, inputClassName = '', ...rest
-}: FieldProps & InputHTMLAttributes<HTMLInputElement> & { inputClassName?: string }) {
+}: FieldProps & InputHTMLAttributes<HTMLInputElement> & { inputClassName?: string; ref?: Ref<HTMLInputElement> }) {
   const id = useId()
   return (
     <Frame {...{ id, label, hint, error, optional, className }}>

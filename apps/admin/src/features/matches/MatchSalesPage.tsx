@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { Bars } from '../../components/charts/Bars'
-import { Meter, Stat } from '../../components/charts/Meter'
+import { Meter, Stat, Stats } from '../../components/charts/Meter'
 import { Button } from '../../components/ui/Button'
 import { buttonClass } from '../../components/ui/buttonClass'
 import { Icon } from '../../components/ui/Icon'
@@ -93,13 +93,13 @@ export default function MatchSalesPage() {
           {sales.data && (
             <div className="grid gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
               <section className="rounded-xl border border-line bg-surface p-5 lg:col-span-2">
-                <dl className="grid grid-cols-2 gap-x-6 gap-y-5 md:grid-cols-5">
+                <Stats>
+                  <Stat wide label={t.matches.sales.revenue} value={money(sales.data.revenueMinor)} />
                   <Stat label={t.matches.sales.sold} value={number(sales.data.sold)} />
                   <Stat label={t.matches.sales.held} value={number(sales.data.held)} />
                   <Stat label={t.matches.sales.available} value={number(sales.data.available)} />
-                  <Stat label={t.matches.sales.revenue} value={money(sales.data.revenueMinor)} />
                   <Stat label={t.matches.sales.checkedIn} value={number(sales.data.checkedIn)} />
-                </dl>
+                </Stats>
                 <Meter className="mt-5" value={sales.data.sold} extra={sales.data.held} total={sales.data.seatCount} />
                 <p className="mt-2 text-sm text-ink-2">
                   {fill(t.matches.sold, { sold: number(sales.data.sold), total: number(sales.data.seatCount) })}

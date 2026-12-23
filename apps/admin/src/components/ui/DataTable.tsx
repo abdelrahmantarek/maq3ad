@@ -54,7 +54,7 @@ export function DataTable<T extends { id: string }>({
         <thead>
           <tr className="border-b border-line text-sm text-ink-2">
             {columns.map((column) => (
-              <th key={column.key} scope="col" className={`px-4 py-2.5 text-start font-medium whitespace-nowrap ${column.className ?? ''}`}>
+              <th key={column.key} scope="col" className={`px-4 py-2.5 font-medium whitespace-nowrap ${column.className?.includes('text-end') ? '' : 'text-start'} ${column.className ?? ''}`}>
                 {column.head}
               </th>
             ))}

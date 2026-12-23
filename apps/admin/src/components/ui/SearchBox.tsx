@@ -32,7 +32,7 @@ export function SearchBox({
           placeholder={label}
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className="min-h-11 w-full rounded-lg border border-line-strong/70 bg-surface ps-10 pe-3 text-ink placeholder:text-muted [[dir=ltr]_&]:text-left [[dir=rtl]_&]:text-right"
+          className="min-h-11 w-full rounded-lg border border-line-strong/70 bg-surface text-ink placeholder:text-muted [[dir=ltr]_&]:pr-3 [[dir=ltr]_&]:pl-10 [[dir=ltr]_&]:text-left [[dir=rtl]_&]:pr-10 [[dir=rtl]_&]:pl-3 [[dir=rtl]_&]:text-right"
         />
       </div>
     </div>
