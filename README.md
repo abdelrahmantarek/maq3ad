@@ -11,8 +11,18 @@ browser, and checkout takes no real payment.
 - 3D stadium with ~50,000 individually selectable seats on three tiers
 - Three levels: whole stadium, block, and the view from a single seat (360° look-around)
 - View score (0–100) per seat, four price categories with a filter
-- Basket (up to 6 seats), demo checkout and demo tickets
-- Arabic (RTL) and English, mouse and touch, responsive layout
+- Finds the best neighbouring seats for groups of 1–6, in the stadium or in a block
+- Seats are selected one at a time, also across an aisle, and confirmed together,
+  which opens the view from each of them; on touch screens the first tap brings
+  seats close enough for a finger
+- Chairs with numbered rows up close: free, sold, selected, in-basket and booked
+  seats are told apart at a glance
+- Touch: drag to turn, pinch to zoom, then drag to move and twist to turn
+- Back button on every step, and the phone's own back button does the same
+- Basket (up to 6 seats) that survives a reload, demo checkout and demo tickets
+- "My bookings" reopens earlier tickets and the view from each seat
+- Arabic (RTL) and English, mouse and touch, laid out for phones from 320 px,
+  phones held sideways, tablets and desktops
 - Mini-map and buttons give a keyboard path to every block and to free seats
 
 ## Stack
@@ -43,7 +53,7 @@ pnpm dev
 src/
   config/venue.ts        venue, fixture, tiers, prices (edit this to change the stadium)
   domain/                seat layout, availability, view score, pricing (pure, tested)
-  data/                  BookingRepository interface + browser-storage implementation
+  data/                  BookingRepository interface + browser-storage implementations
   scene/                 Three.js scene, camera modes, picking, ambient match
   ui/                    DOM panels, basket, checkout
   i18n/                  Arabic and English strings

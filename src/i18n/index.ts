@@ -44,12 +44,29 @@ export function t(key: MessageKey, params?: Record<string, string | number>): st
 
 const locale = () => (current === 'ar' ? 'ar-EG' : 'en-GB');
 
+/** Building an Intl formatter is far slower than using one, so each is kept. */
+const numberFormats = new Map<string, Intl.NumberFormat>();
+function numberFormat(options: Intl.NumberFormatOptions = {}): Intl.NumberFormat {
+  const key = `${locale()}|${JSON.stringify(options)}`;
+  let format = numberFormats.get(key);
+  if (!format) {
+    format = new Intl.NumberFormat(locale(), options);
+    numberFormats.set(key, format);
+  }
+  return format;
+}
+
 export function formatMoney(amount: number, currency: string): string {
-  return new Intl.NumberFormat(locale(), { style: 'currency', currency, maximumFractionDigits: 0 }).format(amount);
+  return numberFormat({ style: 'currency', currency, maximumFractionDigits: 0 }).format(amount);
 }
 
 export function formatNumber(n: number): string {
-  return new Intl.NumberFormat(locale()).format(n);
+  return numberFormat().format(n);
+}
+
+/** Plain digits without grouping, for labels such as block 107. */
+export function formatLabel(label: string): string {
+  return /^\d+$/.test(label) ? numberFormat({ useGrouping: false }).format(Number(label)) : label;
 }
 
 export function formatDateTime(iso: string): string {

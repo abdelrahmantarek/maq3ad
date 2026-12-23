@@ -10,9 +10,10 @@
   </head>
   <body data-mode="stadium">
     <div id="scene" role="img"></div>
+    <div class="scene-status" id="sceneStatus" role="status"></div>
 
     <div class="ui">
-      <header class="topbar panel">
+      <header class="topbar panel" id="topbar">
         <div class="fixture">
           <div class="teams">
             <span class="team"><i class="dot" id="homeDot"></i><b id="homeName"></b></span>
@@ -22,24 +23,34 @@
           <p class="meta" id="fixtureMeta"></p>
         </div>
         <div class="topbar-actions">
-          <button class="btn ghost" id="langBtn" type="button" data-action="lang"></button>
+          <button class="btn ghost" id="langBtn" type="button" data-action="lang">
+            <span class="wide-only" id="langLabel"></span><span class="narrow-only" id="langShort"></span>
+          </button>
           <button class="btn primary" id="basketBtn" type="button" data-action="toggle-drawer">
-            <span id="basketLabel"></span><span class="badge" id="basketCount">0</span>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4zM14 6v2.5M14 10.8v2.4M14 15.5V18" /></svg>
+            <span class="wide-only" id="basketLabel"></span><span class="badge" id="basketCount">0</span>
           </button>
         </div>
       </header>
 
-      <nav class="crumbs panel" id="crumbsNav"><ol id="crumbs"></ol></nav>
+      <nav class="crumbs panel" id="crumbsNav">
+        <button class="btn back" id="backBtn" type="button" data-action="back">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7" /></svg>
+          <span id="backLabel"></span>
+        </button>
+        <ol id="crumbs"></ol>
+      </nav>
 
       <div class="tools panel">
-        <button class="btn ghost" id="rotateBtn" type="button" data-action="rotate" aria-pressed="false"></button>
-        <button class="btn ghost" id="tourBtn" type="button" data-action="tour"></button>
-        <button class="btn ghost" id="resetBtn" type="button" data-action="reset"></button>
+        <button class="btn ghost overview-only" id="rotateBtn" type="button" data-action="rotate" aria-pressed="false"></button>
+        <button class="btn ghost overview-only" id="tourBtn" type="button" data-action="tour"></button>
+        <button class="btn ghost" id="bookingsBtn" type="button" data-action="bookings"></button>
       </div>
 
-      <section class="legend panel" aria-labelledby="legendTitle">
+      <section class="legend panel" id="legendPanel" aria-labelledby="legendTitle">
         <h2 id="legendTitle"></h2>
         <ul id="legend"></ul>
+        <div class="finder" id="finder"></div>
         <p class="note" id="legendHint"></p>
       </section>
 

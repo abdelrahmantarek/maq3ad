@@ -143,14 +143,22 @@ export function buildLayout(v: Venue): Layout {
   };
 }
 
-/** Deterministic demo availability: roughly half the seats are already sold. */
+/**
+ * Deterministic demo availability: roughly half the seats are already sold.
+ * Seats sell in short runs, the way groups of friends actually buy them.
+ */
 export function computeSold(layout: Layout, seed: number): Uint8Array {
   const status = new Uint8Array(layout.seatCount);
   for (const block of layout.blocks) {
     const ratio = 0.25 + 0.5 * hash01(seed, 100000 + block.index);
-    const end = block.seatStart + block.seatCount;
-    for (let i = block.seatStart; i < end; i++) {
-      status[i] = hash01(seed, i) < ratio ? SEAT_SOLD : SEAT_FREE;
+    for (const row of block.rows) {
+      const end = row.seatStart + row.count;
+      let i = row.seatStart;
+      while (i < end) {
+        const run = 1 + Math.floor(hash01(seed + 1, i) * 5);
+        if (hash01(seed, i) < ratio) status.fill(SEAT_SOLD, i, Math.min(end, i + run));
+        i += run;
+      }
     }
   }
   return status;
@@ -175,29 +183,70 @@ export function rowOf(layout: Layout, i: number): RowInfo {
   return layout.blocks[layout.seatBlock[i]].rows[layout.seatRow[i] - 1];
 }
 
-/** Next free seat after i within its block, wrapping around; -1 if none. */
-export function nextFreeSeat(layout: Layout, status: Uint8Array, i: number): number {
-  const block = layout.blocks[layout.seatBlock[i]];
-  for (let k = 1; k < block.seatCount; k++) {
-    const j = block.seatStart + ((i - block.seatStart + k) % block.seatCount);
-    if (status[j] === SEAT_FREE) return j;
+/** Tells whether a seat can be offered right now. */
+export type Available = (seat: number) => boolean;
+
+/** `count` neighbouring seats starting at `start`; empty if the row ends or one is taken. */
+export function runFrom(layout: Layout, free: Available, start: number, count: number): number[] {
+  const row = rowOf(layout, start);
+  if (start + count > row.seatStart + row.count) return [];
+  const run: number[] = [];
+  for (let i = start; i < start + count; i++) {
+    if (!free(i)) return [];
+    run.push(i);
   }
-  return -1;
+  return run;
 }
 
-/** Closest free seat in the next row up (wraps to row 1); -1 if none. */
-export function freeSeatInNextRow(layout: Layout, status: Uint8Array, i: number): number {
+/** Next `count` neighbouring free seats after seat i within its block, wrapping around. */
+export function nextRun(layout: Layout, free: Available, i: number, count = 1): number[] {
+  const block = layout.blocks[layout.seatBlock[i]];
+  for (let k = 1; k < block.seatCount; k++) {
+    const run = runFrom(layout, free, block.seatStart + ((i - block.seatStart + k) % block.seatCount), count);
+    if (run.length > 0) return run;
+  }
+  return [];
+}
+
+/** Closest `count` neighbouring free seats in the next row up that has them (wraps to row 1). */
+export function runInNextRow(layout: Layout, free: Available, i: number, count = 1): number[] {
   const block = layout.blocks[layout.seatBlock[i]];
   const current = rowOf(layout, i);
   const frac = (layout.seatNum[i] - 0.5) / current.count;
   for (let step = 1; step < block.rows.length; step++) {
     const row = block.rows[(current.row - 1 + step) % block.rows.length];
-    const want = Math.min(row.count - 1, Math.floor(frac * row.count));
+    const want = Math.min(row.count - 1, Math.max(0, Math.floor(frac * row.count) - (count >> 1)));
     for (let d = 0; d < row.count; d++) {
       for (const j of [want + d, want - d]) {
-        if (j >= 0 && j < row.count && status[row.seatStart + j] === SEAT_FREE) return row.seatStart + j;
+        if (j < 0 || j >= row.count) continue;
+        const run = runFrom(layout, free, row.seatStart + j, count);
+        if (run.length > 0) return run;
       }
     }
   }
-  return -1;
+  return [];
+}
+
+/** The `count` neighbouring free seats with the highest average score in the given blocks. */
+export function bestRun(
+  layout: Layout,
+  free: Available,
+  blocks: Block[],
+  count: number,
+  score: (seat: number) => number,
+): number[] {
+  let best: number[] = [];
+  let bestScore = -Infinity;
+  for (const block of blocks) {
+    for (let start = block.seatStart; start < block.seatStart + block.seatCount; start++) {
+      const run = runFrom(layout, free, start, count);
+      if (run.length === 0) continue;
+      const total = run.reduce((n, i) => n + score(i), 0);
+      if (total > bestScore) {
+        bestScore = total;
+        best = run;
+      }
+    }
+  }
+  return best;
 }

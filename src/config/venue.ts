@@ -39,7 +39,7 @@ export const venue = {
   name: { ar: 'ملعب الواحة الكبير', en: 'Grand Oasis Stadium' } as Localized,
   city: { ar: 'مدينة الواحة', en: 'Oasis City' } as Localized,
   fixture: {
-    competition: { ar: 'دوري المحترفين · الجولة 12', en: 'Pro League · Matchday 12' } as Localized,
+    competition: { ar: 'دوري المحترفين · الجولة ١٢', en: 'Pro League · Matchday 12' } as Localized,
     kickoff: '2027-01-22T20:00:00+02:00',
     home: {
       name: { ar: 'الشروق', en: 'Al-Shorouk' },

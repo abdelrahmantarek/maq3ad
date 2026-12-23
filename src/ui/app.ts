@@ -1,23 +1,31 @@
 import { categoryById, venue, type Lang } from '../config/venue';
+import { BasketStore } from '../data/basketStore';
 import { browserStore, LocalBookingRepository, SeatUnavailableError, type Booking } from '../data/bookingRepository';
 import { ellipsePoint } from '../domain/geometry';
 import {
+  bestRun,
   buildLayout,
   computeSold,
   findSeatIndex,
-  freeSeatInNextRow,
-  nextFreeSeat,
+  nextRun,
+  runInNextRow,
   SEAT_FREE,
   SEAT_MINE,
   SEAT_SOLD,
   seatId,
   type Block,
 } from '../domain/layout';
-import { basketTotals, canAddToBasket, seatFee, seatTotal } from '../domain/pricing';
+import { basketTotals, canAddToBasket, seatTotal } from '../domain/pricing';
+import { toggleSeat } from '../domain/selection';
 import { viewScore } from '../domain/viewScore';
-import { formatDateTime, formatMoney, formatNumber, getLang, initialLang, setLang, t } from '../i18n';
-import { StadiumScene, type ViewMode } from '../scene/StadiumScene';
+import { formatDateTime, formatLabel, formatMoney, formatNumber, getLang, initialLang, setLang, t } from '../i18n';
+import type { StadiumScene, ViewMode } from '../scene/StadiumScene';
+import { Steps, type Step } from './steps';
 import { ticketPattern } from './ticket';
+
+// Requested right away so the panels can appear while the 3D code downloads.
+const sceneModule = import('../scene/StadiumScene');
+sceneModule.catch(() => undefined);
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => {
   const el = document.getElementById(id);
@@ -27,6 +35,11 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string): T => {
 
 const esc = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] ?? c);
+
+interface CloseWatcherLike {
+  onclose: (() => void) | null;
+  destroy(): void;
+}
 
 function webglAvailable(): boolean {
   try {
@@ -41,15 +54,16 @@ export async function startApp(): Promise<void> {
   setLang(initialLang());
 
   if (!webglAvailable()) {
-    const scene = $('scene');
-    scene.classList.add('fallback');
-    scene.textContent = t('webglMissing');
+    document.body.dataset.scene = 'failed';
+    $('sceneStatus').textContent = t('webglMissing');
     return;
   }
 
   const layout = buildLayout(venue);
   const status = computeSold(layout, venue.soldSeed);
-  const repo = new LocalBookingRepository(browserStore());
+  const storage = browserStore();
+  const repo = new LocalBookingRepository(storage);
+  const basketStore = new BasketStore(storage);
   const fee = venue.serviceFeeRate;
   const money = (n: number) => formatMoney(n, venue.currency);
 
@@ -63,25 +77,32 @@ export async function startApp(): Promise<void> {
   const state = {
     mode: 'stadium' as ViewMode,
     block: -1,
+    /** Seat the camera is in, or the one selected in the block view. */
     seat: -1,
-    basket: [] as number[],
+    /** Neighbouring seats offered or selected together; always includes `seat`. */
+    group: [] as number[],
+    /** How many seats the visitor wants next to each other. */
+    party: 1,
+    basket: basketStore
+      .load()
+      .map((id) => findSeatIndex(layout, id))
+      .filter((i) => i >= 0 && status[i] === SEAT_FREE)
+      .slice(0, venue.maxSeatsPerOrder),
     filter: new Set(venue.categories.map((c) => c.id)),
     drawerOpen: false,
     autoRotate: false,
     payment: 'card',
   };
 
-  const scene = new StadiumScene($('scene'), layout, venue, status, {
-    onBlockHover: (b, x, y) => showTooltip(b === null ? null : blockTooltip(layout.blocks[b]), x, y),
-    onBlockPick: (b) => enterBlock(b),
-    onSeatHover: (s, x, y) => showTooltip(s === null ? null : seatTooltip(s), x, y),
-    onSeatPick: (s) => pickSeat(s),
-    onAutoRotateChange: (on) => {
-      state.autoRotate = on;
-      renderTools();
-    },
-  });
-  scene.setAutoRotate(!window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  let scene: StadiumScene;
+  const steps = new Steps(
+    window.history,
+    ({ mode, block, group, seat }) =>
+      Boolean(layout.blocks[block]) &&
+      group.every((s) => s >= 0 && s < layout.seatCount) &&
+      (group.includes(seat) ? mode === 'block' || layout.seatBlock[seat] === block : mode === 'block' && group.length === 0),
+    restore,
+  );
 
   // --------------------------------------------------------------- helpers
 
@@ -94,21 +115,50 @@ export async function startApp(): Promise<void> {
     for (let i = block.seatStart; i < block.seatStart + block.seatCount; i++) if (status[i] === SEAT_FREE) n++;
     return n;
   };
-  const seatName = (seat: number) =>
-    `${t('block')} ${blockOf(seat).label} · ${t('row')} ${formatNumber(layout.seatRow[seat])} · ${t('seat')} ${formatNumber(layout.seatNum[seat])}`;
+  const blockName = (block: Block) => `${t('block')} ${formatLabel(block.label)}`;
+  const placeOf = (seat: number) =>
+    `${t('row')} ${formatNumber(layout.seatRow[seat])} · ${t('seat')} ${formatNumber(layout.seatNum[seat])}`;
+  const seatName = (seat: number) => `${blockName(blockOf(seat))} · ${placeOf(seat)}`;
+  /** Neighbours in one row. Groups are kept in seating order. */
+  const isRun = (group: number[]) =>
+    group.every(
+      (s, k) =>
+        k === 0 ||
+        (s === group[k - 1] + 1 &&
+          layout.seatRow[s] === layout.seatRow[group[0]] &&
+          layout.seatBlock[s] === layout.seatBlock[group[0]]),
+    );
+  /** In more than one block, so that a row and a number no longer say which seat. */
+  const isSpread = (group: number[]) => group.some((s) => layout.seatBlock[s] !== layout.seatBlock[group[0]]);
+  const groupPlace = (group: number[]) => {
+    if (group.length === 1) return placeOf(group[0]);
+    if (!isRun(group)) return t('selectedCount', { n: formatNumber(group.length) });
+    const [first, last] = [group[0], group[group.length - 1]];
+    return `${t('row')} ${formatNumber(layout.seatRow[first])} · ${t('seats')} ${formatNumber(layout.seatNum[first])}–${formatNumber(layout.seatNum[last])}`;
+  };
+  /** Can still be offered: not sold, and not already in the visitor's basket. */
+  const isFree = (seat: number) => status[seat] === SEAT_FREE && !state.basket.includes(seat);
+  const middleOf = (group: number[]) => group[group.length >> 1];
+  /** Seats selected so far that can still come along to another block. */
+  const pending = () => (state.mode === 'stadium' ? [] : state.group.filter(isFree));
+  /** The seat a selection is seen from first: the one just touched, else the one before it. */
+  const lastPicked = (group: number[], seat: number) =>
+    group.includes(seat) ? seat : group.includes(state.seat) ? state.seat : (group[group.length - 1] ?? -1);
+  const totalOf = (group: number[]) => basketTotals(group.map((s) => ({ price: priceOf(s) })), fee).total;
+  const bestLabel = () =>
+    state.party === 1 ? t('bestSeat') : state.party === 2 ? t('bestPair') : t('bestGroup', { n: formatNumber(state.party) });
+  const touch = window.matchMedia('(pointer: coarse)').matches;
 
-  function bestFreeSeat(block: Block): number {
-    let best = -1;
-    let bestScore = -1;
-    for (let i = block.seatStart; i < block.seatStart + block.seatCount; i++) {
-      if (status[i] !== SEAT_FREE || state.basket.includes(i)) continue;
-      const s = scoreOf(i);
-      if (s > bestScore) {
-        bestScore = s;
-        best = i;
-      }
-    }
-    return best;
+  /** Replaces a panel's content without dropping keyboard focus from it. */
+  function swap(el: HTMLElement, html: string): void {
+    const active = document.activeElement;
+    const focused = active instanceof HTMLElement && el.contains(active) ? active.dataset : null;
+    el.innerHTML = html;
+    if (!focused?.action) return;
+    const step = focused.step ? `[data-step="${focused.step}"]` : '';
+    const id = focused.id ? `[data-id="${focused.id}"]` : '';
+    const find = (seat: string) => el.querySelector<HTMLElement>(`[data-action="${focused.action}"]${step}${id}${seat}`);
+    (find(focused.seat ? `[data-seat="${focused.seat}"]` : '') ?? find(''))?.focus();
   }
 
   let toastTimer = 0;
@@ -117,7 +167,7 @@ export async function startApp(): Promise<void> {
     el.textContent = message;
     el.hidden = false;
     window.clearTimeout(toastTimer);
-    toastTimer = window.setTimeout(() => (el.hidden = true), 3200);
+    toastTimer = window.setTimeout(() => (el.hidden = true), 4200);
   }
 
   function showTooltip(html: string | null, x: number, y: number): void {
@@ -137,7 +187,7 @@ export async function startApp(): Promise<void> {
   function blockTooltip(block: Block): string {
     const c = categoryById(block.category);
     return (
-      `<b>${t('block')} ${block.label}</b>` +
+      `<b>${blockName(block)}</b>` +
       `<span><i class="dot" style="background:${c.color}"></i>${esc(c.name[getLang()])} · ${money(seatTotal(c.price, fee))}</span>` +
       `<span>${t('freeSeats', { n: formatNumber(freeCount(block)) })}</span>`
     );
@@ -152,71 +202,146 @@ export async function startApp(): Promise<void> {
   function seatTooltip(seat: number): string {
     const free = status[seat] === SEAT_FREE;
     return (
-      `<b>${t('row')} ${formatNumber(layout.seatRow[seat])} · ${t('seat')} ${formatNumber(layout.seatNum[seat])}</b>` +
+      `<b>${layout.seatBlock[seat] === state.block ? placeOf(seat) : seatName(seat)}</b>` +
       `<span>${seatStateLabel(seat)}${free ? ` · ${money(seatTotal(priceOf(seat), fee))}` : ''}</span>` +
-      (free ? `<span>${t('viewScore')}: ${formatNumber(scoreOf(seat))}/100</span>` : '')
+      (free ? `<span>${t('viewScore')}: ${formatNumber(scoreOf(seat))}/${formatNumber(100)}</span>` : '')
     );
   }
 
   // ------------------------------------------------------------ navigation
 
-  function setMode(mode: ViewMode, block: number, seat: number): void {
+  const hintFor = (mode: ViewMode) =>
+    mode === 'block'
+      ? t(state.group.length > 0 ? 'hintSelected' : touch ? 'hintBlockTouch' : 'hintBlock')
+      : mode === 'stadium'
+        ? t(touch ? 'hintStadiumTouch' : 'hintStadium')
+        : t(touch ? 'hintSeatTouch' : 'hintSeat');
+
+  function setMode(mode: ViewMode, block: number, group: number[], seat = -1): void {
     state.mode = mode;
     state.block = block;
+    state.group = group;
     state.seat = seat;
     document.body.dataset.mode = mode;
     renderCrumbs();
     renderCard();
     renderMinimapState();
-    $('hint').textContent = t(mode === 'stadium' ? 'hintStadium' : mode === 'block' ? 'hintBlock' : 'hintSeat');
+    $('hint').textContent = hintFor(mode);
+    syncInsets();
+    steps.track({ mode, block, group, seat });
   }
 
   function enterStadium(): void {
     scene.flyToStadium();
-    setMode('stadium', -1, -1);
+    setMode('stadium', -1, []);
   }
 
-  function enterBlock(block: number): void {
-    scene.flyToBlock(block);
-    setMode('block', block, -1);
+  /** Opens a block: all of it, or close to one seat. Seats selected so far can come along. */
+  function enterBlock(block: number, group: number[] = [], focus = -1): void {
+    scene.flyToBlock(block, group, focus);
+    setMode('block', block, group, lastPicked(group, focus));
   }
 
-  function enterSeat(seat: number): void {
+  /** Sits in one seat of a group; from the middle unless told otherwise. */
+  function enterSeats(group: number[], from = -1): void {
+    const seat = group.includes(from) ? from : middleOf(group);
     scene.flyToSeat(seat);
-    setMode('seat', layout.seatBlock[seat], seat);
+    setMode('seat', layout.seatBlock[seat], group, seat);
   }
 
+  /** Same as enterSeats, but explains itself when there are no `count` such seats. */
+  function offer(group: number[], count = state.party): void {
+    if (group.length > 0) enterSeats(group);
+    else toast(t('noGroup', { n: formatNumber(count) }));
+  }
+
+  /**
+   * Adds one seat to the selection, or takes it out again. Confirming comes
+   * next. A seat already in the basket or booked can only be looked at alone.
+   */
   function pickSeat(seat: number): void {
-    if (status[seat] === SEAT_SOLD) toast(t('seatSold'));
-    else enterSeat(seat);
+    if (status[seat] === SEAT_SOLD) {
+      toast(t('seatSold'));
+      return;
+    }
+    const group = toggleSeat(state.group, seat, isFree, venue.maxSeatsPerOrder - state.basket.length);
+    if (group === 'apart') {
+      toast(t(status[seat] === SEAT_MINE ? 'seatYours' : 'seatInBasket'));
+      return;
+    }
+    if (group === 'full') {
+      toast(t('basketFull', { n: formatNumber(venue.maxSeatsPerOrder) }));
+      return;
+    }
+    $('toast').hidden = true;
+    // A seat added across the aisle opens its own block, and the rest stay selected.
+    const block = group.includes(seat) ? layout.seatBlock[seat] : state.block;
+    if (block === state.block) scene.select(group);
+    else scene.holdBlock(block, group);
+    setMode('block', block, group, lastPicked(group, seat));
+  }
+
+  function clearSelection(): void {
+    scene.select([]);
+    setMode('block', state.block, []);
+  }
+
+  /** Back to the block, with the seats still selected unless they were taken. */
+  function leaveSeat(): void {
+    const group = pending();
+    enterBlock(state.block, group, group.includes(state.seat) ? state.seat : -1);
+  }
+
+  /** Returns to a step the visitor has been at before. */
+  function restore(step: Step): void {
+    state.drawerOpen = false;
+    renderDrawer();
+    if (dialog.open) dialog.close();
+    if (step.mode === 'seat') enterSeats(step.group, step.seat);
+    else if (step.mode === 'block') {
+      const group = step.group.filter(isFree);
+      enterBlock(step.block, group, group.includes(step.seat) ? step.seat : -1);
+    } else enterStadium();
+  }
+
+  /** Tells the camera how much of a phone screen the panels are covering. */
+  function syncInsets(): void {
+    if (!window.matchMedia('(max-width: 720px)').matches) {
+      scene.setInsets(0, 0);
+      return;
+    }
+    const panel = $(state.mode === 'stadium' ? 'legendPanel' : 'card').getBoundingClientRect();
+    const top = $('topbar').getBoundingClientRect().bottom;
+    scene.setInsets(top, Math.max(0, window.innerHeight - panel.top));
   }
 
   function back(): void {
     if (state.drawerOpen) {
       state.drawerOpen = false;
       renderDrawer();
-    } else if (state.mode === 'seat') enterBlock(state.block);
+    } else if (state.mode === 'seat') leaveSeat();
     else if (state.mode === 'block') enterStadium();
   }
 
   // ---------------------------------------------------------------- basket
 
   function syncBasket(): void {
+    basketStore.save(state.basket.map((s) => seatId(layout, s)));
     scene.setBasket(new Set(state.basket));
-    $('basketCount').textContent = formatNumber(state.basket.length);
-    $('basketBtn').setAttribute('aria-label', t('basketOpen', { n: formatNumber(state.basket.length) }));
+    renderBasketButton();
     renderCard();
     renderDrawer();
   }
 
-  function toggleBasket(seat: number): void {
-    const at = state.basket.indexOf(seat);
-    if (at >= 0) state.basket.splice(at, 1);
-    else if (status[seat] !== SEAT_FREE) return;
-    else if (!canAddToBasket(state.basket.length, venue.maxSeatsPerOrder)) {
+  /** Adds the seats that are missing, or removes them all if none is. */
+  function toggleBasket(seats: number[]): void {
+    const missing = seats.filter((s) => !state.basket.includes(s));
+    if (missing.length === 0) state.basket = state.basket.filter((s) => !seats.includes(s));
+    else if (missing.some((s) => status[s] !== SEAT_FREE)) return;
+    else if (!canAddToBasket(state.basket.length + missing.length - 1, venue.maxSeatsPerOrder)) {
       toast(t('basketFull', { n: formatNumber(venue.maxSeatsPerOrder) }));
       return;
-    } else state.basket.push(seat);
+    } else state.basket.push(...missing);
     syncBasket();
   }
 
@@ -233,17 +358,46 @@ export async function startApp(): Promise<void> {
     $('awayDot').style.background = away.colors[0];
     $('vs').textContent = t('vs');
     $('fixtureMeta').textContent = `${competition[lang]} · ${venue.name[lang]} · ${formatDateTime(kickoff)}`;
-    $('langBtn').textContent = t('langSwitch');
+    $('langLabel').textContent = t('langSwitch');
+    $('langShort').textContent = t('langShort');
     $('langBtn').setAttribute('aria-label', t('langSwitchLabel'));
     $('basketLabel').textContent = t('basket');
     $('legendTitle').textContent = t('legendTitle');
-    $('legendHint').textContent = t('legendHint');
+    $('legendHint').textContent = t('finderHint');
     $('minimapTitle').textContent = t('minimapTitle');
     $('crumbsNav').setAttribute('aria-label', t('stadium'));
+    $('backLabel').textContent = t('back');
     $('tourBtn').textContent = t('tour');
-    $('resetBtn').textContent = t('reset');
+    $('bookingsBtn').textContent = t('myBookings');
     renderTools();
     renderLegend();
+    renderFinder();
+    renderBasketButton();
+  }
+
+  function renderBasketButton(): void {
+    $('basketCount').textContent = formatNumber(state.basket.length);
+    $('basketBtn').setAttribute('aria-label', t('basketOpen', { n: formatNumber(state.basket.length) }));
+  }
+
+  /** Party size stepper, shared by the overview and the block card. */
+  function partyControl(): string {
+    const step = (by: number, label: string, sign: string, off: boolean) =>
+      `<button type="button" data-action="party" data-step="${by}" aria-label="${label}" ${off ? 'disabled' : ''}>${sign}</button>`;
+    return (
+      `<div class="party" role="group" aria-label="${t('party')}"><span>${t('party')}</span><div class="stepper">` +
+      step(-1, t('partyLess'), '−', state.party <= 1) +
+      `<output aria-live="polite">${formatNumber(state.party)}</output>` +
+      step(1, t('partyMore'), '+', state.party >= venue.maxSeatsPerOrder) +
+      `</div></div>`
+    );
+  }
+
+  function renderFinder(): void {
+    swap(
+      $('finder'),
+      partyControl() + `<button type="button" class="btn primary" data-action="best-overall">${bestLabel()}</button>`,
+    );
   }
 
   function renderTools(): void {
@@ -254,7 +408,7 @@ export async function startApp(): Promise<void> {
 
   function renderLegend(): void {
     const lang = getLang();
-    $('legend').innerHTML = venue.categories
+    const chips = venue.categories
       .map((c) => {
         const on = state.filter.has(c.id);
         return (
@@ -264,6 +418,7 @@ export async function startApp(): Promise<void> {
         );
       })
       .join('');
+    swap($('legend'), chips);
   }
 
   function renderCrumbs(): void {
@@ -274,16 +429,10 @@ export async function startApp(): Promise<void> {
         : `<li><button type="button" class="crumb" data-action="${action}">${label}</button></li>`;
     items.push(link('go-stadium', esc(venue.name[getLang()]), state.mode === 'stadium'));
     if (state.block >= 0) {
-      items.push(link('go-block', `${t('block')} ${layout.blocks[state.block].label}`, state.mode === 'block'));
+      items.push(link('go-block', blockName(layout.blocks[state.block]), state.mode === 'block'));
     }
-    if (state.seat >= 0) {
-      items.push(
-        link(
-          '',
-          `${t('row')} ${formatNumber(layout.seatRow[state.seat])} · ${t('seat')} ${formatNumber(layout.seatNum[state.seat])}`,
-          true,
-        ),
-      );
+    if (state.mode === 'seat') {
+      items.push(link('', groupPlace(state.group), true));
     }
     $('crumbs').innerHTML = items.join('');
   }
@@ -299,52 +448,116 @@ export async function startApp(): Promise<void> {
     const lang = getLang();
 
     if (state.mode === 'block') {
+      const { group } = state;
+      if (group.length > 0) {
+        // The open block is named once, and seats of any other block in full.
+        const elsewhere = group.some((s) => layout.seatBlock[s] !== state.block);
+        const name = elsewhere ? seatName : placeOf;
+        const where = elsewhere ? '' : `${blockName(layout.blocks[state.block])} · `;
+        const scores = group.map(scoreOf);
+        const [low, high] = [Math.min(...scores), Math.max(...scores)].map(formatNumber);
+        const score = `${t('viewScore')} ${low === high ? low : `${low}–${high}`}/${formatNumber(100)}`;
+        const prices = new Set(group.map(priceOf));
+        const colors = new Set(group.map((s) => categoryById(blockOf(s).category).color));
+        // A seat that is taken already is looked at on its own.
+        const about = !isFree(group[0])
+          ? `${seatStateLabel(group[0])} · `
+          : prices.size === 1
+            ? `${t('perSeat', { price: money(seatTotal(priceOf(group[0]), fee)) })} · `
+            : '';
+        const picks = group
+          .map(
+            (s) =>
+              `<li><button type="button" class="pick" data-action="pick-seat" data-seat="${s}" aria-label="${t('remove')}: ${name(s)}">` +
+              `<span>${name(s)}</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" /></svg></button></li>`,
+          )
+          .join('');
+        swap(
+          el,
+          // The same card from the first seat on, so that it never changes height between picks.
+          `<div class="card-head"><h2>${t('selectedCount', { n: formatNumber(group.length) })}</h2>` +
+            `<b class="price">${money(totalOf(group))}</b></div>` +
+            `<p class="sub">${colors.size === 1 ? `<i class="dot" style="background:${[...colors][0]}"></i>` : ''}${where}${about}${score}</p>` +
+            `<ul class="picks">${picks}</ul>` +
+            `<div class="actions pair">` +
+            `<button type="button" class="btn primary" data-action="confirm-seats">${t('confirmSeats')}</button>` +
+            `<button type="button" class="btn ghost" data-action="clear-selection">${t('clearSelection')}</button>` +
+            `</div>`,
+        );
+        return;
+      }
       const block = layout.blocks[state.block];
       const c = categoryById(block.category);
       const free = freeCount(block);
-      el.innerHTML =
-        `<h2>${t('block')} ${block.label}</h2>` +
-        `<p class="sub"><i class="dot" style="background:${c.color}"></i>${esc(c.name[lang])} · ${t('tier')} ${formatNumber(block.tier)}</p>` +
-        `<dl class="rows">` +
-        `<div><dt>${t('totalPerSeat')}</dt><dd>${money(seatTotal(c.price, fee))}</dd></div>` +
-        `<div><dt>${t('available')}</dt><dd>${t('freeSeats', { n: formatNumber(free) })}</dd></div>` +
-        `</dl>` +
-        `<div class="actions">` +
-        `<button type="button" class="btn primary" data-action="best-seat" ${free === 0 ? 'disabled' : ''}>${t('bestSeat')}</button>` +
-        `<button type="button" class="btn ghost" data-action="go-stadium">${t('backToStadium')}</button>` +
-        `</div>`;
+      const key = (color: string, label: string) => `<li><i class="dot" style="background:${color}"></i>${label}</li>`;
+      swap(
+        el,
+        `<div class="card-head"><h2>${blockName(block)}</h2><b class="price">${money(seatTotal(c.price, fee))}</b></div>` +
+          `<p class="sub">${esc(c.name[lang])} · ${t('tier')} ${formatNumber(block.tier)} · ${t('freeSeats', { n: formatNumber(free) })}</p>` +
+          `<ul class="key">${key(c.color, t('available'))}${key('#5b677a', t('sold'))}${key('#19cdb8', t('inBasket'))}${key('#fb7185', t('yours'))}</ul>` +
+          partyControl() +
+          `<div class="actions">` +
+          `<button type="button" class="btn primary" data-action="best-seat" ${free === 0 ? 'disabled' : ''}>${bestLabel()}</button>` +
+          `</div>`,
+      );
       return;
     }
 
-    const seat = state.seat;
-    const block = blockOf(seat);
+    const { group } = state;
+    const block = blockOf(state.seat);
     const c = categoryById(block.category);
-    const score = scoreOf(seat);
-    const inBasket = state.basket.includes(seat);
-    const free = status[seat] === SEAT_FREE;
-    const price = c.price;
-    el.innerHTML =
-      `<h2>${seatName(seat)}</h2>` +
-      `<p class="sub"><i class="dot" style="background:${c.color}"></i>${esc(c.name[lang])} · ${t('tier')} ${formatNumber(block.tier)} · ${seatStateLabel(seat)}</p>` +
-      `<div class="score" role="img" aria-label="${t('viewScore')}: ${score}/100">` +
-      `<span>${t('viewScore')}</span><b>${formatNumber(score)}<small>/100</small></b>` +
-      `<i class="bar"><i style="inline-size:${score}%"></i></i></div>` +
-      `<dl class="rows">` +
-      `<div><dt>${t('price')}</dt><dd>${money(price)}</dd></div>` +
-      `<div><dt>${t('serviceFee')}</dt><dd>${money(seatFee(price, fee))}</dd></div>` +
-      `<div class="strong"><dt>${t('total')}</dt><dd>${money(seatTotal(price, fee))}</dd></div>` +
-      `</dl>` +
-      `<div class="actions">` +
-      (free
-        ? `<button type="button" class="btn primary" data-action="toggle-seat">${t(inBasket ? 'removeFromBasket' : 'addToBasket')}</button>`
-        : '') +
-      `<button type="button" class="btn ghost" data-action="next-seat">${t('nextFreeSeat')}</button>` +
-      `<button type="button" class="btn ghost" data-action="next-row">${t('nextRow')}</button>` +
-      `<button type="button" class="btn ghost" data-action="go-block">${t('backToBlock')}</button>` +
-      `</div>`;
+    const score = scoreOf(state.seat);
+    const inBasket = group.every((s) => state.basket.includes(s));
+    const free = group.every((s) => status[s] === SEAT_FREE);
+    const totals = basketTotals(group.map((s) => ({ price: priceOf(s) })), fee);
+    swap(
+      el,
+      `<div class="card-head"><h2>${groupPlace(group)}</h2>` +
+        `<p class="score" role="img" aria-label="${t('viewScore')}: ${score}/100"><span>${t('viewScore')}</span> <b>${formatNumber(score)}<small>/${formatNumber(100)}</small></b></p></div>` +
+        `<p class="sub"><i class="dot" style="background:${c.color}"></i>${blockName(block)} · ${esc(c.name[lang])} · ${seatStateLabel(state.seat)}</p>` +
+        `<i class="bar" aria-hidden="true"><i style="inline-size:${score}%"></i></i>` +
+        `<div class="buy"><p><b class="price">${money(totals.total)}</b><small>${t('feeIncluded', { fee: money(totals.fees) })}</small></p>` +
+        (free
+          ? `<button type="button" class="btn ${inBasket ? 'ghost' : 'primary'}" data-action="toggle-seat">${t(inBasket ? 'removeFromBasket' : 'addToBasket')}</button>`
+          : '') +
+        `</div>` +
+        // Neighbours are browsed as one place; scattered seats one view at a time.
+        (isRun(group)
+          ? `<div class="actions even">` +
+            `<button type="button" class="btn ghost" data-action="next-seat">${t(group.length > 1 ? 'nextGroup' : 'nextSeat')}</button>` +
+            `<button type="button" class="btn ghost" data-action="next-row">${t('nextRow')}</button>` +
+            `</div>`
+          : `<div class="views"><span id="viewsLabel">${t('viewFrom')}</span><ul class="picks" aria-labelledby="viewsLabel">` +
+            group
+              .map(
+                (s) =>
+                  `<li><button type="button" class="pick" data-action="view-from" data-seat="${s}" aria-pressed="${s === state.seat}">${(isSpread(group) ? seatName : placeOf)(s)}</button></li>`,
+              )
+              .join('') +
+            `</ul></div>`),
+    );
+  }
+
+  /** Lets the phone's back button close the basket, where the browser supports it. */
+  let drawerWatcher: CloseWatcherLike | null = null;
+  function watchDrawer(): void {
+    const { CloseWatcher } = window as { CloseWatcher?: new () => CloseWatcherLike };
+    if (state.drawerOpen && !drawerWatcher && CloseWatcher) {
+      drawerWatcher = new CloseWatcher();
+      drawerWatcher.onclose = () => {
+        drawerWatcher = null;
+        state.drawerOpen = false;
+        renderDrawer();
+      };
+    } else if (!state.drawerOpen && drawerWatcher) {
+      drawerWatcher.onclose = null;
+      drawerWatcher.destroy();
+      drawerWatcher = null;
+    }
   }
 
   function renderDrawer(): void {
+    watchDrawer();
     const el = $('drawer');
     el.hidden = !state.drawerOpen;
     $('basketBtn').setAttribute('aria-expanded', String(state.drawerOpen));
@@ -415,7 +628,7 @@ export async function startApp(): Promise<void> {
       const block = layout.blocks[index];
       el.classList.toggle('active', index === state.block);
       el.classList.toggle('dim', !state.filter.has(block.category));
-      const label = `${t('block')} ${block.label}`;
+      const label = blockName(block);
       el.setAttribute('aria-label', label);
       const title = el.querySelector('title');
       if (title) title.textContent = label;
@@ -434,7 +647,7 @@ export async function startApp(): Promise<void> {
       ['wallet', t('payWallet')],
       ['transfer', t('payTransfer')],
     ];
-    dialog.innerHTML =
+    openDialog(
       `<h2 id="dialogTitle">${t('checkout')}</h2>` +
       `<p class="demo">${t('demoNotice')}</p>` +
       `<ul class="items plain">${state.basket
@@ -454,28 +667,60 @@ export async function startApp(): Promise<void> {
       `<div class="actions">` +
       `<button type="button" class="btn primary" data-action="confirm">${t('confirmBooking')}</button>` +
       `<button type="button" class="btn ghost" data-action="close-dialog">${t('cancel')}</button>` +
-      `</div>`;
+      `</div>`,
+    );
+  }
+
+  function ticketItem(booking: Booking, seat: number): string {
+    const id = seatId(layout, seat);
+    const { home, away, kickoff } = venue.fixture;
+    return (
+      `<li class="ticket">${ticketPattern(`${booking.reference}:${id}`, t('ticketCode', { id }))}` +
+      `<div><small>${t('demoTicket')}</small><b>${seatName(seat)}</b>` +
+      `<span>${esc(home.name[getLang()])} ${t('vs')} ${esc(away.name[getLang()])}</span>` +
+      `<span>${formatDateTime(kickoff)}</span>` +
+      `<button type="button" class="crumb" data-action="view-booked" data-seat="${seat}">${t('seeView')}</button></div></li>`
+    );
+  }
+
+  function openDialog(html: string): void {
+    dialog.innerHTML = html;
     dialog.setAttribute('aria-labelledby', 'dialogTitle');
     if (!dialog.open) dialog.showModal();
+    dialog.scrollTop = 0;
   }
 
   function showConfirmation(booking: Booking, seats: number[]): void {
-    dialog.innerHTML =
+    openDialog(
       `<h2 id="dialogTitle">${t('bookingConfirmed')}</h2>` +
-      `<p class="ref">${t('reference')}: <b dir="ltr">${esc(booking.reference)}</b></p>` +
-      `<p class="demo">${t('demoNotice')}</p>` +
-      `<ul class="tickets">${seats
-        .map((s) => {
-          const id = seatId(layout, s);
-          return (
-            `<li class="ticket">${ticketPattern(`${booking.reference}:${id}`, t('ticketCode', { id }))}` +
-            `<div><small>${t('demoTicket')}</small><b>${seatName(s)}</b>` +
-            `<span>${esc(venue.fixture.home.name[getLang()])} ${t('vs')} ${esc(venue.fixture.away.name[getLang()])}</span>` +
-            `<span>${formatDateTime(venue.fixture.kickoff)}</span></div></li>`
-          );
-        })
-        .join('')}</ul>` +
-      `<div class="actions"><button type="button" class="btn primary" data-action="close-dialog">${t('done')}</button></div>`;
+        `<p class="ref">${t('reference')}: <b dir="ltr">${esc(booking.reference)}</b></p>` +
+        `<p class="demo">${t('demoNotice')}</p>` +
+        `<ul class="tickets">${seats.map((s) => ticketItem(booking, s)).join('')}</ul>` +
+        `<div class="actions"><button type="button" class="btn primary" data-action="close-dialog">${t('done')}</button></div>`,
+    );
+  }
+
+  async function openBookings(): Promise<void> {
+    const bookings = (await repo.list()).slice().reverse();
+    const sections = bookings.map((booking) => {
+      const seats = booking.seatIds.map((id) => findSeatIndex(layout, id)).filter((i) => i >= 0);
+      return (
+        `<section class="booking"><p class="ref">${t('reference')}: <b dir="ltr">${esc(booking.reference)}</b></p>` +
+        `<p class="sub">${t('bookedOn', { date: formatDateTime(booking.createdAt) })}</p>` +
+        `<ul class="tickets">${seats.map((s) => ticketItem(booking, s)).join('')}</ul></section>`
+      );
+    });
+    openDialog(
+      `<h2 id="dialogTitle">${t('myBookings')}</h2>` +
+        (bookings.length === 0
+          ? `<p class="empty">${t('bookingsEmpty')}</p>`
+          : `<p class="demo">${t('demoNotice')}</p>${sections.join('')}`) +
+        `<div class="actions"><button type="button" class="btn primary" data-action="close-dialog">${t('close')}</button>` +
+        (bookings.length === 0
+          ? ''
+          : `<button type="button" class="btn ghost" data-action="reset">${t('reset')}</button>`) +
+        `</div>`,
+    );
   }
 
   async function confirmBooking(button: HTMLButtonElement): Promise<void> {
@@ -513,6 +758,7 @@ export async function startApp(): Promise<void> {
     for (let i = 0; i < status.length; i++) if (status[i] === SEAT_MINE) status[i] = SEAT_FREE;
     scene.repaint();
     renderCard();
+    dialog.close();
     toast(t('resetDone'));
   }
 
@@ -524,6 +770,7 @@ export async function startApp(): Promise<void> {
         const next: Lang = getLang() === 'ar' ? 'en' : 'ar';
         setLang(next);
         renderAll();
+        scene.labelRows();
         break;
       }
       case 'toggle-drawer':
@@ -535,8 +782,19 @@ export async function startApp(): Promise<void> {
         scene.setAutoRotate(!state.autoRotate);
         break;
       case 'tour':
-        setMode('stadium', -1, -1);
+        setMode('stadium', -1, []);
         scene.startTour();
+        break;
+      case 'bookings':
+        void openBookings();
+        break;
+      case 'party':
+        state.party = Math.min(venue.maxSeatsPerOrder, Math.max(1, state.party + Number(el.dataset.step)));
+        renderFinder();
+        renderCard();
+        break;
+      case 'best-overall':
+        offer(bestRun(layout, isFree, layout.blocks.filter((b) => state.filter.has(b.category)), state.party, scoreOf));
         break;
       case 'reset':
         void resetBookings();
@@ -554,37 +812,49 @@ export async function startApp(): Promise<void> {
         enterStadium();
         break;
       case 'go-block':
-        if (state.block >= 0) enterBlock(state.block);
+        if (state.mode === 'seat') leaveSeat();
+        break;
+      case 'back':
+        back();
+        break;
+      case 'confirm-seats':
+        enterSeats(state.group, state.seat);
+        break;
+      case 'clear-selection':
+        clearSelection();
+        break;
+      case 'pick-seat':
+        pickSeat(Number(el.dataset.seat));
+        break;
+      case 'view-from':
+        enterSeats(state.group, Number(el.dataset.seat));
         break;
       case 'map-block':
-        enterBlock(Number(el.dataset.block));
+        enterBlock(Number(el.dataset.block), pending());
         break;
-      case 'best-seat': {
-        const seat = bestFreeSeat(layout.blocks[state.block]);
-        if (seat >= 0) enterSeat(seat);
-        else toast(t('noFreeSeats'));
+      case 'best-seat':
+        offer(bestRun(layout, isFree, [layout.blocks[state.block]], state.party, scoreOf));
         break;
-      }
       case 'toggle-seat':
-        toggleBasket(state.seat);
+        toggleBasket(state.group);
         break;
       case 'next-seat':
-      case 'next-row': {
-        const seat =
-          action === 'next-seat'
-            ? nextFreeSeat(layout, status, state.seat)
-            : freeSeatInNextRow(layout, status, state.seat);
-        if (seat >= 0) enterSeat(seat);
-        else toast(t('noFreeSeats'));
+        offer(nextRun(layout, isFree, state.group[state.group.length - 1], state.group.length), state.group.length);
         break;
-      }
+      case 'next-row':
+        offer(runInNextRow(layout, isFree, state.seat, state.group.length), state.group.length);
+        break;
+      case 'view-booked':
+        dialog.close();
+        enterSeats([Number(el.dataset.seat)]);
+        break;
       case 'view-seat':
         state.drawerOpen = false;
         renderDrawer();
-        enterSeat(Number(el.dataset.seat));
+        enterSeats([Number(el.dataset.seat)]);
         break;
       case 'remove-seat':
-        toggleBasket(Number(el.dataset.seat));
+        toggleBasket([Number(el.dataset.seat)]);
         break;
       case 'checkout':
         openCheckout();
@@ -597,6 +867,54 @@ export async function startApp(): Promise<void> {
         break;
     }
   }
+
+  function renderAll(): void {
+    renderStatic();
+    renderCrumbs();
+    renderCard();
+    renderDrawer();
+    renderMinimapState();
+    $('hint').textContent = hintFor(state.mode);
+    if (dialog.open) dialog.close();
+  }
+
+  buildMinimap();
+  renderAll();
+  $('sceneStatus').textContent = t('loading');
+  document.body.dataset.scene = 'loading';
+
+  try {
+    const { StadiumScene: Scene } = await sceneModule;
+    scene = new Scene($('scene'), layout, venue, status, {
+      onBlockHover: (b, x, y) => showTooltip(b === null ? null : blockTooltip(layout.blocks[b]), x, y),
+      onBlockPick: (b) => enterBlock(b, pending()),
+      onSeatHover: (s, x, y) => showTooltip(s === null ? null : seatTooltip(s), x, y),
+      onSeatPick: (s) => pickSeat(s),
+      onSeatApproach: (s) => enterBlock(layout.seatBlock[s], pending(), s),
+      rowLabel: (row) => `${t('row')} ${formatNumber(row)}`,
+      onAutoRotateChange: (on) => {
+        state.autoRotate = on;
+        renderTools();
+      },
+    });
+    await scene.ready;
+  } catch {
+    document.body.dataset.scene = 'failed';
+    $('sceneStatus').innerHTML =
+      `<p>${t('loadFailed')}</p><button type="button" class="btn primary" id="retryBtn">${t('retry')}</button>`;
+    $('retryBtn').addEventListener('click', () => window.location.reload());
+    return;
+  }
+  document.body.dataset.scene = 'ready';
+  $('sceneStatus').textContent = '';
+  if (state.basket.length > 0) scene.setBasket(new Set(state.basket));
+  scene.setAutoRotate(!window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  syncInsets();
+  const observer = new ResizeObserver(() => syncInsets());
+  for (const id of ['topbar', 'legendPanel', 'card']) observer.observe($(id));
+
+  steps.start();
+  window.addEventListener('popstate', (e) => steps.popped(e.state));
 
   document.addEventListener('click', (e) => {
     const el = (e.target as Element).closest<HTMLElement>('[data-action]');
@@ -615,21 +933,4 @@ export async function startApp(): Promise<void> {
       handle('map-block', target);
     } else if (e.key === 'Escape' && !dialog.open) back();
   });
-
-  function renderAll(): void {
-    renderStatic();
-    renderCrumbs();
-    renderCard();
-    renderDrawer();
-    renderMinimapState();
-    $('basketCount').textContent = formatNumber(state.basket.length);
-    $('basketBtn').setAttribute('aria-label', t('basketOpen', { n: formatNumber(state.basket.length) }));
-    $('hint').textContent = t(
-      state.mode === 'stadium' ? 'hintStadium' : state.mode === 'block' ? 'hintBlock' : 'hintSeat',
-    );
-    if (dialog.open) dialog.close();
-  }
-
-  buildMinimap();
-  renderAll();
 }

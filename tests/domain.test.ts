@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { venue } from '../src/config/venue';
 import { buildEllipseTable, pointAtArc } from '../src/domain/geometry';
 import {
+  bestRun,
   buildLayout,
   computeSold,
   findSeatIndex,
-  freeSeatInNextRow,
-  nextFreeSeat,
+  nextRun,
+  runFrom,
+  runInNextRow,
   SEAT_FREE,
   SEAT_SOLD,
   seatId,
@@ -118,27 +120,69 @@ describe('availability', () => {
     expect(ratio).toBeLessThan(0.65);
   });
 
-  it('finds the next free seat inside the same block', () => {
-    const block = layout.blocks[3];
-    const next = nextFreeSeat(layout, status, block.seatStart);
-    expect(next).toBeGreaterThan(block.seatStart);
-    expect(next).toBeLessThan(block.seatStart + block.seatCount);
-    expect(status[next]).toBe(SEAT_FREE);
+  it('leaves room for groups of six in most blocks', () => {
+    const free = (i: number) => status[i] === SEAT_FREE;
+    const withRoom = layout.blocks.filter((b) => bestRun(layout, free, [b], 6, () => 1).length === 6);
+    expect(withRoom.length).toBeGreaterThan(layout.blocks.length * 0.8);
+  });
+});
+
+describe('neighbouring seats', () => {
+  const status = computeSold(layout, venue.soldSeed);
+  const free = (i: number) => status[i] === SEAT_FREE;
+  const block = layout.blocks[3];
+
+  const expectTogether = (run: number[], count: number) => {
+    expect(run).toHaveLength(count);
+    expect(run.every(free)).toBe(true);
+    expect(new Set(run.map((i) => layout.seatRow[i])).size).toBe(1);
+    expect(new Set(run.map((i) => layout.seatBlock[i])).size).toBe(1);
+    run.forEach((seat, k) => expect(seat).toBe(run[0] + k));
+  };
+
+  it('never runs past the end of a row', () => {
+    const row = block.rows[0];
+    const lastSeat = row.seatStart + row.count - 1;
+    expect(runFrom(layout, () => true, lastSeat, 1)).toEqual([lastSeat]);
+    expect(runFrom(layout, () => true, lastSeat, 2)).toEqual([]);
   });
 
-  it('moves to a free seat in a different row', () => {
-    const block = layout.blocks[3];
-    const start = block.rows[0].seatStart;
-    const next = freeSeatInNextRow(layout, status, start);
-    expect(status[next]).toBe(SEAT_FREE);
-    expect(layout.seatRow[next]).not.toBe(layout.seatRow[start]);
-    expect(layout.seatBlock[next]).toBe(block.index);
+  it('finds the next free seats inside the same block', () => {
+    for (const count of [1, 2, 4]) {
+      const run = nextRun(layout, free, block.seatStart, count);
+      expectTogether(run, count);
+      expect(run[0]).toBeGreaterThan(block.seatStart);
+      expect(layout.seatBlock[run[0]]).toBe(block.index);
+    }
   });
 
-  it('returns -1 when the block is full', () => {
-    const full = new Uint8Array(layout.seatCount).fill(SEAT_SOLD);
-    expect(nextFreeSeat(layout, full, 0)).toBe(-1);
-    expect(freeSeatInNextRow(layout, full, 0)).toBe(-1);
+  it('moves to free seats in a different row', () => {
+    for (const count of [1, 3]) {
+      const start = block.rows[0].seatStart;
+      const run = runInNextRow(layout, free, start, count);
+      expectTogether(run, count);
+      expect(layout.seatRow[run[0]]).not.toBe(layout.seatRow[start]);
+      expect(layout.seatBlock[run[0]]).toBe(block.index);
+    }
+  });
+
+  it('picks the best-rated group, not just the first one', () => {
+    const target = block.rows[7].seatStart + 4;
+    const run = bestRun(layout, () => true, [block], 2, (i) => (i === target || i === target + 1 ? 10 : 1));
+    expect(run).toEqual([target, target + 1]);
+  });
+
+  it('only searches the given blocks', () => {
+    const run = bestRun(layout, free, [layout.blocks[9]], 3, () => 1);
+    expectTogether(run, 3);
+    expect(layout.seatBlock[run[0]]).toBe(9);
+  });
+
+  it('returns nothing when there is no room', () => {
+    const none = () => false;
+    expect(nextRun(layout, none, 0, 2)).toEqual([]);
+    expect(runInNextRow(layout, none, 0, 2)).toEqual([]);
+    expect(bestRun(layout, none, layout.blocks, 2, () => 1)).toEqual([]);
   });
 });
 
