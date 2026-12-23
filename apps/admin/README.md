@@ -44,9 +44,27 @@ pnpm e2e
 `pnpm e2e` builds the panel with sample data, serves it on port 5310 (`E2E_PORT` changes it) and
 drives the Chrome that is already installed, in both languages and themes and from 320 to 1440 pixels.
 
+The `live-*` journeys are skipped there. They run on their own against a real API server with its
+development tools on and the sample data in place, which must accept writes from the panel's origin:
+
+```bash
+E2E_API_URL=http://127.0.0.1:5320 MQ_STAFF_PASSWORD=... pnpm e2e
+```
+
+- `E2E_API_URL`: the server the freshly built panel forwards `/api` to.
+- `E2E_BASE_URL`: a panel that is already being served, instead of building one. Give both to run
+  the journeys against it.
+- `MQ_STAFF_PASSWORD`: the password of the sample staff accounts.
+
+They can be repeated on the same database, one run at a time: each makes its own bookings, matches
+and staff, and leaves them cancelled or switched off. The server's rate limits stay on, so a run
+that signs in too often waits for the next minute.
+
 ## Serving it
 
-The build is static files with a fallback to `index.html`, on the same origin as `/api`. The page
+The build is static files with a fallback to `index.html`, on the same origin as `/api`. All of `/api`
+has to reach the server, not only `/api/panel`: the booking limits come from the customer endpoint
+`/api/app/v1/pitches/{slug}`. The page
 carries its own content policy; the host has to add what a page cannot say about itself:
 
 - `Cache-Control: no-store` for `index.html` (files under `/assets` are named by their content and
