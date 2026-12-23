@@ -123,9 +123,9 @@ test("a guest erases everything with one confirmation and no password", async ({
   expect(await page.evaluate(() => localStorage.getItem("mq-mock:user"))).toBe("null");
 });
 
-test("a stranger is told nothing is kept, and no session is made for the visit", async ({ page }) => {
+test("a stranger is invited to sign in, and no session is made for the visit", async ({ page }) => {
   await seed(page, { user: null });
   await page.goto("/en/account");
-  await expect(page.getByRole("heading", { name: "We hold nothing about you" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "You're not signed in" })).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem("mq-mock:user"))).toBe("null");
 });
