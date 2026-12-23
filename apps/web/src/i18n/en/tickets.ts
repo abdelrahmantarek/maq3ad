@@ -151,7 +151,7 @@ const tickets: typeof ar = {
 
   errors: {
     seatsUnavailable: "Another customer was faster to one of these seats. Please choose another.",
-    tooManySeats: "That is more seats than one customer can have for this match.",
+    tooManySeats: "That is more seats than one customer can have for this match, including any you have already booked.",
     salesNotOpen: "Seats for this match are not on sale yet.",
     salesClosed: "Sales for this match are closed.",
     holdGone: "Time ran out and the seats went back on sale. Please choose your seats again.",

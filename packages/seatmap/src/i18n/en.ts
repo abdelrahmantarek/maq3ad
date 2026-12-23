@@ -41,6 +41,7 @@ export const en: typeof ar = {
   hintSeat: 'Drag to look around 360°, scroll to zoom.',
   seatSold: 'This seat is sold.',
   basketFull: 'You can add up to {n} seats per order.',
+  basketFullBooked: 'You can have up to {n} seats for this match, and you have already booked {booked}.',
   demoNotice: 'Demo only: no real payment is taken, no card details are requested, and tickets are not valid for entry.',
   paymentMethod: 'Payment method (demo)',
   payCard: 'Bank card',
