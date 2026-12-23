@@ -97,6 +97,7 @@ const pitches: typeof ar = {
     tomorrow: "Tomorrow",
     newWeek: "A new week starts",
     dayFull: "Fully booked",
+    dayFullShort: "Full",
     dayClosed: "Closed",
     timesOn: "Hours on {day}",
     zone: "Times are {zone}",
@@ -140,10 +141,11 @@ const pitches: typeof ar = {
   summary: {
     title: "Your booking",
     empty: "Tap the hour you want to start, then choose how long, or tap the next hour.",
-    duration: "Duration",
+    duration: "Duration in hours",
     durationUnavailable: "The following hours are not available",
     period: "{from} to {to}",
     total: "Total",
+    feeIncluded: "service fee included",
     lines: "Hour by hour",
     book: "Book this time",
     booking: "Holding your time",
@@ -207,14 +209,13 @@ const pitches: typeof ar = {
     missingTitle: "We can't find this booking",
     missingText: "The link is not right, or the booking belongs to another session.",
     browse: "Browse pitches",
-    paid: "Your booking is confirmed",
   },
 
   booking: {
     metaTitle: "Pitch booking details",
     loading: "Loading the booking",
     confirmedTitle: "Your pitch is booked",
-    confirmedText: "See you there. The booking reference is all you need to find these details again.",
+    confirmedText: "See you there. These details are always under Bookings.",
     completedTitle: "This booking has taken place",
     noShowTitle: "This booking was recorded as a no-show",
     cancelledTitle: "This booking was cancelled",
@@ -284,7 +285,7 @@ const pitches: typeof ar = {
 
   home: {
     title: "Pitches by the hour",
-    intro: "Choose a pitch and book its next free hour.",
+    intro: "Choose a pitch, then your day and hour.",
     all: "All pitches",
   },
 };

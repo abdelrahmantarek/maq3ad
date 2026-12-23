@@ -73,15 +73,15 @@ describe("opening hours and peak times", () => {
   it("recognises rules for every day and for whole days", () => {
     expect(describePeak(pitch.peakRules)).toEqual([
       { everyDay: true, weekdays: [6, 0, 1, 2, 3, 4, 5], allDay: false, from: "17:00", to: "24:00" },
-      { everyDay: false, weekdays: [6, 5], allDay: true, from: "00:00", to: "24:00" },
+      { everyDay: false, weekdays: [5, 6], allDay: true, from: "00:00", to: "24:00" },
     ]);
   });
 
   it("writes weekdays and times in the page's language", () => {
     expect(weekdayName(0, "en-GB")).toBe("Sunday");
     expect(weekdayName(5, "ar-EG")).toBe("الجمعة");
-    expect(clockLabel("17:00", "en-GB")).toBe("5:00 pm");
-    expect(clockLabel("24:00", "en-GB")).toBe("12:00 am");
+    expect(clockLabel("17:00", "en-GB")).toBe("17:00");
+    expect(clockLabel("24:00", "en-GB")).toBe("0:00");
     expect(clockLabel("08:00", "ar-EG")).toContain("٨:٠٠");
   });
 });

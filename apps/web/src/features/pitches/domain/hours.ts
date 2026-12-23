@@ -21,11 +21,18 @@ export function groupOpeningHours(hours: OpeningHours[]): HoursGroup[] {
 
 export type PeakPeriod = { everyDay: boolean; weekdays: Weekday[]; allDay: boolean; from: string; to: string };
 
+/** Saturday first, unless that would split a run: Friday and Saturday stay in this order. */
+function inSequence(weekdays: number[]): Weekday[] {
+  const days = weekOrder.filter((day) => weekdays.includes(day));
+  const start = days.findIndex((day) => !weekdays.includes((day + 6) % 7));
+  return start > 0 ? [...days.slice(start), ...days.slice(0, start)] : days;
+}
+
 /** Peak rules in display order, with "every day" and "all day" recognised. */
 export function describePeak(rules: PeakRule[]): PeakPeriod[] {
   return rules.map((rule) => ({
     everyDay: weekOrder.every((day) => rule.weekdays.includes(day)),
-    weekdays: weekOrder.filter((day) => rule.weekdays.includes(day)),
+    weekdays: inSequence(rule.weekdays),
     allDay: rule.from === "00:00" && (rule.to === "24:00" || rule.to === "00:00"),
     from: rule.from,
     to: rule.to,
@@ -41,13 +48,16 @@ export function weekdayName(weekday: number, tag: string, style: "long" | "short
   );
 }
 
-/** Formats "17:00" (or "24:00") the way the language writes a time of day. */
+export function monthName(date: string, tag: string): string {
+  return new Intl.DateTimeFormat(tag, { month: "short", timeZone: "UTC" }).format(Date.parse(`${date}T00:00:00Z`));
+}
+
+/** Formats "17:00" (or "24:00") the way `formatInstant` writes the time of an hour. */
 export function clockLabel(time: string, tag: string): string {
   const [hour = 0, minute = 0] = time.split(":").map(Number);
   return new Intl.DateTimeFormat(tag, {
     hour: "numeric",
     minute: "2-digit",
-    hour12: true,
     timeZone: "UTC",
   }).format(referenceSunday + (hour * 60 + minute) * 60_000);
 }

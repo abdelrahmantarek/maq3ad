@@ -63,3 +63,11 @@ export function filterPitches(pitches: PitchSummary[], filters: PitchFilters): P
     return words.every((word) => text.includes(word));
   });
 }
+
+/** A short selection that shows different sports before repeating one. */
+export function chooseFeatured(pitches: PitchSummary[], count: number): PitchSummary[] {
+  const seen = new Set<Sport>();
+  const firsts = pitches.filter(({ sport }) => !seen.has(sport) && seen.add(sport));
+  const rest = pitches.filter((pitch) => !firsts.includes(pitch));
+  return [...firsts, ...rest].slice(0, count);
+}

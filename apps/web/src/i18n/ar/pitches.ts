@@ -107,6 +107,7 @@ const pitches = {
     tomorrow: "غدًا",
     newWeek: "بداية أسبوع جديد",
     dayFull: "محجوز بالكامل",
+    dayFullShort: "مكتمل",
     dayClosed: "مغلق",
     timesOn: "الساعات يوم {day}",
     zone: "الأوقات {zone}",
@@ -150,10 +151,11 @@ const pitches = {
   summary: {
     title: "حجزك",
     empty: "اضغط على ساعة البداية، ثم اختر المدة أو اضغط على الساعة التالية.",
-    duration: "المدة",
+    duration: "المدة بالساعات",
     durationUnavailable: "الساعات التالية غير متاحة",
     period: "من {from} إلى {to}",
     total: "الإجمالي",
+    feeIncluded: "شامل رسوم الخدمة",
     lines: "تفصيل الساعات",
     book: "احجز هذا الوقت",
     booking: "نحجز لك الوقت",
@@ -217,14 +219,13 @@ const pitches = {
     missingTitle: "لا نجد هذا الحجز",
     missingText: "الرابط غير صحيح، أو أن الحجز يخص جلسة أخرى.",
     browse: "تصفّح الملاعب",
-    paid: "تأكّد حجزك",
   },
 
   booking: {
     metaTitle: "تفاصيل حجز الملعب",
     loading: "نحمّل تفاصيل الحجز",
     confirmedTitle: "ملعبك محجوز",
-    confirmedText: "نراك في الموعد. رقم الحجز يكفي للوصول إلى تفاصيله.",
+    confirmedText: "نراك في الموعد. تجد هذه التفاصيل دائمًا في «حجوزاتي».",
     completedTitle: "انتهى موعد هذا الحجز",
     noShowTitle: "سُجّل هذا الموعد دون حضور",
     cancelledTitle: "أُلغي هذا الحجز",
@@ -294,7 +295,7 @@ const pitches = {
 
   home: {
     title: "ملاعب بالساعة",
-    intro: "اختر ملعبك واحجز ساعته الآن.",
+    intro: "اختر ملعبك، ثم يومك وساعتك.",
     all: "كل الملاعب",
   },
 };

@@ -1,4 +1,5 @@
-import type { PitchBooking, PitchBookingStatus } from "../api/types";
+import type { AvailabilityDay, PitchBooking, PitchBookingStatus, PitchDetail, Slot } from "../api/types";
+import { longestRun, selectedSlots, selectionTotal } from "./selection";
 
 /** Where a visit to the checkout page belongs, given the booking's state. */
 export type CheckoutStep = "details" | "payment" | "done" | "ended";
@@ -32,6 +33,30 @@ export function openBookingOf(bookings: PitchBooking[], pitchId: string, now: nu
       return booking.pitch.id === pitchId && deadline !== null && Date.parse(deadline) > now;
     }) ?? null
   );
+}
+
+/** Until when a booking that starts then could be cancelled, by the pitch's policy. */
+export function cancelDeadline(startsAt: string, policy: Pick<PitchDetail["policy"], "cancelUntilHoursBefore">): string {
+  return new Date(Date.parse(startsAt) - policy.cancelUntilHoursBefore * 3_600_000).toISOString();
+}
+
+type Movable = Pick<PitchBooking, "startsAt" | "slots" | "lines" | "pricing">;
+
+/**
+ * The hours of a day a booking can move to: the same length at the same total. The booking's
+ * own hours count as free, so it can also move by a single hour.
+ */
+export function moveOptions(day: Pick<AvailabilityDay, "slots">, booking: Movable): Pick<Slot, "startsAt" | "endsAt">[] {
+  const own = new Set(booking.lines.map((line) => line.startsAt));
+  const slots = day.slots.map((slot) =>
+    slot.status === "mine" && own.has(slot.startsAt) ? { ...slot, status: "free" as const } : slot,
+  );
+  return slots.flatMap(({ startsAt }) => {
+    if (startsAt === booking.startsAt || longestRun(slots, startsAt, booking.slots) < booking.slots) return [];
+    const wanted = selectedSlots(slots, { startsAt, count: booking.slots });
+    const last = wanted.at(-1);
+    return last && selectionTotal(wanted) === booking.pricing.totalMinor ? [{ startsAt, endsAt: last.endsAt }] : [];
+  });
 }
 
 export function checkoutPath(id: string): string {
