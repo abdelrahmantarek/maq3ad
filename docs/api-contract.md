@@ -140,6 +140,11 @@ Codes: `invalid_credentials` 401 (also for unknown e-mail and locked accounts),
 Passwords: at least 8 characters with a letter and a digit. Registration asks for a name,
 an e-mail and a password; the phone is optional; nothing else is collected.
 
+Links in e-mails carry their secret after `#`, which a browser never sends to a server:
+`/{locale}/verify-email#userId=…&token=…` and `/{locale}/reset-password#userId=…&token=…`.
+The page reads the two values and posts them. A reset link works for an hour and a
+verification link for 24 hours; only the newest link of each kind works.
+
 ## 3. Customers: matches and tickets
 
 ```ts
@@ -183,7 +188,7 @@ before `salesOpenAt`; else `soldOut` when nothing is left; else `onSale`.
 | `GET /matches?from=&to=&teamId=&competitionId=&status=&page=&pageSize=` | `Paged<MatchSummary>`, ordered by kick-off; `from`/`to` are dates; past matches only when asked for |
 | `GET /matches/{slug}` | `MatchDetail` |
 | `GET /teams`, `GET /competitions` | arrays, for filters |
-| `GET /stadiums/{slug}/layout` | `StadiumLayout` (immutable per `version`, cache it) |
+| `GET /stadiums/{slug}/layout?v={layoutVersion}` | `StadiumLayout` (`ETag`). Immutable per `version`: with the current `v` it may be cached for a year, without it for an hour |
 | `GET /matches/{id}/seats` | `SeatMapState`; supports `If-None-Match` |
 
 ```ts
@@ -221,7 +226,7 @@ seat is held (`holdMinutes`, 10) and never extended by later changes or by reloa
 | Method and path | Body | Result |
 |---|---|---|
 | `GET /matches/{id}/hold` | – | `TicketHold`, or `204` when there is none |
-| `PUT /matches/{id}/hold` | `{ seats: number[] }` (the complete wanted set) | `TicketHold`; all or nothing |
+| `PUT /matches/{id}/hold` | `{ seats: number[] }` (the complete wanted set) | `TicketHold`; all or nothing. An empty set releases the basket and answers `204` |
 | `DELETE /matches/{id}/hold` | – | `204` |
 
 ```ts
@@ -250,7 +255,7 @@ seat. Two customers can never hold or own the same seat of a match: the database
 | `GET /ticket-orders?page=&pageSize=` | – | `Paged<TicketOrder>` of the customer |
 | `GET /ticket-orders/{id}` | – | `TicketOrder` |
 | `POST /ticket-orders/{id}/cancel` | `{ requestId, reason?: string }` | `TicketOrder` |
-| `POST /ticket-orders/{id}/accept-change` | `{ requestId }` | `TicketOrder` |
+| `POST /ticket-orders/{id}/accept-change` | `{ requestId, version?: number }` | `TicketOrder`; with `version`, a change newer than the one the customer saw is not accepted (`version_conflict`) |
 | `GET /tickets/{id}/qr.svg` | – | `image/svg+xml`, owner only, `Cache-Control: private, no-store` |
 
 ```ts
@@ -440,6 +445,16 @@ type ScheduleItem = {
 Guests have a schedule too: everything here works with any session. Site paths used in
 `path`: `/bookings/tickets/{id}` and `/bookings/pitches/{id}`.
 
+- A basket of seats is not an order yet: its item has `status: 'held'`, an empty `code`, the
+  hold's id, and the path `/matches/{slug}/seats`.
+- `upcoming` is everything that has not ended yet, whatever its status, so a booking that
+  staff cancelled stays there with its notice until its time has passed. `next` is the
+  nearest confirmed item that has not started.
+- The `.ics` downloads take `?lang=ar|en`, because a plain link cannot send the site's
+  language; without it `Accept-Language` decides. A downloaded file holds the confirmed
+  items to come; the subscription link also keeps what ended in the last 30 days, so that
+  an event does not vanish from the customer's calendar when the match ends.
+
 ## 6. Staff panel (`/api/panel/v1`)
 
 Roles: `admin` (everything) and `staff` (calendar, bookings, orders, check-in; no customer
@@ -462,9 +477,12 @@ type PanelUser = { id: string; name: string; email: string; role: 'admin' | 'sta
 | `POST /auth/2fa/setup` | – | `{ sharedKey: string; otpauthUri: string; qrSvg: string }` (only in step `twoFactorSetup`) |
 | `POST /auth/2fa/verify` | `{ code }` (a TOTP code or a recovery code) | `{ user: PanelUser; recoveryCodes: string[] \| null }` (codes only right after setup) |
 | `GET /auth/session` | – | `{ user: PanelUser \| null; demo: boolean; serverTime: string }` |
+| `POST /auth/password` | `{ currentPassword, newPassword }` | `204`; how staff replace the temporary password they were given |
 | `POST /auth/logout` | – | `204` |
 
-Codes: `invalid_credentials` 401, `invalid_code` 401, `two_factor_required` 401.
+Codes: `invalid_credentials` 401, `invalid_code` 401, `two_factor_required` 401. A code is
+accepted once: the same code from a second browser answers `invalid_code`. Five wrong
+passwords, or five wrong codes, pause the account for 15 minutes.
 
 ### Pitch calendar and bookings
 
@@ -514,6 +532,10 @@ type PanelBooking = PanelBookingEvent & {
 | `POST /pitch-blocks` | `{ pitchId, startsAt, endsAt, reason, requestId }` | `201 PanelBlock`; `slot_unavailable` (`params.bookings`: codes) when it would cover a live booking |
 | `DELETE /pitch-blocks/{id}` | – | `204` |
 
+Codes, besides the customer ones: `booking_not_movable` 409 (only a confirmed booking that
+has not started moves), `attendance_not_open` 409 (`complete` and `no-show` work from the
+start of a confirmed booking), `already_paid` 409.
+
 ### Pitches
 
 ```ts
@@ -535,7 +557,8 @@ type PitchesOverview = {
 `GET /facilities` → `Facility[]`; `GET /pitches` → `PanelPitch[]`;
 `PATCH /pitches/{id}` `{ priceMinor?, peakPriceMinor?, active?, openingHours?, peakRules?, version }`
 → `PanelPitch` (existing bookings keep their prices); `GET /pitches/overview?days=7|30|90` →
-`PitchesOverview`.
+`PitchesOverview`. Field codes of the timetable in `PATCH /pitches/{id}`: `invalid_weekday`,
+`duplicate_weekday`, `invalid_time`, `overlapping_hours`.
 
 ### Matches, ticket orders and the gate
 
@@ -586,13 +609,18 @@ type CheckInResult = {
 | `POST /matches/{id}/cancel` | `{ reason, version, requestId }` | `PanelMatch`; every order is cancelled and refunded in full |
 | `GET /matches/{id}/sales` | – | `MatchSales` |
 | `GET /matches/overview` | `days=7\|30\|90` | `MatchesOverview` |
-| `GET /teams`, `GET /competitions`, `GET /stadiums` | – | arrays, for the form |
+| `GET /teams`, `GET /competitions`, `GET /stadiums` | – | arrays, for the form; a stadium is `StadiumRef & { categories: { id: number; name: Localized; color: string; seats: number }[] }` |
 | `POST /ticket-orders/search` | `{ q?, status?: OrderStatus[], matchId?, page?, pageSize? }` | `Paged<PanelTicketOrder>` |
 | `GET /ticket-orders/{id}` | – | `PanelTicketOrderDetail` |
 | `POST /ticket-orders/{id}/cancel` | `{ reason, version, requestId }` | `PanelTicketOrderDetail`; full refund, `changeNotice` |
 | `POST /ticket-orders/{id}/reveal-phone` | – | `{ phone: string }` (audited) |
 | `POST /check-in` | `{ code: string; matchId?: string }` (a ticket code or the scanned token) | `CheckInResult`, always `200` |
 | `GET /check-in/stats` | `matchId=` | `{ admitted: number; total: number }` |
+
+Codes: `stadium_busy` 409 (two matches in one stadium need 120 minutes between their
+kick-offs), `match_not_editable` 409 (finished or cancelled). Writing matches is for
+`admin`; orders and the gate are for every member of staff. The gate opens
+`gatesOpenHoursBefore` before kick-off.
 
 ### Customers, audit and staff (admin only)
 
@@ -625,7 +653,7 @@ type PanelStaff = { id: string; name: string; email: string; role: 'admin' | 'st
 | `GET /audit` | `actorId=&action=&from=&to=&page=&pageSize=` | `Paged<AuditEntry>` (read-only) |
 | `GET /staff` | – | `PanelStaff[]` |
 | `POST /staff` | `{ name, email, role }` | `{ staff: PanelStaff; temporaryPassword: string }` |
-| `PATCH /staff/{id}` | `{ role?, active?, resetTwoFactor?: true }` | `PanelStaff` |
+| `PATCH /staff/{id}` | `{ role?, active?, resetTwoFactor?: true }` | `PanelStaff`; `last_admin` 409 when it would leave no active admin |
 
 There is no bulk export of customers.
 
@@ -635,6 +663,6 @@ Mapped only when the server runs in development, never elsewhere:
 
 | Method and path | What it does |
 |---|---|
-| `GET /api/dev/mailbox?to=` | the e-mails the server would have sent (verification, reset, confirmations) |
-| `GET /api/dev/totp?email=` | the current two-factor code of a seeded staff account |
-| `POST /api/dev/clock/advance` `{ seconds }`, `DELETE /api/dev/clock` | shifts the server's clock forward (to watch holds and deadlines expire) and resets it |
+| `GET /api/dev/mailbox?to=` | the e-mails the server would have sent (verification, reset): `{ items: { to, kind, subject, text, sentAt }[] }` |
+| `GET /api/dev/totp?email=` | a two-factor code of a seeded staff account: `{ code, usableAt, serverTime }`. A code is accepted once, so when `usableAt` is later than `serverTime` the caller waits until then |
+| `POST /api/dev/clock/advance` `{ seconds }`, `DELETE /api/dev/clock` | shifts the server's clock forward (to watch holds and deadlines expire) and resets it: `{ serverTime, offsetSeconds }`. Sessions follow the same clock, so a staff session ends once it is 12 hours ahead |
