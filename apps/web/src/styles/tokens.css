@@ -138,7 +138,7 @@
   --color-info-soft: var(--mq-info-soft);
 
   --font-*: initial;
-  --font-sans: var(--font-alexandria), "Noto Sans Arabic", "Geeza Pro", "Segoe UI", Tahoma, sans-serif;
+  --font-sans: var(--font-alexandria), "Alexandria Desktop", "Alexandria iOS", "Alexandria Android", sans-serif;
   --font-weight-*: initial;
   --font-weight-normal: 400;
   --font-weight-bold: 700;

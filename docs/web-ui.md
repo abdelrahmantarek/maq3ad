@@ -4,7 +4,7 @@ What `apps/web` offers to every feature. Import components by file, for example
 `import { Button } from "@/components/ui/button"`; there is no barrel file.
 Every component in every state: `/ar/ui-kit` and `/en/ui-kit` (mock mode only).
 
-Contents: [Look](#look) · [Page frame](#page-frame) · [Components](#components) ·
+Contents: [Look](#look) · [Font and pictures](#font-and-pictures) · [Page frame](#page-frame) · [Components](#components) ·
 [Booking parts](#booking-parts) · [Texts](#texts) · [Session](#session) ·
 [Server clock](#server-clock) · [Formatting](#formatting) ·
 [Loading, empty, error](#loading-empty-error) · [Caching in Next 16](#caching-in-next-16) ·
@@ -42,6 +42,25 @@ Utilities: `shell` (centred column), `link` (link in running text), `flip-rtl` (
 
 RTL: write `ms-` `me-` `ps-` `pe-` `start-` `end-` `text-start`, never left and right.
 `<ChevronEndIcon>` and `<ArrowEndIcon>` already point with the reading direction.
+
+## Font and pictures
+
+**Alexandria**, one family drawn for Arabic and Latin together, by Mohamed Gaber and Julieta
+Ulanovsky. Copyright 2022 The Alexandria Project Authors, under the
+[SIL Open Font License 1.1](https://github.com/google/fonts/blob/main/ofl/alexandria/OFL.txt),
+which allows commercial use and serving it from our own address (checked on 2026-12-24).
+`next/font` downloads it from Google Fonts while building; the font files are not in the
+repository, and visitors get them from this site only.
+
+Until it arrives the page is drawn in a font the device already has, scaled in
+`styles/fallback-fonts.css` to Alexandria's widths, so that lines break in the same places and
+nothing moves. Those numbers belong to this font and these two weights: a new font or weight
+needs new ones. `e2e/core-font.spec.ts` watches over it.
+
+**The stadium on the home page** (`src/assets/hero-stadium.jpg`) and the pictures for shared links
+(`public/og`) are our own: drawn once with three.js from the geometry of the made-up stadium in
+`packages/seatmap`, with one seat lit. No photograph, no real stadium and nothing by anybody
+else is in them.
 
 ## Page frame
 

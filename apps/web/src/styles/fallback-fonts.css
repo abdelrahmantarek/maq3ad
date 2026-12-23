@@ -1,0 +1,218 @@
+/*
+ * What the page is drawn with until Alexandria arrives: the fonts devices already have, scaled
+ * to its width and line box, so that lines break in the same places and nothing moves when it
+ * replaces them. One family per system, because each font needs its own numbers; a family
+ * whose fonts are missing is skipped.
+ *
+ * size-adjust is how wide something is in Alexandria divided by how wide it is in the device's
+ * font, for each weight: the site's own words in src/i18n, the Arabic digits, and the space,
+ * which are apart because their proportions differ from the letters'. ascent-override and
+ * descent-override are Alexandria's 0.968 and 0.251 divided by it. Measure again if the site's
+ * font changes; e2e/core-font.spec.ts notices when they stop fitting.
+ */
+
+/* macOS and Windows. */
+@font-face {
+  font-family: "Alexandria Desktop";
+  font-weight: 400;
+  src: local("Tahoma");
+  unicode-range: U+0600-065F, U+066A-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFC;
+  size-adjust: 110.8%;
+  ascent-override: 87.4%;
+  descent-override: 22.7%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Alexandria Desktop";
+  font-weight: 700;
+  src: local("Tahoma Bold"), local("Tahoma-Bold");
+  unicode-range: U+0600-065F, U+066A-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFC;
+  size-adjust: 105.2%;
+  ascent-override: 92.0%;
+  descent-override: 23.9%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Alexandria Desktop";
+  font-weight: 400;
+  src: local("Tahoma");
+  unicode-range: U+0660-0669;
+  size-adjust: 87.2%;
+  ascent-override: 111.0%;
+  descent-override: 28.8%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Alexandria Desktop";
+  font-weight: 700;
+  src: local("Tahoma Bold"), local("Tahoma-Bold");
+  unicode-range: U+0660-0669;
+  size-adjust: 89.5%;
+  ascent-override: 108.2%;
+  descent-override: 28.0%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Alexandria Desktop";
+  font-weight: 400;
+  src: local("Arial"), local("ArialMT");
+  unicode-range: U+0021-009F, U+00A1-05FF, U+1E00-22FF;
+  size-adjust: 113.7%;
+  ascent-override: 85.1%;
+  descent-override: 22.1%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Alexandria Desktop";
+  font-weight: 700;
+  src: local("Arial Bold"), local("Arial-BoldMT");
+  unicode-range: U+0021-009F, U+00A1-05FF, U+1E00-22FF;
+  size-adjust: 108.7%;
+  ascent-override: 89.1%;
+  descent-override: 23.1%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Alexandria Desktop";
+  font-weight: 400;
+  src: local("Arial"), local("ArialMT");
+  unicode-range: U+0020, U+00A0;
+  size-adjust: 97.2%;
+  ascent-override: 99.6%;
+  descent-override: 25.8%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Alexandria Desktop";
+  font-weight: 700;
+  src: local("Arial Bold"), local("Arial-BoldMT");
+  unicode-range: U+0020, U+00A0;
+  size-adjust: 97.2%;
+  ascent-override: 99.6%;
+  descent-override: 25.8%;
+  line-gap-override: 0%;
+}
+
+/* iOS has no Tahoma; its Latin letters come from the Arial above. */
+@font-face {
+  font-family: "Alexandria iOS";
+  font-weight: 400;
+  src: local("Geeza Pro Regular"), local("GeezaPro");
+  unicode-range: U+0600-065F, U+066A-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFC;
+  size-adjust: 133.4%;
+  ascent-override: 72.6%;
+  descent-override: 18.8%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Alexandria iOS";
+  font-weight: 700;
+  src: local("Geeza Pro Bold"), local("GeezaPro-Bold");
+  unicode-range: U+0600-065F, U+066A-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFC;
+  size-adjust: 123.0%;
+  ascent-override: 78.7%;
+  descent-override: 20.4%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Alexandria iOS";
+  font-weight: 400;
+  src: local("Geeza Pro Regular"), local("GeezaPro");
+  unicode-range: U+0660-0669;
+  size-adjust: 95.0%;
+  ascent-override: 101.9%;
+  descent-override: 26.4%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Alexandria iOS";
+  font-weight: 700;
+  src: local("Geeza Pro Bold"), local("GeezaPro-Bold");
+  unicode-range: U+0660-0669;
+  size-adjust: 102.9%;
+  ascent-override: 94.1%;
+  descent-override: 24.4%;
+  line-gap-override: 0%;
+}
+
+/* Android. */
+@font-face {
+  font-family: "Alexandria Android";
+  font-weight: 400;
+  src: local("Noto Naskh Arabic UI"), local("NotoNaskhArabicUI"), local("Noto Naskh Arabic"), local("NotoNaskhArabic");
+  unicode-range: U+0600-065F, U+066A-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFC;
+  size-adjust: 125.7%;
+  ascent-override: 77.0%;
+  descent-override: 20.0%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Alexandria Android";
+  font-weight: 700;
+  src: local("Noto Naskh Arabic UI Bold"), local("NotoNaskhArabicUI-Bold"), local("Noto Naskh Arabic Bold"), local("NotoNaskhArabic-Bold");
+  unicode-range: U+0600-065F, U+066A-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFC;
+  size-adjust: 132.4%;
+  ascent-override: 73.1%;
+  descent-override: 19.0%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Alexandria Android";
+  font-weight: 400;
+  src: local("Noto Naskh Arabic UI"), local("NotoNaskhArabicUI"), local("Noto Naskh Arabic"), local("NotoNaskhArabic");
+  unicode-range: U+0660-0669;
+  size-adjust: 124.9%;
+  ascent-override: 77.5%;
+  descent-override: 20.1%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Alexandria Android";
+  font-weight: 700;
+  src: local("Noto Naskh Arabic UI Bold"), local("NotoNaskhArabicUI-Bold"), local("Noto Naskh Arabic Bold"), local("NotoNaskhArabic-Bold");
+  unicode-range: U+0660-0669;
+  size-adjust: 128.5%;
+  ascent-override: 75.3%;
+  descent-override: 19.5%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Alexandria Android";
+  font-weight: 400;
+  src: local("Roboto"), local("Roboto-Regular");
+  unicode-range: U+0021-009F, U+00A1-05FF, U+1E00-22FF;
+  size-adjust: 112.7%;
+  ascent-override: 85.9%;
+  descent-override: 22.3%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Alexandria Android";
+  font-weight: 700;
+  src: local("Roboto Bold"), local("Roboto-Bold");
+  unicode-range: U+0021-009F, U+00A1-05FF, U+1E00-22FF;
+  size-adjust: 115.1%;
+  ascent-override: 84.1%;
+  descent-override: 21.8%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Alexandria Android";
+  font-weight: 400;
+  src: local("Roboto"), local("Roboto-Regular");
+  unicode-range: U+0020, U+00A0;
+  size-adjust: 108.9%;
+  ascent-override: 88.9%;
+  descent-override: 23.0%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Alexandria Android";
+  font-weight: 700;
+  src: local("Roboto Bold"), local("Roboto-Bold");
+  unicode-range: U+0020, U+00A0;
+  size-adjust: 108.4%;
+  ascent-override: 89.3%;
+  descent-override: 23.2%;
+  line-gap-override: 0%;
+}
