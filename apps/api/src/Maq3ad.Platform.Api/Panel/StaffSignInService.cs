@@ -23,7 +23,6 @@ public sealed class StaffSignInService(
     SessionStore sessions,
     PasswordCheck passwords,
     TemporaryPasswords temporary,
-    ILookupNormalizer normalizer,
     SecretBox box,
     IAuditLog audit,
     IDemoMode demo,
@@ -36,14 +35,14 @@ public sealed class StaffSignInService(
         var checkedPassword = await passwords.SignInAsync(request.Email, request.Password, UserKinds.Staff, cancellationToken);
         if (checkedPassword.Failed)
         {
-            await LogRefusalAsync(request.Email, cancellationToken);
             return checkedPassword.Error;
         }
 
         var staff = checkedPassword.Value;
         if (await temporary.HasExpiredAsync(staff.Id, cancellationToken))
         {
-            // Answered like a wrong password: whoever found an old note learns nothing from trying it.
+            // Answered like a wrong password: whoever found an old note learns nothing from trying it. Logged
+            // here, because the password itself was right and PasswordCheck has nothing to report.
             logger.LogWarning("Panel sign-in refused for {StaffId}: the temporary password has expired", staff.Id);
             return AuthErrors.InvalidCredentials;
         }
@@ -187,7 +186,10 @@ public sealed class StaffSignInService(
 
     public Task LogoutAsync(CancellationToken cancellationToken) => signIn.EndAsync(cancellationToken);
 
-    /// <summary>Replaces the staff member's own password; every other session of theirs ends.</summary>
+    /// <summary>
+    /// Replaces the staff member's own password. This browser stays signed in with a new cookie; every
+    /// other session of theirs, and a copy of the old cookie, ends.
+    /// </summary>
     public async Task<Result> ChangePasswordAsync(PanelPasswordRequest request, CancellationToken cancellationToken)
     {
         if (!PasswordCheck.IsAcceptable(request.NewPassword))
@@ -204,7 +206,6 @@ public sealed class StaffSignInService(
         var staffId = current.RequiredId;
         if (!await passwords.ConfirmAsync(staffId, request.CurrentPassword, cancellationToken))
         {
-            logger.LogWarning("Panel password change refused for {StaffId}: wrong current password", staffId);
             return AuthErrors.InvalidCredentials;
         }
 
@@ -219,7 +220,7 @@ public sealed class StaffSignInService(
 
             var stamp = await passwords.SetAsync(staffId, request.NewPassword, token);
             await temporary.ClearAsync(staffId, token);
-            await sessions.AdoptStampAsync(sessionId, stamp, token);
+            await signIn.RenewAsync(stamp, token);
             await sessions.RevokeUserAsync(staffId, sessionId, token);
             await audit.RecordAsync("staff.changePassword", "staff", staffId, cancellationToken: token);
             return Result.Ok;
@@ -228,36 +229,6 @@ public sealed class StaffSignInService(
 
     private async Task<PanelUser> DescribeAsync(AppUser staff, CancellationToken cancellationToken) =>
         PanelUser.From(staff, await temporary.IsInUseAsync(staff.Id, cancellationToken));
-
-    /// <summary>
-    /// Says in the log which account was tried and why it stayed closed. Never the address: a mistyped
-    /// one may be a customer's, and people type passwords there.
-    /// </summary>
-    private async Task LogRefusalAsync(string email, CancellationToken cancellationToken)
-    {
-        var normalized = normalizer.NormalizeEmail(email.Trim());
-        var account = await db.Users.AsNoTracking()
-            .Where(user => user.NormalizedEmail == normalized && user.Kind == UserKinds.Staff)
-            .Select(user => new { user.Id, user.Active, user.LockoutEnd })
-            .SingleOrDefaultAsync(cancellationToken);
-        if (account is null)
-        {
-            logger.LogWarning("Panel sign-in refused: no staff account has this address");
-        }
-        else if (!account.Active)
-        {
-            logger.LogWarning("Panel sign-in refused for {StaffId}: the account is switched off", account.Id);
-        }
-        else if (account.LockoutEnd > time.Now())
-        {
-            logger.LogWarning(
-                "Panel sign-in refused for {StaffId}: too many wrong passwords, paused until {PausedUntil:u}", account.Id, account.LockoutEnd);
-        }
-        else
-        {
-            logger.LogWarning("Panel sign-in refused for {StaffId}: wrong password", account.Id);
-        }
-    }
 
     private async Task<AcceptedCode> AcceptAsync(
         StaffTwoFactor factor, bool enabled, string? code, DateTimeOffset now, CancellationToken cancellationToken)

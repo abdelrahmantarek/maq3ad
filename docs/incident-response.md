@@ -108,9 +108,11 @@ limit who can open them: they contain personal data too.
   customers show names next to masked phones and leave no entry.
 - When that account signed in: `staff.signIn`, and `staff.signInRecovery` for a sign-in with a
   recovery code instead of the authenticator. Ask the person about every one of the latter.
-- Attempts that failed are in the API log, not in the audit log: `Panel sign-in refused for <id>`
-  with the reason, and until when the account is paused. An address that belongs to no staff account
-  is logged without the address.
+- Attempts that failed are in the API log, not in the audit log, one line each. For the password:
+  `PasswordRefused … staff <id>`, and `AccountPaused` for the fifth in a row; without an id the address
+  belongs to no staff account, or to one that is switched off. For what comes after a right password:
+  `Panel sign-in refused for <id>`, with the reason: a wrong code, paused codes, or a temporary
+  password that has expired.
 - For a customer account: its own bookings and contact details only.
 - What was **not** touched, and how that is known. "No evidence" and "evidence of nothing" are
   different answers; write down which one it is.

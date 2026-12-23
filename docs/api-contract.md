@@ -489,7 +489,7 @@ type PanelUser = { id: string; name: string; email: string; role: 'admin' | 'sta
 | `POST /auth/2fa/setup` | – | `{ sharedKey: string; otpauthUri: string; qrSvg: string }` (only in step `twoFactorSetup`) |
 | `POST /auth/2fa/verify` | `{ code }` (a TOTP code or a recovery code) | `{ user: PanelUser; recoveryCodes: string[] \| null }` (codes only right after setup) |
 | `GET /auth/session` | – | `{ user: PanelUser \| null; demo: boolean; serverTime: string }` |
-| `POST /auth/password` | `{ currentPassword, newPassword }` | `204`; this session stays, the account's other ones end, and `mustChangePassword` becomes `false` |
+| `POST /auth/password` | `{ currentPassword, newPassword }` | `204`; this browser stays signed in with a new cookie, the account's other sessions end, and `mustChangePassword` becomes `false` |
 | `POST /auth/logout` | – | `204` |
 
 Codes: `invalid_credentials` 401, `invalid_code` 401, `two_factor_required` 401,
