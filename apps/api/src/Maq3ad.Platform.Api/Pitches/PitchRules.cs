@@ -1,3 +1,5 @@
+using Maq3ad.Platform.Api.Common;
+
 namespace Maq3ad.Platform.Api.Pitches;
 
 public static class PitchBookingStatus
@@ -71,20 +73,20 @@ public static class PitchRules
     public static bool CanTransition(string from, string to) =>
         Transitions.TryGetValue(from, out var next) && next.Contains(to);
 
-    /// <summary>The fee is rounded per slot, half up, so the figures shown always add up to the total.</summary>
+    /// <summary>The fee is rounded per slot, so the figures shown always add up to the total.</summary>
     public static SlotPrice PriceOf(long priceMinor, int feeRatePercent)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(priceMinor);
         ArgumentOutOfRangeException.ThrowIfNegative(feeRatePercent);
-        var fee = ((priceMinor * feeRatePercent) + 50) / 100;
+        var fee = Money.Fee(priceMinor, feeRatePercent);
         return new SlotPrice(priceMinor, fee, priceMinor + fee);
     }
 
     public static bool IsPeak(DateTimeOffset startsAt, PitchTerms terms)
     {
-        var local = PlaceClock.ToLocal(startsAt, terms.Zone);
-        var weekday = (int)local.DayOfWeek;
-        var minute = (local.Hour * 60) + local.Minute;
+        var (date, clock) = ZonedTime.ToLocal(startsAt, terms.Zone);
+        var weekday = (int)date.DayOfWeek;
+        var minute = (clock.Hour * 60) + clock.Minute;
         return terms.PeakRules.Any(rule =>
         {
             var from = PlaceClock.Parse(rule.From);
@@ -131,7 +133,7 @@ public static class PitchRules
 
     /// <summary>The last local date that can be booked today.</summary>
     public static DateOnly LastBookableDate(DateTimeOffset now, int bookAheadDays, TimeZoneInfo zone) =>
-        PlaceClock.LocalDate(now, zone).AddDays(bookAheadDays);
+        ZonedTime.LocalDate(now, zone).AddDays(bookAheadDays);
 
     /// <summary>
     /// The consecutive slots a request asks for. The start has to be the start of a slot of the pitch and every
@@ -151,7 +153,7 @@ public static class PitchRules
             return SlotRequest.Refused(StartProblem.InPast);
         }
 
-        var date = PlaceClock.LocalDate(startsAt, terms.Zone);
+        var date = ZonedTime.LocalDate(startsAt, terms.Zone);
         if (date > LastBookableDate(now, bookAheadDays, terms.Zone))
         {
             return SlotRequest.Refused(StartProblem.TooFarAhead);

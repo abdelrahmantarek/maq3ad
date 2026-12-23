@@ -1,4 +1,5 @@
 using System.Globalization;
+using Maq3ad.Platform.Api.Common;
 
 namespace Maq3ad.Platform.Api.Pitches;
 
@@ -11,7 +12,7 @@ public sealed record PeakRule(int[] Weekdays, string From, string To);
 /// <summary>One bookable slot as real instants plus the wall-clock time people read.</summary>
 public sealed record SlotTime(DateTimeOffset StartsAt, DateTimeOffset EndsAt, DateOnly LocalDate, string LocalStart, string LocalEnd);
 
-/// <summary>Wall-clock times as minutes since midnight, and their conversion to instants.</summary>
+/// <summary>Wall-clock times as minutes since midnight, the way opening hours and tariffs are written.</summary>
 public static class PlaceClock
 {
     public const int MinutesPerDay = 24 * 60;
@@ -43,26 +44,11 @@ public static class PlaceClock
             ? minutes
             : throw new FormatException($"'{text}' is not a wall-clock time.");
 
-    public static string Format(DateTimeOffset local) => local.ToString("HH:mm", CultureInfo.InvariantCulture);
+    public static string Format(TimeOnly time) => time.ToString("HH:mm", CultureInfo.InvariantCulture);
 
-    /// <summary>
-    /// The instant at which the place's clocks show a time. The date and the time are converted together, so a
-    /// day of 23 or 25 hours is right by itself. A time that is skipped in spring moves on to the instant the
-    /// clocks jumped to; a time that happens twice in autumn means its first occurrence.
-    /// </summary>
-    public static DateTimeOffset ToInstant(DateOnly date, int minutes, TimeZoneInfo zone)
-    {
-        var local = date.ToDateTime(TimeOnly.MinValue, DateTimeKind.Unspecified).AddMinutes(minutes);
-        var offset = zone.IsAmbiguousTime(local) ? zone.GetAmbiguousTimeOffsets(local).Max() : zone.GetUtcOffset(local);
-        return new DateTimeOffset(local, offset).ToUniversalTime();
-    }
-
-    public static DateTimeOffset ToLocal(DateTimeOffset instant, TimeZoneInfo zone) => TimeZoneInfo.ConvertTime(instant, zone);
-
-    public static DateOnly LocalDate(DateTimeOffset instant, TimeZoneInfo zone) => DateOnly.FromDateTime(ToLocal(instant, zone).DateTime);
-
-    /// <summary>First instant of a local day.</summary>
-    public static DateTimeOffset StartOfDay(DateOnly date, TimeZoneInfo zone) => ToInstant(date, 0, zone);
+    /// <summary>The instant at which the place's clocks show a time. Minutes past 1440 are the early hours of the next date.</summary>
+    public static DateTimeOffset ToInstant(DateOnly date, int minutes, TimeZoneInfo zone) => ZonedTime.ToUtc(
+        date.AddDays(minutes / MinutesPerDay), new TimeOnly(minutes % MinutesPerDay / 60, minutes % 60), zone);
 }
 
 /// <summary>Turns weekly opening hours into the slots that really exist on a day.</summary>
@@ -88,11 +74,11 @@ public static class PitchHours
             var length = TimeSpan.FromMinutes(slotMinutes);
             for (var start = window.Opens; start + length <= window.Closes; start += length)
             {
-                var localStart = PlaceClock.ToLocal(start, zone);
-                if (DateOnly.FromDateTime(localStart.DateTime) == date)
+                var local = ZonedTime.ToLocal(start, zone);
+                if (local.Date == date)
                 {
                     slots.Add(new SlotTime(start, start + length, date,
-                        PlaceClock.Format(localStart), PlaceClock.Format(PlaceClock.ToLocal(start + length, zone))));
+                        PlaceClock.Format(local.Time), PlaceClock.Format(ZonedTime.ToLocal(start + length, zone).Time)));
                 }
             }
         }

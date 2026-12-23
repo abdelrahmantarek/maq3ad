@@ -1,3 +1,4 @@
+using Maq3ad.Platform.Api.Common;
 using Maq3ad.Platform.Api.Pitches;
 
 namespace Maq3ad.Platform.Api.Tests.Pitches;
@@ -162,7 +163,7 @@ public sealed class PitchRulesTests
         var start = Local("2027-04-30", "02:00");
 
         Assert.Equal(DateTimeOffset.Parse("2027-04-29T23:00:00Z"), start);
-        Assert.Equal("19:00", PlaceClock.Format(PlaceClock.ToLocal(PitchRules.CancelDeadline(start, 6), Cairo)));
+        Assert.Equal("19:00", PlaceClock.Format(ZonedTime.ToLocal(PitchRules.CancelDeadline(start, 6), Cairo).Time));
     }
 
     [Theory]
