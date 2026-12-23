@@ -9,3 +9,21 @@ coverage/
 .vite/
 .idea/
 .vscode/
+
+# Next.js
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+
+# .NET
+bin/
+obj/
+artifacts/
+TestResults/
+*.user
+.vs/
+
+# Local tooling output
+playwright-report/
+test-results/

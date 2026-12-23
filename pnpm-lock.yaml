@@ -6,7 +6,9 @@ settings:
 
 importers:
 
-  .:
+  .: {}
+
+  packages/seatmap:
     dependencies:
       three:
         specifier: ^0.187.0
