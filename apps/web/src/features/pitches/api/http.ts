@@ -40,5 +40,5 @@ export const httpPitches: PitchesApi = {
   rescheduleBooking: (id, input) => api<PitchBooking>(booking(id, "/reschedule"), { method: "POST", body: input }),
   payDemo: (paymentId, input) =>
     api<DemoPaymentResult>(`/payments/${encodeURIComponent(paymentId)}/demo`, { method: "POST", body: input }),
-  calendarHref: (item) => `/api/app/v1/me/schedule/pitch/${encodeURIComponent(item.id)}.ics`,
+  calendarHref: (item, locale) => `/api/app/v1/me/schedule/pitch/${encodeURIComponent(item.id)}.ics?lang=${locale}`,
 };

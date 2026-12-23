@@ -174,7 +174,7 @@ const pitches = {
   },
 
   errors: {
-    slot_unavailable: "سبقك حجز آخر إلى هذا الوقت. حدّثنا الجدول، فاختر وقتًا غيره.",
+    slot_unavailable: "لم يعد هذا الوقت متاحًا. حدّثنا الجدول، فاختر وقتًا غيره.",
     outside_opening_hours: "الوقت المختار خارج ساعات عمل الملعب.",
     slot_in_past: "بدأ هذا الوقت بالفعل. اختر ساعة قادمة.",
     too_far_ahead: "لم يُفتح الحجز لهذا اليوم بعد.",
@@ -211,6 +211,8 @@ const pitches = {
     saving: "نحفظ بياناتك",
     changeTime: "غيّر الوقت",
     giveUp: "ألغِ هذا الحجز",
+    priceChanged: "تغيّر سعر هذا الوقت",
+    priceChangedText: "كان الإجمالي {before} حين اخترت، وهو الآن {after}. إن لم يناسبك فألغِ الحجز قبل الدفع بلا أي تكلفة.",
     summary: "ملخص الحجز",
     bookingFor: "الحجز باسم",
     lines: "تفصيل الساعات",
@@ -220,6 +222,8 @@ const pitches = {
     chooseAgain: "اختر وقتًا من جديد",
     missingTitle: "لا نجد هذا الحجز",
     missingText: "الرابط غير صحيح، أو أن الحجز يخص جلسة أخرى.",
+    missingSignedOut: "حجزته بحسابك؟",
+    missingSignIn: "سجّل الدخول لتراه",
     browse: "تصفّح الملاعب",
   },
 

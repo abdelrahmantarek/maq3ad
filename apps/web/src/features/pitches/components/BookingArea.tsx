@@ -2,9 +2,11 @@
 
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition, type ReactNode } from "react";
-import { Button, buttonClass } from "@/components/ui/button";
+import { Button, LinkButton, buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
+import { PitchIcon } from "@/components/ui/icons";
 import { Notice } from "@/components/ui/notice";
 import { ActionBar } from "@/components/ui/page";
 import { Price } from "@/components/ui/price";
@@ -21,7 +23,7 @@ import { checkoutPath } from "../domain/booking";
 import { chooseDay, dayState, nextOpenDay } from "../domain/days";
 import { isBookable, longestRun, selectedSlots, selectionTotal, tapSlot, type Selection } from "../domain/selection";
 import { useAvailability } from "../hooks/use-availability";
-import { rememberBooking } from "../hooks/use-booking";
+import { rememberBooking, rememberQuote } from "../hooks/use-booking";
 import { useIntent, withSession } from "../hooks/use-intent";
 import { useLabels } from "../hooks/use-labels";
 import { useOpenBooking } from "../hooks/use-open-booking";
@@ -35,7 +37,13 @@ import { OpenBookingNotice } from "./OpenBookingNotice";
 type Chosen = Selection & { date: string };
 
 /** Answers that mean the hours on screen are out of date. */
-const staleAnswers = ["slot_unavailable", "slot_in_past", "outside_opening_hours", "too_far_ahead", "invalid_slot_start"];
+const staleAnswers = [
+  "slot_unavailable",
+  "slot_in_past",
+  "outside_opening_hours",
+  "too_far_ahead",
+  "invalid_slot_start",
+];
 
 /**
  * Days, hours and the booking in the making. Everything here depends on this moment, so it
@@ -57,7 +65,7 @@ export function BookingArea({ pitch, children }: { pitch: PitchDetail; children:
   });
   const open = useOpenBooking(pitch.id, data);
   const [selection, setSelection] = useState<Chosen | null>(null);
-  const [refused, setRefused] = useState<string | null>(null);
+  const [refused, setRefused] = useState<{ text: string; toBookings?: boolean } | null>(null);
   const [retrying, setRetrying] = useState(false);
   const { busy, run } = useIntent();
   const [leaving, startLeaving] = useTransition();
@@ -73,8 +81,10 @@ export function BookingArea({ pitch, children }: { pitch: PitchDetail; children:
   const slots = day ? selectedSlots(day.slots, chosen) : [];
   const lost =
     day !== null && kept !== null && !chosen && selectedSlots(day.slots, kept).some(({ status }) => status !== "mine");
-  const message = refused ?? (lost ? t.schedule.lost : null);
+  const message = refused ?? (lost ? { text: t.schedule.lost } : null);
   const working = busy !== null || leaving;
+  /** Staff took the pitch off the site after this page was made. */
+  const closed = isApiError(loadError, "not_found");
 
   function selectDay(date: string) {
     setSelection(null);
@@ -92,12 +102,14 @@ export function BookingArea({ pitch, children }: { pitch: PitchDetail; children:
 
   async function book() {
     if (!chosen) return;
+    const total = selectionTotal(slots);
     const wish = { pitchId: pitch.id, startsAt: chosen.startsAt, slots: chosen.count };
     setRefused(null);
     try {
       await run("book", wish, async (requestId) => {
         const booking = await withSession(() => pitchesApi.createBooking({ ...wish, requestId }));
         rememberBooking(booking);
+        rememberQuote(booking.id, total);
         startLeaving(() => {
           // The choice is now a booking: coming back must not find it still chosen.
           setSelection(null);
@@ -109,17 +121,16 @@ export function BookingArea({ pitch, children }: { pitch: PitchDetail; children:
       if (staleAnswers.includes(code)) {
         await reload();
         setSelection(null);
-        setRefused(problemText(error));
+        setRefused({ text: problemText(error) });
+        heading.current?.focus();
+      } else if (code === "pitch_inactive") {
+        await reload();
+        heading.current?.focus();
+      } else if (code === "too_many_holds") {
+        setRefused({ text: problemText(error), toBookings: true });
         heading.current?.focus();
       } else {
-        toast({
-          message: problemText(error),
-          tone: "danger",
-          action:
-            code === "too_many_holds"
-              ? { label: t.errors.goToBookings, onAction: () => router.push(localePath(locale, "/bookings")) }
-              : undefined,
-        });
+        toast({ message: problemText(error), tone: "danger" });
       }
     }
   }
@@ -143,8 +154,18 @@ export function BookingArea({ pitch, children }: { pitch: PitchDetail; children:
         </div>
 
         {message ? (
-          <Notice tone="warn" live>
-            {message}
+          <Notice
+            tone="warn"
+            live
+            action={
+              message.toBookings ? (
+                <LinkButton variant="secondary" size="sm" href={localePath(locale, "/bookings")}>
+                  {t.errors.goToBookings}
+                </LinkButton>
+              ) : null
+            }
+          >
+            {message.text}
           </Notice>
         ) : null}
         {open.booking ? (
@@ -192,6 +213,15 @@ export function BookingArea({ pitch, children }: { pitch: PitchDetail; children:
               onTap={tap}
             />
           </>
+        ) : closed ? (
+          <div role="status">
+            <EmptyState
+              icon={<PitchIcon />}
+              title={t.errors.pitch_inactive}
+              headingLevel={3}
+              action={<LinkButton href={localePath(locale, "/pitches")}>{t.checkout.browse}</LinkButton>}
+            />
+          </div>
         ) : loadError ? (
           <ErrorState error={loadError} title={t.schedule.errorTitle} onRetry={retry} busy={retrying} />
         ) : (
@@ -204,6 +234,7 @@ export function BookingArea({ pitch, children }: { pitch: PitchDetail; children:
 
       <aside
         aria-labelledby="summary-title"
+        hidden={closed}
         className="md:row-span-2 md:sticky md:top-[calc(var(--mq-header-h)+1.25rem)] md:self-start"
       >
         <Card className="grid gap-3">
@@ -225,7 +256,7 @@ export function BookingArea({ pitch, children }: { pitch: PitchDetail; children:
 
       <div className="min-w-0">{children}</div>
 
-      <ActionBar className="md:hidden">
+      <ActionBar className={closed ? "hidden" : "md:hidden"}>
         <div className="flex items-center justify-between gap-4">
           <p className="grid text-sm text-muted">
             <span>{slots.length > 0 ? plural(locale, slots.length, t.hours) : t.price.from}</span>

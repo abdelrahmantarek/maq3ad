@@ -7,6 +7,9 @@ import { Button, LinkButton } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { CheckIcon, ClockIcon } from "@/components/ui/icons";
+import { Notice } from "@/components/ui/notice";
+import { Price } from "@/components/ui/price";
+import { RichText } from "@/components/ui/rich-text";
 import { toast } from "@/components/ui/toast";
 import { cx } from "@/lib/cx";
 import { useLocale, useMessages } from "@/lib/messages";
@@ -15,7 +18,7 @@ import { localePath } from "@/lib/routes";
 import { pitchesApi, type PitchBooking } from "../api";
 import { bookingPath, checkoutStep, pitchPath, unpaidDeadline } from "../domain/booking";
 import { writeDraft } from "../domain/draft";
-import { rememberBooking, useBooking } from "../hooks/use-booking";
+import { outdatedQuote, rememberBooking, useBooking } from "../hooks/use-booking";
 import { useIntent, withSession } from "../hooks/use-intent";
 import { useLabels } from "../hooks/use-labels";
 import { useProblemText } from "../hooks/use-problem-text";
@@ -61,6 +64,7 @@ export function PitchCheckout({ bookingId }: { bookingId: string }) {
       {deadline ? (
         <HoldTimer kind={step === "details" ? "hold" : "payment"} expiresAt={deadline} onExpire={state.settle} />
       ) : null}
+      <PriceChange booking={booking} />
       <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_20rem] md:gap-8">
         <aside aria-label={t.summary} className="md:order-last">
           <Summary booking={booking} onChange={state} />
@@ -85,6 +89,23 @@ export function PitchCheckout({ bookingId }: { bookingId: string }) {
         )}
       </div>
     </div>
+  );
+}
+
+/** The venue changed its price between the choice and the booking: never without a word. */
+function PriceChange({ booking }: { booking: PitchBooking }) {
+  const locale = useLocale();
+  const t = useMessages("pitches").checkout;
+  const before = outdatedQuote(booking);
+  if (before === null) return null;
+  const { currency, totalMinor } = booking.pricing;
+  const amount = (minor: number) => (
+    <Price minor={minor} currency={currency} locale={locale} className="font-bold text-text" />
+  );
+  return (
+    <Notice tone="warn" live title={t.priceChanged}>
+      <RichText text={t.priceChangedText} values={{ before: amount(before), after: amount(totalMinor) }} />
+    </Notice>
   );
 }
 

@@ -19,11 +19,13 @@ export function CancelDialog({
   booking,
   state,
   onClose,
+  onDone,
 }: {
   open: boolean;
   booking: PitchBooking;
   state: BookingState;
   onClose: () => void;
+  onDone: () => void;
 }) {
   const locale = useLocale();
   const t = useMessages("pitches").booking;
@@ -45,10 +47,16 @@ export function CancelDialog({
       if (!next) return;
       close();
       state.show(next);
+      onDone();
       toast({ message: next.refundedMinor ? t.cancelDone : t.cancelledFree, tone: "success" });
     } catch (error) {
-      setProblem(problemText(error));
-      void state.reload();
+      const text = problemText(error);
+      setProblem(text);
+      const fresh = await state.reload();
+      if (!fresh || fresh.canCancel) return;
+      // Nothing left to confirm, so the dialog goes; the reason must not go with it.
+      close();
+      toast({ message: text, tone: "danger" });
     }
   }
 

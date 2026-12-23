@@ -27,7 +27,7 @@ test.describe("holding a time", () => {
     await choose(page, [hour!]);
     await setScenario(page, { takeNextHold: true });
     await bookButton(page, "ar").click();
-    await expect(page.getByRole("alert").filter({ hasText: "سبقك حجز آخر إلى هذا الوقت" })).toBeVisible();
+    await expect(page.getByRole("alert").filter({ hasText: "لم يعد هذا الوقت متاحًا" })).toBeVisible();
     await expect(page).toHaveURL(new RegExp(`/ar/pitches/${pitch.slug}`));
     await expect(slot(page, hour!)).toHaveAttribute("data-status", "taken");
     expect(await live(page)).toHaveLength(0);

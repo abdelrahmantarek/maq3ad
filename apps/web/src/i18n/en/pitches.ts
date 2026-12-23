@@ -164,7 +164,7 @@ const pitches: typeof ar = {
   },
 
   errors: {
-    slot_unavailable: "Someone booked this time just before you. The hours are up to date now, so please choose another.",
+    slot_unavailable: "This time is no longer available. The hours are up to date now, so please choose another.",
     outside_opening_hours: "The chosen time is outside the pitch's opening hours.",
     slot_in_past: "This time has already started. Choose a later hour.",
     too_far_ahead: "Booking for this day is not open yet.",
@@ -201,6 +201,9 @@ const pitches: typeof ar = {
     saving: "Saving your details",
     changeTime: "Change the time",
     giveUp: "Cancel this booking",
+    priceChanged: "The price of this time has changed",
+    priceChangedText:
+      "The total was {before} when you chose, and it is now {after}. If that does not suit you, cancel before paying at no cost.",
     summary: "Booking summary",
     bookingFor: "Booked for",
     lines: "Hour by hour",
@@ -210,6 +213,8 @@ const pitches: typeof ar = {
     chooseAgain: "Choose a time again",
     missingTitle: "We can't find this booking",
     missingText: "The link is not right, or the booking belongs to another session.",
+    missingSignedOut: "Booked with your account?",
+    missingSignIn: "Log in to see it",
     browse: "Browse pitches",
   },
 
