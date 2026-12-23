@@ -236,6 +236,20 @@ body:has([data-immersive]) {
   }
 }
 
+/* ------------------------------------------------ bar for unpaid bookings */
+
+/*
+ * It hangs from the sticky header and moves the page down by its own height. What sticks
+ * below the header, and what is scrolled or focused into view, has to clear both.
+ */
+:root:has([data-pending-bar]):not(:has([data-immersive])) {
+  scroll-padding-block-start: calc(var(--mq-header-row) + var(--mq-pending-h) + 1rem);
+
+  & #main {
+    --mq-header-h: calc(var(--mq-header-row) + var(--mq-pending-h));
+  }
+}
+
 /* --------------------------------------------------------- home page hero */
 
 /*

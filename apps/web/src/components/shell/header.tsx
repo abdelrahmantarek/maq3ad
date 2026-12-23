@@ -40,7 +40,7 @@ export function Header({ locale, t }: { locale: Locale; t: Dictionary["common"] 
           </div>
         </div>
       </div>
-      {/* Hangs from the header over the page, so its arrival moves nothing. */}
+      {/* Hangs from the header; the bar itself moves the page down by its height. */}
       <div data-shell="pending" className="absolute inset-x-0 top-full">
         <PendingBar locale={locale} />
       </div>

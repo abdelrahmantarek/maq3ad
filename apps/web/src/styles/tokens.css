@@ -62,7 +62,10 @@
 
   /* Layout */
   --mq-gutter: clamp(1rem, 0.5rem + 2.2vw, 2.5rem);
-  --mq-header-h: 3.5rem;
+  --mq-header-row: 3.5rem;
+  /* What sticks below the header starts here; inside a page it counts the payment bar too. */
+  --mq-header-h: var(--mq-header-row);
+  --mq-pending-h: 3.5rem;
   --mq-nav-h: 3.75rem;
   /* Space the phone's bottom bar takes; sticky things sit on top of it. */
   --mq-bottom-inset: calc(var(--mq-nav-h) + env(safe-area-inset-bottom));
@@ -78,7 +81,7 @@
 
 @media (width >= 48rem) {
   :root {
-    --mq-header-h: 4.25rem;
+    --mq-header-row: 4.25rem;
     --mq-nav-h: 0rem;
     --mq-bottom-inset: 0rem;
   }

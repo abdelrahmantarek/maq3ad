@@ -71,13 +71,21 @@ Sizes to respect: sticky things start at `top-(--mq-header-h)`; the phone's bott
 Wide screens are designed as a website: columns, a side column for the summary, dialogs in
 the centre. Do not stretch the phone layout.
 
-The slots `AccountMenu` (header) and `PendingBar` (hangs under the header, over the page) are
-already placed; fill the file in your feature. Both may render `null`. `AccountMenu` should
-keep a fixed size (`size-11`) while the session loads so the header does not shift.
+The slots `AccountMenu` (header) and `PendingBar` (hangs under the header) are already placed;
+fill the file in your feature. Both may render `null`. `AccountMenu` should keep a fixed size
+(`size-11`) while the session loads so the header does not shift.
 
-On the home page `HomeNextUp`, `HomeMatches` and `HomePitches` each stand in their own
-`<Suspense>`, in this order, between the hero and "How it works". `HomeMatches` and
-`HomePitches` render a `Section`; the space between sections comes from the page.
+The payment bar marks itself with `data-pending-bar`, is `--mq-pending-h` high and moves the
+page down by that much, so it never lands on a button someone is about to press. While it is
+there `--mq-header-h` inside the page counts it: a sticky column that starts at
+`var(--mq-header-h)` stays clear of it without doing anything.
+
+On the home page `HomeNextUp`, `HomeMatches` and `HomePitches` stand in this order between the
+hero and "How it works". They are part of the prerendered page: read public data in a
+`"use cache"` function and the visitor's in the browser. There is no `<Suspense>` around them,
+because a large one is sent after the rest of the page and pushes it down when it arrives.
+`HomeMatches` and `HomePitches` render a `Section`; the space between sections comes from the
+page.
 `HomeNextUp` brings its own bottom margin, because most visitors never see it, and holds its
 height while it loads for visitors who have a session.
 
@@ -108,7 +116,8 @@ elements. `type` is `"button"` unless you pass `type="submit"`.
 
 `label` is required on all; `hideLabel` keeps it for screen readers only. `error` marks the
 field, ties the message to it and announces it. Fields are required unless `optional`.
-`start` puts an icon inside an `Input`; `locked` with `readOnly` shows a lock. Native
+`start` puts an icon inside an `Input`, `end` one `<IconButton>` (show the password, clear the
+search); `locked` with `readOnly` shows a lock. Native
 attributes and `ref` pass through. Numbers, e-mails and codes take `dir="ltr"`.
 Focus the first wrong field on submit; put `noValidate` on the form.
 
@@ -293,6 +302,7 @@ page and a 404 inside the site's frame. Call `notFound()` for an unknown match o
    the build fails.
 2. Public data is read in a function marked `"use cache"` with `cacheLife(…)` and
    `cacheTag(…)`. Never cache anything that depends on the visitor.
+   The API clears them when staff change something, see below.
 3. No `new Date()`, `Date.now()`, `Math.random()` or `crypto` while rendering on the server:
    the build fails. Use `useNow()` in a client component.
 4. `usePathname()` and `useSearchParams()` need `<Suspense>` on pages with unknown params.
@@ -305,6 +315,27 @@ page and a 404 inside the site's frame. Call `notFound()` for an unknown match o
    for an outside library.
 8. Heavy libraries load on first use with `next/dynamic` or `import()`. three.js must never
    reach a page that does not draw the stadium.
+
+### Clearing the cache from the API
+
+`POST /internal/revalidate` lets the API clear cached pages the moment staff change a pitch or
+a match. It is a message between the two servers; the browser never calls it.
+
+```http
+Authorization: Bearer <REVALIDATE_SECRET>
+Content-Type: application/json
+
+{ "tags": ["matches", "match:north-v-south"] }
+```
+
+- Tags: `pitches`, `matches`, `pitch:<slug>`, `match:<slug>`, up to 20 in one message. A new
+  kind of public data needs its tag in `lib/revalidation.ts`, or the message is refused.
+- Answers: `204` cleared, `400` unknown tag or malformed body, `401` missing or wrong secret,
+  `404` no `REVALIDATE_SECRET` in the environment.
+- The data expires at once (`{ expire: 0 }`), so the next visitor waits for the new page and
+  nobody is shown the old one. A page already open in a browser changes on its next visit.
+- The secret is read when the server starts. On a public site it needs 32 characters or more.
+- Several site servers behind one address each keep their own cache: send it to every one.
 
 ## Search engines
 
