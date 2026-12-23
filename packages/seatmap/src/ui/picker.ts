@@ -1,5 +1,4 @@
 import { HoldRefused, type SeatEvent, type SeatSession } from '../data/seatSession';
-import { ellipsePoint } from '../domain/geometry';
 import {
   bestRun,
   nextRun,
@@ -12,6 +11,7 @@ import {
 } from '../domain/layout';
 import { rebuildLayout, type StadiumLayout } from '../domain/layoutExport';
 import { toggleSeat } from '../domain/selection';
+import { mapOf } from '../domain/stadiumMap';
 import { viewScore } from '../domain/viewScore';
 import { createI18n, type I18n, type Lang, type Localized } from '../i18n';
 import type { StadiumScene, ViewMode } from '../scene/StadiumScene';
@@ -709,29 +709,18 @@ export function mountSeatPicker(container: HTMLElement, options: SeatPickerOptio
 
   function buildMinimap(): void {
     const svg = part('minimap') as unknown as SVGSVGElement;
-    const { a, b } = stadium.layout.shape.bowl;
-    const outer = Math.max(...layout.blocks.map((bl) => bl.outerOffset)) + 3;
-    svg.setAttribute('viewBox', `${-(a + outer)} ${-(b + outer)} ${2 * (a + outer)} ${2 * (b + outer)}`);
-    const segments = 6;
-    const shapes: string[] = [
-      `<rect x="-52.5" y="-34" width="105" height="68" rx="2" class="sm-map-pitch"/>`,
-      `<line x1="0" y1="-34" x2="0" y2="34" class="sm-map-line"/><circle r="9.15" class="sm-map-line"/>`,
-    ];
-    for (const block of layout.blocks) {
-      const pts: string[] = [];
-      const pad = (block.t1 - block.t0) * 0.06;
-      const edge = (offset: number, i: number) => {
-        const p = ellipsePoint(a + offset, b + offset, block.t0 + pad + ((block.t1 - block.t0 - 2 * pad) * i) / segments);
-        pts.push(`${p.x.toFixed(1)},${p.z.toFixed(1)}`);
-      };
-      for (let i = 0; i <= segments; i++) edge(block.innerOffset, i);
-      for (let i = segments; i >= 0; i--) edge(block.outerOffset, i);
-      shapes.push(
-        `<polygon points="${pts.join(' ')}" class="sm-map-block" data-action="map-block" data-block="${block.index}" ` +
-          `data-category="${block.category}" tabindex="0" role="button" fill="${esc(categoryOf(block).color)}"><title></title></polygon>`,
-      );
-    }
-    svg.innerHTML = shapes.join('');
+    const { viewBox, blocks } = mapOf(stadium.layout.shape, layout);
+    svg.setAttribute('viewBox', viewBox);
+    svg.innerHTML =
+      `<rect x="-52.5" y="-34" width="105" height="68" rx="2" class="sm-map-pitch"/>` +
+      `<line x1="0" y1="-34" x2="0" y2="34" class="sm-map-line"/><circle r="9.15" class="sm-map-line"/>` +
+      blocks
+        .map(
+          ({ index, category, points }) =>
+            `<polygon points="${points}" class="sm-map-block" data-action="map-block" data-block="${index}" ` +
+            `data-category="${category}" tabindex="0" role="button" fill="${esc(categoryOf(layout.blocks[index]).color)}"><title></title></polygon>`,
+        )
+        .join('');
     renderMinimapState();
   }
 
