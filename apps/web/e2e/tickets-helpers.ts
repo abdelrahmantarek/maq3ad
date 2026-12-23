@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page } from "@playwright/test";
+import { expect as playwrightExpect, type Locator, type Page } from "@playwright/test";
 import layout from "@maq3ad/seatmap/layouts/grand-oasis.json" with { type: "json" };
 import arCommon from "../src/i18n/ar/common";
 import arMatches from "../src/i18n/ar/matches";
@@ -6,6 +6,9 @@ import arTickets from "../src/i18n/ar/tickets";
 import enCommon from "../src/i18n/en/common";
 import enMatches from "../src/i18n/en/matches";
 import enTickets from "../src/i18n/en/tickets";
+
+/** Patient enough for a server and a browser that share a busy machine with other tests. */
+export const expect = playwrightExpect.configure({ timeout: 15_000 });
 
 /* What steers the pretend server needs a site built with NEXT_PUBLIC_API_MODE=mock. */
 

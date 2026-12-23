@@ -1,10 +1,11 @@
-import { expect, test } from "@playwright/test";
+import { test } from "@playwright/test";
 import {
   acceptTerms,
   amount,
   basketCount,
   book,
   declineButton,
+  expect,
   goToCheckout,
   keepBestSeats,
   keepButton,

@@ -1,7 +1,8 @@
-import { expect, test, type Page } from "@playwright/test";
+import { test, type Page } from "@playwright/test";
 import {
   basketCount,
   declineButton,
+  expect,
   goToCheckout,
   like,
   main,

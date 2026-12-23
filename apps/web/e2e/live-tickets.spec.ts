@@ -1,8 +1,9 @@
-import { expect, test } from "@playwright/test";
+import { test } from "@playwright/test";
 import {
   amount,
   basketCount,
   declineButton,
+  expect,
   goToCheckout,
   keepButton,
   like,
@@ -10,11 +11,11 @@ import {
   main,
   onBooking,
   onCheckout,
+  openStadium,
   payButton,
   picker,
   pickWithFinger,
   stadiumReady,
-  openStadium,
   texts,
   tickSeats,
   total,
