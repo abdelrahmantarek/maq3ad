@@ -10,9 +10,10 @@ namespace Maq3ad.Platform.Api.Panel;
 /// <summary>
 /// Customers as staff see them: masked in lists, opened and revealed one at a time with an audit
 /// entry each. There is deliberately nothing here that returns many people's details at once.
+/// A name or phone that the account does not have comes from the customer's newest booking.
 /// </summary>
 public sealed class CustomersService(
-    PlatformDbContext db, AccountLifecycle lifecycle, IEnumerable<ICustomerFileSource> files, IAuditLog audit)
+    PlatformDbContext db, AccountLifecycle lifecycle, IEnumerable<ICustomerFileSource> files, BookedContacts contacts, IAuditLog audit)
 {
     private const string Subject = "customer";
     private const string TicketOrders = "ticketOrders";
@@ -25,17 +26,23 @@ public sealed class CustomersService(
         {
             var text = CustomerSearch.TextPattern(request.Q);
             var phone = CustomerSearch.PhonePattern(request.Q);
+            var bookedByName = contacts.UsersWhere(contact => EF.Functions.ILike(contact.Name!, text, CustomerSearch.Escape));
+            var bookedByPhone = contacts.UsersWhere(contact => phone != null && EF.Functions.Like(contact.Phone!, phone));
             customers = customers.Where(user =>
                 EF.Functions.ILike(user.Name!, text, CustomerSearch.Escape)
                 || EF.Functions.ILike(user.Email!, text, CustomerSearch.Escape)
-                || (phone != null && EF.Functions.Like(user.PhoneNumber!, phone)));
+                || (phone != null && EF.Functions.Like(user.PhoneNumber!, phone))
+                || (string.IsNullOrEmpty(user.Name) && bookedByName.Contains(user.Id))
+                || (string.IsNullOrEmpty(user.PhoneNumber) && bookedByPhone.Contains(user.Id)));
         }
 
         var found = await customers
             .OrderByDescending(user => user.LastSeenAt).ThenBy(user => user.Id)
             .ToPagedAsync(new PageRequest(request.Page, request.PageSize), cancellationToken);
-        var activity = await SummarizeAsync([.. found.Items.Select(user => user.Id)], cancellationToken);
-        return found.Map(user => Describe(user, activity.GetValueOrDefault(user.Id)));
+        var ids = found.Items.Select(user => user.Id).ToList();
+        var activity = await SummarizeAsync(ids, cancellationToken);
+        var booked = await contacts.NewestAsync(ids, cancellationToken);
+        return found.Map(user => Describe(user, booked.GetValueOrDefault(user.Id), activity.GetValueOrDefault(user.Id)));
     }
 
     public async Task<Result<PanelCustomerDetail>> GetAsync(Guid id, CancellationToken cancellationToken)
@@ -53,7 +60,8 @@ public sealed class CustomersService(
         }
 
         var activity = await SummarizeAsync([id], cancellationToken);
-        var customer = Describe(user, activity.GetValueOrDefault(id));
+        var booked = await contacts.NewestAsync([id], cancellationToken);
+        var customer = Describe(user, booked.GetValueOrDefault(id), activity.GetValueOrDefault(id));
         return new PanelCustomerDetail(
             customer.Id, customer.Kind, customer.Name, customer.EmailMasked, customer.PhoneMasked,
             customer.CreatedAt, customer.Bookings, customer.LastActivityAt,
@@ -68,6 +76,12 @@ public sealed class CustomersService(
         if (contact is null)
         {
             return CommonErrors.NotFound;
+        }
+
+        if (string.IsNullOrEmpty(contact.Phone))
+        {
+            var booked = await contacts.NewestAsync([id], cancellationToken);
+            contact = contact with { Phone = booked.GetValueOrDefault(id)?.Phone };
         }
 
         await audit.RecordAsync("customer.reveal", Subject, id, cancellationToken: cancellationToken);
@@ -107,13 +121,15 @@ public sealed class CustomersService(
                 return CommonErrors.NotFound;
             }
 
+            // Read before they are gone: the reason may name the person the way a booking did.
+            var given = await contacts.EverythingOfAsync(id, token);
             var erased = await lifecycle.EraseAsync(id, DataRequestChannels.Staff, token);
             if (erased.Failed)
             {
                 return erased;
             }
 
-            var reason = ReasonText.WithoutPerson(request.Reason, person.Name, person.Email, person.PhoneNumber);
+            var reason = ReasonText.WithoutPerson(request.Reason, [person.Name, person.Email, person.PhoneNumber, .. given]);
             await audit.RecordAsync("customer.erase", Subject, id, summary: reason, cancellationToken: token);
             return Result.Ok;
         }, cancellationToken);
@@ -137,8 +153,11 @@ public sealed class CustomersService(
         return CustomerActivities.Combine(summaries);
     }
 
-    private static PanelCustomer Describe(AppUser user, CustomerActivity? activity) => new(
-        user.Id, user.Kind, user.Name, ContactMask.Email(user.Email), ContactMask.Phone(user.PhoneNumber),
+    private static PanelCustomer Describe(AppUser user, BookedContact? booked, CustomerActivity? activity) => new(
+        user.Id, user.Kind,
+        string.IsNullOrEmpty(user.Name) ? booked?.Name : user.Name,
+        ContactMask.Email(user.Email),
+        ContactMask.Phone(string.IsNullOrEmpty(user.PhoneNumber) ? booked?.Phone : user.PhoneNumber),
         user.CreatedAt, activity?.Bookings ?? 0, CustomerActivities.Latest(user.LastSeenAt, activity?.LastActivityAt));
 }
 

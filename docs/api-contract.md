@@ -675,6 +675,11 @@ two cases only: the whole number, written locally or internationally, or exactly
 digits, which the list shows anyway. Any other part of a number finds nothing, so that a search
 cannot reveal what `reveal` records.
 
+A guest types a name and a phone for each booking and has neither on the account. Where the account
+lacks one of the two, the list, `GET /customers/{id}`, `reveal` and the search use the one on the
+customer's newest ticket order or pitch booking that still has a contact; older ones do not count.
+Both are null again once retention or an erasure has removed them from the bookings.
+
 Signing in is audited as `staff.signIn`, and as `staff.signInRecovery` when a recovery code took
 the place of the authenticator.
 

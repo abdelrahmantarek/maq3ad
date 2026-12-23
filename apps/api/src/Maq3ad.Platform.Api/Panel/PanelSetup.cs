@@ -17,6 +17,7 @@ internal static class PanelSetup
         services.Configure<MvcOptions>(mvc => mvc.Conventions.Add(new PasswordChangeGate.Everywhere()));
         services.AddScoped<StaffSignInService>();
         services.AddScoped<StaffService>();
+        services.AddScoped<BookedContacts>();
         services.AddScoped<CustomersService>();
         services.AddScoped<AuditReader>();
         services.AddScoped<IDevelopmentSeeder, PanelSeeder>();
