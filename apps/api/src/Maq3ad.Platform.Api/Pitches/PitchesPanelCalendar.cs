@@ -209,16 +209,26 @@ public sealed class PitchesPanelCalendar(PlatformDbContext db, TimeProvider time
     {
         var name = SearchText.Fold(search);
         var code = new string([.. search.Where(char.IsAsciiLetterOrDigit).Select(char.ToUpperInvariant)]);
-        var digits = new string([.. name.Where(char.IsAsciiDigit)]);
-        // Three digits are the least that narrows a phone number down; a local number is stored without its zero.
-        var phone = digits.Length < 3 ? null : digits.TrimStart('0');
+        var phone = Phones.Normalize(search);
+        var lastFour = LastFour(name);
         var hasCode = code.Length >= 3;
         return booking =>
             (hasCode && booking.Code.Replace("-", "").Contains(code))
-            || (!string.IsNullOrEmpty(phone) && booking.ContactPhone != null && booking.ContactPhone.Contains(phone))
+            || (phone != null && booking.ContactPhone == phone)
+            || (lastFour != null && booking.ContactPhone != null && booking.ContactPhone.EndsWith(lastFour))
             || (booking.ContactName != null && booking.ContactName.ToLower()
                 .Replace("أ", "ا").Replace("إ", "ا").Replace("آ", "ا").Replace("ة", "ه").Replace("ى", "ي")
                 .Replace("ؤ", "و").Replace("ئ", "ي").Contains(name));
+    }
+
+    /// <summary>
+    /// The four digits that lists show of every phone number, when that is all that was typed. A search by any other
+    /// part of a number would answer guesses, and so give away digit by digit what only an audited call may reveal.
+    /// </summary>
+    private static string? LastFour(string folded)
+    {
+        var typed = folded.Replace(" ", "");
+        return typed.Length == 4 && typed.All(char.IsAsciiDigit) ? typed : null;
     }
 
     /// <summary>The calendar is drawn in one time zone: the one of the first facility shown.</summary>

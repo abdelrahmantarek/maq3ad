@@ -121,12 +121,13 @@ public abstract class PitchTest
         customer.PostAsync($"pitch-bookings/{bookingId}/cancel", new { requestId = Id(), reason });
 
     protected static object ManualBody(
-        Guid pitchId, DateTimeOffset startsAt, int slots = 1, bool paid = false, string? requestId = null, string name = "Walk In", string? note = null) => new
+        Guid pitchId, DateTimeOffset startsAt, int slots = 1, bool paid = false, string? requestId = null, string name = "Walk In", string? note = null,
+        string phone = "+447700900222") => new
         {
             pitchId,
             startsAt,
             slots,
-            customer = new { name, phone = "+447700900222" },
+            customer = new { name, phone },
             paid,
             note,
             informedOfPolicies = true,
