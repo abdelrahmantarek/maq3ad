@@ -31,10 +31,10 @@ internal sealed class SessionAuthentication(
             return AuthenticateResult.NoResult();
         }
 
-        if (await sessions.TouchAsync(session, Context.RequestAborted))
+        if (await sessions.TouchAsync(session, user, Context.RequestAborted) is { } lifetime)
         {
             Response.Cookies.Append(SessionCookies.Name(realm), token, SessionCookies.Options(
-                realm, !environment.IsDevelopment(), sessions.Lifetime(realm, complete: true)));
+                realm, !environment.IsDevelopment(), lifetime));
         }
 
         return AuthenticateResult.Success(new AuthenticationTicket(SessionClaims.Principal(user, session), SchemeName));
