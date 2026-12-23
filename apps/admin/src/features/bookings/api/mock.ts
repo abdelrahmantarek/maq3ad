@@ -3,7 +3,7 @@ import { latinDigits } from '../../../lib/format'
 import { HOUR } from '../../../lib/time'
 import { checkVersion, fail, found, mockCall, once, pageOf, staffStep, writeAudit, type MockDb } from '../../../mock/db'
 import { reference } from '../../../mock/hash'
-import { clashes, dateOf, isBlocked, settle, toBooking, toEvent } from '../../../mock/pitchDesk'
+import { attendanceUntil, clashes, dateOf, isBlocked, settle, toBooking, toEvent } from '../../../mock/pitchDesk'
 import { isPeak, priceOf, startProblem } from '../../../mock/rules'
 import { payment, pricingOf } from '../../../mock/seed'
 import type { StoredBooking, StoredPitch, StoredStaff } from '../../../mock/state'
@@ -42,7 +42,7 @@ function transition(
 
 const attended = (id: string, version: number, to: PitchBookingStatus, action: string) =>
   transition(id, version, action, (b, _db, actor) => {
-    if (b.status !== 'confirmed' || b.start > Date.now()) fail(409, 'attendance_not_open')
+    if (attendanceUntil(b) === null) fail(409, 'attendance_not_open')
     return { status: to, history: [...b.history, staffStep(actor, b.status, to)] }
   })
 

@@ -25,7 +25,7 @@ export const bookings = {
     source: 'المصدر',
     created: 'أُنشئ',
     deadline: 'تنتهي مهلته بعد {time}',
-    attendBy: 'سجّل الحضور أو الغياب قبل {time}. بعدها يُعدّ الحجز مكتملًا.',
+    attendBy: 'سجّل الحضور أو الغياب حتى {time}. إن لم يُسجَّل بقي الحجز مكتملًا.',
     openInCalendar: 'فتح في الكاليندر',
     moved: 'نُقل الموعد',
     refunded: 'أُعيد للعميل {amount}',
@@ -34,7 +34,7 @@ export const bookings = {
     move: 'نقل…',
     cancel: 'إلغاء الحجز…',
     markPaid: 'تسجيل دفع',
-    complete: 'حضر واكتمل',
+    complete: 'حضر',
     noShow: 'لم يحضر',
   },
   create: {

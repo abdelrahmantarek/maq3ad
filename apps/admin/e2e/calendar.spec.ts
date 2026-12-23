@@ -1,9 +1,8 @@
 import type { Locator } from '@playwright/test'
-import { localDate, localMinutes, timeText, toInstant } from '../src/lib/time'
+import { HOUR, localDate, localMinutes, MINUTE, timeText, toInstant } from '../src/lib/time'
 import { expect, NOW, test, TODAY, TOMORROW, type Panel } from './support'
 
 const zone = 'Africa/Cairo'
-const HOUR = 3_600_000
 const clock = (at: number) => timeText(localMinutes(at, zone))
 
 type Booking = Awaited<ReturnType<Panel['read']>>['bookings'][number]
@@ -277,18 +276,51 @@ test('the details of a hold follow when its time runs out', async ({ page, panel
   await expect(card(panel, held.id)).toHaveCount(0)
 })
 
-test('whether they came is recorded during the booking, which is completed at its end', async ({ page, panel, t }) => {
+test('whether they came is recorded from the start of a booking until a day after its end', async ({ page, panel, t }) => {
   const now = Date.parse(NOW)
-  const next = (await panel.read()).bookings.filter((b) => b.status === 'confirmed' && b.start > now).sort((a, b) => a.start - b.start)[0]
+  const { bookings } = await panel.read()
+  const next = bookings.filter((b) => b.status === 'confirmed' && b.start > now).sort((a, b) => a.start - b.start)[0]
   await panel.go(`/calendar?date=${localDate(next.start, zone)}&booking=${next.id}`)
   const details = panel.dialog(t.bookings.panel.title)
+  const { complete, noShow } = t.bookings.actions
+  const until = panel.fill(t.bookings.panel.attendBy, { time: panel.time(next.end + 24 * HOUR, 'dateTime') })
   await expect(details).toContainText(next.code)
-  await expect(panel.button(t.bookings.actions.noShow, details)).toHaveCount(0)
-  await page.clock.fastForward(next.start - now + 5 * 60_000)
-  await expect(panel.button(t.bookings.actions.noShow, details)).toBeVisible()
-  await expect(panel.button(t.bookings.actions.complete, details)).toBeVisible()
-  await expect(details).toContainText(panel.fill(t.bookings.panel.attendBy, { time: panel.time(next.end) }))
+  await expect(panel.button(noShow, details)).toHaveCount(0)
+  await page.clock.fastForward(next.start - now + 5 * MINUTE)
+  await expect(panel.button(noShow, details)).toBeVisible()
+  await expect(panel.button(complete, details)).toBeVisible()
+  await expect(details).toContainText(until)
+
+  // It completes by itself at its end, and staff can still say that nobody came.
   await page.clock.fastForward(next.end - next.start)
   await expect(details).toContainText(t.bookings.statuses.completed)
-  await expect(panel.button(t.bookings.actions.noShow, details)).toHaveCount(0)
+  await expect(details).toContainText(until)
+  await panel.button(noShow, details).click()
+  await panel.button(t.bookings.noShowConfirm.submit).click()
+  await panel.toast(t.bookings.attended.noShow)
+  await expect(details).toContainText(t.bookings.statuses.noShow)
+  await expect(panel.button(noShow, details)).toHaveCount(0)
+  await expect(panel.button(complete, details)).toHaveCount(0)
+})
+
+test('attendance is recorded once, and not after its time', async ({ page, panel, t }) => {
+  const now = Date.parse(NOW)
+  const recent = (await panel.read()).bookings
+    .filter((b) => b.status === 'completed' && b.end + 24 * HOUR > now + HOUR)
+    .sort((a, b) => a.end - b.end)
+  expect(recent.length).toBeGreaterThan(1)
+  const details = panel.dialog(t.bookings.panel.title)
+  const { complete, noShow } = t.bookings.actions
+
+  await panel.go(`/calendar?date=${localDate(recent[1].start, zone)}&booking=${recent[1].id}`)
+  await panel.button(complete, details).click()
+  await panel.toast(t.bookings.attended.completed)
+  await expect(panel.button(noShow, details)).toHaveCount(0)
+  await expect(details.getByRole('listitem').first()).toContainText(t.bookings.attended.completed)
+
+  await panel.go(`/calendar?date=${localDate(recent[0].start, zone)}&booking=${recent[0].id}`)
+  await expect(panel.button(noShow, details)).toBeVisible()
+  await page.clock.fastForward(recent[0].end + 24 * HOUR - now + 5000)
+  await expect(panel.button(noShow, details)).toHaveCount(0)
+  await expect(details).toContainText(t.bookings.statuses.completed)
 })

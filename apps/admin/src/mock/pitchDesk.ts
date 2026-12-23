@@ -1,9 +1,9 @@
 import type { PanelBooking, PanelBookingEvent, PitchBookingStatus } from '../features/bookings/api/types'
 import type { CalendarResource, PanelBlock } from '../features/calendar/api/types'
 import type { PanelPitch } from '../features/pitches/api/types'
-import { addDays, localDate, toInstant, weekdayOf } from '../lib/time'
+import { addDays, HOUR, localDate, toInstant, weekdayOf } from '../lib/time'
 import { isoOf, isoOrNull, type MockDb } from './db'
-import { BOOK_AHEAD_DAYS, MAX_SLOTS } from './limits'
+import { ATTENDANCE_HOURS, BOOK_AHEAD_DAYS, MAX_SLOTS } from './limits'
 import { overlaps, priceOf, type Interval } from './rules'
 import type { StoredBooking, StoredPitch } from './state'
 import { maskPhone, SLOT_MINUTES } from './rules'
@@ -35,6 +35,14 @@ export function settle(db: MockDb): void {
       })
     }
   }
+}
+
+/** Until when attendance can be recorded: once, by staff. A booking completed by itself still counts as open. */
+export function attendanceUntil(b: StoredBooking): number | null {
+  const until = b.end + ATTENDANCE_HOURS * HOUR
+  const decided = b.history.some((entry) => entry.to === 'completed' && entry.actor === 'staff')
+  const open = b.status === 'confirmed' ? b.start <= Date.now() : b.status === 'completed' && !decided
+  return open && until > Date.now() ? until : null
 }
 
 export function toEvent(b: StoredBooking): PanelBookingEvent {
@@ -70,6 +78,7 @@ export function toBooking(db: MockDb, b: StoredBooking): PanelBooking {
     createdAt: isoOf(b.createdAt),
     confirmedAt: isoOrNull(b.confirmedAt),
     cancelledAt: isoOrNull(b.cancelledAt),
+    attendanceOpenUntil: isoOrNull(attendanceUntil(b)),
     history: b.history,
   }
 }

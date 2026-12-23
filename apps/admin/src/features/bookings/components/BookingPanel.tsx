@@ -22,6 +22,16 @@ import { BookingBadge } from './BookingBadge'
 import { CancelDialog } from './CancelDialog'
 import { MoveDialog } from './MoveDialog'
 
+/**
+ * The next moment the server changes the booking or what staff can do with it, without anybody
+ * pressing anything. A moment stays the next one until its reading (a second later) is done.
+ */
+function nextTurn(b: PanelBooking, now: number): number | null {
+  const moments = [b.deadlineAt, b.attendanceOpenUntil, ...(b.status === 'confirmed' ? [b.startsAt, b.endsAt] : [])]
+  const ahead = moments.flatMap((at) => (at ? Date.parse(at) : [])).filter((at) => at > now - 5000)
+  return ahead.length > 0 ? Math.min(...ahead) : null
+}
+
 type Ask = 'move' | 'cancel' | 'paid' | 'noShow' | null
 
 /** Everything about one booking and everything staff can do with it. */
@@ -50,13 +60,12 @@ export function BookingPanel({
     setKnown(version)
     if (booking && (version === undefined ? isLive(booking) : version > booking.version)) query.reload()
   }
-  // A hold runs out, and a confirmed booking is completed at its end, without anybody pressing anything.
   const { reload } = query
-  const turnsAt = booking?.deadlineAt ?? (booking?.status === 'confirmed' ? booking.endsAt : null)
+  const turnsAt = booking ? nextTurn(booking, now) : null
   useEffect(() => {
-    if (!turnsAt) return
+    if (turnsAt === null) return
     // Longer waits than a timer can hold would fire at once.
-    const wait = Math.min(Math.max(0, Date.parse(turnsAt) - serverNow()) + 1000, 2 ** 31 - 1)
+    const wait = Math.min(Math.max(0, turnsAt - serverNow()) + 1000, 2 ** 31 - 1)
     const timer = setTimeout(reload, wait)
     return () => clearTimeout(timer)
   }, [turnsAt, reload])
@@ -85,7 +94,7 @@ export function BookingPanel({
   const started = booking ? Date.parse(booking.startsAt) <= now : false
   const can = {
     move: booking?.status === 'confirmed' && !started,
-    attend: booking?.status === 'confirmed' && started,
+    attend: !!booking?.attendanceOpenUntil,
     pay: !!booking && !booking.paid && (booking.status === 'confirmed' || booking.status === 'completed'),
     cancel: !!booking && ['held', 'pendingPayment', 'confirmed'].includes(booking.status),
   }
@@ -157,8 +166,10 @@ export function BookingPanel({
               )}
             </div>
 
-            {can.attend && (
-              <Note icon="clock">{fill(t.bookings.panel.attendBy, { time: instant(booking.endsAt, booking.timeZone, 'time') })}</Note>
+            {booking.attendanceOpenUntil && (
+              <Note icon="clock">
+                {fill(t.bookings.panel.attendBy, { time: instant(booking.attendanceOpenUntil, booking.timeZone, 'dateTime') })}
+              </Note>
             )}
             {complete.error !== null && !complete.busy && <ActionError error={complete.error} />}
 
@@ -200,7 +211,10 @@ export function BookingPanel({
             <History
               entries={booking.history}
               zone={booking.timeZone}
-              name={(entry) => (entry.from === entry.to ? t.bookings.panel.moved : t.bookings.statuses[entry.to])}
+              name={(entry) => {
+                if (entry.from !== entry.to) return t.bookings.statuses[entry.to]
+                return entry.to === 'completed' ? t.bookings.attended.completed : t.bookings.panel.moved
+              }}
             />
           </div>
         )}
