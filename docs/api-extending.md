@@ -181,6 +181,23 @@ Task SeedAsync(CancellationToken cancellationToken);
 Must do nothing when its data exists. Runs with `db seed` and `db reset`. Passwords come from
 `SeedPasswords.Resolve(configuration, "Seed:StaffPassword", email)`.
 
+### `ISiteCache`: the site's cached pages
+
+```csharp
+site.Invalidate(SiteCacheTags.Matches, SiteCacheTags.Match(match.Slug));
+```
+
+The public pages of the site are prerendered. Call this next to every write that changes what a visitor without a
+session can read there, and only when something really changed. Holds, bookings and sales are not such writes: the
+site reads availability in the browser.
+
+- Inside `InTransactionAsync` the message waits for the outermost commit and is dropped with a rollback. The same is
+  open to anything else through `db.AfterCommit(…)`, for quick work in memory that cannot fail.
+- It is sent in the background: the request does not wait and does not fail. Three attempts, then one warning in the
+  log; the page's own lifetime on the site is the fallback.
+- A new tag has to be added on the site as well (`lib/revalidation.ts`), which refuses the ones it does not know.
+- Tests: `SiteCacheApp` records what the site receives.
+
 ### `IPaymentSubject`: something that can be paid
 
 ```csharp

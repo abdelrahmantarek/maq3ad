@@ -70,6 +70,7 @@ request rules, rate limits, security headers), `Audit/`, `Demo/`, `Dev/`, `Data/
 | Development data | implement `IDevelopmentSeeder` |
 | Items of "my schedule" | implement `IScheduleSource` |
 | Something that can be paid | implement `IPaymentSubject` |
+| A change visitors see on prerendered pages | `ISiteCache.Invalidate(tags)` next to the write; it is sent after the commit |
 | Holds and deadlines | implement `IExpiring` (called by the expiry worker) |
 | Account export, erasure, guest-to-member merge | implement `IAccountDataSource` |
 | Names, phones and free text from people | pass them through `IDemoMode` before storing |

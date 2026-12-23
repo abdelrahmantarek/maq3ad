@@ -80,6 +80,10 @@ create databases of their own, named `maq3ad_test_…`, and drop them; the confi
 - Point the health check at `/api/health` (the process is up) and wait for `/api/health/ready` (the database
   answers and fits the application).
 - Serve it below the site's own origin at `/api`: the sessions are first-party cookies.
+- `SiteCache__Url` and `SiteCache__Secret` let the API clear the site's prerendered pages the moment staff change a
+  match or a pitch. The address is the internal one of the site's `/internal/revalidate`, the secret the site's
+  `REVALIDATE_SECRET`. Without both, changes appear when the cached pages run out. Warnings that start with
+  "The site did not clear" mean the two do not reach each other or the secrets differ.
 - `Api__Surfaces__0` and `Api__Surfaces__1` choose what a process serves: `app`, `panel` or both.
 - The address of a calendar subscription is a secret. The application never logs request addresses; keep
   `/api/app/v1/calendar/` out of the access log of the proxy as well.
