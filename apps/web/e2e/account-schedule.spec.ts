@@ -151,6 +151,19 @@ test.describe("slots of the site's frame", () => {
     await expect(bar).toHaveCount(0);
   });
 
+  test("the bar stays away from a checkout, which has a clock of its own", async ({ page }) => {
+    await seed(page, { user: guest, bookings: true });
+    const bar = page.locator("[data-pending-bar]");
+    for (const path of ["tickets/oasis-falcons-marsa-stars", "pitch/not-a-booking"]) {
+      await page.goto("/en/login");
+      await expect(bar).toContainText("2 unpaid bookings");
+      await page.goto(`/en/checkout/${path}`);
+      await expect(page.locator("button[aria-controls=account-menu]")).toBeVisible();
+      await page.waitForTimeout(800);
+      await expect(bar).toHaveCount(0);
+    }
+  });
+
   test("after a reload the bar has its place before the answer, so nothing moves under a finger", async ({ page }) => {
     await seed(page, { user: guest, bookings: true });
     await page.goto("/en/login");
