@@ -88,17 +88,23 @@ dc() { docker compose --project-directory . --file compose.yml "$@"; }
 4. Push. The first release creates the tables; give the application's user its rights afterwards
    (step 3 of "Two database users") and start the release again from the Actions page.
 
-5. A demo gets its sample data, and somebody has to be able to sign in to the panel:
+5. A demo gets its sample data ("Sample data for a public demo" in
+   [`apps/api/README.md`](../apps/api/README.md)), and somebody has to be able to sign in to the panel:
 
    ```bash
    dc run --rm tools db seed
    ```
 
    ```bash
+   maq3ad-deploy renew
+   ```
+
+   ```bash
    dc run --rm tools staff reset <email>
    ```
 
-   An installation without sample data creates its first member of staff with
+   `tools` cannot reach the site, so the second command clears the pages the site has kept. An
+   installation without sample data creates its first member of staff with
    `staff create-admin <email> <name>` instead. Both print a temporary password that works for three
    days; the first sign-in asks for a new one and sets up the second factor.
 

@@ -124,8 +124,9 @@ jobs:
           Panel__TwoFactorKey=$(openssl rand -hex 32)
           Ticketing__SigningKey=$(openssl rand -hex 32)
           SETTINGS
-          docker run --rm --network build --env-file "$RUNNER_TEMP/api.env" \
-            --env ASPNETCORE_ENVIRONMENT=Development --env Demo__Enabled=true "maq3ad-api:$GITHUB_SHA" db seed \
+          docker run --rm --network build --env-file "$RUNNER_TEMP/api.env" "maq3ad-api:$GITHUB_SHA" db migrate
+          # The passwords of the sample accounts it prints belong to a database that ends with this job.
+          docker run --rm --network build --env-file "$RUNNER_TEMP/api.env" "maq3ad-api:$GITHUB_SHA" db seed \
             > "$RUNNER_TEMP/seed.log" 2>&1 || { tail -n 30 "$RUNNER_TEMP/seed.log"; exit 1; }
           docker run --detach --name build-api --network build --ip "$API_ADDRESS" \
             --env-file "$RUNNER_TEMP/api.env" "maq3ad-api:$GITHUB_SHA"
