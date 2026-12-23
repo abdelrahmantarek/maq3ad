@@ -12,13 +12,17 @@ namespace Maq3ad.Platform.Api.Matches;
 public sealed class MatchesService(
     PlatformDbContext db, SeatMaps seatMaps, StadiumLayouts layouts, IOptions<TicketingOptions> ticketing, TimeProvider time)
 {
-    /// <summary>A match with everything a summary shows. Read-only.</summary>
+    /// <summary>
+    /// A match with everything a summary shows. Read-only. One query on purpose: a stadium has a
+    /// handful of categories, so repeating them for every price is cheaper than another round trip.
+    /// </summary>
     public IQueryable<Match> Catalogue => db.Matches.AsNoTracking()
         .Include(match => match.Competition)
         .Include(match => match.HomeTeam)
         .Include(match => match.AwayTeam)
         .Include(match => match.Stadium).ThenInclude(stadium => stadium.Categories)
-        .Include(match => match.Prices);
+        .Include(match => match.Prices)
+        .AsSingleQuery();
 
     public async Task<Result<Paged<MatchSummary>>> ListAsync(MatchQuery query, CancellationToken cancellationToken)
     {

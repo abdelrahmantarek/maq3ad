@@ -20,6 +20,7 @@ public sealed class MatchSalesService(PlatformDbContext db, StadiumLayouts layou
         var match = await db.Matches.AsNoTracking()
             .Include(row => row.Prices)
             .Include(row => row.Stadium).ThenInclude(stadium => stadium.Categories)
+            .AsSingleQuery()
             .SingleOrDefaultAsync(row => row.Id == matchId, cancellationToken);
         if (match is null)
         {
