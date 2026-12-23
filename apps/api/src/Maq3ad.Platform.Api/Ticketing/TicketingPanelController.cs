@@ -21,6 +21,11 @@ public sealed class PanelTicketOrdersController(OrdersPanelService orders) : Pan
         Guid id, StaffCancelOrderRequest request, CancellationToken cancellationToken) =>
         Respond(await orders.CancelAsync(id, request, cancellationToken));
 
+    [HttpPatch("{id:guid}/contact")]
+    public async Task<ActionResult<PanelTicketOrderDetail>> CorrectContact(
+        Guid id, CorrectContactRequest request, CancellationToken cancellationToken) =>
+        Respond(await orders.CorrectContactAsync(id, request, HttpContext.Language(), cancellationToken));
+
     [HttpPost("{id:guid}/reveal-phone")]
     public async Task<ActionResult<RevealedPhone>> RevealPhone(Guid id, CancellationToken cancellationToken)
     {

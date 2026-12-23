@@ -43,4 +43,8 @@ public static class TicketingErrors
     public static readonly ErrorDef NoPendingChange = new("no_pending_change", 409,
         "لا يوجد تغيير ينتظر ردّك في هذا الحجز.",
         "There is no change waiting for your answer on this booking.");
+
+    public static readonly ErrorDef ContactErased = new("contact_erased", 409,
+        "حُذفت بيانات صاحب هذا الحجز، ولا يمكن ربطه بشخص من جديد.",
+        "The personal data of this booking was erased. It cannot be linked to a person again.");
 }

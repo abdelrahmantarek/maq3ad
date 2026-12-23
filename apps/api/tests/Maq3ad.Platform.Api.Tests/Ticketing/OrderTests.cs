@@ -251,6 +251,11 @@ public sealed class OrderTests(TicketingApp app) : IClassFixture<TicketingApp>
 
         Assert.StartsWith("Sample ", order.Contact.Name);
         Assert.StartsWith("+447700900", order.Contact.Phone);
+
+        var version = await demo.DbAsync(db => db.TicketOrders.Where(row => row.Id == order.Id).Select(row => row.Version).SingleAsync());
+        (await (await demo.StaffAsync(StaffRoles.Staff)).PatchAsync(
+            $"ticket-orders/{order.Id}/contact", new { name = "Mona Corrected", phone = "+201001234567", version })).Expect(200);
+        Assert.StartsWith("+447700900", (await demo.FindAsync(guest, order.Id)).Contact.Phone);
         Assert.Empty(await demo.FindTextAsync("Mona"));
         Assert.Empty(await demo.FindTextAsync("1001234567"));
     }
