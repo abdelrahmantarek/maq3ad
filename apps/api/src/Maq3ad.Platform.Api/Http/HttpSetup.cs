@@ -47,6 +47,7 @@ internal static class HttpSetup
             });
 
         services.AddRateLimits(configuration);
+        services.AddSingleton<Readiness>();
         services.Configure<ForwardedHeadersOptions>(forwarded =>
         {
             forwarded.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;

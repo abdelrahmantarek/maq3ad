@@ -99,9 +99,13 @@ public sealed class DeploymentTests(SeededTestApp app) : IClassFixture<SeededTes
         // A newer version has already migrated the database: the old one keeps working during the rollout.
         await live.DbAsync(db => db.Database.ExecuteSqlRawAsync(
             """INSERT INTO platform."__EFMigrationsHistory" ("MigrationId", "ProductVersion") VALUES ('99990101000000_Later', '11')"""));
+        live.Clock.Advance(Readiness.Fresh);
         (await live.Visitor().GetAsync("/api/health/ready")).Expect(200);
 
         await live.DbAsync(db => db.Database.ExecuteSqlRawAsync("""DELETE FROM platform."__EFMigrationsHistory" """));
+        // The database is not asked with every request; what was true a moment ago is the answer for a few seconds.
+        (await live.Visitor().GetAsync("/api/health/ready")).Expect(200);
+        live.Clock.Advance(Readiness.Fresh);
         (await live.Visitor().GetAsync("/api/health/ready")).ExpectProblem(503, "unavailable");
         // Tables without a history are never migrated over.
         var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => live.UseAsync(services =>
