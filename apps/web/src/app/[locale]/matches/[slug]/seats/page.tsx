@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { matchName } from "@/features/matches/domain/names";
+import { Plan } from "@/features/matches/server/Plan";
 import { matchParams, readMatch } from "@/features/matches/server/season";
 import { SeatsFallback, SeatsScreen } from "@/features/tickets/components/SeatsScreen";
+import { StageIntro } from "@/features/tickets/components/StageIntro";
 import { getDictionary, isLocale } from "@/i18n";
 import { MessagesProvider } from "@/lib/messages";
 import { pageMetadata } from "@/lib/seo";
@@ -38,10 +40,13 @@ async function Seats({ params }: { params: Props["params"] }) {
   if (!isLocale(locale)) notFound();
   const [{ matches, tickets }, match] = await Promise.all([getDictionary(locale), readMatch(slug)]);
   if (match === "missing") notFound();
+  const intro = match ? (
+    <StageIntro match={match.data} plan={<Plan slug={slug} label={matches.detail.plan} />} />
+  ) : null;
   return (
     <MessagesProvider locale={locale} messages={{ matches, tickets }}>
-      <Suspense fallback={<SeatsFallback />}>
-        <SeatsScreen key={slug} slug={slug} snapshot={match} />
+      <Suspense fallback={<SeatsFallback intro={intro} />}>
+        <SeatsScreen key={slug} slug={slug} snapshot={match} intro={intro} />
       </Suspense>
     </MessagesProvider>
   );

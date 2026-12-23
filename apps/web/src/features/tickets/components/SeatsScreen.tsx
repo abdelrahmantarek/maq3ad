@@ -3,7 +3,7 @@
 import { SeatSession, type StadiumLayout } from "@maq3ad/seatmap/core";
 import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useEffectEvent, useState } from "react";
+import { createContext, use, useEffect, useEffectEvent, useState, type ReactNode } from "react";
 import { Button, LinkButton } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/error-state";
 import { SeatIcon } from "@/components/ui/icons";
@@ -31,18 +31,29 @@ type View = "3d" | "list";
 /** Why the stadium cannot be drawn on this device or connection. */
 type Broken = "webgl" | "download" | "layout";
 
+/** What to show where the stadium will be: `loading` of a dynamic component takes no props. */
+const Intro = createContext<ReactNode>(null);
+
+type Props = { slug: string; snapshot: Snapshot<MatchDetail> | null; intro: ReactNode };
+
 /** `?view=list` opens the list; anything else opens the stadium. */
-export function SeatsScreen(props: { slug: string; snapshot: Snapshot<MatchDetail> | null }) {
+export function SeatsScreen({ intro, ...props }: Props) {
   const view: View = useSearchParams().get("view") === "list" ? "list" : "3d";
-  return <Screen {...props} view={view} />;
+  return (
+    <Intro value={intro}>
+      <Screen {...props} view={view} />
+    </Intro>
+  );
 }
 
-/** The empty stage, before anything about the address is known. */
-export function SeatsFallback() {
+/** The stage before the address is read, and without `intro` before the match is known. */
+export function SeatsFallback({ intro = null }: { intro?: ReactNode }) {
   return (
     <Page width="bleed" immersive>
       <StageFrame>
-        <StageLoading />
+        <Intro value={intro}>
+          <StageLoading />
+        </Intro>
       </StageFrame>
     </Page>
   );
@@ -53,6 +64,12 @@ function StageFrame({ children }: { children: React.ReactNode }) {
 }
 
 function StageLoading() {
+  const intro = use(Intro);
+  if (!intro) return <Loading />;
+  return <div className="absolute inset-0 flex justify-center text-muted">{intro}</div>;
+}
+
+function Loading() {
   const t = useMessages("common").ui;
   return (
     <div role="status" className="absolute inset-0 grid place-content-center justify-items-center gap-4 text-muted">
@@ -62,7 +79,7 @@ function StageLoading() {
   );
 }
 
-function Screen({ slug, snapshot, view }: { slug: string; snapshot: Snapshot<MatchDetail> | null; view: View }) {
+function Screen({ slug, snapshot, view }: Omit<Props, "intro"> & { view: View }) {
   const names = useMessages("matches");
   const messages = useMessages("tickets");
   const common = useMessages("common");
@@ -221,7 +238,7 @@ function Screen({ slug, snapshot, view }: { slug: string; snapshot: Snapshot<Mat
         <SeatList match={match} layout={world.layout} session={world.session} checkoutHref={checkoutHref} />
       ) : (
         <div className="relative h-96">
-          <StageLoading />
+          <Loading />
         </div>
       )}
     </Page>

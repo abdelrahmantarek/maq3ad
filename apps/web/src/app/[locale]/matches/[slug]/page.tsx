@@ -3,9 +3,9 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Page } from "@/components/ui/page";
 import { MatchSkeleton, MatchView } from "@/features/matches/components/MatchView";
-import { StadiumPlan } from "@/features/matches/components/StadiumPlan";
 import { matchName, roundName } from "@/features/matches/domain/names";
-import { matchParams, readMatch, readPlan } from "@/features/matches/server/season";
+import { Plan } from "@/features/matches/server/Plan";
+import { matchParams, readMatch } from "@/features/matches/server/season";
 import { getDictionary, isLocale } from "@/i18n";
 import { MessagesProvider } from "@/lib/messages";
 import { pageMetadata } from "@/lib/seo";
@@ -52,10 +52,4 @@ async function Match({ params }: { params: Props["params"] }) {
       />
     </MessagesProvider>
   );
-}
-
-/** Drawn once a day. The page is complete without it, so a failure only leaves it out. */
-async function Plan({ slug, label }: { slug: string; label: string }) {
-  const stadium = await readPlan(slug);
-  return stadium ? <StadiumPlan {...stadium} label={label} /> : null;
 }
