@@ -1,0 +1,234 @@
+import { useState } from 'react'
+import { Link } from 'react-router'
+import { ConfirmDialog } from '../../../components/ConfirmDialog'
+import { Countdown } from '../../../components/Countdown'
+import { History } from '../../../components/History'
+import { RevealPhone } from '../../../components/RevealPhone'
+import { Button } from '../../../components/ui/Button'
+import { SidePanel } from '../../../components/ui/Dialog'
+import { ActionError, Badge, Fact, Facts, LoadError, SkeletonRows } from '../../../components/ui/States'
+import { toast } from '../../../components/ui/toast'
+import { useNow } from '../../../lib/clock'
+import { paymentText } from '../../../lib/paymentText'
+import { useText } from '../../../lib/prefs'
+import { localDate } from '../../../lib/time'
+import { useAction } from '../../../lib/useAction'
+import { useWide } from '../../../lib/useMedia'
+import { useQuery } from '../../../lib/useQuery'
+import { bookingsApi, type PanelBooking } from '../api'
+import { BookingBadge } from './BookingBadge'
+import { CancelDialog } from './CancelDialog'
+import { MoveDialog } from './MoveDialog'
+
+type Ask = 'move' | 'cancel' | 'paid' | 'noShow' | null
+
+/** Everything about one booking and everything staff can do with it. */
+export function BookingPanel({
+  id,
+  version,
+  inCalendar,
+  onClose,
+  onChanged,
+}: {
+  id: string
+  /** The version on the board; a newer one loads the details again. */
+  version?: number
+  inCalendar?: boolean
+  onClose: () => void
+  onChanged: () => void
+}) {
+  const { t, of, fill, join, money, instant, range, number } = useText()
+  const wide = useWide()
+  const now = useNow(15_000)
+  const [ask, setAsk] = useState<Ask>(null)
+  const query = useQuery(id, (signal) => bookingsApi.get(id, signal))
+  const booking = query.data
+  const [known, setKnown] = useState(version)
+  if (version !== known) {
+    setKnown(version)
+    if (booking && version !== undefined && version > booking.version) query.reload()
+  }
+
+  const changed = (next: PanelBooking) => {
+    query.setData(next)
+    setAsk(null)
+    onChanged()
+  }
+  /** After a refusal the details on screen may be old. */
+  const refused = () => {
+    query.reload()
+    onChanged()
+  }
+  const paid = useAction((version: number) => bookingsApi.markPaid(id, version))
+  const complete = useAction((version: number) => bookingsApi.complete(id, version))
+  const noShow = useAction((version: number) => bookingsApi.noShow(id, version))
+  const run = async (action: typeof paid, done: string) => {
+    if (!booking) return
+    const result = await action.start(booking.version)
+    if (!result) return refused()
+    toast(done)
+    changed(result)
+  }
+
+  const started = booking ? Date.parse(booking.startsAt) <= now : false
+  const can = {
+    move: booking?.status === 'confirmed' && !started,
+    attend: booking?.status === 'confirmed' && started,
+    pay: !!booking && !booking.paid && (booking.status === 'confirmed' || booking.status === 'completed'),
+    cancel: !!booking && ['held', 'pendingPayment', 'confirmed'].includes(booking.status),
+  }
+
+  return (
+    <>
+      <SidePanel
+        title={t.bookings.panel.title}
+        modal={!wide}
+        onClose={onClose}
+        footer={
+          booking &&
+          Object.values(can).some(Boolean) && (
+            <div className="grid grid-cols-2 gap-2 [&>:last-child:nth-child(odd)]:col-span-2">
+              {can.attend && (
+                <Button variant="primary" icon="check" busy={complete.busy} onClick={() => void run(complete, t.bookings.attended.completed)}>
+                  {t.bookings.actions.complete}
+                </Button>
+              )}
+              {can.attend && (
+                <Button icon="absent" onClick={() => setAsk('noShow')}>
+                  {t.bookings.actions.noShow}
+                </Button>
+              )}
+              {can.move && (
+                <Button icon="move" onClick={() => setAsk('move')}>
+                  {t.bookings.actions.move}
+                </Button>
+              )}
+              {can.pay && (
+                <Button icon="coin" onClick={() => setAsk('paid')}>
+                  {t.bookings.actions.markPaid}
+                </Button>
+              )}
+              {can.cancel && (
+                <Button variant="dangerQuiet" icon="close" onClick={() => setAsk('cancel')}>
+                  {t.bookings.actions.cancel}
+                </Button>
+              )}
+            </div>
+          )
+        }
+      >
+        {!booking && query.error !== null && <LoadError error={query.error} onRetry={query.reload} />}
+        {!booking && query.error === null && <SkeletonRows rows={6} />}
+        {booking && (
+          <div className="grid gap-6">
+            <div className="grid gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <BookingBadge booking={booking} />
+                {booking.status === 'completed' && !booking.paid && (
+                  <Badge tone="warn" icon="coin">
+                    {t.payment.unpaid}
+                  </Badge>
+                )}
+              </div>
+              <p className="text-xl font-semibold">
+                {booking.customer?.name ?? (booking.status === 'held' ? t.calendar.heldName : t.customer.anonymous)}
+              </p>
+              <p>
+                {instant(booking.startsAt, booking.timeZone, 'dateMedium')}
+                <br />
+                <span className="text-lg font-semibold">{range(booking.startsAt, booking.endsAt, booking.timeZone)}</span>
+              </p>
+              {booking.deadlineAt && (
+                <p className="text-warn">
+                  <Countdown until={booking.deadlineAt} template={t.bookings.panel.deadline} />
+                </p>
+              )}
+            </div>
+
+            {complete.error !== null && !complete.busy && <ActionError error={complete.error} />}
+
+            <Facts>
+              <Fact term={t.bookings.columns.code}>
+                <span className="code">{booking.code}</span>
+              </Fact>
+              <Fact term={t.bookings.panel.pitch}>{of(booking.pitch.name)}</Fact>
+              {booking.customer && (
+                <Fact term={t.customer.phone}>
+                  <RevealPhone masked={booking.customer.phoneMasked} reveal={() => bookingsApi.revealPhone(id)} />
+                </Fact>
+              )}
+              {booking.players !== null && <Fact term={t.bookings.panel.players}>{number(booking.players)}</Fact>}
+              <Fact term={t.bookings.panel.source}>{t.bookings.source[booking.source]}</Fact>
+              {booking.note !== null && <Fact term={t.bookings.panel.note}>{booking.note}</Fact>}
+              <Fact term={t.money.total}>
+                {money(booking.pricing.totalMinor)}
+                <span className="block text-sm font-normal text-ink-2">
+                  {fill(t.money.withFee, { fee: money(booking.pricing.feesMinor) })}
+                </span>
+              </Fact>
+              <Fact term={t.bookings.columns.payment}>{paymentText(booking.payment, { t, join })}</Fact>
+              {booking.refundedMinor !== null && <Fact term={t.payment.refunded}>{money(booking.refundedMinor)}</Fact>}
+            </Facts>
+
+            {!inCalendar && (
+              <Link
+                to={`/calendar?date=${localDate(Date.parse(booking.startsAt), booking.timeZone)}&pitch=${booking.pitchId}&booking=${booking.id}`}
+                className="inline-flex min-h-11 items-center font-medium text-accent-text underline underline-offset-4"
+              >
+                {t.bookings.panel.openInCalendar}
+              </Link>
+            )}
+
+            <History
+              entries={booking.history}
+              zone={booking.timeZone}
+              name={(entry) => (entry.from === entry.to ? t.bookings.panel.moved : t.bookings.statuses[entry.to])}
+            />
+          </div>
+        )}
+      </SidePanel>
+
+      {booking && ask === 'move' && (
+        <MoveDialog
+          booking={booking}
+          zone={booking.timeZone}
+          onClose={() => setAsk(null)}
+          onMoved={changed}
+          onRejected={refused}
+        />
+      )}
+      {booking && ask === 'cancel' && (
+        <CancelDialog booking={booking} onClose={() => setAsk(null)} onDone={changed} onFailed={refused} />
+      )}
+      {booking && ask === 'paid' && (
+        <ConfirmDialog
+          title={t.bookings.paid.title}
+          text={fill(t.bookings.paid.text, { amount: money(booking.pricing.totalMinor) })}
+          submit={t.bookings.paid.submit}
+          busy={paid.busy}
+          error={paid.error}
+          onClose={() => {
+            paid.reset()
+            setAsk(null)
+          }}
+          onSubmit={() => void run(paid, t.bookings.paid.done)}
+        />
+      )}
+      {booking && ask === 'noShow' && (
+        <ConfirmDialog
+          danger
+          title={t.bookings.noShowConfirm.title}
+          text={t.bookings.noShowConfirm.text}
+          submit={t.bookings.noShowConfirm.submit}
+          busy={noShow.busy}
+          error={noShow.error}
+          onClose={() => {
+            noShow.reset()
+            setAsk(null)
+          }}
+          onSubmit={() => void run(noShow, t.bookings.attended.noShow)}
+        />
+      )}
+    </>
+  )
+}
