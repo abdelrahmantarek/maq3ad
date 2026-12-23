@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from "@playwright/test";
+import layout from "@maq3ad/seatmap/layouts/grand-oasis.json" with { type: "json" };
 import arCommon from "../src/i18n/ar/common";
 import arMatches from "../src/i18n/ar/matches";
 import arTickets from "../src/i18n/ar/tickets";
@@ -124,6 +125,53 @@ export async function pickWithFinger(page: Page, seats: number): Promise<void> {
   }
   await expect(picks).toHaveCount(seats);
 }
+
+export type Ticked = { seat: number; name: string };
+
+/**
+ * Opens the list and ticks the first free seats of a row, without keeping them. The row is
+ * one in the middle of a stand, or any at random when others use the same match.
+ */
+export async function tickSeats(page: Page, lang: Lang, slug: string, seats: number, random = false): Promise<Ticked[]> {
+  const { list, seatLine } = texts[lang].tickets;
+  await page.goto(`/${lang}/matches/${slug}/seats?view=list`);
+  const chosen: number[] = [];
+  for (const name of [list.block, list.row]) {
+    const select = main(page).getByRole("combobox", { name, exact: true });
+    await expect(select).toBeVisible({ timeout: 30_000 });
+    const values = await select.evaluate((el) =>
+      [...(el as HTMLSelectElement).options].filter((option) => option.value && !option.disabled).map((o) => o.value),
+    );
+    const value = values[Math.floor((random ? Math.random() : 0.5) * values.length)]!;
+    await select.selectOption(value);
+    chosen.push(Number(value));
+  }
+  const block = layout.blocks.find((item) => item.index === chosen[0])!;
+  const row = block.rows.find(([number]) => number === chosen[1])!;
+  const boxes = main(page).getByRole("group").getByRole("checkbox");
+  const ticked: Ticked[] = [];
+  for (let i = 0; i < row[2]! && ticked.length < seats; i++) {
+    if (await boxes.nth(i).isDisabled()) continue;
+    // The box itself is out of sight; people press the chair around it.
+    await boxes.nth(i).focus();
+    await page.keyboard.press("Space");
+    await expect(boxes.nth(i)).toBeChecked();
+    const values: Record<string, string> = { block: block.label, row: String(chosen[1]), number: String(i + 1) };
+    ticked.push({ seat: row[1]! + i, name: seatLine.replace(/\{(\w+)\}/g, (_, key: string) => values[key]!) });
+  }
+  expect(ticked).toHaveLength(seats);
+  return ticked;
+}
+
+/** The button of the list that keeps what is ticked. */
+export const keepButton = (page: Page, lang: Lang): Locator =>
+  main(page)
+    .getByRole("button", { name: new RegExp(Object.values(texts[lang].tickets.list.hold).map((text) => like(text).source).join("|")) })
+    .filter({ visible: true });
+
+/** Seats in the basket beside the list. */
+export const listBasket = (page: Page, lang: Lang): Locator =>
+  main(page).getByRole("complementary", { name: texts[lang].tickets.list.basket }).getByRole("listitem");
 
 /** From the 3D stadium to the checkout. */
 export async function goToCheckout(page: Page, lang: Lang): Promise<void> {

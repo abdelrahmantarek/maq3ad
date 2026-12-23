@@ -4,7 +4,9 @@ import {
   basketCount,
   declineButton,
   goToCheckout,
+  keepButton,
   like,
+  listBasket,
   main,
   onBooking,
   onCheckout,
@@ -14,6 +16,7 @@ import {
   stadiumReady,
   openStadium,
   texts,
+  tickSeats,
   total,
   watchErrors,
   type Lang,
@@ -129,6 +132,39 @@ test("two visitors want the same seats: the slower one is told and gets others",
   await other.context().close();
 });
 
+test("a seat of the list that somebody else takes is named, and fewer are not kept in silence", async ({ page, browser }, info) => {
+  const { list } = texts.en.tickets;
+  const match = await matchOnSale(page, place(info.project.name, 2));
+  const [first, second] = await tickSeats(page, "en", match.slug, 2, true);
+  const other = await browser.newContext({ extraHTTPHeaders: { "X-Maq3ad-Client": "e2e/1" } });
+  expect((await other.request.post("/api/app/v1/auth/guest")).ok()).toBe(true);
+  const held = await other.request.put(`/api/app/v1/matches/${match.id}/hold`, { data: { seats: [first!.seat] } });
+  expect(held.ok()).toBe(true);
+  // Whichever comes first, the next look at the seats or the server's refusal.
+  await keepButton(page, "en").click();
+  const told = main(page).getByRole("alert").filter({ hasText: first!.name });
+  await expect(told).toBeVisible({ timeout: 15_000 });
+  await expect(told).not.toContainText(second!.name);
+  await expect(listBasket(page, "en")).toHaveCount(0);
+
+  await main(page).getByRole("group").getByRole("checkbox", { checked: false, disabled: false }).last().focus();
+  await page.keyboard.press("Space");
+  await expect(told).toHaveCount(0);
+  await keepButton(page, "en").click();
+  await expect(page.getByText(list.held.two.replace("{n}", "2"))).toBeVisible();
+  await expect(listBasket(page, "en")).toHaveCount(2);
+  await other.request.delete(`/api/app/v1/matches/${match.id}/hold`);
+  await other.close();
+});
+
+test("a checkout without a visitor asks the server nothing it would refuse", async ({ page }, info) => {
+  const errors = watchErrors(page);
+  const match = await matchOnSale(page, place(info.project.name, 0));
+  await page.goto(`/en/checkout/tickets/${match.slug}`);
+  await expect(main(page).getByText(texts.en.tickets.checkout.nothingTitle)).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test("every match is shown the way the server sells it", async ({ page }) => {
   await page.goto("/en/matches");
   const matches = await season(page);
@@ -200,26 +236,12 @@ test("close to kick-off a booking cannot be cancelled, which is said before payi
 });
 
 test("seats kept from the list, with the keyboard, are the same basket", async ({ page }, info) => {
-  const { list, seats } = texts.en.tickets;
   const match = await matchOnSale(page, place(info.project.name, 0));
-  await page.goto(`/en/matches/${match.slug}/seats?view=list`);
-  for (const name of [list.block, list.row]) {
-    const select = main(page).getByRole("combobox", { name, exact: true });
-    await expect(select).toBeVisible({ timeout: 30_000 });
-    const values = await select.evaluate((el) =>
-      [...(el as HTMLSelectElement).options].filter((option) => option.value && !option.disabled).map((o) => o.value),
-    );
-    // Somewhere in the middle, away from the seats that the finder gives to everybody else.
-    await select.selectOption(values[Math.floor(Math.random() * values.length)]!);
-  }
-  const free = main(page).getByRole("group").getByRole("checkbox", { checked: false, disabled: false });
-  await free.first().focus();
-  await page.keyboard.press("Space");
-  const keep = Object.values(list.hold).map((text) => like(text).source).join("|");
-  await main(page).getByRole("button", { name: new RegExp(keep) }).filter({ visible: true }).focus();
+  await tickSeats(page, "en", match.slug, 1, true);
+  await keepButton(page, "en").focus();
   await page.keyboard.press("Enter");
-  await expect(main(page).getByRole("complementary", { name: list.basket }).getByRole("listitem")).toHaveCount(1);
-  await main(page).getByRole("button", { name: seats.as3d }).click();
+  await expect(listBasket(page, "en")).toHaveCount(1);
+  await main(page).getByRole("button", { name: texts.en.tickets.seats.as3d }).click();
   await stadiumReady(page);
   await expect(basketCount(page)).toHaveText("1");
 });
