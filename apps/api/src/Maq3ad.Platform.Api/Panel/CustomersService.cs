@@ -105,7 +105,7 @@ public sealed class CustomersService(
     {
         var checks = new InputChecks()
             .That(request.Confirm == CustomerEraseRequest.Confirmation, "confirm", FieldErrors.Invalid)
-            .Text(request.Reason, "reason", max: 200, min: 3);
+            .Text(request.Reason, "reason", max: 200, min: 3, lines: true);
         if (checks.Failed(out var invalid))
         {
             return Task.FromResult<Result>(invalid);

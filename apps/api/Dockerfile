@@ -6,8 +6,10 @@ WORKDIR /repository
 
 # Packages first: they change far less often than the code.
 COPY apps/api/global.json apps/api/Directory.Build.props apps/api/
-COPY apps/api/src/Maq3ad.Platform.Api/Maq3ad.Platform.Api.csproj apps/api/src/Maq3ad.Platform.Api/
-RUN dotnet restore apps/api/src/Maq3ad.Platform.Api/Maq3ad.Platform.Api.csproj
+COPY apps/api/src/Maq3ad.Platform.Api/Maq3ad.Platform.Api.csproj apps/api/src/Maq3ad.Platform.Api/packages.lock.json \
+    apps/api/src/Maq3ad.Platform.Api/
+# Fails when a package differs from the lock file instead of quietly taking another one.
+RUN dotnet restore apps/api/src/Maq3ad.Platform.Api/Maq3ad.Platform.Api.csproj --locked-mode
 
 COPY packages/seatmap/layouts packages/seatmap/layouts
 COPY apps/api/src apps/api/src

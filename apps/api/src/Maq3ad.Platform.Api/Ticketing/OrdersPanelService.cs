@@ -23,10 +23,10 @@ public sealed class OrdersPanelService(
     private const string Subject = "ticketOrder";
     private const int SearchMaxLength = 80;
 
-    /// <summary>The fewest digits that are searched as a part of a phone number.</summary>
-    private const int PhoneSearchDigits = 4;
+    /// <summary>How many digits of a phone number the list shows (<see cref="Phones.Mask"/>).</summary>
+    private const int ShownPhoneDigits = 4;
 
-    /// <summary>By reference, ticket code, or part of the name or phone number; newest first.</summary>
+    /// <summary>By reference, ticket code, part of the name, or phone number; newest first.</summary>
     public async Task<Result<Paged<PanelTicketOrder>>> SearchAsync(OrderSearch search, CancellationToken cancellationToken)
     {
         var checks = new InputChecks()
@@ -110,7 +110,7 @@ public sealed class OrdersPanelService(
         var checks = new InputChecks()
             .RequestId(request.RequestId)
             .That(request.Version is not null, "version", FieldErrors.Required)
-            .Text(request.Reason, "reason", TicketingRules.ReasonMaxLength);
+            .Text(request.Reason, "reason", TicketingRules.ReasonMaxLength, lines: true);
         if (checks.Failed(out var invalid))
         {
             return invalid;
@@ -218,16 +218,31 @@ public sealed class OrdersPanelService(
             return order => order.Tickets.Any(ticket => ticket.Code == ticketCode);
         }
 
-        // "0100 123" and "٠١٠٠١٢٣" are the beginning of +20100123…: compare without the leading zero.
-        var digits = string.Concat(text.Where(char.IsDigit).Select(digit => (int)char.GetNumericValue(digit))).TrimStart('0');
-        if (digits.Length >= PhoneSearchDigits && text.All(character => char.IsDigit(character) || " +-().".Contains(character)))
-        {
-            return order => order.ContactPhone != null && order.ContactPhone.Contains(digits);
-        }
-
+        var (phone, ending) = PhoneIn(text);
         const string escape = "\\";
         var pattern = $"%{text.Replace(escape, @"\\").Replace("%", @"\%").Replace("_", @"\_")}%";
-        return order => EF.Functions.ILike(order.ContactName!, pattern, escape) || EF.Functions.ILike(order.Code, pattern, escape)
+        return order => (phone != null && order.ContactPhone == phone)
+            || (ending != null && order.ContactPhone!.EndsWith(ending))
+            || EF.Functions.ILike(order.ContactName!, pattern, escape) || EF.Functions.ILike(order.Code, pattern, escape)
             || order.Tickets.Any(ticket => EF.Functions.ILike(ticket.Code, pattern, escape));
+    }
+
+    /// <summary>
+    /// The phone number that is searched for: a whole one, or exactly the digits that the list shows
+    /// anyway. Matching any other part would let staff try digit after digit and so read a number
+    /// without <see cref="RevealPhoneAsync"/>, which is audited.
+    /// </summary>
+    private static (string? Whole, string? Ending) PhoneIn(string text)
+    {
+        // Also "201001234567": an international number without its plus sign.
+        if ((Phones.Normalize(text) ?? Phones.Normalize($"+{text}")) is { } whole)
+        {
+            return (whole, null);
+        }
+
+        var digits = string.Concat(text.Where(character => !char.IsWhiteSpace(character)));
+        return digits.Length == ShownPhoneDigits && digits.All(char.IsDigit)
+            ? (null, string.Concat(digits.Select(digit => (int)char.GetNumericValue(digit))))
+            : (null, null);
     }
 }

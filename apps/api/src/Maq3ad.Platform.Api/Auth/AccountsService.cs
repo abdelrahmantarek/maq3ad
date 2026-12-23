@@ -3,6 +3,7 @@ using Maq3ad.Platform.Api.Data;
 using Maq3ad.Platform.Api.Demo;
 using Maq3ad.Platform.Api.Errors;
 using Maq3ad.Platform.Api.Http;
+using Maq3ad.Platform.Api.Schedule;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -16,6 +17,7 @@ public sealed class AccountsService(
     ISignIn signIn,
     PasswordCheck passwords,
     AccountLinks links,
+    CalendarFeeds feeds,
     AccountLifecycle lifecycle,
     IConsentLog consents,
     ILookupNormalizer normalizer,
@@ -182,7 +184,7 @@ public sealed class AccountsService(
         await floor;
     }
 
-    /// <summary>Sets a new password from a link and signs the member out everywhere.</summary>
+    /// <summary>Sets a new password from a link, signs the member out everywhere and ends the calendar link.</summary>
     public async Task<Result> ResetPasswordAsync(ResetPasswordRequest request, CancellationToken cancellationToken)
     {
         if (!PasswordCheck.IsAcceptable(request.NewPassword))
@@ -198,6 +200,7 @@ public sealed class AccountsService(
             }
 
             await passwords.SetAsync(request.UserId, request.NewPassword, token);
+            await feeds.RevokeAsync(request.UserId, token);
             // Whoever can open the link can read the inbox: that also confirms the address.
             await ConfirmEmailAsync(request.UserId, token);
             return Result.Ok;

@@ -39,9 +39,9 @@ public sealed class PitchesPanelBookings(
             return CommonErrors.NotFound;
         }
 
-        var history = await db.PitchBookingHistory.AsNoTracking()
-            .Where(row => row.BookingId == bookingId).OrderBy(row => row.Id).ToListAsync(cancellationToken);
-        return booking.ToPanelView(await payments.FindAsync(PaymentSubjectKinds.Pitch, bookingId, cancellationToken), history, time.Now());
+        var history = await HistoryAsync(bookingId, cancellationToken);
+        var payment = await payments.FindAsync(PaymentSubjectKinds.Pitch, bookingId, cancellationToken);
+        return booking.ToPanelView(payment, history, options.Value, time.Now());
     }
 
     /// <summary>A booking taken at the desk or on the phone. It is confirmed at once, paid or not.</summary>
@@ -56,7 +56,7 @@ public sealed class PitchesPanelBookings(
         var contact = PitchRequests.CheckContact(checks, request.Customer, "customer");
         checks.That(request.Paid is not null, "paid", FieldErrors.Required)
             .That(request.InformedOfPolicies == true, "informedOfPolicies", FieldErrors.MustAccept)
-            .OptionalText(request.Note, "note", PitchLimits.NoteLength)
+            .OptionalText(request.Note, "note", PitchLimits.NoteLength, lines: true)
             .RequestId(request.RequestId);
         if (checks.Failed(out var invalid))
         {
@@ -127,7 +127,7 @@ public sealed class PitchesPanelBookings(
     {
         var checks = new InputChecks()
             .That(request.StartsAt is not null, "startsAt", FieldErrors.Required)
-            .Text(request.Reason, "reason", PitchLimits.ReasonLength)
+            .Text(request.Reason, "reason", PitchLimits.ReasonLength, lines: true)
             .That(request.Version is not null, "version", FieldErrors.Required);
         if (checks.Failed(out var invalid))
         {
@@ -183,7 +183,7 @@ public sealed class PitchesPanelBookings(
     public async Task<Result<PanelBooking>> CancelAsync(Guid bookingId, PanelCancelRequest request, CancellationToken cancellationToken)
     {
         var checks = new InputChecks()
-            .Text(request.Reason, "reason", PitchLimits.ReasonLength)
+            .Text(request.Reason, "reason", PitchLimits.ReasonLength, lines: true)
             .That(request.Version is not null, "version", FieldErrors.Required);
         if (checks.Failed(out var invalid))
         {
@@ -220,12 +220,15 @@ public sealed class PitchesPanelBookings(
             return Result.Ok;
         }, cancellationToken);
 
-    /// <summary>Whether they came: <c>completed</c> or <c>noShow</c>.</summary>
+    /// <summary>
+    /// Whether they came: <c>completed</c> or <c>noShow</c>. Decided once and without any effect on the payment, also
+    /// for a booking that the clock has completed in the meantime.
+    /// </summary>
     public Task<Result<PanelBooking>> RecordAttendanceAsync(
         Guid bookingId, bool attended, VersionedRequest request, CancellationToken cancellationToken) =>
         ChangeAsync(bookingId, request.Version, async (booking, now, token) =>
         {
-            if (!PitchRules.CanRecordAttendance(booking.StatusAt(now), now, booking.StartsAt))
+            if (booking.AttendanceOpenUntil(await HistoryAsync(bookingId, token), options.Value, now) is null)
             {
                 return PitchesErrors.AttendanceNotOpen;
             }
@@ -264,7 +267,7 @@ public sealed class PitchesPanelBookings(
             .That(request.EndsAt is not null, "endsAt", FieldErrors.Required)
             .That(request.EndsAt is not { } last || (last > now && last > request.StartsAt), "endsAt", FieldErrors.OutOfRange)
             .That(request.EndsAt - request.StartsAt is not { } length || length <= TimeSpan.FromDays(PitchLimits.MaxBlockDays), "endsAt", FieldErrors.OutOfRange)
-            .Text(request.Reason, "reason", PitchLimits.ReasonLength)
+            .Text(request.Reason, "reason", PitchLimits.ReasonLength, lines: true)
             .RequestId(request.RequestId);
         if (checks.Failed(out var invalid))
         {
@@ -340,6 +343,10 @@ public sealed class PitchesPanelBookings(
             await audit.RecordAsync("pitchBlock.delete", BlockSubject, blockId, null, Span(block.StartsAt, block.EndsAt, pitch), token);
             return Result.Ok;
         }, cancellationToken);
+
+    private async Task<IReadOnlyList<PitchBookingHistory>> HistoryAsync(Guid bookingId, CancellationToken cancellationToken) =>
+        await db.PitchBookingHistory.AsNoTracking()
+            .Where(row => row.BookingId == bookingId).OrderBy(row => row.Id).ToListAsync(cancellationToken);
 
     private static void Notify(
         PitchBooking booking, string kind, string reason, DateTimeOffset? previousStartsAt, bool needsAnswer, DateTimeOffset now)

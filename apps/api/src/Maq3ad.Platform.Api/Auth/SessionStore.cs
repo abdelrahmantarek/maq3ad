@@ -51,6 +51,7 @@ public sealed class SessionStore(PlatformDbContext db, TimeProvider time, IOptio
     {
         var hash = Tokens.Hash(token);
         var now = time.Now();
+        var oldest = now - MemberMaximum;
         var found = await (
             from session in db.UserSessions.AsNoTracking()
             join user in db.Users.AsNoTracking() on session.UserId equals user.Id
@@ -58,6 +59,7 @@ public sealed class SessionStore(PlatformDbContext db, TimeProvider time, IOptio
                 && session.Realm == realm
                 && session.RevokedAt == null
                 && session.ExpiresAt > now
+                && (user.Kind != UserKinds.Member || session.CreatedAt > oldest)
                 && session.SecurityStamp == user.SecurityStamp
                 && user.ErasedAt == null
                 && user.Active
@@ -66,26 +68,32 @@ public sealed class SessionStore(PlatformDbContext db, TimeProvider time, IOptio
     }
 
     /// <summary>
-    /// Notes that the session was used. Customer sessions slide: true means the cookie should be
-    /// sent again with its new lifetime.
+    /// Notes that the session was used. Customer sessions slide, those of members up to
+    /// <see cref="SessionOptions.MemberMaxDays"/>: the answer is the lifetime with which the cookie
+    /// should be sent again, or null when it stays as it is.
     /// </summary>
-    internal async Task<bool> TouchAsync(UserSession session, CancellationToken cancellationToken)
+    internal async Task<TimeSpan?> TouchAsync(UserSession session, AppUser user, CancellationToken cancellationToken)
     {
         var now = time.Now();
         if (!session.Complete || now - session.LastSeenAt < SeenPrecision)
         {
-            return false;
+            return null;
         }
 
         var slides = session.Realm == SessionRealms.Customer;
         var expiresAt = slides ? now + Lifetime(session.Realm, complete: true) : session.ExpiresAt;
+        if (user.Kind == UserKinds.Member && session.CreatedAt + MemberMaximum < expiresAt)
+        {
+            expiresAt = session.CreatedAt + MemberMaximum;
+        }
+
         await db.UserSessions.Where(row => row.Id == session.Id).ExecuteUpdateAsync(
             set => set.SetProperty(row => row.LastSeenAt, now).SetProperty(row => row.ExpiresAt, expiresAt), cancellationToken);
         await db.Users.Where(row => row.Id == session.UserId).ExecuteUpdateAsync(
             set => set.SetProperty(row => row.LastSeenAt, now), cancellationToken);
         session.LastSeenAt = now;
         session.ExpiresAt = expiresAt;
-        return slides;
+        return slides ? expiresAt - now : null;
     }
 
     public Task<int> RevokeAsync(Guid sessionId, CancellationToken cancellationToken) =>
@@ -100,7 +108,21 @@ public sealed class SessionStore(PlatformDbContext db, TimeProvider time, IOptio
         RevokeAsync(db.UserSessions, cancellationToken);
 
     /// <summary>
-    /// Lets one session survive a change of the security stamp: the browser in which the user just
+    /// Lets one session survive a change of the security stamp, with a new secret: a copy of the old cookie is worth
+    /// nothing. Returns the secret and how long it lasts. Web code uses <see cref="ISignIn.RenewAsync"/>.
+    /// </summary>
+    internal async Task<(string Token, TimeSpan Lifetime)> RenewAsync(Guid sessionId, string securityStamp, CancellationToken cancellationToken)
+    {
+        var token = Tokens.New();
+        var hash = Tokens.Hash(token);
+        await db.UserSessions.Where(row => row.Id == sessionId).ExecuteUpdateAsync(
+            set => set.SetProperty(row => row.TokenHash, hash).SetProperty(row => row.SecurityStamp, securityStamp), cancellationToken);
+        var expiresAt = await db.UserSessions.Where(row => row.Id == sessionId).Select(row => row.ExpiresAt).SingleAsync(cancellationToken);
+        return (token, expiresAt - time.Now());
+    }
+
+    /// <summary>
+    /// Lets one session survive a change of the security stamp and keep its cookie: the browser in which the user just
     /// changed the password stays signed in, all others are signed out.
     /// </summary>
     public Task<int> AdoptStampAsync(Guid sessionId, string securityStamp, CancellationToken cancellationToken) =>
@@ -119,6 +141,8 @@ public sealed class SessionStore(PlatformDbContext db, TimeProvider time, IOptio
         !complete ? TimeSpan.FromMinutes(options.Value.PendingMinutes)
         : realm == SessionRealms.Panel ? TimeSpan.FromHours(options.Value.PanelHours)
         : TimeSpan.FromDays(options.Value.CustomerDays);
+
+    private TimeSpan MemberMaximum => TimeSpan.FromDays(options.Value.MemberMaxDays);
 
     private Task<int> RevokeAsync(IQueryable<UserSession> sessions, CancellationToken cancellationToken)
     {

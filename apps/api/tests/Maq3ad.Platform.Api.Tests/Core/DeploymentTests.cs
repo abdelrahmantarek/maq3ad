@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
@@ -98,9 +99,13 @@ public sealed class DeploymentTests(SeededTestApp app) : IClassFixture<SeededTes
         // A newer version has already migrated the database: the old one keeps working during the rollout.
         await live.DbAsync(db => db.Database.ExecuteSqlRawAsync(
             """INSERT INTO platform."__EFMigrationsHistory" ("MigrationId", "ProductVersion") VALUES ('99990101000000_Later', '11')"""));
+        live.Clock.Advance(Readiness.Fresh);
         (await live.Visitor().GetAsync("/api/health/ready")).Expect(200);
 
         await live.DbAsync(db => db.Database.ExecuteSqlRawAsync("""DELETE FROM platform."__EFMigrationsHistory" """));
+        // The database is not asked with every request; what was true a moment ago is the answer for a few seconds.
+        (await live.Visitor().GetAsync("/api/health/ready")).Expect(200);
+        live.Clock.Advance(Readiness.Fresh);
         (await live.Visitor().GetAsync("/api/health/ready")).ExpectProblem(503, "unavailable");
         // Tables without a history are never migrated over.
         var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => live.UseAsync(services =>
@@ -121,6 +126,28 @@ public sealed class DeploymentTests(SeededTestApp app) : IClassFixture<SeededTes
             await migrator.MigrateAsync();
             Assert.Empty(await db.Database.GetPendingMigrationsAsync());
         });
+    }
+
+    [Fact]
+    public async Task Without_known_proxies_a_deployment_says_what_that_means()
+    {
+        foreach (var (proxy, warns) in new[] { ((string?)null, true), ("10.0.0.0/8", false) })
+        {
+            var log = new LogCollector();
+            await using var live = await TestApp.StartAsync(settings =>
+            {
+                settings.Environment = "Production";
+                if (proxy is not null)
+                {
+                    settings.Values["Api:TrustedProxies:0"] = proxy;
+                }
+
+                settings.Services = services => services.AddSingleton<ILoggerProvider>(log);
+            });
+            (await live.Visitor().GetAsync("/api/health")).Expect(200);
+
+            Assert.Equal(warns, log.Lines.Any(line => line.Contains("Api:TrustedProxies is empty")));
+        }
     }
 
     /// <summary>What the model cannot say, and no generated migration would bring back.</summary>

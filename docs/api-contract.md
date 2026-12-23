@@ -52,10 +52,14 @@ General codes: `validation_failed` 400, `client_header_required` 400, `unauthent
 - The session is an `HttpOnly`, `SameSite=Lax` cookie (`Secure` outside development):
   `mq_session` for customers, `mq_panel` for staff. Nothing is kept in `localStorage`.
   Opening a page never creates a session; `POST /auth/guest` does, right before the first
-  action that needs one.
+  action that needs one. A customer session lasts 30 days from its last use; members sign in
+  again 180 days after they signed in, however often they come back.
 - Every `POST`, `PUT`, `PATCH`, `DELETE` must carry the header `X-Maq3ad-Client` (any
   non-empty value such as `web/1`) and must not come from another site (`Origin` /
   `Sec-Fetch-Site` are checked). Otherwise `client_header_required` / `cross_site_blocked`.
+- Texts are one line without control characters or characters that override the reading
+  direction; notes and the reasons staff write may contain `\n`. Anything else is
+  `validation_failed` with the code `invalid` for that field.
 - Idempotency: calls that create, pay or cancel take `requestId` (8–64 chars of
   `[A-Za-z0-9_-]`, generated once per user intent). Repeating a call with the same
   `requestId` returns the first result. Double clicks and retries after a lost response are
@@ -120,11 +124,11 @@ type Contact = { name: string; phone: string };
 | `POST /auth/login` | `{ email, password }` | `{ user: User }`; bookings of the current guest session move to the member |
 | `POST /auth/logout` | – | `204` |
 | `POST /auth/password/forgot` | `{ email }` | `202` always |
-| `POST /auth/password/reset` | `{ userId, token, newPassword }` | `204` |
+| `POST /auth/password/reset` | `{ userId, token, newPassword }` | `204`; every session and the calendar link are revoked |
 | `POST /auth/email/verify` | `{ userId, token }` | `204` |
 | `POST /auth/email/resend` | – | `202` |
 | `PATCH /me` | `{ name?, phone?, locale?, marketingConsent? }` | `{ user: User }` |
-| `POST /me/password` | `{ currentPassword, newPassword }` | `204`; other sessions are revoked |
+| `POST /me/password` | `{ currentPassword, newPassword }` | `204` with a new session cookie; other sessions and the calendar link are revoked |
 | `GET /me/export` | – | a JSON download with everything stored about the user, consents included |
 | `GET /me/deletion-preview` | – | `{ items: { kind: 'match' \| 'pitch'; id; code; title: Localized; startsAt; refundMinor: number }[]; totalRefundMinor: number; currency: 'EGP' }` |
 | `DELETE /me` | `{ confirm: "DELETE", password?: string }` | `204` |
@@ -244,7 +248,11 @@ type TicketHold = {
 Codes: `seats_unavailable` 409 (`params.seats`; the previous hold is unchanged),
 `invalid_seat` 400, `too_many_seats` 422 (`params.max`, `params.owned`: one customer may own
 at most `maxSeatsPerCustomer` seats of a match, counting the hold, unpaid and confirmed
-orders), `sales_not_open` 409, `sales_closed` 409. The fee is `round(price × feeRate)` per
+orders), `sales_not_open` 409, `sales_closed` 409. The limit applies to every purchase of an
+account, when seats are held and again when the order is placed. Signing in as a member can
+take an account beyond it, because the orders of the guest session move along: none of them is
+cancelled and unpaid ones can still be paid, but `too_many_seats` answers every new hold and
+order until the account is below the limit again. The fee is `round(price × feeRate)` per
 seat. Two customers can never hold or own the same seat of a match: the database refuses.
 
 ### Orders and tickets
@@ -399,8 +407,11 @@ type PitchBooking = {
 
 State machine: `held → pendingPayment → confirmed`; `held | pendingPayment → expired`
 (deadline) `| cancelled`; `confirmed → cancelled | completed | noShow` (the last two by
-staff, or automatically `completed` after the end). A customer may cancel a confirmed booking
-until `cancelDeadlineAt` and while `changeNotice.needsAnswer` is true; staff at any time.
+staff, or automatically `completed` after the end); `completed → noShow` when staff record
+within 24 hours after the end that nobody came to a booking that was completed
+automatically. A customer may cancel a confirmed booking until `cancelDeadlineAt` and while
+`changeNotice.needsAnswer` is true; staff until its end. The payment of a booking that
+expired is `cancelled`, never `pending`.
 Cancelling a paid booking refunds the whole total. Creating a hold releases the customer's
 earlier `held` booking of the same pitch. Two live bookings of one pitch can never overlap:
 the database refuses the second one.
@@ -528,6 +539,7 @@ type PanelBooking = PanelBookingEvent & {
   pricing: Pricing; players: number | null; payment: PaymentInfo | null;
   refundableMinor: number; refundedMinor: number | null;
   createdAt: string; confirmedAt: string | null; cancelledAt: string | null;
+  attendanceOpenUntil: string | null;         // set only while attendance can be recorded: when that ends
   history: BookingHistory;
 };
 ```
@@ -547,9 +559,22 @@ type PanelBooking = PanelBookingEvent & {
 | `POST /pitch-blocks` | `{ pitchId, startsAt, endsAt, reason, requestId }` | `201 PanelBlock`; `slot_unavailable` (`params.bookings`: codes) when it would cover a live booking |
 | `DELETE /pitch-blocks/{id}` | – | `204` |
 
+`q` finds a booking by its reference or the customer's name, by any part of them. It finds a
+phone number in two cases only: the whole number, written locally or internationally, or
+exactly its last four digits, which the list shows anyway. Any other part of a number finds
+nothing, so that a search cannot reveal what `reveal-phone` records.
+
 Codes, besides the customer ones: `booking_not_movable` 409 (only a confirmed booking that
-has not started moves), `attendance_not_open` 409 (`complete` and `no-show` work from the
-start of a confirmed booking), `already_paid` 409.
+has not started moves), `attendance_not_open` 409 (`attendanceOpenUntil` is null),
+`already_paid` 409.
+
+Attendance (`complete`, `no-show`) is recorded once by a member of staff, from the start of a
+confirmed booking until 24 hours after its end, and never touches the payment. A booking that
+became `completed` by itself at its end still counts as not recorded: `no-show` turns it into
+`noShow`, `complete` keeps it `completed` as the decision of staff. `attendanceOpenUntil` is
+the only thing a client needs to look at to offer the two. In `history`, a row whose `from`
+equals its `to` is a move when both are `confirmed`, and attendance confirmed by staff when
+both are `completed`.
 
 ### Pitches
 
@@ -572,8 +597,11 @@ type PitchesOverview = {
 `GET /facilities` → `Facility[]`; `GET /pitches` → `PanelPitch[]`;
 `PATCH /pitches/{id}` `{ priceMinor?, peakPriceMinor?, active?, openingHours?, peakRules?, version }`
 → `PanelPitch` (existing bookings keep their prices); `GET /pitches/overview?days=7|30|90` →
-`PitchesOverview`. Field codes of the timetable in `PATCH /pitches/{id}`: `invalid_weekday`,
-`duplicate_weekday`, `invalid_time`, `overlapping_hours`.
+`PitchesOverview`. `PATCH /pitches/{id}` is for `admin` (`forbidden` 403 for `staff`), who
+decides on prices, hours and what is on sale; bookings, moves, cancellations, blocks and
+attendance are for every member of staff. Field codes of the timetable in
+`PATCH /pitches/{id}`: `invalid_weekday`, `duplicate_weekday`, `invalid_time`,
+`overlapping_hours`.
 
 ### Matches, ticket orders and the gate
 
@@ -631,6 +659,11 @@ type CheckInResult = {
 | `POST /ticket-orders/{id}/reveal-phone` | – | `{ phone: string }` (audited) |
 | `POST /check-in` | `{ code: string; matchId?: string }` (a ticket code or the scanned token) | `CheckInResult`, always `200` |
 | `GET /check-in/stats` | `matchId=` | `{ admitted: number; total: number }` |
+
+`q` of the order search is an order or ticket code, a part of the name, or a phone number:
+either the whole number (local or international) or exactly its last four digits, the ones
+`phoneMasked` shows. No other part of a number matches, so a search never tells more about it
+than the list does; the rest takes `reveal-phone`.
 
 Codes: `stadium_busy` 409 (two matches in one stadium need 120 minutes between their
 kick-offs), `match_not_editable` 409 (finished or cancelled). Writing matches is for

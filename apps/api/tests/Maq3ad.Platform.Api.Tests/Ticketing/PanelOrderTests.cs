@@ -23,7 +23,7 @@ public sealed class PanelOrderTests(TicketingApp app) : IClassFixture<TicketingA
 
         foreach (var text in new[]
         {
-            order.Code, order.Code.ToLowerInvariant().Replace("-", ""), order.Tickets[0].Code, "هالة", "100%", "01112223334", "٠١١١٢٢٢", "222 3334",
+            order.Code, order.Code.ToLowerInvariant().Replace("-", ""), order.Tickets[0].Code, "هالة", "100%", "01112223334", "3334",
         })
         {
             var found = await SearchAsync(staff, new { q = text });
@@ -35,6 +35,43 @@ public sealed class PanelOrderTests(TicketingApp app) : IClassFixture<TicketingA
         Assert.Equal(("هالة 100% مثال", false), (
             (await SearchAsync(staff, new { q = order.Code })).Items[0].Customer!.Name,
             (await SearchAsync(staff, new { q = order.Code })).Items[0].Customer!.PhoneMasked.Contains("1112223334", StringComparison.Ordinal)));
+    }
+
+    /// <summary>
+    /// The list shows the last four digits. If any other part of the number matched too, trying one
+    /// digit after the other would spell out all of it without the audited reveal.
+    /// </summary>
+    [Fact]
+    public async Task A_phone_number_is_found_whole_or_by_the_digits_on_display_only()
+    {
+        var staff = await app.StaffAsync(StaffRoles.Staff);
+        var guest = await app.GuestAsync();
+        var match = await app.MatchAsync();
+        (await app.HoldAsync(guest, match, 1)).Expect(200);
+        var order = (await app.PlaceAsync(guest, match, contact: new { name = "Nadia Example", phone = "+201157640908" })).Read<TicketOrderInfo>(201);
+
+        foreach (var text in new[]
+        {
+            "0908", "٠٩٠٨", "09 08", "01157640908", "0115 764 0908", "٠١١٥٧٦٤٠٩٠٨", "+201157640908", "00201157640908", "201157640908",
+        })
+        {
+            Assert.True((await FoundAsync(text)).SequenceEqual([order.Id]), $"'{text}' did not find the order.");
+        }
+
+        // Every text has a 0 or a 1, which reference codes never contain, so none can match one by chance.
+        foreach (var text in new[]
+        {
+            // Four digits from elsewhere, the shown ones with one or more before them, all but one, too few.
+            "7640", "2011", "+2011", "0115", "1157", "40908", "640908", "57640908", "1157640908", "0115764090", "20115764090", "908", "08",
+            // Wildcards of the database are plain characters.
+            "%40908", "_0908", "4%08",
+        })
+        {
+            Assert.True((await FoundAsync(text)).Count == 0, $"'{text}' found the order.");
+        }
+
+        async Task<List<Guid>> FoundAsync(string text) =>
+            [.. (await SearchAsync(staff, new { q = text, matchId = match })).Items.Select(item => item.Id)];
     }
 
     [Fact]

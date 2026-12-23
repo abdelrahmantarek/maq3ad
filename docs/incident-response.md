@@ -30,6 +30,11 @@ phone numbers outside this repository, somewhere that works when the server does
 
 When in doubt, take the higher level and lower it later.
 
+Attempts to get into accounts are in the log of the API under two fixed names, with the id of the
+account and never its address: `PasswordRefused` (every password that was not accepted, and why) and
+`AccountPaused` (five wrong ones in a row). Many accounts in a short time means that somebody is
+trying one password on all of them.
+
 ## Steps
 
 ### 1. Write down the time

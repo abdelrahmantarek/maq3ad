@@ -154,6 +154,52 @@ public sealed class TicketAccountDataTests(TicketingApp app) : IClassFixture<Tic
         (await app.PlaceAsync(member, match)).Expect(201);
     }
 
+    /// <summary>
+    /// What a guest bought stays theirs when they sign in, even if the account then owns more than the
+    /// limit. Nothing is taken away, and nothing more can be bought.
+    /// </summary>
+    [Fact]
+    public async Task An_account_over_the_limit_after_merging_keeps_its_seats_and_buys_no_more()
+    {
+        var (guest, member) = (await app.GuestAsync(), await app.MemberAsync());
+        var match = await app.MatchAsync();
+        var own = await app.BuyAsync(member, match, 1, 2);
+        var brought = await app.BuyAsync(guest, match, 11, 12, 13, 14);
+        var unpaid = await app.OrderAsync(guest, match, 15, 16);
+        (await app.HoldAsync(member, match, 20)).Expect(200);
+
+        await MergeAsync(guest, member);
+
+        Assert.Equal([1, 2, 11, 12, 13, 14, 15, 16], (await app.SeatsAsync(member, match)).State.Mine.Booked);
+        foreach (var id in new[] { own.Id, brought.Id })
+        {
+            var order = await app.FindAsync(member, id);
+            Assert.Equal(("confirmed", true), (order.Status, order.Tickets.All(ticket => ticket.Status == "valid")));
+        }
+
+        // Neither the basket from before nor a single new seat.
+        AssertFull(await app.PlaceAsync(member, match), owned: 8);
+        AssertFull(await app.HoldAsync(member, match, 21), owned: 8);
+        // An order that was placed before signing in is not a new purchase: it can still be paid.
+        (await app.PayAsync(member, unpaid)).Expect(200);
+        AssertFull(await app.HoldAsync(member, match, 21), owned: 8);
+
+        // Exactly at the limit is full as well; below it there is room again.
+        (await app.CancelAsync(member, own.Id)).Expect(200);
+        AssertFull(await app.HoldAsync(member, match, 21), owned: 6);
+        (await app.CancelAsync(member, unpaid.Id)).Expect(200);
+        (await app.HoldAsync(member, match, 21, 22)).Expect(200);
+        (await app.PlaceAsync(member, match)).Expect(201);
+        // Another match is not affected by any of this.
+        (await app.HoldAsync(member, await app.MatchAsync(), 1, 2, 3, 4, 5, 6)).Expect(200);
+
+        static void AssertFull(ApiResponse answer, int owned)
+        {
+            var problem = answer.ExpectProblem(422, "too_many_seats");
+            Assert.Equal((6, owned), (problem.Params!["max"].GetInt32(), problem.Params["owned"].GetInt32()));
+        }
+    }
+
     [Fact]
     public async Task Old_contact_details_are_removed_whoever_they_belong_to()
     {
