@@ -30,8 +30,10 @@ const minutes = (n: number) => n * 60_000;
 
 test.describe("choosing seats", () => {
   test("a seat somebody else was faster to get is refused, and another can be had", async ({ page }) => {
-    await openStadium(page, "en");
+    // The pretend server of bookings is there once a page has asked it something.
+    await page.goto(`/en/checkout/tickets/${openMatch}`);
     await mock(page, (server) => server.scenario({ takeNextHold: 1 }));
+    await openStadium(page, "en");
     await picker(page, "[data-action=best-overall]").click();
     const place = await picker(page, "[data-part=card] h2").textContent();
     await picker(page, "[data-part=card] [data-action=toggle-seat]").click();
@@ -80,7 +82,7 @@ test.describe("choosing seats", () => {
     await expect(main(page).getByText(tickets.seats.closedTitle)).toBeVisible({ timeout: 30_000 });
     await expect(main(page).locator("canvas")).toHaveCount(0);
     await page.goto("/en/matches/oasis-falcons-valley-lions");
-    await expect(main(page).getByText(matches.status.scheduled).first()).toBeVisible();
+    await expect(main(page).getByText("Seats go on sale").filter({ visible: true }).first()).toBeVisible();
     await expect(main(page).getByRole("link", { name: matches.detail.choose })).toHaveCount(0);
   });
 });

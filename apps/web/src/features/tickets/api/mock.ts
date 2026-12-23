@@ -1,4 +1,5 @@
 import { mockKeys, mockRead, mockWrite } from "@/lib/api";
+import { sampleContact } from "@/lib/legal";
 import { fixtures, policy, stadium } from "@/features/matches/api/mock-catalogue";
 import {
   advanceClock,
@@ -29,6 +30,9 @@ import { isoOf } from "@/features/matches/domain/zoned";
 import { toIcs } from "../domain/ics";
 import { pretendQr } from "./mock-qr";
 import type { Pricing, SeatLine, TicketHold, TicketOrder, TicketsApi } from "./types";
+
+/** What a real server reads from Accept-Language. */
+const pageLang = () => (globalThis.document?.documentElement.lang === "en" ? "en" : "ar");
 
 /**
  * The contract's rules, played by the browser: one deadline per hold that really passes,
@@ -231,7 +235,7 @@ export const mockTickets: TicketsApi = {
       ),
       seats: hold.seats,
       pricing: hold.pricing,
-      contact: demo ? { name: "زائر تجريبي", phone: "+201000000000" } : contact,
+      contact: demo ? sampleContact[pageLang()] : contact,
       payment: {
         id: crypto.randomUUID(),
         provider: "demo",
@@ -334,7 +338,7 @@ export const mockTickets: TicketsApi = {
 
   async calendarHref(orderId) {
     const order = await withMatch(orderBy(orderId));
-    const lang = document.documentElement.lang === "en" ? "en" : "ar";
+    const lang = pageLang();
     const { match } = order;
     const file = toIcs({
       uid: `match-${order.id}@maq3ad.test`,

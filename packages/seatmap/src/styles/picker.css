@@ -931,6 +931,35 @@
     display: inline;
   }
 
+  /* With a countdown next to them the names get one line each and never push the bar taller. */
+  .sm-topbar:has(.sm-slot:not(:empty)) {
+    gap: 8px;
+  }
+
+  .sm-topbar:has(.sm-slot:not(:empty)) .sm-fixture {
+    flex: 1;
+  }
+
+  .sm-topbar:has(.sm-slot:not(:empty)) .sm-teams {
+    display: grid;
+    font-size: calc(0.9 * var(--sm-rem));
+    line-height: 1.35;
+  }
+
+  .sm-topbar:has(.sm-slot:not(:empty)) .sm-vs {
+    display: none;
+  }
+
+  .sm-topbar:has(.sm-slot:not(:empty)) .sm-team {
+    min-inline-size: 0;
+  }
+
+  .sm-topbar:has(.sm-slot:not(:empty)) .sm-team b {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   /* The card right below already names the current block or seats. */
   .sm-crumbs li[aria-current] {
     display: none;
@@ -991,6 +1020,22 @@
   /* Clear of the buttons in the panel at the bottom. */
   .sm-toast {
     inset-block: 146px auto;
+  }
+}
+
+/* The smallest phones, and small ones with enlarged text, have no room for a readable name next to
+   the countdown. The names stay for screen readers. */
+@container sm (max-width: 22em) {
+  .sm-topbar:has(.sm-slot:not(:empty)) {
+    justify-content: space-between;
+  }
+
+  .sm-topbar:has(.sm-slot:not(:empty)) .sm-fixture {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 }
 

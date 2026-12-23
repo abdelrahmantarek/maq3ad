@@ -82,8 +82,8 @@ function HeldClock({ session, label }: { session: SeatSession; label: string }) 
   const { hold } = useSeatView(session);
   if (!hold?.expiresAt) return null;
   return (
-    <span className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-accent-line bg-accent-soft px-3 text-sm">
-      <ClockIcon className="size-4 text-accent-text" />
+    <span className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-accent-line bg-accent-soft px-2.5 text-sm">
+      <ClockIcon className="size-4 text-accent-text max-sm:hidden" />
       <span className="sr-only">{label}</span>
       <Countdown key={hold.expiresAt} to={hold.expiresAt} announce className="text-accent-text" />
     </span>

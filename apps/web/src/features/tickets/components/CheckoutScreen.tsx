@@ -210,16 +210,18 @@ function CheckoutForm({
           )
         }
       />
-      <div className="grid gap-6 lg:grid-cols-[1fr_23rem] lg:items-start lg:gap-10">
+      {/* One column on phones, where the time left stays in view on the way to the pay button. */}
+      <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[1fr_23rem] lg:items-start lg:gap-10">
         <aside
           aria-label={t.summary}
-          className="grid gap-4 lg:sticky lg:top-[calc(var(--mq-header-h)+1.5rem)] lg:order-last"
+          className="max-lg:contents lg:sticky lg:top-[calc(var(--mq-header-h)+1.5rem)] lg:order-last lg:grid lg:gap-4"
         >
           {deadline ? (
             <HoldTimer
               expiresAt={deadline}
               kind={order ? "payment" : "hold"}
               onExpire={() => setEndedAt(deadline)}
+              className="max-lg:sticky max-lg:top-[calc(var(--mq-header-h)+0.5rem)] max-lg:z-20 max-lg:bg-surface-2"
               expiredAction={
                 <LinkButton href={seatsHref} size="sm" variant="secondary">
                   {t.chooseAgain}
