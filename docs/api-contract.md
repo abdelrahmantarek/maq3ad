@@ -621,6 +621,11 @@ type CheckInResult = {
 | `POST /check-in` | `{ code: string; matchId?: string }` (a ticket code or the scanned token) | `CheckInResult`, always `200` |
 | `GET /check-in/stats` | `matchId=` | `{ admitted: number; total: number }` |
 
+`q` of the order search is an order or ticket code, a part of the name, or a phone number:
+either the whole number (local or international) or exactly its last four digits, the ones
+`phoneMasked` shows. No other part of a number matches, so a search never tells more about it
+than the list does; the rest takes `reveal-phone`.
+
 Codes: `stadium_busy` 409 (two matches in one stadium need 120 minutes between their
 kick-offs), `match_not_editable` 409 (finished or cancelled). Writing matches is for
 `admin`; orders and the gate are for every member of staff. The gate opens
