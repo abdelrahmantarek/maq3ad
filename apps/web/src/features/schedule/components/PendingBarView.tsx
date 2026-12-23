@@ -47,7 +47,7 @@ export function PendingBarView({ t }: { t: Dictionary["schedule"]["pendingBar"] 
     >
       <div className="shell flex h-14 items-center gap-3">
         <ClockIcon className="hidden text-warn sm:block" />
-        <p className="min-w-0 flex-1 truncate text-sm">
+        <p className="line-clamp-2 min-w-0 flex-1 text-sm leading-snug">
           {single
             ? fill(t.one, { title: pick(nearest.title, locale) })
             : plural(locale, items.length, t.many)}

@@ -91,7 +91,7 @@ export function RegisterForm() {
   if (user?.kind === "member" && !leaving) return <SignedInPanel user={user} />;
   const taken = isApiError(form.failure?.error, "email_taken");
   return (
-    <div className="grid gap-6">
+    <div className="grid grid-cols-1 gap-6">
       {demo ? (
         <Notice
           tone="warn"

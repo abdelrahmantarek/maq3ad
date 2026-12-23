@@ -65,7 +65,7 @@ export function AccountMenuButton({ t }: { t: Words }) {
         aria-label={`${t.label}: ${label}`}
         onClick={() => setOpen(!open)}
         className={cx(
-          "flex size-11 items-center justify-center gap-2 rounded-control text-sm font-bold transition-colors hover:bg-surface-2 md:w-36 lg:w-44 md:justify-start md:border md:border-line md:px-3",
+          "flex size-11 items-center justify-center gap-2 rounded-control text-sm font-bold transition-colors hover:bg-surface-2 lg:w-44 lg:justify-start lg:border lg:border-line lg:px-3",
           open && "bg-surface-2",
         )}
       >
@@ -75,10 +75,10 @@ export function AccountMenuButton({ t }: { t: Words }) {
             <span className="absolute -end-0.5 -bottom-0.5 size-2 rounded-full bg-success ring-2 ring-bg" />
           ) : null}
         </span>
-        <span className="hidden min-w-0 flex-1 truncate text-start md:block">
+        <span className="hidden min-w-0 flex-1 truncate text-start lg:block">
           {status === "loading" && !user ? <Skeleton className="h-3.5 w-16" /> : label}
         </span>
-        <ChevronDownIcon className="hidden size-4 text-muted md:block" />
+        <ChevronDownIcon className="hidden size-4 text-muted lg:block" />
       </button>
       {open ? (
         <div

@@ -36,14 +36,14 @@ export function BookingRow({
   return (
     <article
       className={cx(
-        "relative grid gap-3 rounded-card border p-4 transition-[background-color,border-color] sm:p-5",
+        "relative grid h-full grid-cols-1 content-start gap-3 rounded-card border p-4 transition-[background-color,border-color] sm:p-5",
         "hover:border-accent-line hover:bg-surface-2 has-[h3_a:focus-visible]:border-accent-line",
         tone === "warn" ? "border-warn-line bg-surface" : "border-line-soft bg-surface",
       )}
     >
       <div className="flex gap-3 sm:gap-4">
         <DateLeaf item={item} muted={over} />
-        <div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-x-5">
+        <div className="grid min-w-0 flex-1 grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-x-5">
           <div className="grid min-w-0 content-start gap-1">
             <div className="flex flex-wrap gap-1.5">
               <KindBadge kind={item.kind} />

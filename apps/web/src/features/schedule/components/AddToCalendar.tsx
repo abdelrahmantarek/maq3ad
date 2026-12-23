@@ -91,12 +91,18 @@ export function CalendarChoices({ item }: { item: ScheduleItem }) {
   );
 }
 
-export function AddToCalendar({ item, size }: { item: ScheduleItem; size?: ButtonSize }) {
+export function AddToCalendar({ item, className }: { item: ScheduleItem; className?: string }) {
   const t = useMessages("schedule").export;
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button variant="secondary" size={size} icon={<CalendarIcon />} aria-haspopup="dialog" onClick={() => setOpen(true)}>
+      <Button
+        variant="secondary"
+        className={className}
+        icon={<CalendarIcon />}
+        aria-haspopup="dialog"
+        onClick={() => setOpen(true)}
+      >
         {t.add}
       </Button>
       <Dialog open={open} onClose={() => setOpen(false)} title={t.add} size="sm">

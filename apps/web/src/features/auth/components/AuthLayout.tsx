@@ -24,7 +24,7 @@ export function AuthLayout({
   return (
     <Page>
       <div className="mx-auto grid max-w-narrow items-start gap-10 lg:max-w-240 lg:grid-cols-[minmax(0,28rem)_minmax(0,1fr)] lg:gap-14">
-        <div className="grid gap-6">
+        <div className="grid grid-cols-1 gap-6">
           <header className="grid gap-2">
             <h1 className="text-3xl">{title}</h1>
             <p className="text-muted">{lead}</p>

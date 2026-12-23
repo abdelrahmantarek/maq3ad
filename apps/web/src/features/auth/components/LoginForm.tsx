@@ -42,7 +42,7 @@ export function LoginForm() {
 
   if (user?.kind === "member" && !leaving) return <SignedInPanel user={user} />;
   return (
-    <div className="grid gap-6">
+    <div className="grid grid-cols-1 gap-6">
       <form noValidate onSubmit={form.onSubmit} className="grid gap-4">
         <Input
           {...form.field("email")}

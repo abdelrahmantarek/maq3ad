@@ -38,7 +38,7 @@ export function DayAgenda({
     <section
       data-day={date}
       aria-label={heading}
-      className={cx("grid content-start gap-3", highlight && "rounded-card border border-line bg-surface p-3 sm:p-4")}
+      className={cx("grid grid-cols-1 content-start gap-3", highlight && "rounded-card border border-line bg-surface p-3 sm:p-4")}
     >
       <header className="flex flex-wrap items-baseline justify-between gap-x-3">
         <h3 className={cx("text-lg", isToday && "text-accent-text")}>{heading}</h3>

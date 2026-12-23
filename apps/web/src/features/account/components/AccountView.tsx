@@ -85,7 +85,7 @@ function NothingStored() {
 /** A part of the account under its own heading. */
 export function Panel({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <Card as="section" className="grid content-start gap-4 md:p-6">
+    <Card as="section" className="grid grid-cols-1 content-start gap-4 md:p-6">
       <h2 className="text-xl">{title}</h2>
       {children}
     </Card>
@@ -100,7 +100,7 @@ function Sections({ onDeleted }: { onDeleted: () => void }) {
   if (!user) return null;
   const member = user.kind === "member";
   return (
-    <div className="grid gap-5">
+    <div className="grid grid-cols-1 content-start gap-5">
       {member ? <MemberLine user={user} /> : null}
       {member ? null : (
         <Notice
@@ -119,8 +119,8 @@ function Sections({ onDeleted }: { onDeleted: () => void }) {
         </Notice>
       )}
       {/* Two independent columns, so a short panel leaves no hole beside a tall one. */}
-      <div className="grid items-start gap-5 lg:grid-cols-2">
-        <div className="grid gap-5">
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
+        <div className="grid grid-cols-1 content-start gap-5">
           {member ? (
             <>
               <Panel title={t.details.title}>
@@ -139,7 +139,7 @@ function Sections({ onDeleted }: { onDeleted: () => void }) {
             </Panel>
           )}
         </div>
-        <div className="grid gap-5">
+        <div className="grid grid-cols-1 content-start gap-5">
           {member ? (
             <>
               <Panel title={t.marketing.title}>

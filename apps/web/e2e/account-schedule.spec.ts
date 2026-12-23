@@ -142,11 +142,11 @@ test.describe("slots of the site's frame", () => {
     await seed(page, { user: guest, bookings: true });
     await page.goto("/en/calendar");
     const bar = page.getByRole("complementary", { name: "Unfinished bookings" });
-    await expect(bar).toContainText("2 bookings waiting for payment");
+    await expect(bar).toContainText("2 unpaid bookings");
     // It never covers the page's title.
     const [barBox, titleBox] = [await bar.boundingBox(), await page.getByRole("heading", { level: 1 }).boundingBox()];
     expect((barBox?.y ?? 0) + (barBox?.height ?? 0)).toBeLessThanOrEqual(titleBox?.y ?? 0);
-    await bar.getByRole("link", { name: "Show them" }).click();
+    await bar.getByRole("link", { name: "View" }).click();
     await expect(page).toHaveURL(/\/en\/bookings$/);
     await expect(bar).toHaveCount(0);
   });

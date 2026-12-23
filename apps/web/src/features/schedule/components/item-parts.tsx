@@ -37,20 +37,23 @@ const statusTone: Record<ScheduleStatus, Tone> = {
   noShow: "neutral",
 };
 
+/** With enlarged text on a small phone a long word pair takes two lines instead of leaving its card. */
+const wrap = "max-sm:whitespace-normal";
+
 /** `now` (server time) turns a confirmed booking that has started into "happening now". */
 export function ItemStatus({ item, now }: { item: ScheduleItem; now: number | null }) {
   const t = useMessages("schedule");
   const names = useMessages("common").bookingStatus;
   if (now !== null && item.status === "confirmed" && phaseOf(item, now) === "ongoing") {
-    return <StatusPill tone="accent">{t.status.ongoing}</StatusPill>;
+    return <StatusPill tone="accent" className={wrap}>{t.status.ongoing}</StatusPill>;
   }
-  return <StatusPill tone={statusTone[item.status]}>{names[item.status]}</StatusPill>;
+  return <StatusPill tone={statusTone[item.status]} className={wrap}>{names[item.status]}</StatusPill>;
 }
 
 export function NoticeBadge({ notice }: { notice: NonNullable<ScheduleItem["notice"]> }) {
   const t = useMessages("schedule").notice;
   return (
-    <Badge tone="warn" icon={<AlertIcon className="size-3.5" />}>
+    <Badge tone="warn" icon={<AlertIcon className="size-3.5" />} className={wrap}>
       {t[notice].badge}
     </Badge>
   );

@@ -35,7 +35,7 @@ export function BookingsView() {
   const past = useSearchParams().get("tab") === "past";
   const path = localePath(locale, "/bookings");
   return (
-    <div className="grid gap-6 md:gap-8">
+    <div className="grid grid-cols-1 gap-6 md:gap-8">
       <SegmentedLinks
         label={t.tabs.label}
         items={[
@@ -136,10 +136,10 @@ function UpcomingBookings() {
   const hasMore = upcoming.data.total > pages * PAGE_SIZE;
 
   return (
-    <div className="grid gap-10">
+    <div className="grid grid-cols-1 gap-10">
       {unpaid.length > 0 ? (
         <Section title={t.pending.title} intro={t.pending.body}>
-          <ul className="grid items-start gap-3 lg:grid-cols-2 lg:gap-4">
+          <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:gap-4">
             {unpaid.map((item) => (
               <li key={item.id}>
                 <PendingRow item={item} now={now} onEnd={reload} />
@@ -150,7 +150,7 @@ function UpcomingBookings() {
       ) : null}
       {changed.length > 0 ? (
         <Section title={t.attention.title} intro={t.attention.body}>
-          <ul className="grid items-start gap-3 lg:grid-cols-2 lg:gap-4">
+          <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:gap-4">
             {changed.map((item) => (
               <li key={item.id}>
                 <NoticeRow item={item} now={now} />
@@ -187,7 +187,7 @@ function UpcomingBookings() {
 
 function BookingList({ items, now }: { items: ScheduleItem[]; now: number | null }) {
   return (
-    <ul className="grid items-start gap-3 lg:grid-cols-2 lg:gap-4">
+    <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:gap-4">
       {items.map((item) => (
         <li key={item.id}>
           <BookingRow item={item} now={now} />

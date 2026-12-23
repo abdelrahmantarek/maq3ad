@@ -28,7 +28,7 @@ export function ForgotForm() {
   });
 
   return (
-    <div className="grid gap-6">
+    <div className="grid grid-cols-1 gap-6">
       {sent ? (
         <>
           {/* The same words whether or not the address has an account. */}

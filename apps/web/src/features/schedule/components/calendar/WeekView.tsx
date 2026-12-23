@@ -27,7 +27,7 @@ export function WeekView(props: Props) {
   );
   return (
     <>
-      <div className="grid gap-6 lg:hidden">
+      <div className="grid grid-cols-1 gap-6 lg:hidden">
         <WeekStrip {...props} />
         <DayAgenda
           date={calendar.date}

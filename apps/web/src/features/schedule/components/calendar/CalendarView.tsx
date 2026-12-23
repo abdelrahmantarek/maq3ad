@@ -9,6 +9,7 @@ import { Section } from "@/components/ui/page";
 import { Segmented } from "@/components/ui/segmented";
 import { LoadingRegion, Skeleton } from "@/components/ui/skeleton";
 import { SessionGate } from "@/features/auth/components/SessionGate";
+import { cx } from "@/lib/cx";
 import { formatDay } from "@/lib/format";
 import { useLocale, useMessages } from "@/lib/messages";
 import { fill } from "@/lib/text";
@@ -68,20 +69,22 @@ function CalendarBoard({ now }: { now: number }) {
   const next = useNextItem().data?.item ?? undefined;
   const source = span ? range : list;
   const items = (span ? range.data : list.data?.items) ?? [];
-  const days = groupByDay(items);
+  // A hold nobody paid for was never an appointment; "My bookings" keeps its record.
+  const days = groupByDay(items.filter((item) => item.status !== "expired"));
+  const more = (list.data?.total ?? 0) > pages * PAGE_SIZE;
   const byDay = new Map(days.map((day) => [day.date, day.items]));
   const opened = calendar.item;
   const nextOutside = next !== undefined && span !== null && (dayOf(next) < span.from || dayOf(next) > span.to);
 
   return (
-    <div className="grid gap-8 md:gap-10">
-      <div className="grid gap-4" aria-busy={source.loading || undefined}>
+    <div className="grid grid-cols-1 gap-8 md:gap-10">
+      <div className="grid grid-cols-1 gap-4" aria-busy={source.loading || undefined}>
         <Toolbar calendar={calendar} />
         {nextOutside ? <NextJump date={dayOf(next)} calendar={calendar} /> : null}
         {source.data === undefined && source.error !== undefined ? (
           <ErrorState error={source.error} onRetry={source.reload} busy={source.loading} />
         ) : calendar.view === "month" ? (
-          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21rem]">
+          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21rem]">
             <MonthGrid calendar={calendar} byDay={byDay} now={now} />
             <DayAgenda
               date={calendar.date}
@@ -96,14 +99,14 @@ function CalendarBoard({ now }: { now: number }) {
           <WeekView calendar={calendar} byDay={byDay} now={now} nextId={next?.id} />
         ) : list.data === undefined ? (
           <Skeleton className="h-96 rounded-card" />
-        ) : days.length === 0 ? (
+        ) : days.length === 0 && !more ? (
           <NothingBooked page="/calendar" />
         ) : (
-          <div className="grid max-w-prose gap-8">
+          <div className="grid max-w-prose grid-cols-1 gap-8">
             {days.map((day) => (
               <DayAgenda key={day.date} {...day} now={now} calendar={calendar} nextId={next?.id} />
             ))}
-            {list.data.total > pages * PAGE_SIZE ? (
+            {more ? (
               <ShowMore busy={list.loading} onClick={() => setPages(pages + 1)} />
             ) : null}
           </div>
@@ -149,11 +152,11 @@ function Toolbar({ calendar }: { calendar: Calendar }) {
             <IconButton label={t.following[view]} icon={<ArrowEndIcon />} onClick={() => step(1)} />
           </>
         )}
-        <h2 aria-live="polite" className="px-1 text-xl md:text-2xl">
+        <h2 aria-live="polite" className={cx("min-w-0 text-xl md:text-2xl", view !== "list" && "px-1")}>
           {title}
         </h2>
       </div>
-      <div className="flex flex-1 flex-wrap items-center gap-2.5 sm:flex-none">
+      <div className="flex min-w-0 flex-wrap items-center gap-2.5 max-sm:basis-full">
         <Segmented
           label={t.views.label}
           value={view}
@@ -164,7 +167,13 @@ function Toolbar({ calendar }: { calendar: Calendar }) {
             { value: "list", label: t.views.list },
           ]}
         />
-        <Button variant="secondary" disabled={atToday} onClick={() => calendar.goTo(today)}>
+        <Button
+          variant="secondary"
+          disabled={atToday}
+          // On a phone a dead button would take a row of its own.
+          className={cx(atToday && "max-sm:hidden")}
+          onClick={() => calendar.goTo(today)}
+        >
           {t.today}
         </Button>
       </div>
@@ -186,7 +195,7 @@ function NextJump({ date, calendar }: { date: string; calendar: Calendar }) {
 function SyncCards() {
   const t = useMessages("schedule");
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-2">
+    <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
       <Card as="section" className="grid gap-3">
         <h3 className="text-lg">{t.export.addAll}</h3>
         <p className="text-sm text-muted">{t.export.fileHint}</p>
