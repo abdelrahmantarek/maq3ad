@@ -238,6 +238,66 @@ public sealed class PitchRaceTests(TestApp app) : PitchTest(app), IClassFixture<
     }
 
     [Fact]
+    public async Task Two_members_of_staff_decide_on_the_same_attendance()
+    {
+        var pitch = await PitchAsync();
+        var guest = await App.GuestAsync();
+        var bookings = new List<PitchBookingView>();
+        for (var round = 0; round < Rounds; round++)
+        {
+            bookings.Add(await ConfirmAsync(guest, pitch, Ten.AddHours(round)));
+        }
+
+        App.Clock.SetUtcNow(bookings[^1].EndsAt.AddMinutes(1));
+        TestClient[] staff = [await App.StaffAsync(), await App.StaffAsync()];
+        foreach (var (round, booking) in bookings.Index())
+        {
+            if (round == Rounds / 2)
+            {
+                // From here on the clock has completed them first.
+                await App.ExpireAsync();
+            }
+
+            var version = (await staff[0].GetAsync($"pitch-bookings/{booking.Id}")).Number("version");
+            var answers = await TestApp.RaceAsync(2, index => staff[index].PostAsync(
+                $"pitch-bookings/{booking.Id}/{(index == 0 ? "complete" : "no-show")}", new { version }));
+
+            Assert.Equal(["ok", "version_conflict"], answers.Select(Outcome).Order());
+            Assert.Equal(answers[0].Status == 200 ? "completed" : "noShow", (await ReadAsync(guest, booking.Id)).Status);
+            Assert.Equal(1, await App.DbAsync(db => db.PitchBookingHistory.CountAsync(
+                row => row.BookingId == booking.Id && row.Actor == "staff")));
+        }
+    }
+
+    [Fact]
+    public async Task A_no_show_is_recorded_while_the_worker_completes_the_booking()
+    {
+        var pitch = await PitchAsync();
+        var guest = await App.GuestAsync();
+        for (var round = 0; round < Rounds; round++)
+        {
+            var booking = await ConfirmAsync(guest, pitch, Ten.AddHours(2 * round));
+            App.Clock.SetUtcNow(booking.EndsAt.AddSeconds(1));
+            var staff = await App.StaffAsync();
+
+            var answers = await TestApp.RaceAsync(2, async index =>
+            {
+                if (index == 0)
+                {
+                    return Outcome(await staff.PostAsync($"pitch-bookings/{booking.Id}/no-show", new { version = booking.Version }));
+                }
+
+                await App.ExpireAsync();
+                return "";
+            });
+
+            Assert.Contains(answers[0], (string[])["ok", "version_conflict"]);
+            await App.ExpireAsync();
+            Assert.Equal(answers[0] == "ok" ? "noShow" : "completed", (await ReadAsync(guest, booking.Id)).Status);
+        }
+    }
+
+    [Fact]
     public async Task The_database_itself_refuses_an_overlap()
     {
         var pitch = await PitchAsync();

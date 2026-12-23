@@ -399,9 +399,11 @@ type PitchBooking = {
 
 State machine: `held → pendingPayment → confirmed`; `held | pendingPayment → expired`
 (deadline) `| cancelled`; `confirmed → cancelled | completed | noShow` (the last two by
-staff, or automatically `completed` after the end). A customer may cancel a confirmed booking
-until `cancelDeadlineAt` and while `changeNotice.needsAnswer` is true; staff at any time.
-The payment of a booking that expired is `cancelled`, never `pending`.
+staff, or automatically `completed` after the end); `completed → noShow` when staff record
+within 24 hours after the end that nobody came to a booking that was completed
+automatically. A customer may cancel a confirmed booking until `cancelDeadlineAt` and while
+`changeNotice.needsAnswer` is true; staff until its end. The payment of a booking that
+expired is `cancelled`, never `pending`.
 Cancelling a paid booking refunds the whole total. Creating a hold releases the customer's
 earlier `held` booking of the same pitch. Two live bookings of one pitch can never overlap:
 the database refuses the second one.
@@ -514,6 +516,7 @@ type PanelBooking = PanelBookingEvent & {
   pricing: Pricing; players: number | null; payment: PaymentInfo | null;
   refundableMinor: number; refundedMinor: number | null;
   createdAt: string; confirmedAt: string | null; cancelledAt: string | null;
+  attendanceOpenUntil: string | null;         // set only while attendance can be recorded: when that ends
   history: BookingHistory;
 };
 ```
@@ -539,8 +542,16 @@ exactly its last four digits, which the list shows anyway. Any other part of a n
 nothing, so that a search cannot reveal what `reveal-phone` records.
 
 Codes, besides the customer ones: `booking_not_movable` 409 (only a confirmed booking that
-has not started moves), `attendance_not_open` 409 (`complete` and `no-show` work from the
-start of a confirmed booking), `already_paid` 409.
+has not started moves), `attendance_not_open` 409 (`attendanceOpenUntil` is null),
+`already_paid` 409.
+
+Attendance (`complete`, `no-show`) is recorded once by a member of staff, from the start of a
+confirmed booking until 24 hours after its end, and never touches the payment. A booking that
+became `completed` by itself at its end still counts as not recorded: `no-show` turns it into
+`noShow`, `complete` keeps it `completed` as the decision of staff. `attendanceOpenUntil` is
+the only thing a client needs to look at to offer the two. In `history`, a row whose `from`
+equals its `to` is a move when both are `confirmed`, and attendance confirmed by staff when
+both are `completed`.
 
 ### Pitches
 

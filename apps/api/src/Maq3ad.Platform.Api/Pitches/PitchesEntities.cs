@@ -239,6 +239,9 @@ public sealed class PitchBookingHistory
 
     [PersonalData]
     public string? Reason { get; set; }
+
+    /// <summary>True for a decision of staff on whether the customer came. The clock's own completion is none.</summary>
+    public bool DecidesAttendance => Actor == Actors.Staff && To is PitchBookingStatus.Completed or PitchBookingStatus.NoShow;
 }
 
 /// <summary>Time staff took off sale, for maintenance for instance.</summary>

@@ -143,6 +143,7 @@ public sealed class PitchRulesTests
             ("held", "pendingPayment"), ("held", "expired"), ("held", "cancelled"),
             ("pendingPayment", "confirmed"), ("pendingPayment", "expired"), ("pendingPayment", "cancelled"),
             ("confirmed", "cancelled"), ("confirmed", "completed"), ("confirmed", "noShow"),
+            ("completed", "completed"), ("completed", "noShow"),
         ];
 
         foreach (var from in PitchBookingStatus.All)
@@ -187,12 +188,27 @@ public sealed class PitchRulesTests
         Assert.False(PitchRules.CustomerCanReschedule("held", Now, Now.AddDays(1), Now.AddHours(18), changeNeedsAnswer: false));
     }
 
-    [Fact]
-    public void Attendance_is_recorded_from_the_start_onwards()
+    [Theory]
+    [InlineData("confirmed", false, -1, false)]
+    [InlineData("confirmed", false, 0, true)]
+    [InlineData("confirmed", false, 59, true)]
+    [InlineData("completed", false, 60, true)]
+    [InlineData("completed", false, 60 + (24 * 60) - 1, true)]
+    [InlineData("completed", false, 60 + (24 * 60), false)]
+    [InlineData("completed", true, 30, false)]
+    [InlineData("completed", true, 61, false)]
+    [InlineData("noShow", true, 61, false)]
+    [InlineData("held", false, 30, false)]
+    [InlineData("pendingPayment", false, 30, false)]
+    [InlineData("cancelled", false, 30, false)]
+    [InlineData("expired", false, 30, false)]
+    public void Attendance_is_open_from_the_start_until_a_day_after_the_end(string status, bool decided, int minutesIn, bool open)
     {
-        Assert.False(PitchRules.CanRecordAttendance("confirmed", Now, Now.AddSeconds(1)));
-        Assert.True(PitchRules.CanRecordAttendance("confirmed", Now, Now));
-        Assert.False(PitchRules.CanRecordAttendance("cancelled", Now, Now));
+        var end = Now.AddHours(1);
+
+        var until = PitchRules.AttendanceOpenUntil(status, decided, Now.AddMinutes(minutesIn), Now, end, 24);
+
+        Assert.Equal(open ? end.AddHours(24) : null, until);
     }
 
     [Theory]

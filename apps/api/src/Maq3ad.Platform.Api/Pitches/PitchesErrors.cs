@@ -62,8 +62,8 @@ public static class PitchesErrors
         "Only a confirmed booking that has not started can be moved.");
 
     public static readonly ErrorDef AttendanceNotOpen = new("attendance_not_open", 409,
-        "يُسجَّل الحضور بعد بداية الموعد، وللحجز المؤكد فقط.",
-        "Attendance is recorded once a confirmed booking has started.");
+        "يُسجَّل حضور الحجز المؤكد مرة واحدة، من بداية الموعد حتى إغلاق التسجيل بعد نهايته.",
+        "Attendance of a confirmed booking is recorded once, from its start until recording closes after its end.");
 
     public static readonly ErrorDef AlreadyPaid = new("already_paid", 409,
         "هذا الحجز مدفوع بالفعل أو لا يقبل الدفع في المكان.",

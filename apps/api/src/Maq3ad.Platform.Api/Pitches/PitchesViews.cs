@@ -57,6 +57,12 @@ internal static class PitchesViews
             ? payment with { Status = PaymentStatuses.Cancelled }
             : payment;
 
+    /// <summary>When recording attendance closes, or null while staff cannot record it.</summary>
+    public static DateTimeOffset? AttendanceOpenUntil(
+        this PitchBooking booking, IEnumerable<PitchBookingHistory> history, PitchesOptions options, DateTimeOffset now) =>
+        PitchRules.AttendanceOpenUntil(
+            booking.StatusAt(now), history.Any(row => row.DecidesAttendance), now, booking.StartsAt, booking.EndsAt, options.AttendanceHoursAfterEnd);
+
     /// <summary>A booking as its customer sees it, with everything that depends on the time worked out.</summary>
     public static PitchBookingView ToView(this PitchBooking booking, PaymentInfo? payment, PitchesOptions options, DateTimeOffset now)
     {
@@ -129,7 +135,7 @@ internal static class PitchesViews
     }
 
     public static PanelBooking ToPanelView(
-        this PitchBooking booking, PaymentInfo? payment, IReadOnlyList<PitchBookingHistory> history, DateTimeOffset now)
+        this PitchBooking booking, PaymentInfo? payment, IReadOnlyList<PitchBookingHistory> history, PitchesOptions options, DateTimeOffset now)
     {
         var summary = booking.ToEvent(now);
         return new PanelBooking(summary)
@@ -144,6 +150,7 @@ internal static class PitchesViews
             CreatedAt = booking.CreatedAt,
             ConfirmedAt = booking.ConfirmedAt,
             CancelledAt = booking.CancelledAt,
+            AttendanceOpenUntil = booking.AttendanceOpenUntil(history, options, now),
             History = [.. history.Select(row => new BookingHistoryEntry(row.At, row.From, row.To, row.Actor, row.ActorName, row.Reason))],
         };
     }

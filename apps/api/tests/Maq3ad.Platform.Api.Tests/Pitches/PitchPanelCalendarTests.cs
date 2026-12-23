@@ -295,7 +295,8 @@ public sealed class PitchPanelCalendarTests(TestApp app) : PitchTest(app), IClas
             async Task<ApiResponse> BookAsync(DateTimeOffset start, int slots, bool paid) =>
                 await staff.PostAsync("pitch-bookings", ManualBody(busy, start, slots, paid));
 
-            (await BookAsync(Ten, 3, paid: true)).Expect(201);
+            var morning = await BookAsync(Ten, 3, paid: true);
+            morning.Expect(201);
             var missed = await BookAsync(Ten.AddHours(4), 1, paid: false);
             var cancelled = await ConfirmAsync(guest, busy, Ten.AddHours(6));
             (await CancelAsync(guest, cancelled.Id)).Expect(200);
@@ -318,6 +319,15 @@ public sealed class PitchPanelCalendarTests(TestApp app) : PitchTest(app), IClas
             Assert.Equal((7, 24), (overview.At("byDay").GetArrayLength(), overview.At("byHour").GetArrayLength()));
             Assert.Equal((2, 3 * OffPeakTotal), (overview.At("byDay")[6].At("bookings").GetInt32(), overview.At("byDay")[6].At("revenueMinor").GetInt64()));
             Assert.Equal([10, 11, 12, 14], overview.At("byHour").EnumerateArray().Where(row => row.At("bookings").GetInt32() > 0).Select(row => row.At("hour").GetInt32()));
+
+            // The three hours of the morning are over and were taken for played; staff know better. Only that number moves.
+            await App.ExpireAsync();
+            var played = await staff.GetAsync($"pitch-bookings/{morning.Text("id")}");
+            Assert.Equal("completed", played.Text("status"));
+            (await staff.PostAsync($"pitch-bookings/{morning.Text("id")}/no-show", new { version = played.Number("version") })).Expect(200);
+            var corrected = await staff.GetAsync("pitches/overview?days=7");
+            Assert.Equal(overview.Body.Replace("\"noShow\":1", "\"noShow\":2"), corrected.Body);
+            Assert.Equal(2, corrected.Number("totals.noShow"));
         }
     }
 }

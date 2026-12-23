@@ -22,6 +22,9 @@ public sealed class PitchesOptions
     /// <summary>Unpaid bookings one customer may have at a time.</summary>
     public int MaxUnpaidBookings { get; set; } = 2;
 
+    /// <summary>How long after the end of a booking staff may still record who came.</summary>
+    public int AttendanceHoursAfterEnd { get; set; } = 24;
+
     public PitchPolicy Policy => new(HoldMinutes, PaymentMinutes, CancelUntilHoursBefore, BookAheadDays);
 
     internal static IEnumerable<string> Check(PitchesOptions options, IHostEnvironment environment)
@@ -34,6 +37,11 @@ public sealed class PitchesOptions
         if (options.CancelUntilHoursBefore < 0 || options.FeeRatePercent is < 0 or > 100)
         {
             yield return "Pitches:CancelUntilHoursBefore cannot be negative and FeeRatePercent is between 0 and 100.";
+        }
+
+        if (options.AttendanceHoursAfterEnd is < 0 or > 168)
+        {
+            yield return "Pitches:AttendanceHoursAfterEnd is between 0 and 168.";
         }
 
         if (options.BookAheadDays is < 1 or > 365)
