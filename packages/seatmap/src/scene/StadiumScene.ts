@@ -141,7 +141,7 @@ export class StadiumScene {
   private readonly scoreboard: Scoreboard;
   private readonly led: THREE.CanvasTexture;
   private readonly categoryColors = new Map<number, THREE.Color>();
-  private readonly clock = new THREE.Clock();
+  private readonly timer = new THREE.Timer();
   private readonly resizeObserver: ResizeObserver;
   private readonly reducedMotion: boolean;
 
@@ -1099,7 +1099,8 @@ export class StadiumScene {
   }
 
   private render(): void {
-    const dt = Math.min(0.05, this.clock.getDelta());
+    this.timer.update();
+    const dt = Math.min(0.05, this.timer.getDelta());
     this.frame++;
     this.updateAmbience(dt);
 
