@@ -1,5 +1,6 @@
 import { ApiError, mockDelay, mockKeys, mockRead, mockWrite } from "@/lib/api";
 import { localDateOf } from "@/lib/format";
+import { syncClock } from "@/lib/server-time";
 import { addDays, isoOf } from "../domain/zoned";
 import {
   categoryNames,
@@ -58,10 +59,16 @@ export const fail = (status: number, code: string, params?: Record<string, unkno
 export const scenario = () => mockRead<MatchScenario>(keys.scenario, {});
 export const setScenario = (next: MatchScenario) => mockWrite(keys.scenario, next);
 
+/** The live client learns the server's clock from its answers; this is the same lesson. */
+function tellTime(): void {
+  if (typeof window !== "undefined") syncClock(new Date(mockNow()).toISOString(), Date.now(), Date.now());
+}
+
 /** Waits like a network would, and plays a lost connection when the scenario asks for one. */
 export async function arrive(operation: string, signal?: AbortSignal): Promise<void> {
   await mockDelay(scenario().latencyMs);
   signal?.throwIfAborted();
+  tellTime();
   const current = scenario();
   if (!current.dropNext?.includes(operation)) return;
   setScenario({ ...current, dropNext: current.dropNext.filter((name) => name !== operation) });
@@ -298,6 +305,7 @@ export function writeHold(matchId: string, hold: MockHold | null): void {
 
 export function advanceClock(ms: number): void {
   mockWrite(keys.shift, mockRead<number>(keys.shift, 0) + ms);
+  tellTime();
 }
 
 export function changeMatch(matchId: string, changes: Changes): void {
