@@ -122,6 +122,56 @@ test.describe("navigation", () => {
     await expect(page.locator("html")).toHaveAttribute("data-moved");
   });
 
+  for (const locale of ["ar", "en"] as const) {
+    test(`nothing goes blank half way through a page change (${locale})`, async ({ page }) => {
+      await page.goto(`/${locale}/privacy`);
+      await page.evaluate(() => {
+        const start = document.startViewTransition.bind(document);
+        document.startViewTransition = (...args) => {
+          const transition = start(...args);
+          // Held at the point where the old page has gone and the new one is in.
+          void transition.ready.then(() => {
+            for (const animation of document.getAnimations()) {
+              animation.pause();
+              animation.currentTime = 200;
+            }
+            document.documentElement.dataset.held = "";
+          });
+          return transition;
+        };
+      });
+      const { nav } = { ar, en }[locale];
+      await page.getByRole("navigation", { name: nav.main }).getByRole("link", { name: nav.matches }).click();
+      await expect(page.locator("html")).toHaveAttribute("data-held");
+
+      const picture = (await page.screenshot({ animations: "allow" })).toString("base64");
+      const lit = await page.evaluate(async (data) => {
+        const image = new Image();
+        image.src = `data:image/png;base64,${data}`;
+        await image.decode();
+        const canvas = new OffscreenCanvas(innerWidth, innerHeight);
+        const context = canvas.getContext("2d")!;
+        context.drawImage(image, 0, 0, innerWidth, innerHeight);
+        const count = (top: number, bottom: number) => {
+          const { data: dots } = context.getImageData(0, top, innerWidth, bottom - top);
+          let bright = 0;
+          for (let i = 0; i < dots.length; i += 4) if (dots[i]! + dots[i + 1]! + dots[i + 2]! > 330) bright++;
+          return bright;
+        };
+        const header = document.querySelector("[data-shell=header]")!.getBoundingClientRect();
+        const bar = document.querySelector("[data-shell=bottom-nav]")!.getBoundingClientRect();
+        return {
+          header: count(Math.ceil(header.top), Math.floor(header.bottom)),
+          page: count(Math.ceil(header.bottom) + 4, Math.floor(bar.height ? bar.top : innerHeight)),
+          bar: bar.height ? count(Math.ceil(bar.top) + 2, innerHeight) : null,
+        };
+      }, picture);
+      expect(lit.header).toBeGreaterThan(100);
+      expect(lit.page).toBeGreaterThan(100);
+      if (isPhone(page)) expect(lit.bar).toBeGreaterThan(100);
+    });
+  }
+
   test("the site's frame comes back after an immersive page", async ({ page }) => {
     await page.goto("/en/ui-kit");
     const footer = page.getByRole("contentinfo");

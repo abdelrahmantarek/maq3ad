@@ -376,7 +376,13 @@ body:has(:read-write:focus:not([style*="display: none"] *)) [data-shell="bottom-
   view-transition-name: mq-bottom-nav;
 }
 
+/*
+ * React shrinks this layer to no width, to keep the page clickable. With both sides pinned, a
+ * right-to-left page keeps the right one: everything in the layer is then drawn off the screen,
+ * and Arabic pages go blank for the whole change. Only the left side may hold it.
+ */
 ::view-transition {
+  right: auto;
   pointer-events: none;
 }
 
