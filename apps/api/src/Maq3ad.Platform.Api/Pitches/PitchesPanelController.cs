@@ -1,7 +1,9 @@
 using System.Security.Cryptography;
 using System.Text.Json;
+using Maq3ad.Platform.Api.Auth;
 using Maq3ad.Platform.Api.Common;
 using Maq3ad.Platform.Api.Http;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Maq3ad.Platform.Api.Pitches;
@@ -90,7 +92,9 @@ public sealed class PitchesPanelCatalogueController(PitchesPanelCatalogue catalo
     public async Task<ActionResult<IReadOnlyList<PanelPitch>>> List(CancellationToken cancellationToken) =>
         Ok(await catalogue.ListAsync(cancellationToken));
 
+    /// <summary>Prices and opening hours are the business's terms, like the matches; the desk only sells by them.</summary>
     [HttpPatch("pitches/{id:guid}")]
+    [Authorize(Policy = Policies.Admin)]
     public async Task<ActionResult<PanelPitch>> Update(Guid id, PanelPitchUpdate update, CancellationToken cancellationToken) =>
         Respond(await catalogue.UpdateAsync(id, update, cancellationToken));
 

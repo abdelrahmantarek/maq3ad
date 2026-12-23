@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Maq3ad.Platform.Api.Auth;
 using Maq3ad.Platform.Api.Common;
 using Maq3ad.Platform.Api.Pitches;
 using Maq3ad.Platform.Api.Tests.Harness;
@@ -115,7 +116,7 @@ public sealed class PitchPanelCalendarTests(TestApp app) : PitchTest(app), IClas
     }
 
     [Fact]
-    public async Task Search_finds_by_reference_name_and_phone()
+    public async Task Search_finds_by_reference_and_name()
     {
         var pitch = await PitchAsync();
         var staff = await App.StaffAsync();
@@ -133,8 +134,6 @@ public sealed class PitchPanelCalendarTests(TestApp app) : PitchTest(app), IClas
             Assert.Equal([code], await FindAsync(new { q, pitchId = pitch }));
         }
 
-        Assert.Equal(2, (await FindAsync(new { q = "07700 900222", pitchId = pitch })).Count);
-        Assert.Equal(2, (await FindAsync(new { q = "٠٧٧٠٠٩٠٠٢٢٢", pitchId = pitch })).Count);
         Assert.Empty(await FindAsync(new { q = "nobody", pitchId = pitch }));
         Assert.Equal([code], await FindAsync(new { pitchId = pitch, from = "2027-01-20", to = "2027-01-20" }));
         Assert.Equal(2, (await FindAsync(new { pitchId = pitch, status = new[] { "confirmed" } })).Count);
@@ -168,6 +167,90 @@ public sealed class PitchPanelCalendarTests(TestApp app) : PitchTest(app), IClas
         (await ChangeAsync(new { priceMinor = 0, version = version + 1 })).ExpectInvalid("priceMinor", "out_of_range");
         (await ChangeAsync(new { active = false })).ExpectInvalid("version", "required");
         (await staff.PatchAsync($"pitches/{Guid.NewGuid()}", new { version = 0 })).ExpectProblem(404, "not_found");
+    }
+
+    /// <summary>
+    /// Lists show the last four digits only. If any other part of a number found its booking, trying digit after digit
+    /// would give the whole number away without the trace that revealing it leaves.
+    /// </summary>
+    [Fact]
+    public async Task Search_finds_a_phone_number_whole_or_by_its_last_four_digits_only()
+    {
+        var pitch = await PitchAsync();
+        var staff = await App.StaffAsync(StaffRoles.Staff);
+        var id = (await staff.PostAsync("pitch-bookings", ManualBody(pitch, Ten, phone: "+201001234567"))).At("id").GetGuid();
+        // References have digits too; this one has none that a search below could find instead.
+        await App.DbAsync(db => db.PitchBookings.Where(row => row.Id == id).ExecuteUpdateAsync(set => set.SetProperty(row => row.Code, "ML-PHNE-ONLY")));
+        async Task<int> CountAsync(string q) =>
+            (await staff.PostAsync("pitch-bookings/search", new { q, pitchId = pitch })).At("items").GetArrayLength();
+
+        foreach (var q in new[] { "+201001234567", "00201001234567", "+20 100 123 4567", "01001234567", "0100-123-4567", "٠١٠٠١٢٣٤٥٦٧", "4567", " ٤٥٦٧ " })
+        {
+            Assert.True(await CountAsync(q) == 1, $"'{q}' should find the booking.");
+        }
+
+        foreach (var q in new[]
+                 {
+                     "1234", "2345", "3456", "0100", "2010",                    // four digits from elsewhere
+                     "34567", "04567", "234567", "001234567", "1001234567",     // the last four and more
+                     "7", "67", "567",                                          // fewer than the list shows
+                     "0100123456", "+20100123456", "01001234568", "+4567",      // not quite the number
+                     "Walk 4567", "4567 4567",
+                 })
+        {
+            Assert.True(await CountAsync(q) == 0, $"'{q}' should find nothing.");
+        }
+    }
+
+    [Fact]
+    public async Task Only_admins_change_a_pitch()
+    {
+        var pitch = await PitchAsync();
+        var (admin, desk) = (await App.StaffAsync(StaffRoles.Admin), await App.StaffAsync(StaffRoles.Staff));
+        object[] changes =
+        [
+            new { priceMinor = 100, version = 0 },
+            new { peakPriceMinor = 100, version = 0 },
+            new { active = false, version = 0 },
+            new { openingHours = Array.Empty<object>(), version = 0 },
+            new { peakRules = Array.Empty<object>(), version = 0 },
+            new { },
+        ];
+
+        foreach (var change in changes)
+        {
+            (await desk.PatchAsync($"pitches/{pitch}", change)).ExpectProblem(403, "forbidden");
+        }
+
+        var kept = await App.DbAsync(db => db.Pitches.AsNoTracking().SingleAsync(row => row.Id == pitch));
+        Assert.Equal((30_000, 45_000, true, 0), (kept.PriceMinor, kept.PeakPriceMinor, kept.Active, kept.Version));
+        (await admin.PatchAsync($"pitches/{pitch}", new { priceMinor = 32_000, version = 0 })).Expect(200);
+    }
+
+    [Fact]
+    public async Task The_desk_runs_the_calendar()
+    {
+        var pitch = await PitchAsync();
+        var desk = await App.StaffAsync(StaffRoles.Staff);
+
+        var booked = await desk.PostAsync("pitch-bookings", ManualBody(pitch, Ten));
+        booked.Expect(201);
+        var path = $"pitch-bookings/{booked.Text("id")}";
+        var moved = await desk.PostAsync($"{path}/move", MoveBody(Ten.AddHours(1), (int)booked.Number("version")));
+        moved.Expect(200);
+        (await desk.PostAsync($"{path}/cancel", new { reason = "Rain", version = moved.Number("version"), requestId = Id() })).Expect(200);
+        var block = await desk.PostAsync("pitch-blocks", BlockBody(pitch, Ten, Ten.AddHours(1)));
+        block.Expect(201);
+        (await desk.DeleteAsync($"pitch-blocks/{block.Text("id")}")).Expect(204);
+
+        var played = await desk.PostAsync("pitch-bookings", ManualBody(pitch, Ten));
+        App.Clock.SetUtcNow(Ten.AddMinutes(10));
+        desk = await App.StaffAsync(StaffRoles.Staff);   // the first shift's session has ended
+        (await desk.PostAsync($"pitch-bookings/{played.Text("id")}/complete", new { version = played.Number("version") })).Expect(200);
+        foreach (var page in new[] { "pitches", "facilities", "pitches/overview" })
+        {
+            (await desk.GetAsync(page)).Expect(200);
+        }
     }
 
     [Fact]
