@@ -260,6 +260,23 @@ body:has(:read-write:focus:not([style*="display: none"] *)) [data-shell="bottom-
   transition: none;
 }
 
+/*
+ * The account button shows its name by the width of the screen. With larger text the header
+ * runs out of room before the screen does, so there the button stays the icon it is on tablets.
+ */
+@container (width < 58rem) {
+  [data-shell="header"] [aria-controls="account-menu"] {
+    justify-content: center;
+    width: 2.75rem;
+    border-color: transparent;
+    padding-inline: 0;
+  }
+
+  [data-shell="header"] [aria-controls="account-menu"] > :not(:first-child) {
+    display: none;
+  }
+}
+
 /* ------------------------------------------------ bar for unpaid bookings */
 
 /*
