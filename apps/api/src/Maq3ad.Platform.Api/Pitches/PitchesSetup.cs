@@ -17,6 +17,9 @@ internal static class PitchesSetup
         services.AddScoped<PitchSettlement>();
         services.AddScoped<PitchesCatalogueService>();
         services.AddScoped<PitchBookingsService>();
+        services.AddScoped<PitchesPanelBookings>();
+        services.AddScoped<PitchesPanelCalendar>();
+        services.AddScoped<PitchesPanelCatalogue>();
 
         services.AddScoped<IPaymentSubject, PitchPayments>();
         services.AddScoped<IScheduleSource, PitchesSchedule>();
@@ -24,6 +27,8 @@ internal static class PitchesSetup
         services.AddScoped<IAccountDataSource, PitchesAccountData>();
         services.AddScoped<ICustomerFileSource, PitchesCustomerFile>();
         services.AddSingleton<ISchemaExtras, PitchesSchema>();
+        services.AddScoped<IDevelopmentSeeder, PitchesCatalogueSeeder>();
+        services.AddScoped<IDevelopmentSeeder, PitchBookingsSeeder>();
         return services;
     }
 }
