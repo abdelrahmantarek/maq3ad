@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using Maq3ad.Platform.Api.Audit;
 using Maq3ad.Platform.Api.Auth;
 using Maq3ad.Platform.Api.Common;
@@ -115,6 +116,8 @@ public sealed class StaffService(
     {
         var checks = new InputChecks()
             .Text(name, "name", AppUser.NameLength)
+            // The command line comes here without a checked request.
+            .That(new EmailAddressAttribute().IsValid(email.Trim()), "email", FieldErrors.InvalidEmail)
             .That(StaffRoles.IsKnown(role), "role", FieldErrors.Invalid);
         if (checks.Failed(out var invalid))
         {
