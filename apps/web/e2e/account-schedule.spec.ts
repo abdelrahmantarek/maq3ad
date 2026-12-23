@@ -1,0 +1,175 @@
+import { expect, test } from "@playwright/test";
+import { expectNoSideScroll, guest, isPhone, memberOf, seed } from "./account-support";
+
+const dayAfter = (date: string, days: number) => {
+  const next = new Date(`${date}T12:00:00Z`);
+  next.setUTCDate(next.getUTCDate() + days);
+  return next.toISOString().slice(0, 10);
+};
+
+test.describe("my bookings", () => {
+  test("shows what waits for payment, what staff changed, the next one and the rest", async ({ page }) => {
+    await seed(page, { user: guest, bookings: true });
+    await page.goto("/ar/bookings");
+    const main = page.locator("#main:visible");
+    await expect(main.getByRole("heading", { name: "بانتظار الدفع" })).toBeVisible();
+    await expect(main.getByRole("link", { name: "أكمل الحجز" })).toHaveCount(2);
+    await expect(main.getByRole("link", { name: "أكمل الحجز" }).first()).toHaveAttribute("href", /^\/ar\/bookings\//);
+
+    await expect(main.getByRole("heading", { name: "تغييرات تحتاج انتباهك" })).toBeVisible();
+    for (const badge of ["نُقل موعده", "أُلغيت المباراة", "تغيّر الموعد"]) {
+      await expect(main.getByText(badge, { exact: true })).toBeVisible();
+    }
+    await expect(main.getByRole("heading", { name: "حجزك القادم" })).toBeVisible();
+    await expect(main.getByText("ثانية").first()).toBeVisible();
+    await expect(main.getByText("احفظ حجوزاتك بحساب")).toBeVisible();
+    await expectNoSideScroll(page);
+
+    await main.getByRole("link", { name: "السابقة والملغاة" }).click();
+    await expect(page).toHaveURL(/\?tab=past$/);
+    await expect(main.getByText("مكتمل").or(main.getByText("انتهى")).first()).toBeVisible();
+    await expect(main.getByText("ملغى").first()).toBeVisible();
+  });
+
+  test("a member is not asked to make an account", async ({ page }) => {
+    await seed(page, { user: memberOf("en"), bookings: true });
+    await page.goto("/en/bookings");
+    const main = page.locator("#main:visible");
+    await expect(main.getByRole("heading", { name: "Your next booking" })).toBeVisible();
+    await expect(main.getByText("Keep your bookings with an account")).toHaveCount(0);
+  });
+
+  test("with nothing booked there are two ways to start, and still no session", async ({ page }) => {
+    await seed(page, { user: null });
+    await page.goto("/en/bookings");
+    const main = page.locator("#main:visible");
+    await expect(main.getByRole("link", { name: "Browse matches" })).toHaveAttribute("href", "/en/matches");
+    await expect(main.getByRole("link", { name: "Book a pitch" })).toHaveAttribute("href", "/en/pitches");
+    expect(await page.evaluate(() => localStorage.getItem("mq-mock:user"))).toBe("null");
+  });
+
+  test("the file of a booking is a real calendar file", async ({ page }) => {
+    await seed(page, { user: guest, bookings: true });
+    await page.goto("/en/bookings");
+    await page.locator("#main:visible").getByRole("button", { name: "Add to your calendar" }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByRole("link", { name: "Google Calendar" })).toHaveAttribute("rel", /noreferrer/);
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      dialog.getByRole("button", { name: "Calendar file (ics)" }).click(),
+    ]);
+    expect(download.suggestedFilename()).toMatch(/^maq3ad-.+\.ics$/);
+  });
+});
+
+test.describe("my calendar", () => {
+  test("opens on what suits the screen and keeps day and view in the address", async ({ page }) => {
+    await seed(page, { user: guest, bookings: true });
+    await page.goto("/en/calendar");
+    const main = page.locator("#main:visible");
+    const views = main.getByRole("radiogroup", { name: "View" });
+    await expect(views.getByRole("radio", { name: isPhone(page) ? "Week" : "Month" })).toBeChecked();
+    await expect(main.locator("[data-now-line]:visible").first()).toBeVisible();
+    await expectNoSideScroll(page);
+
+    await views.getByText("List").click();
+    await expect(page).toHaveURL(/view=list/);
+    await views.getByText("Month").click();
+    await expect(page).toHaveURL(/view=month/);
+    await main.getByRole("button", { name: "Next month" }).click();
+    await expect(page).toHaveURL(/date=\d{4}-\d{2}-\d{2}/);
+    const heading = await main.getByRole("heading", { level: 2 }).first().innerText();
+    await page.reload();
+    await expect(main.getByRole("heading", { level: 2 }).first()).toHaveText(heading);
+    await main.getByRole("button", { name: "Today", exact: true }).click();
+    await expect(main.locator("[data-now-line]:visible").first()).toBeVisible();
+  });
+
+  test("the month is walked with the keyboard, along the reading direction", async ({ page }) => {
+    await seed(page, { user: guest, bookings: true });
+    await page.goto("/ar/calendar?view=month&date=2026-12-23");
+    const focused = () => page.evaluate(() => (document.activeElement as HTMLElement | null)?.dataset.date);
+    const grid = page.locator("#main:visible").getByRole("grid");
+    await grid.locator('[data-date="2026-12-23"]').focus();
+    // Arabic reads to the left: the left arrow is the next day.
+    await page.keyboard.press("ArrowLeft");
+    await expect.poll(focused).toBe("2026-12-24");
+    await page.keyboard.press("ArrowDown");
+    await expect.poll(focused).toBe("2026-12-31");
+    await page.keyboard.press("Home");
+    // Weeks start on Saturday.
+    await expect.poll(focused).toBe("2026-12-26");
+    await page.keyboard.press("PageDown");
+    await expect.poll(focused).toBe("2027-01-26");
+    await expect(page).toHaveURL(/date=2027-01-26/);
+  });
+
+  test("a booking opens beside the calendar; Back closes it", async ({ page }) => {
+    await seed(page, { user: guest, bookings: true });
+    await page.goto("/en/calendar?view=list");
+    const main = page.locator("#main:visible");
+    await main.locator("[data-day] a").first().click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByRole("link", { name: "Open booking" })).toHaveAttribute("href", /^\/en\/bookings\//);
+    await expect(dialog.getByText("Cairo time")).toBeVisible();
+    await expect(page).toHaveURL(/item=(match|pitch):/);
+    const shared = page.url();
+    await page.goBack();
+    await expect(dialog).toBeHidden();
+    await expect(page).toHaveURL(/view=list$/);
+
+    // The address alone opens the same booking, and closing it stays in the calendar.
+    await page.goto(shared);
+    await expect(dialog.getByRole("link", { name: "Open booking" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(page).toHaveURL(/\/en\/calendar\?view=list&date=/);
+  });
+
+  test("the week strip moves day by day on a phone", async ({ page }) => {
+    test.skip(!isPhone(page), "The strip is the phone's");
+    await seed(page, { user: guest, bookings: true });
+    await page.goto("/ar/calendar?view=week&date=2026-12-23");
+    const strip = page.locator("#main:visible").getByRole("list", { name: "أيام الأسبوع" });
+    await expect(strip.getByRole("button")).toHaveCount(7);
+    await strip.getByRole("button").nth(5).click();
+    await expect(page).toHaveURL(new RegExp(`date=${dayAfter("2026-12-19", 5)}`));
+  });
+});
+
+test.describe("slots of the site's frame", () => {
+  test("the bar appears only when something waits for payment", async ({ page }) => {
+    await seed(page, { user: guest, bookings: true });
+    await page.goto("/en/calendar");
+    const bar = page.getByRole("complementary", { name: "Unfinished bookings" });
+    await expect(bar).toContainText("2 bookings waiting for payment");
+    // It never covers the page's title.
+    const [barBox, titleBox] = [await bar.boundingBox(), await page.getByRole("heading", { level: 1 }).boundingBox()];
+    expect((barBox?.y ?? 0) + (barBox?.height ?? 0)).toBeLessThanOrEqual(titleBox?.y ?? 0);
+    await bar.getByRole("link", { name: "Show them" }).click();
+    await expect(page).toHaveURL(/\/en\/bookings$/);
+    await expect(bar).toHaveCount(0);
+  });
+
+  test("a stranger gets no bar, no card and no session", async ({ page }) => {
+    await seed(page, { user: null });
+    await page.goto("/ar");
+    await expect(page.locator("button[aria-controls=account-menu]")).toBeVisible();
+    await page.waitForTimeout(800);
+    await expect(page.locator("[data-pending-bar]")).toHaveCount(0);
+    await expect(page.locator("#home-next-up")).toHaveCount(0);
+    expect(await page.evaluate(() => localStorage.getItem("mq-mock:user"))).toBe("null");
+    await page.locator("button[aria-controls=account-menu]").click();
+    await expect(page.locator("#account-menu").getByRole("link")).toHaveText(["دخول", "إنشاء حساب"]);
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#account-menu")).toHaveCount(0);
+  });
+
+  test("the home page counts down to the next booking", async ({ page }) => {
+    await seed(page, { user: memberOf("ar"), bookings: true });
+    await page.goto("/ar");
+    const card = page.getByRole("region", { name: "حجزك القادم" });
+    await expect(card.getByRole("timer")).toBeVisible();
+    await expect(card.getByRole("link", { name: "كل حجوزاتي" })).toHaveAttribute("href", "/ar/bookings");
+  });
+});
