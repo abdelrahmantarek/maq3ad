@@ -7,7 +7,7 @@ import { History } from '../../../components/History'
 import { RevealPhone } from '../../../components/RevealPhone'
 import { Button } from '../../../components/ui/Button'
 import { SidePanel } from '../../../components/ui/Dialog'
-import { ActionError, Badge, Fact, Facts, LoadError, SkeletonRows } from '../../../components/ui/States'
+import { ActionError, Badge, Fact, Facts, LoadError, Note, SkeletonRows } from '../../../components/ui/States'
 import { toast } from '../../../components/ui/toast'
 import { serverNow, useNow } from '../../../lib/clock'
 import { paymentText } from '../../../lib/paymentText'
@@ -50,14 +50,16 @@ export function BookingPanel({
     setKnown(version)
     if (booking && (version === undefined ? isLive(booking) : version > booking.version)) query.reload()
   }
-  // A hold runs out without anybody pressing anything.
+  // A hold runs out, and a confirmed booking is completed at its end, without anybody pressing anything.
   const { reload } = query
-  const deadline = booking?.deadlineAt
+  const turnsAt = booking?.deadlineAt ?? (booking?.status === 'confirmed' ? booking.endsAt : null)
   useEffect(() => {
-    if (!deadline) return
-    const timer = setTimeout(reload, Math.max(0, Date.parse(deadline) - serverNow()) + 1000)
+    if (!turnsAt) return
+    // Longer waits than a timer can hold would fire at once.
+    const wait = Math.min(Math.max(0, Date.parse(turnsAt) - serverNow()) + 1000, 2 ** 31 - 1)
+    const timer = setTimeout(reload, wait)
     return () => clearTimeout(timer)
-  }, [deadline, reload])
+  }, [turnsAt, reload])
 
   const changed = (next: PanelBooking) => {
     query.setData(next)
@@ -155,6 +157,9 @@ export function BookingPanel({
               )}
             </div>
 
+            {can.attend && (
+              <Note icon="clock">{fill(t.bookings.panel.attendBy, { time: instant(booking.endsAt, booking.timeZone, 'time') })}</Note>
+            )}
             {complete.error !== null && !complete.busy && <ActionError error={complete.error} />}
 
             <Facts>

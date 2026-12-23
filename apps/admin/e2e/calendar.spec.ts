@@ -276,3 +276,19 @@ test('the details of a hold follow when its time runs out', async ({ page, panel
   await expect(details).toContainText(t.bookings.statuses.expired)
   await expect(card(panel, held.id)).toHaveCount(0)
 })
+
+test('whether they came is recorded during the booking, which is completed at its end', async ({ page, panel, t }) => {
+  const now = Date.parse(NOW)
+  const next = (await panel.read()).bookings.filter((b) => b.status === 'confirmed' && b.start > now).sort((a, b) => a.start - b.start)[0]
+  await panel.go(`/calendar?date=${localDate(next.start, zone)}&booking=${next.id}`)
+  const details = panel.dialog(t.bookings.panel.title)
+  await expect(details).toContainText(next.code)
+  await expect(panel.button(t.bookings.actions.noShow, details)).toHaveCount(0)
+  await page.clock.fastForward(next.start - now + 5 * 60_000)
+  await expect(panel.button(t.bookings.actions.noShow, details)).toBeVisible()
+  await expect(panel.button(t.bookings.actions.complete, details)).toBeVisible()
+  await expect(details).toContainText(panel.fill(t.bookings.panel.attendBy, { time: panel.time(next.end) }))
+  await page.clock.fastForward(next.end - next.start)
+  await expect(details).toContainText(t.bookings.statuses.completed)
+  await expect(panel.button(t.bookings.actions.noShow, details)).toHaveCount(0)
+})

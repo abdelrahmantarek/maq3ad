@@ -27,6 +27,7 @@ export const bookings: typeof ar = {
     source: 'Source',
     created: 'Created',
     deadline: 'Runs out in {time}',
+    attendBy: 'Record whether they came before {time}. After that the booking counts as completed.',
     openInCalendar: 'Open in the calendar',
     moved: 'Time changed',
     refunded: '{amount} refunded to the customer',
