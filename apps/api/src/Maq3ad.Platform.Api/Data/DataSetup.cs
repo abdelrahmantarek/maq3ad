@@ -1,3 +1,4 @@
+using Maq3ad.Platform.Api.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -7,17 +8,33 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Infrastructure;
 
 namespace Maq3ad.Platform.Api.Data;
 
+/// <summary>Section <c>ConnectionStrings</c>.</summary>
+public sealed class DatabaseOptions
+{
+    public string Platform { get; set; } = "";
+
+    internal static IEnumerable<string> Check(DatabaseOptions options, IHostEnvironment environment)
+    {
+        if (string.IsNullOrWhiteSpace(options.Platform))
+        {
+            yield return "ConnectionStrings:Platform is not set.";
+        }
+    }
+}
+
 public static class DataSetup
 {
     public const string ConnectionName = "Platform";
 
     public static IServiceCollection AddData(this IServiceCollection services, IConfiguration configuration)
     {
+        services.AddCheckedOptions<DatabaseOptions>(configuration, "ConnectionStrings", DatabaseOptions.Check);
         services.AddSingleton(provider =>
         {
             var connection = configuration.GetConnectionString(ConnectionName);
             if (string.IsNullOrWhiteSpace(connection))
             {
+                // The console commands run without the checks of a start.
                 throw new InvalidOperationException(
                     $"No database is configured. Set ConnectionStrings__{ConnectionName} (or appsettings.Local.json in development).");
             }

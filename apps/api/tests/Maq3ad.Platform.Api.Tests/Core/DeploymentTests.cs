@@ -39,6 +39,26 @@ public sealed class DeploymentTests(SeededTestApp app) : IClassFixture<SeededTes
         Assert.Contains(complaint, failure.ToString());
     }
 
+    [Fact]
+    public async Task Everything_that_is_missing_is_named_at_once()
+    {
+        string[] missing =
+        [
+            "ConnectionStrings:Platform", "Api:AllowedOrigins:0", "Platform:SiteUrl", "Legal:DataRegion", "Panel:TwoFactorKey", "Ticketing:SigningKey",
+        ];
+        var failure = await Assert.ThrowsAnyAsync<Exception>(async () =>
+        {
+            await using var live = await TestApp.StartAsync(settings =>
+            {
+                settings.Environment = "Production";
+                Array.ForEach(missing, key => settings.Values[key] = "");
+            });
+            await live.Visitor().GetAsync("/api/health");
+        });
+
+        Assert.All(missing, key => Assert.Contains(key.Replace(":0", ""), failure.ToString()));
+    }
+
     [Theory]
     [InlineData(null, false)]
     [InlineData("short", false)]
@@ -147,6 +167,24 @@ public sealed class DeploymentTests(SeededTestApp app) : IClassFixture<SeededTes
             (await live.Visitor().GetAsync("/api/health")).Expect(200);
 
             Assert.Equal(warns, log.Lines.Any(line => line.Contains("Api:TrustedProxies is empty")));
+        }
+    }
+
+    [Fact]
+    public async Task Real_customers_without_a_mail_provider_are_a_warning_at_the_start()
+    {
+        foreach (var (demo, warnings) in new[] { ("false", 1), ("true", 0) })
+        {
+            var log = new LogCollector();
+            await using var live = await TestApp.StartAsync(settings =>
+            {
+                settings.Environment = "Production";
+                settings.Values["Demo:Enabled"] = demo;
+                settings.Services = services => services.AddSingleton<ILoggerProvider>(log);
+            });
+            (await live.Visitor().GetAsync("/api/health")).Expect(200);
+
+            Assert.Equal(warnings, log.Lines.Count(line => line.Contains("no e-mail provider is connected")));
         }
     }
 
