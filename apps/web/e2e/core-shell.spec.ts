@@ -33,6 +33,18 @@ test.describe("language", () => {
     const cookie = (await context.cookies()).find(({ name }) => name === "mq_locale");
     expect(cookie).toMatchObject({ value: "en", sameSite: "Lax" });
   });
+
+  test("the link knows the page and its filters before the application has loaded", async ({ page, context }) => {
+    await page.route(/_next\/static\/.*\.js/, (route) => route.abort());
+    // The second address is one that no page was prerendered for: its link says /en on its own.
+    for (const path of ["/privacy?x=1", "/matches/no-such-match?x=1"]) {
+      await context.clearCookies();
+      await page.goto(`/ar${path}`);
+      await page.getByRole("link", { name: ar.nav.languageHint }).click();
+      await expect(page).toHaveURL(`/en${path}`);
+      expect((await context.cookies()).find(({ name }) => name === "mq_locale")?.value).toBe("en");
+    }
+  });
 });
 
 test.describe("navigation", () => {
@@ -247,4 +259,44 @@ test.describe("unknown addresses", () => {
       await expect(page.getByRole("heading", { level: 1, name: t.tagline })).toBeVisible();
     });
   }
+});
+
+test("the header fits with larger text, also with the demo notice folded into it", async ({ page }) => {
+  for (const locale of ["ar", "en"]) {
+    await page.goto(`/${locale}/terms`);
+    await page.addStyleTag({ content: "html { font-size: 130% !important }" });
+    await page.locator("[data-shell=demo-strip]").getByRole("button").click();
+    for (const width of [320, 360, 390, 768, 1024, 1100, 1296, 1440]) {
+      await page.setViewportSize({ width, height: 800 });
+      const extra = await page.evaluate(() => {
+        const row = document.querySelector("[data-shell=header] .shell > div")!;
+        return [document.documentElement.scrollWidth - window.innerWidth, row.scrollWidth - row.clientWidth];
+      });
+      expect(Math.max(...extra), `${locale} at ${width}`).toBeLessThanOrEqual(0);
+    }
+  }
+});
+
+test("ten minutes that start now never read 10:01", async ({ page }) => {
+  await page.goto("/en/ui-kit");
+  const start = page.getByRole("button", { name: "Start ten minutes" });
+  await expect(page.locator("#time")).not.toContainText("––:––");
+  await page.evaluate(() => {
+    const seen: string[] = [];
+    Object.assign(window, { seen });
+    const look = () => {
+      const text = document.querySelector("#time button + [role=timer]")?.textContent;
+      if (text) seen.push(text);
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  // The page's clock ticks once a second: press at different moments between two ticks.
+  for (let press = 0; press < 8; press++) {
+    await start.click();
+    await page.waitForTimeout(1130);
+  }
+  const seen = await page.evaluate(() => [...new Set((window as unknown as { seen: string[] }).seen)].sort());
+  expect(seen).toContain("10:00");
+  expect(seen.filter((text) => text > "10:00")).toEqual([]);
 });

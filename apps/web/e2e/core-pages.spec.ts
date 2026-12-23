@@ -154,3 +154,48 @@ test("every page carries the security headers", async ({ request }) => {
   expect(headers["referrer-policy"]).toBe("strict-origin-when-cross-origin");
   expect(headers["x-powered-by"]).toBeUndefined();
 });
+
+test("a page that does not exist says so in the tab too, in its language", async ({ page }) => {
+  for (const [locale, dict] of languages) {
+    const response = await page.goto(`/${locale}/no-such-page`);
+    expect(response?.status()).toBe(404);
+    await expect(page).toHaveTitle(`${dict.common.errors.notFoundName} | ${dict.common.siteName}`);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(dict.common.errors.notFoundTitle);
+  }
+});
+
+test("a page that fails keeps the site around it and tells nothing about the failure", async ({ page }) => {
+  for (const [locale, dict] of languages) {
+    await page.goto(`/${locale}/ui-kit/crash`);
+    const main = page.getByRole("main");
+    await expect(main.getByRole("heading", { level: 1 })).toHaveText(dict.common.errors.crashTitle);
+    await expect(main.getByRole("button", { name: dict.common.actions.retry })).toBeVisible();
+    await expect(page.getByRole("banner")).toBeVisible();
+    expect(await page.content()).not.toContain("as it should");
+  }
+});
+
+test("even a broken frame leaves a page that can be tried again", async ({ page }) => {
+  // A name the header cannot draw: the layout itself fails, and with it everything around the page.
+  await page.addInitScript(() => localStorage.setItem("mq-mock:user", '{"id":"1","kind":"member","name":{"not":"text"}}'));
+  for (const [locale, dict] of languages) {
+    await page.goto(`/${locale}/terms`);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(dict.common.errors.crashTitle);
+    await expect(page.locator("html")).toHaveAttribute("dir", locale === "ar" ? "rtl" : "ltr");
+    await expect(page).toHaveTitle(dict.common.errors.crashTitle);
+    await expect(page.getByRole("button", { name: dict.common.actions.retry })).toBeVisible();
+  }
+});
+
+test("the demo asks for no name or phone, and promises none in particular", async ({ page }) => {
+  for (const [locale, dict] of languages) {
+    await page.goto(`/${locale}/ui-kit`);
+    await expect(page.getByText(dict.common.contact.demoTitle)).toBeVisible();
+    await expect(page.locator("[name=name], [name=phone]")).toHaveCount(0);
+  }
+  // A deployment that keeps real details asks for them.
+  await page.evaluate(() => localStorage.setItem("mq-mock:session-config", '{"demo":false}'));
+  await page.reload();
+  await expect(page.locator("[name=phone]")).toBeEditable();
+  await expect(page.getByText(en.common.contact.demoTitle)).toHaveCount(0);
+});
