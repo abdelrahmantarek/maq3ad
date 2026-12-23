@@ -143,7 +143,7 @@ public sealed class MatchesPanelService(
             await db.SeatHolds.Where(hold => hold.MatchId == matchId).ExecuteDeleteAsync(token);
             await ledger.ReleaseMatchAsync(matchId, token);
             await audit.RecordAsync(
-                "match.cancel", Subject, matchId, summary: $"{count} orders, {refunded} {Money.Currency} minor refunded", cancellationToken: token);
+                "match.cancel", Subject, matchId, summary: $"{count} orders, {TicketingRules.AmountText(refunded)} refunded", cancellationToken: token);
             RefreshSite(match);
             await ledger.TouchAsync(matchId, token);
             return true;
@@ -429,7 +429,7 @@ public sealed class MatchesPanelService(
                 continue;
             }
 
-            changed.Add($"category {categoryId}: {price?.PriceMinor.ToString(CultureInfo.InvariantCulture) ?? "none"} to {priceMinor}");
+            changed.Add($"category {categoryId}: {(price is null ? "none" : TicketingRules.AmountText(price.PriceMinor))} to {TicketingRules.AmountText(priceMinor)}");
             if (price is null)
             {
                 match.Prices.Add(new MatchPrice { CategoryId = categoryId, PriceMinor = priceMinor });

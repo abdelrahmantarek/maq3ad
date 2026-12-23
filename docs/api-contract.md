@@ -671,6 +671,7 @@ type CheckInResult = {
 | `POST /ticket-orders/search` | `{ q?, status?: OrderStatus[], matchId?, page?, pageSize? }` | `Paged<PanelTicketOrder>` |
 | `GET /ticket-orders/{id}` | – | `PanelTicketOrderDetail` |
 | `POST /ticket-orders/{id}/cancel` | `{ reason, version, requestId }` | `PanelTicketOrderDetail`; full refund, `changeNotice` |
+| `PATCH /ticket-orders/{id}/contact` | `{ name, phone, version }` | `PanelTicketOrderDetail`; corrects the contact at the customer's request (audited, without the values) |
 | `POST /ticket-orders/{id}/reveal-phone` | – | `{ phone: string }` (audited) |
 | `POST /check-in` | `{ code: string; matchId?: string }` (a ticket code or the scanned token) | `CheckInResult`, always `200` |
 | `GET /check-in/stats` | `matchId=` | `{ admitted: number; total: number }` |
@@ -679,6 +680,13 @@ type CheckInResult = {
 either the whole number (local or international) or exactly its last four digits, the ones
 `phoneMasked` shows. No other part of a number matches, so a search never tells more about it
 than the list does; the rest takes `reveal-phone`.
+
+A contact is corrected for a customer who cannot do it: someone who bought as a guest, or lost
+the session. Staff make sure of who is asking first. The rules are those of `Contact` at
+purchase, with the fields `name` and `phone`; demo mode replaces the values as everywhere. The
+order may be in any state. Its tickets and their codes stay the same, the customer sees the new
+values on the order, and the account of a member is not touched. `contact_erased` 409: the
+personal data of the order was erased, and it is never linked to a person again.
 
 Codes: `stadium_busy` 409 (two matches in one stadium need 120 minutes between their
 kick-offs), `match_not_editable` 409 (finished or cancelled). Writing matches is for

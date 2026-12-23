@@ -3,13 +3,14 @@ using Maq3ad.Platform.Api.Audit;
 using Maq3ad.Platform.Api.Auth;
 using Maq3ad.Platform.Api.Common;
 using Maq3ad.Platform.Api.Data;
+using Maq3ad.Platform.Api.Demo;
 using Maq3ad.Platform.Api.Errors;
 using Maq3ad.Platform.Api.Payments;
 using Microsoft.EntityFrameworkCore;
 
 namespace Maq3ad.Platform.Api.Ticketing;
 
-/// <summary>Ticket orders for staff: finding them, looking into them, cancelling them.</summary>
+/// <summary>Ticket orders for staff: finding them, looking into them, correcting and cancelling them.</summary>
 public sealed class OrdersPanelService(
     PlatformDbContext db,
     OrderLifecycle lifecycle,
@@ -17,6 +18,8 @@ public sealed class OrdersPanelService(
     PaymentsService payments,
     IRequestLedger requests,
     IAuditLog audit,
+    AccountLifecycle accounts,
+    IDemoMode demo,
     ICurrentUser current,
     TimeProvider time)
 {
@@ -153,7 +156,7 @@ public sealed class OrdersPanelService(
                 order, OrderActor.Staff(staffId, reason), OrderNotices.CancelledByStaff(reason, now), token);
             await audit.RecordAsync(
                 "ticketOrder.cancel", Subject, orderId, order.Code,
-                $"{order.Seats.Count} seats, {order.RefundedMinor ?? 0} {Money.Currency} minor refunded", token);
+                $"{order.Seats.Count} seats, {TicketingRules.AmountText(order.RefundedMinor ?? 0)} refunded", token);
             await ledger.TouchAsync(order.MatchId, token);
             return true;
         }, cancellationToken);
@@ -174,6 +177,53 @@ public sealed class OrdersPanelService(
 
         await audit.RecordAsync("ticketOrder.revealPhone", Subject, orderId, order.Code, cancellationToken: cancellationToken);
         return new RevealedPhone(phone);
+    }
+
+    /// <summary>
+    /// Replaces a wrong name or phone number at the customer's request: the only way for somebody who
+    /// bought as a guest and lost the session. Tickets and their codes stay as they are.
+    /// </summary>
+    public async Task<Result<PanelTicketOrderDetail>> CorrectContactAsync(
+        Guid orderId, CorrectContactRequest request, string language, CancellationToken cancellationToken)
+    {
+        var phone = Phones.Normalize(request.Phone);
+        var checks = new InputChecks()
+            .Text(request.Name, "name", TicketOrder.ContactNameLength)
+            .That(phone is not null, "phone", FieldErrors.InvalidPhone)
+            .That(request.Version is not null, "version", FieldErrors.Required);
+        if (checks.Failed(out var invalid))
+        {
+            return invalid;
+        }
+
+        var corrected = await db.InTransactionAsync<bool>(async token =>
+        {
+            if (await lifecycle.LockAsync(orderId, token) is not { } order)
+            {
+                return CommonErrors.NotFound;
+            }
+
+            if (order.ContactName is null)
+            {
+                return TicketingErrors.ContactErased;
+            }
+
+            if (order.Version != request.Version)
+            {
+                return CommonErrors.VersionConflict;
+            }
+
+            var contact = demo.Contact(new Contact(request.Name!.Trim(), phone!), language);
+            order.ContactName = contact.Name;
+            order.ContactPhone = contact.Phone;
+            // Also when both were right already: an answer that differs would confirm a guessed number.
+            db.Entry(order).Property(row => row.Version).IsModified = true;
+            accounts.Note(DataRequestKinds.Rectification, DataRequestChannels.Staff);
+            await db.SaveChangesAsync(token);
+            await audit.RecordAsync("ticketOrder.correctContact", Subject, orderId, order.Code, cancellationToken: token);
+            return true;
+        }, cancellationToken);
+        return corrected.Failed ? corrected.Error : await FindAsync(orderId, cancellationToken);
     }
 
     private IQueryable<TicketOrder> Orders => db.TicketOrders.AsNoTracking()

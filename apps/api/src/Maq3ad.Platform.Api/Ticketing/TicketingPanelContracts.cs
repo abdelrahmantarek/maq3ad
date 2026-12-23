@@ -49,6 +49,9 @@ public sealed record OrderSearch(
 
 public sealed record StaffCancelOrderRequest(string? Reason = null, int? Version = null, string? RequestId = null);
 
+/// <summary>The contact of an order as its customer says it should be.</summary>
+public sealed record CorrectContactRequest(string? Name = null, string? Phone = null, int? Version = null);
+
 public sealed record RevealedPhone(string Phone);
 
 /// <param name="Code">A ticket's reference, or the content of its QR code.</param>

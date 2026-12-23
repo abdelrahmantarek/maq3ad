@@ -3,6 +3,7 @@ using Maq3ad.Platform.Api.Common;
 using Maq3ad.Platform.Api.Tests.Harness;
 using Maq3ad.Platform.Api.Ticketing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Maq3ad.Platform.Api.Tests.Ticketing;
 
@@ -117,6 +118,8 @@ public sealed class PanelOrderTests(TicketingApp app) : IClassFixture<TicketingA
         Assert.Equal(("cancelledByStaff", "Seats are damaged"), (seen.ChangeNotice!.Kind, seen.ChangeNotice.Reason));
         Assert.Empty(await app.LiveClaimsAsync(match));
         Assert.Equal([("ticketOrder.cancel", order.Code)], await AuditAsync(staff));
+        Assert.Equal("2 seats, 840.00 EGP refunded", await app.DbAsync(db =>
+            db.AuditEntries.Where(entry => entry.ActorId == staff.UserId).Select(entry => entry.Summary).SingleAsync()));
     }
 
     [Fact]
@@ -136,6 +139,114 @@ public sealed class PanelOrderTests(TicketingApp app) : IClassFixture<TicketingA
     }
 
     [Fact]
+    public async Task Staff_correct_the_contact_of_an_order_when_its_customer_asks()
+    {
+        var staff = await app.StaffAsync(StaffRoles.Staff);
+        var guest = await app.GuestAsync();
+        var match = await app.MatchAsync();
+        (await app.HoldAsync(guest, match, 1, 2)).Expect(200);
+        var order = (await app.PlaceAsync(guest, match, contact: new { name = "Typo Wrongname", phone = "+201157640901" })).Read<TicketOrderInfo>(201);
+        (await app.PayAsync(guest, order)).Expect(200);
+        var before = await app.FindAsync(guest, order.Id);
+        var picture = (await guest.GetAsync($"tickets/{before.Tickets[0].Id}/qr.svg")).Body;
+        var seen = (await staff.GetAsync($"ticket-orders/{order.Id}")).Read<OrderView>();
+
+        var requests = await RectificationsAsync();
+
+        var corrected = (await CorrectAsync(staff, order.Id, "  Right Rightname ", "0115 764 0902", seen.Version)).Read<OrderView>();
+
+        Assert.Equal(("Right Rightname", "••• ••• 0902", seen.Version + 1), (corrected.Customer!.Name, corrected.Customer.PhoneMasked, corrected.Version));
+        Assert.Equal(seen.History, corrected.History);
+        var after = await app.FindAsync(guest, order.Id);
+        Assert.Equal(new Contact("Right Rightname", "+201157640902"), after.Contact);
+        Assert.Equal((before.Status, before.Pricing, before.CanCancel), (after.Status, after.Pricing, after.CanCancel));
+        Assert.Equal(before.Tickets, after.Tickets);
+        Assert.Equal(picture, (await guest.GetAsync($"tickets/{before.Tickets[0].Id}/qr.svg")).Body);
+
+        foreach (var (text, found) in new[] { ("01157640902", 1), ("0902", 1), ("Rightname", 1), ("01157640901", 0), ("0901", 0), ("Wrongname", 0) })
+        {
+            Assert.Equal(found, (await SearchAsync(staff, new { q = text, matchId = match })).Total);
+        }
+
+        Assert.Equal([("ticketOrder.correctContact", order.Code)], await AuditAsync(staff));
+        Assert.Null(await app.DbAsync(db => db.AuditEntries.Where(entry => entry.ActorId == staff.UserId).Select(entry => entry.Summary).SingleAsync()));
+        // Counted among the data rights that were exercised (AC-7), without saying whose it was.
+        Assert.Equal(requests + 1, await RectificationsAsync());
+        // The old values are gone everywhere, and the new ones are with the order only.
+        Assert.Empty(await app.FindTextAsync("Wrongname"));
+        Assert.Empty(await app.FindTextAsync("1157640901"));
+        Assert.All(
+            [.. await app.FindTextAsync("Rightname"), .. await app.FindTextAsync("1157640902")],
+            place => Assert.StartsWith("TicketOrders", place));
+    }
+
+    [Fact]
+    public async Task A_correction_needs_a_name_a_phone_and_the_version_on_screen()
+    {
+        var staff = await app.StaffAsync(StaffRoles.Staff);
+        var guest = await app.GuestAsync();
+        var order = await app.BuyAsync(guest, await app.MatchAsync(), 1);
+        var version = (await staff.GetAsync($"ticket-orders/{order.Id}")).Read<OrderView>().Version;
+
+        Assert.Equal(["name", "phone", "version"], (await staff.PatchAsync($"ticket-orders/{order.Id}/contact", new { }))
+            .ExpectProblem(400, "validation_failed").Errors!.Select(error => error.Field).Order());
+        (await CorrectAsync(staff, order.Id, " ", "+201115550102", version)).ExpectInvalid("name", "required");
+        (await CorrectAsync(staff, order.Id, new string('x', 81), "+201115550102", version)).ExpectInvalid("name", "too_long");
+        (await CorrectAsync(staff, order.Id, "Somebody", "12345", version)).ExpectInvalid("phone", "invalid_phone");
+        (await CorrectAsync(staff, order.Id, "Somebody", "+201115550102", version - 1)).ExpectProblem(409, "version_conflict");
+        (await CorrectAsync(staff, Guid.NewGuid(), "Somebody", "+201115550102", 1)).ExpectProblem(404, "not_found");
+        (await CorrectAsync(guest, order.Id, "Somebody", "+201115550102", version, "/api/panel/v1/")).ExpectProblem(401, "unauthenticated");
+
+        Assert.Equal(order.Contact, (await app.FindAsync(guest, order.Id)).Contact);
+        Assert.Empty(await AuditAsync(staff));
+    }
+
+    /// <summary>Otherwise a guessed number could be confirmed by a correction that leaves no trace.</summary>
+    [Fact]
+    public async Task A_correction_that_changes_nothing_looks_and_counts_like_any_other()
+    {
+        var staff = await app.StaffAsync(StaffRoles.Staff);
+        var order = await app.BuyAsync(await app.GuestAsync(), await app.MatchAsync(), 1);
+        var version = (await staff.GetAsync($"ticket-orders/{order.Id}")).Read<OrderView>().Version;
+
+        var same = (await CorrectAsync(staff, order.Id, order.Contact.Name, order.Contact.Phone, version)).Read<OrderView>();
+
+        Assert.Equal(version + 1, same.Version);
+        Assert.Equal([("ticketOrder.correctContact", order.Code)], await AuditAsync(staff));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task An_erased_order_never_gets_a_person_again(bool byRetention)
+    {
+        var staff = await app.StaffAsync(StaffRoles.Staff);
+        var guest = await app.GuestAsync();
+        var order = await app.BuyAsync(guest, await app.MatchAsync(), 1);
+        if (byRetention)
+        {
+            await app.UseAsync(services => services.GetServices<IAccountDataSource>().Single(source => source.Section == "ticketOrders")
+                .EraseStaleAsync(new StaleCutoffs(app.Now.AddYears(1), app.Now.AddYears(1)), CancellationToken.None));
+        }
+        else
+        {
+            Assert.False((await app.UseAsync(services => services.GetRequiredService<AccountLifecycle>()
+                .EraseAsync(guest.UserId, DataRequestChannels.Customer, CancellationToken.None))).Failed);
+        }
+
+        var version = (await staff.GetAsync($"ticket-orders/{order.Id}")).Read<OrderView>().Version;
+        (await CorrectAsync(staff, order.Id, "Somebody", "+201115550102", version)).ExpectProblem(409, "contact_erased");
+        (await CorrectAsync(staff, order.Id, "Somebody", "+201115550102", version - 1)).ExpectProblem(409, "contact_erased");
+
+        Assert.Equal((null, null), await app.DbAsync(async db =>
+        {
+            var row = await db.TicketOrders.AsNoTracking().SingleAsync(entity => entity.Id == order.Id);
+            return (row.ContactName, row.ContactPhone);
+        }));
+        Assert.Empty(await AuditAsync(staff));
+    }
+
+    [Fact]
     public async Task Customers_have_no_way_in()
     {
         var order = await app.BuyAsync(await app.GuestAsync(), await app.MatchAsync(), 1);
@@ -148,6 +259,13 @@ public sealed class PanelOrderTests(TicketingApp app) : IClassFixture<TicketingA
     private static async Task<Paged<PanelTicketOrder>> SearchAsync(TestClient staff, object search) =>
         (await staff.PostAsync("ticket-orders/search", search)).Read<Paged<PanelTicketOrder>>();
 
+    private Task<int> RectificationsAsync() => app.DbAsync(db => db.DataRequests.CountAsync(request =>
+        request.Kind == DataRequestKinds.Rectification && request.Channel == DataRequestChannels.Staff));
+
+    private static Task<ApiResponse> CorrectAsync(
+        TestClient client, Guid order, string name, string phone, int version, string surface = "") =>
+        client.PatchAsync($"{surface}ticket-orders/{order}/contact", new { name, phone, version });
+
     private static Task<ApiResponse> CancelAsync(TestClient staff, Guid order, object body) =>
         staff.PostAsync($"ticket-orders/{order}/cancel", body);
 
@@ -158,5 +276,5 @@ public sealed class PanelOrderTests(TicketingApp app) : IClassFixture<TicketingA
 
     private sealed record OrderView(
         Guid Id, string Status, int Version, long RefundableMinor, long? RefundedMinor, IReadOnlyList<SeatLine> SeatLines,
-        Payments.PaymentInfo Payment, IReadOnlyList<OrderHistoryEntry> History);
+        Payments.PaymentInfo Payment, IReadOnlyList<OrderHistoryEntry> History, PanelCustomerRef? Customer);
 }

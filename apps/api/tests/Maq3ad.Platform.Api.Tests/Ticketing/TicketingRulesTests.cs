@@ -51,6 +51,7 @@ public sealed class TicketingRulesTests
         Assert.Equal(126_000, TicketingRules.Refundable("confirmed", 126_000, CancelDecision.Allowed));
         Assert.Equal(0, TicketingRules.Refundable("confirmed", 126_000, CancelDecision.WindowClosed));
         Assert.Equal(0, TicketingRules.Refundable("pendingPayment", 126_000, CancelDecision.Allowed));
+        Assert.Equal(("3150.00 EGP", "0.05 EGP"), (TicketingRules.AmountText(315_000), TicketingRules.AmountText(5)));
     }
 
     [Fact]
