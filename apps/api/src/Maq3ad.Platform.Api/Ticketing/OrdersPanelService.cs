@@ -1,0 +1,233 @@
+using System.Linq.Expressions;
+using Maq3ad.Platform.Api.Audit;
+using Maq3ad.Platform.Api.Auth;
+using Maq3ad.Platform.Api.Common;
+using Maq3ad.Platform.Api.Data;
+using Maq3ad.Platform.Api.Errors;
+using Maq3ad.Platform.Api.Payments;
+using Microsoft.EntityFrameworkCore;
+
+namespace Maq3ad.Platform.Api.Ticketing;
+
+/// <summary>Ticket orders for staff: finding them, looking into them, cancelling them.</summary>
+public sealed class OrdersPanelService(
+    PlatformDbContext db,
+    OrderLifecycle lifecycle,
+    SeatLedger ledger,
+    PaymentsService payments,
+    IRequestLedger requests,
+    IAuditLog audit,
+    ICurrentUser current,
+    TimeProvider time)
+{
+    private const string Subject = "ticketOrder";
+    private const int SearchMaxLength = 80;
+
+    /// <summary>The fewest digits that are searched as a part of a phone number.</summary>
+    private const int PhoneSearchDigits = 4;
+
+    /// <summary>By reference, ticket code, or part of the name or phone number; newest first.</summary>
+    public async Task<Result<Paged<PanelTicketOrder>>> SearchAsync(OrderSearch search, CancellationToken cancellationToken)
+    {
+        var checks = new InputChecks()
+            .OptionalText(search.Q, "q", SearchMaxLength)
+            .That(search.Status?.All(OrderStatuses.All.Contains) ?? true, "status", FieldErrors.Invalid);
+        if (checks.Failed(out var invalid))
+        {
+            return invalid;
+        }
+
+        var now = time.Now();
+        var orders = Orders;
+        if (search.MatchId is { } matchId)
+        {
+            orders = orders.Where(order => order.MatchId == matchId);
+        }
+
+        if (search.Status is { Count: > 0 } statuses)
+        {
+            orders = orders.Where(HasStatus(statuses, now));
+        }
+
+        if (!string.IsNullOrWhiteSpace(search.Q))
+        {
+            orders = orders.Where(Mentions(search.Q.Trim()));
+        }
+
+        var found = await orders
+            .OrderByDescending(order => order.CreatedAt).ThenByDescending(order => order.Id)
+            .ToPagedAsync(new PageRequest(search.Page, search.PageSize), cancellationToken);
+        return found.Map(order => Summarize(order, now));
+    }
+
+    public async Task<IReadOnlyList<PanelTicketOrder>> OfCustomerAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        var now = time.Now();
+        var orders = await Orders.Where(order => order.UserId == userId)
+            .OrderByDescending(order => order.CreatedAt).ThenByDescending(order => order.Id)
+            .ToListAsync(cancellationToken);
+        return [.. orders.Select(order => Summarize(order, now))];
+    }
+
+    public async Task<Result<PanelTicketOrderDetail>> FindAsync(Guid orderId, CancellationToken cancellationToken)
+    {
+        var order = await Orders.Include(row => row.Tickets).Include(row => row.History)
+            .SingleOrDefaultAsync(row => row.Id == orderId, cancellationToken);
+        if (order is null)
+        {
+            return CommonErrors.NotFound;
+        }
+
+        var staffIds = order.History.Where(entry => entry.StaffId is not null).Select(entry => entry.StaffId!.Value).Distinct().ToArray();
+        var staff = await db.Users.Where(user => staffIds.Contains(user.Id))
+            .ToDictionaryAsync(user => user.Id, user => user.Name, cancellationToken);
+        var payment = await payments.FindAsync(PaymentSubjectKinds.Tickets, orderId, cancellationToken);
+        var summary = Summarize(order, time.Now());
+        return new PanelTicketOrderDetail(summary)
+        {
+            SeatLines = [.. order.Seats.OrderBy(seat => seat.Seat).Select(SeatLine.From)],
+            Pricing = Pricing.Of(order.SubtotalMinor, order.FeesMinor),
+            Payment = OrderDescriptions.PaymentOf(payment, summary.Status),
+            RefundableMinor = TicketingRules.Refundable(summary.Status, order.TotalMinor, CancelDecision.Allowed),
+            RefundedMinor = order.RefundedMinor,
+            Tickets = OrderDescriptions.TicketsOf(order),
+            History =
+            [
+                .. order.History.OrderBy(entry => entry.Id).Select(entry => new OrderHistoryEntry(
+                    entry.At, entry.From, entry.To, entry.Actor,
+                    entry.StaffId is { } id ? staff.GetValueOrDefault(id) : null, entry.Reason)),
+            ],
+        };
+    }
+
+    /// <summary>
+    /// Cancels an unpaid or confirmed order at any time, with everything that was paid given back,
+    /// and tells the customer why.
+    /// </summary>
+    public async Task<Result<PanelTicketOrderDetail>> CancelAsync(
+        Guid orderId, StaffCancelOrderRequest request, CancellationToken cancellationToken)
+    {
+        var checks = new InputChecks()
+            .RequestId(request.RequestId)
+            .That(request.Version is not null, "version", FieldErrors.Required)
+            .Text(request.Reason, "reason", TicketingRules.ReasonMaxLength);
+        if (checks.Failed(out var invalid))
+        {
+            return invalid;
+        }
+
+        var reason = request.Reason!.Trim();
+        var cancelled = await db.ChangeSeatsAsync<bool>(async token =>
+        {
+            if (await lifecycle.LockAsync(orderId, token) is not { } order)
+            {
+                return CommonErrors.NotFound;
+            }
+
+            var staffId = current.RequiredId;
+            var claim = await requests.ClaimAsync(
+                staffId, "panel.ticketOrder.cancel", request.RequestId, RequestIds.Fingerprint(orderId, reason), orderId, token);
+            if (claim.Failed)
+            {
+                return claim.Error;
+            }
+
+            if (claim.Value.Replayed)
+            {
+                return true;
+            }
+
+            if (order.Version != request.Version)
+            {
+                return CommonErrors.VersionConflict;
+            }
+
+            var now = time.Now();
+            if (TicketingRules.EffectiveStatus(order.Status, order.PaymentDueAt, now)
+                is not (OrderStatuses.PendingPayment or OrderStatuses.Confirmed))
+            {
+                return TicketingErrors.OrderNotCancellable;
+            }
+
+            await lifecycle.CancelAsync(
+                order, OrderActor.Staff(staffId, reason), OrderNotices.CancelledByStaff(reason, now), token);
+            await audit.RecordAsync(
+                "ticketOrder.cancel", Subject, orderId, order.Code,
+                $"{order.Seats.Count} seats, {order.RefundedMinor ?? 0} {Money.Currency} minor refunded", token);
+            await ledger.TouchAsync(order.MatchId, token);
+            return true;
+        }, cancellationToken);
+        return cancelled.Failed ? cancelled.Error : await FindAsync(orderId, cancellationToken);
+    }
+
+    /// <summary>The whole phone number of one order. Looking at it is recorded first.</summary>
+    public async Task<Result<RevealedPhone>> RevealPhoneAsync(Guid orderId, CancellationToken cancellationToken)
+    {
+        var order = await db.TicketOrders.AsNoTracking()
+            .Where(row => row.Id == orderId)
+            .Select(row => new { row.Code, row.ContactPhone })
+            .SingleOrDefaultAsync(cancellationToken);
+        if (order?.ContactPhone is not { } phone)
+        {
+            return CommonErrors.NotFound;
+        }
+
+        await audit.RecordAsync("ticketOrder.revealPhone", Subject, orderId, order.Code, cancellationToken: cancellationToken);
+        return new RevealedPhone(phone);
+    }
+
+    private IQueryable<TicketOrder> Orders => db.TicketOrders.AsNoTracking()
+        .Include(order => order.Seats)
+        .Include(order => order.Match).ThenInclude(match => match.HomeTeam)
+        .Include(order => order.Match).ThenInclude(match => match.AwayTeam)
+        .AsSplitQuery();
+
+    private static PanelTicketOrder Summarize(TicketOrder order, DateTimeOffset now) => new(
+        order.Id,
+        order.Code,
+        TicketingRules.EffectiveStatus(order.Status, order.PaymentDueAt, now),
+        new OrderMatch(order.MatchId, order.Match.Slug, order.Match.Title, order.Match.KickoffAt),
+        order.Seats.Count,
+        order.TotalMinor,
+        order.ContactName is null
+            ? null
+            : PanelCustomerRef.From(order.UserId, new Contact(order.ContactName, order.ContactPhone ?? "")),
+        order.CreatedAt,
+        order.Version);
+
+    /// <summary><see cref="TicketingRules.EffectiveStatus"/> as a query.</summary>
+    private static Expression<Func<TicketOrder, bool>> HasStatus(IReadOnlyList<string> statuses, DateTimeOffset now)
+    {
+        var stored = statuses.Where(status => status != OrderStatuses.PendingPayment).ToArray();
+        var pending = statuses.Contains(OrderStatuses.PendingPayment);
+        var expired = statuses.Contains(OrderStatuses.Expired);
+        return order => stored.Contains(order.Status)
+            || (pending && order.Status == OrderStatuses.PendingPayment && order.PaymentDueAt > now)
+            || (expired && order.Status == OrderStatuses.PendingPayment && order.PaymentDueAt <= now);
+    }
+
+    private static Expression<Func<TicketOrder, bool>> Mentions(string text)
+    {
+        if (ReferenceCodes.Normalize(text, ReferenceCodes.TicketOrder) is { } orderCode)
+        {
+            return order => order.Code == orderCode;
+        }
+
+        if (ReferenceCodes.Normalize(text, ReferenceCodes.Ticket) is { } ticketCode)
+        {
+            return order => order.Tickets.Any(ticket => ticket.Code == ticketCode);
+        }
+
+        // "0100 123" and "٠١٠٠١٢٣" are the beginning of +20100123…: compare without the leading zero.
+        var digits = string.Concat(text.Where(char.IsDigit).Select(digit => (int)char.GetNumericValue(digit))).TrimStart('0');
+        if (digits.Length >= PhoneSearchDigits && text.All(character => char.IsDigit(character) || " +-().".Contains(character)))
+        {
+            return order => order.ContactPhone != null && order.ContactPhone.Contains(digits);
+        }
+
+        const string escape = "\\";
+        var pattern = $"%{text.Replace(escape, @"\\").Replace("%", @"\%").Replace("_", @"\_")}%";
+        return order => EF.Functions.ILike(order.ContactName!, pattern, escape) || EF.Functions.ILike(order.Code, pattern, escape)
+            || order.Tickets.Any(ticket => EF.Functions.ILike(ticket.Code, pattern, escape));
+    }
+}
