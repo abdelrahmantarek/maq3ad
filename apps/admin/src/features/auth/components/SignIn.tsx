@@ -283,7 +283,7 @@ function SetupStep({
           </div>
           <div>
             <p className="font-medium">{t.auth.setup.manual}</p>
-            <p dir="ltr" className="mt-1.5 rounded-lg bg-raised px-3 py-2.5 text-center font-semibold tracking-wider break-all select-all">
+            <p dir="ltr" className="mt-1.5 rounded-lg bg-raised px-3 py-2.5 text-center font-semibold tracking-wide break-words select-all">
               {setup.sharedKey.replace(/(.{4})(?=.)/g, '$1 ')}
             </p>
           </div>

@@ -194,11 +194,14 @@ export function staffStep<S>(actor: StoredStaff, from: S, to: S, reason: string 
   return { at: isoOf(Date.now()), from, to, actor: 'staff' as HistoryActor, actorName: actor.name, reason }
 }
 
-let failure: { code: string; status: number } | null = null
+let failure: { code: string; status: number; after: boolean } | null = null
 
-/** Test hook: the next call fails before reaching the "server". */
-export function failNextCall(code: string, status: number): void {
-  failure = { code, status }
+/**
+ * Test hook: the next write fails. With `after` the "server" does its work and only the answer
+ * is lost, which is when sending the same request again must not do it twice.
+ */
+export function failNextWrite(code: string, status: number, after = false): void {
+  failure = { code, status, after }
 }
 
 function wait(ms: number, signal?: AbortSignal): Promise<void> {
@@ -225,11 +228,10 @@ export async function mockCall<T>(
   signal?: AbortSignal,
 ): Promise<T> {
   await wait(LATENCY, signal)
-  if (failure) {
-    const { code, status } = failure
-    failure = null
-    fail(status, code)
-  }
+  // Reads can be aborted and pass a signal; writes never do.
+  const broken = signal ? null : failure
+  if (broken) failure = null
+  if (broken && !broken.after) fail(broken.status, broken.code)
   const db = database()
   const actor = db.session ? db.staff.get(db.session.staffId) : undefined
   if (access !== 'public') {
@@ -237,7 +239,9 @@ export async function mockCall<T>(
     if (db.session.step !== 'complete') fail(401, 'two_factor_required')
     if (access === 'admin' && actor.role !== 'admin') fail(403, 'forbidden')
   }
-  return structuredClone(await run(db, actor as StoredStaff))
+  const result = await run(db, actor as StoredStaff)
+  if (broken) fail(broken.status, broken.code)
+  return structuredClone(result)
 }
 
 export function pageOf<T>(items: T[], page = 1, pageSize = 20) {

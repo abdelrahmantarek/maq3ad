@@ -73,6 +73,7 @@ export function MonthView({
                   ) : (
                     <button
                       type="button"
+                      data-day={date}
                       onClick={() => onDay(date)}
                       aria-label={join(
                         fill(t.calendar.month.open, { date: day(date, 'dateMedium') }),

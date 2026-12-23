@@ -1,0 +1,100 @@
+import { test as base, expect, type Locator, type Page } from '@playwright/test'
+import { dictionaries, type Dictionary } from '../src/i18n'
+import type { Lang } from '../src/lib/format'
+import { fill, formatInstant, formatMoney } from '../src/lib/format'
+
+export type PanelOptions = { lang: Lang; theme: 'dark' | 'light' }
+
+/** Noon in Cairo on a Saturday: a whole afternoon is still ahead and no test depends on the real day. */
+export const NOW = '2026-12-26T10:00:00Z'
+export const TODAY = '2026-12-26'
+export const TOMORROW = '2026-12-27'
+
+export type Who = 'admin' | 'staff' | 'gate' | 'former'
+export const PASSWORD = 'sample-pass-1'
+
+type Fixtures = {
+  t: Dictionary
+  panel: Panel
+}
+
+export class Panel {
+  readonly page: Page
+  readonly t: Dictionary
+  readonly lang: Lang
+
+  constructor(page: Page, t: Dictionary, lang: Lang) {
+    this.page = page
+    this.t = t
+    this.lang = lang
+  }
+
+  async password(who: Who, password = PASSWORD) {
+    await this.page.getByLabel(this.t.auth.email, { exact: true }).fill(`${who}@maq3ad.test`)
+    await this.page.getByLabel(this.t.auth.password, { exact: true }).fill(password)
+    await this.page.getByRole('button', { name: this.t.auth.submit, exact: true }).click()
+  }
+
+  async signIn(who: Who = 'admin', path = '/calendar') {
+    await this.page.goto(path)
+    await this.password(who)
+    await this.page.getByRole('button', { name: this.t.auth.code.development }).click()
+    await expect(this.page.getByLabel(this.t.auth.code.label, { exact: true })).toHaveValue(/^\d{6}$/)
+    await this.page.getByRole('button', { name: this.t.auth.code.submit, exact: true }).click()
+    await expect(this.page.locator('#main')).toBeVisible()
+  }
+
+  /** Moves inside the panel without a reload, the way a link does. */
+  async go(path: string) {
+    await this.page.evaluate((to) => {
+      history.pushState(null, '', to)
+      dispatchEvent(new PopStateEvent('popstate'))
+    }, path)
+  }
+
+  read() {
+    return this.page.evaluate(() => window.__mqMock!.read())
+  }
+
+  dialog(title?: string): Locator {
+    return title ? this.page.getByRole('dialog', { name: title, exact: true }) : this.page.getByRole('dialog')
+  }
+
+  button(name: string | RegExp, within: Locator | Page = this.page): Locator {
+    return within.getByRole('button', typeof name === 'string' ? { name, exact: true } : { name })
+  }
+
+  toast(text: string | RegExp) {
+    return expect(this.page.locator('[role="status"][popover]').getByText(text)).toBeVisible()
+  }
+
+  money = (minor: number) => formatMoney(minor, this.lang)
+  time = (instant: number, style: 'time' | 'dateTime' = 'time') => formatInstant(instant, 'Africa/Cairo', this.lang, style)
+  fill = fill
+}
+
+export const test = base.extend<Fixtures & PanelOptions>({
+  lang: ['ar', { option: true }],
+  theme: ['dark', { option: true }],
+  t: async ({ lang }, use) => use(dictionaries[lang]),
+  page: async ({ page, lang, theme }, use) => {
+    const problems: string[] = []
+    page.on('pageerror', (error) => problems.push(error.message))
+    page.on('console', (message) => {
+      if (message.type() === 'error') problems.push(message.text())
+    })
+    await page.clock.install({ time: new Date(NOW) })
+    await page.addInitScript(
+      ([l, th]) => {
+        localStorage.setItem('mq-panel.lang', l)
+        localStorage.setItem('mq-panel.theme', th)
+      },
+      [lang, theme],
+    )
+    await use(page)
+    expect(problems, 'errors in the console').toEqual([])
+  },
+  panel: async ({ page, t, lang }, use) => use(new Panel(page, t, lang)),
+})
+
+export { expect }

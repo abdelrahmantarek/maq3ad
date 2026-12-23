@@ -12,6 +12,12 @@ const asUser = (s: StoredStaff): PanelUser => ({ id: s.id, name: s.name, email: 
 
 let failures = 0
 
+function lock(): void {
+  if (failures < 5) return
+  failures = 0
+  throw new ApiError({ status: 429, code: 'rate_limited', message: '' }, 20)
+}
+
 function pending(db: MockDb): StoredStaff {
   const staff = db.session && db.staff.get(db.session.staffId)
   if (!staff) fail(401, 'unauthenticated')
@@ -44,10 +50,7 @@ export const mock: AuthApi = {
   // Any password of 8 characters works here, except one that contains "wrong".
   login: (email, password) =>
     mockCall('public', (db) => {
-      if (failures >= 5) {
-        failures = 0
-        throw new ApiError({ status: 429, code: 'rate_limited', message: '' }, 20)
-      }
+      lock()
       const staff = db.staff.all().find((s) => s.email === email.trim().toLowerCase())
       if (!staff || !staff.active || password.length < 8 || password.includes('wrong')) {
         failures++
@@ -76,16 +79,22 @@ export const mock: AuthApi = {
   verify: (code) =>
     mockCall('public', async (db) => {
       const staff = pending(db)
+      lock()
       const typed = latinDigits(code).replace(/[\s-]/g, '').toUpperCase()
       const steps = await Promise.all([-1, 0, 1].map((step) => totp(staff.secret ?? '', Date.now(), step)))
       const recovery = staff.recoveryCodes.find((c) => c.replace('-', '') === typed)
-      if (!steps.includes(typed) && !recovery) fail(401, 'invalid_code')
+      if (!steps.includes(typed) && !recovery) {
+        failures++
+        fail(401, 'invalid_code')
+      }
+      failures = 0
       const firstTime = db.session?.step === 'twoFactorSetup'
       const codes = firstTime
         ? Array.from({ length: 10 }, () => newRequestId().slice(0, 10).toUpperCase().replace(/(.{5})/, '$1-'))
         : staff.recoveryCodes.filter((c) => c !== recovery)
       const updated = db.staff.put({ ...staff, twoFactorEnabled: true, recoveryCodes: codes, lastLoginAt: Date.now() })
       db.session = { staffId: staff.id, step: 'complete' }
+      writeAudit(db, updated, firstTime ? 'staff.enableTwoFactor' : 'staff.signIn', { kind: 'staff', id: staff.id, code: null })
       db.save()
       return { user: asUser(updated), recoveryCodes: firstTime ? codes : null }
     }),
