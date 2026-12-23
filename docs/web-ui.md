@@ -333,7 +333,8 @@ is a change here in the same commit:
 
 - **A rule or a retention period changes on the server:** change `statedRules` in
   `lib/legal.ts` and read the sentences that use it.
-- **A new cookie or storage key:** add it to the cookies page. `lib/legal.test.ts` lists them.
+- **A new cookie or storage key:** add it to the cookies page. `lib/legal.test.ts`
+  looks for `mq:` and `mq_` names in the code and fails when one is missing there.
 - **A new kind of personal data:** add a row to the privacy page, next to `docs/data-map.md`.
 - **The meaning changes:** raise `TERMS_VERSION` and `LEGAL_UPDATED`, and the server's
   `Legal:TermsVersion` with them. Visitors are then asked to accept again.

@@ -324,7 +324,7 @@ const cookies: LegalDocument = {
       id: "storage",
       title: "Temporary storage in the tab",
       text: [
-        "This stays in your browser only, so that reloading a page does not lose what you typed, and is erased when you close the tab.",
+        "This stays in your browser only, so that a booking carries on where it was when you reload the page, and is erased when you close the tab.",
       ],
       table: {
         head: ["Name", "What it is for", "How long"],
@@ -338,6 +338,16 @@ const cookies: LegalDocument = {
             "mq:pitch-draft",
             "The number of players and the note of a pitch booking you have not finished",
             "Until you confirm the booking or close the tab",
+          ],
+          [
+            "mq:ticket-order-request",
+            "A random number for your ticket order and a short fingerprint of what is in it, so that pressing twice does not order twice",
+            "Until the order goes through or you close the tab",
+          ],
+          [
+            "mq:pending-until",
+            "When the time to pay for an unpaid booking runs out, so that the reminder bar keeps its place when you reload",
+            "Until you pay, the time runs out or you close the tab",
           ],
         ],
       },

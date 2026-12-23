@@ -1,3 +1,6 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { expect, it } from "vitest";
 import ar from "@/i18n/ar";
 import en from "@/i18n/en";
@@ -30,7 +33,16 @@ it.each(pages)("%s fills every column of its tables", (page) => {
   }
 });
 
-it("lists every cookie and storage key the site uses", () => {
-  const names = ar.legal.cookies.sections.flatMap((s) => s.table?.rows.map((row) => row[0]) ?? []);
-  expect(names).toEqual(["mq_session", "mq_locale", "mq:contact-draft", "mq:pitch-draft"]);
+it("lists every cookie and storage key found in the code", () => {
+  const src = join(import.meta.dirname, "..");
+  const used = readdirSync(src, { recursive: true, encoding: "utf8" })
+    .filter((file) => /\.tsx?$/.test(file) && !/\.test\.|^i18n/.test(file))
+    .flatMap((file) => [...readFileSync(join(src, file), "utf8").matchAll(/["'`](mq[:_][a-z][a-z-]*)/g)])
+    .map((match) => match[1]);
+  expect(used).toContain("mq:contact-draft");
+
+  for (const texts of [ar, en]) {
+    const listed = texts.legal.cookies.sections.flatMap((s) => s.table?.rows.map((row) => row[0]) ?? []);
+    expect(listed).toEqual(expect.arrayContaining([...new Set(used), "mq_session"]));
+  }
 });
