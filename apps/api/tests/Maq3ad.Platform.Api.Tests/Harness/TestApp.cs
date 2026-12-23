@@ -279,6 +279,9 @@ public class TestApp : IAsyncLifetime, IAsyncDisposable
                 ["Logging:LogLevel:Default"] = "Warning",
                 ["Logging:LogLevel:Microsoft.AspNetCore"] = "Error",
                 ["Demo:Enabled"] = "false",
+                // A developer's own settings may name a site that is running: no test may write to it.
+                ["SiteCache:Url"] = "",
+                ["SiteCache:Secret"] = "",
             };
             if (settings.Environment != "Development")
             {
