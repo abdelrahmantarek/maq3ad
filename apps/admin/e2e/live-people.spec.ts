@@ -1,5 +1,7 @@
 import { readFile } from 'node:fs/promises'
-import { Customer, expect, freeHours, test } from './live'
+import { Customer, expect, freeHours, NEEDS_SERVER, test } from './live'
+
+test.skip(...NEEDS_SERVER)
 
 test("a customer's request for their data and for its erasure is carried out", async ({ page, panel, t, desk, refusals }) => {
   const customer = await Customer.arrive()

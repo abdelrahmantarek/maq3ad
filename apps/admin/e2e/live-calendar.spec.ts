@@ -1,5 +1,7 @@
 import type { Locator } from '@playwright/test'
-import { Customer, expect, freeHours, requestId, test } from './live'
+import { Customer, expect, freeHours, NEEDS_SERVER, requestId, test } from './live'
+
+test.skip(...NEEDS_SERVER)
 
 type Booking = { id: string; code: string; version: number; startsAt: string; status: string; paid: boolean }
 

@@ -223,9 +223,7 @@ export const test = base.extend<Fixtures & PanelOptions, { sessions: Sessions }>
   },
 })
 
-test.beforeEach(() => {
-  test.skip(!LIVE, 'needs a real server: set E2E_API_URL')
-  test.setTimeout(240_000)
-})
+/** Every journey starts with `test.skip(...NEEDS_SERVER)`: a hook in this file would only reach the first of them. */
+export const NEEDS_SERVER = [!LIVE, 'needs a real server: set E2E_API_URL'] as const
 
 export { expect }

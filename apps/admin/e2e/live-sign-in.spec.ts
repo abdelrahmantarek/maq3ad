@@ -1,4 +1,6 @@
-import { currentCode, expect, requestId, test } from './live'
+import { currentCode, expect, NEEDS_SERVER, requestId, test } from './live'
+
+test.skip(...NEEDS_SERVER)
 
 // Signs in more often than the server allows in a minute, so it may have to wait for the next one.
 test.use({ as: null })

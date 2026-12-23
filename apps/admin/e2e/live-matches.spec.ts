@@ -1,5 +1,7 @@
 import type { Paged } from '../src/lib/contract'
-import { Customer, expect, HOUR, requestId, test, type Server } from './live'
+import { Customer, expect, HOUR, NEEDS_SERVER, requestId, test, type Server } from './live'
+
+test.skip(...NEEDS_SERVER)
 
 type Match = { id: string; kickoffAt: string; salesStatus: string; version: number; seatsAvailable?: number; prices?: unknown }
 type Named = { id: string }

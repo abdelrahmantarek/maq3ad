@@ -19,8 +19,8 @@ export default defineConfig<PanelOptions>({
   fullyParallel: true,
   // The journeys share one server, its accounts and its rate limits.
   workers: live ? 1 : 3,
-  timeout: 45_000,
   // A real server hashes passwords and recovery codes, which takes its time on a busy machine.
+  timeout: live ? 240_000 : 45_000,
   expect: { timeout: live ? 30_000 : 8_000 },
   reporter: [['list']],
   use: {
