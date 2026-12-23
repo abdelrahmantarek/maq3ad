@@ -270,7 +270,8 @@ test("signing out leaves nothing that was typed, in any open tab", async ({ page
 });
 
 test("the account is changed, downloaded and deleted without asking anybody", async ({ page }) => {
-  const { lang, main, auth, account } = setting(page);
+  const { lang, main, auth, account, schedule } = setting(page);
+  const renewed = `${password}c`;
   await becomeMember(page, newAddress(), lang);
   await bookPitch(page, "confirmed");
   await typeAndLeave(page, lang, (await bookPitch(page, "held", { daysAhead: 5 })).id);
@@ -288,6 +289,20 @@ test("the account is changed, downloaded and deleted without asking anybody", as
   await expect(main.getByLabel(auth.fields.phone)).toHaveValue(/100 ?000 ?0001$/);
   await expect(marketing).not.toBeChecked();
 
+  // A new password: still signed in here, and the calendar link is shown as the server has it.
+  await main.getByRole("button", { name: schedule.feed.create }).click();
+  await expect(main.getByLabel(schedule.feed.url)).toHaveValue(/\.ics$/);
+  await main.getByLabel(auth.fields.currentPassword).fill(password);
+  await main.getByLabel(auth.fields.newPassword).fill(renewed);
+  const asked = page.waitForResponse((answer) => answer.url().endsWith("/me/calendar-feed"));
+  expect(await press(main.getByRole("button", { name: account.password.submit }), "/me/password")).toBe(204);
+  const { active } = (await (await asked).json()) as { active: boolean };
+  if (!active) await expect(main.getByText(schedule.feed.inactive)).toBeVisible();
+  await expect(main.getByLabel(schedule.feed.url)).toHaveCount(active ? 1 : 0);
+  await page.reload();
+  await expect(main.getByLabel(auth.fields.phone)).toHaveValue(/100 ?000 ?0001$/);
+  await expect(main.getByText(schedule.ended.title)).toHaveCount(0);
+
   const [download] = await Promise.all([
     page.waitForEvent("download"),
     main.getByRole("button", { name: account.data.action }).click(),
@@ -302,7 +317,7 @@ test("the account is changed, downloaded and deleted without asking anybody", as
   await dialog.getByLabel(account.remove.password).fill("not-this-one-1");
   expect(await press(confirm, "/me")).toBe(401);
   await expect(dialog.getByText(account.password.wrong)).toBeInViewport();
-  await dialog.getByLabel(account.remove.password).fill(password);
+  await dialog.getByLabel(account.remove.password).fill(renewed);
   expect(await press(confirm, "/me")).toBe(204);
   await expect(main.getByText(account.remove.doneTitle, { exact: true })).toBeVisible();
   const session = await (await call(page, "GET", "/api/app/v1/auth/session")).json();
