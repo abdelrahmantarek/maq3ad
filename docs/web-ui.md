@@ -289,7 +289,8 @@ The device's clock is never trusted. The API client corrects the offset from eve
 that carries `serverTime`; nothing to do in features.
 
 - `useNow()` in components: milliseconds, every second, and `null` until the page is live.
-  Render reserved space for `null`.
+  Render reserved space for `null`. A component that counts to a moment passes it,
+  `useNow(expiresAt)`, so that ten minutes that begin now never read 10:01.
 - `serverNow()` in event handlers and mocks. Never while rendering.
 
 Countdowns show only real deadlines from the API.

@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useLayoutEffect, useReducer, useSyncExternalStore } from "react";
 import { serverNow } from "./server-time";
 
 export { serverNow, syncClock } from "./server-time";
@@ -38,11 +38,25 @@ function subscribe(listener: () => void): () => void {
   };
 }
 
+/** Moves a running clock to this instant, for everyone who reads it, and then tells the caller. */
+function catchUp(done: () => void): void {
+  if (current === null || current === serverNow()) return;
+  if (timer) clearTimeout(timer);
+  tick();
+  done();
+}
+
 /**
  * The server's time in milliseconds, refreshed every second, or `null` before the page is
  * live in the browser (prerendered HTML has no "now"): render reserved space for `null`.
+ *
+ * The time read last can be a second old, which would show ten minutes that begin now as
+ * 10:01. Whoever joins a running clock therefore moves it to this instant before anything is
+ * painted; so does a new `since`, for a component that starts counting to another moment.
  */
-export function useNow(): number | null {
+export function useNow(since?: string): number | null {
+  const [, renderAgain] = useReducer((times: number) => times + 1, 0);
+  useLayoutEffect(() => catchUp(renderAgain), [since]);
   return useSyncExternalStore(
     subscribe,
     () => current,

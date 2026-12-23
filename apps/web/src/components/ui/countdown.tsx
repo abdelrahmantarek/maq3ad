@@ -27,7 +27,7 @@ export type CountdownProps = {
  * holds its place with dashes, so nothing moves when the numbers arrive.
  */
 export function Countdown({ to, variant = "clock", onEnd, announce = false, className }: CountdownProps) {
-  const now = useNow();
+  const now = useNow(to);
   const target = Date.parse(to);
   const left = now === null ? null : Math.max(0, target - now);
 
