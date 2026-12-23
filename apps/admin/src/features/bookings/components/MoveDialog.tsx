@@ -10,7 +10,7 @@ import { errorText } from '../../../lib/errorText'
 import { useText } from '../../../lib/prefs'
 import { DEFAULT_ZONE, HOUR, isoSeconds, localDate } from '../../../lib/time'
 import { useAction } from '../../../lib/useAction'
-import { usePitches } from '../../pitches/usePitches'
+import { useLimits, usePitches } from '../../pitches/usePitches'
 import { bookingsApi, type PanelBooking, type PanelBookingEvent } from '../api'
 import { useStarts } from '../useStarts'
 import { TimeFields, type Time } from './TimeFields'
@@ -44,6 +44,7 @@ export function MoveDialog({
   })
   const [reason, setReason] = useState('')
   const [checked, setChecked] = useState(false)
+  const limits = useLimits(pitches.data?.find((p) => p.id === time.pitchId))
   const free = useStarts(time.pitchId, time.date)
   const starts = free.starts(booking.slots, booking).filter((s) => s.at !== Date.parse(booking.startsAt) || time.pitchId !== booking.pitchId)
   const refusal = (error: unknown) => `${t.bookings.move.rejected} ${errorText(error, t)}`
@@ -125,6 +126,7 @@ export function MoveDialog({
           pitches={pitches.data ?? []}
           starts={starts}
           zone={zone}
+          daysAhead={limits?.bookAheadDays}
           loading={free.loading}
           loadError={free.error}
           missing={checked}

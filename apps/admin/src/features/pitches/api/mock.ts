@@ -1,4 +1,5 @@
 import { checkVersion, fail, found, mockCall, writeAudit } from '../../../mock/db'
+import { BOOK_AHEAD_DAYS, MAX_SLOTS } from '../../../mock/limits'
 import { toPanelPitch } from '../../../mock/pitchDesk'
 import type { PitchesApi } from './types'
 
@@ -16,4 +17,6 @@ export const mock: PitchesApi = {
       writeAudit(db, actor, 'pitch.update', { kind: 'pitch', id, code: null }, Object.keys(changes).join(', '))
       return toPanelPitch(updated)
     }),
+
+  limits: (_slug, signal) => mockCall('staff', () => ({ maxSlots: MAX_SLOTS, bookAheadDays: BOOK_AHEAD_DAYS }), signal),
 }

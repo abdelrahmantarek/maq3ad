@@ -47,7 +47,11 @@ export type PitchChanges = {
   version: number
 }
 
+/** How long and how far ahead a pitch can be booked. The server checks both again. */
+export type BookingLimits = { maxSlots: number; bookAheadDays: number }
+
 export interface PitchesApi {
   list(signal?: AbortSignal): Promise<PanelPitch[]>
   update(id: string, changes: PitchChanges): Promise<PanelPitch>
+  limits(slug: string, signal?: AbortSignal): Promise<BookingLimits>
 }

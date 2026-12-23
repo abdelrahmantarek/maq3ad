@@ -11,9 +11,8 @@ import { DEFAULT_ZONE, isoSeconds } from '../../../lib/time'
 import { useAction } from '../../../lib/useAction'
 import { useSession } from '../../auth/session'
 import { isPeak } from '../../pitches/hours'
-import { usePitches } from '../../pitches/usePitches'
+import { useLimits, usePitches } from '../../pitches/usePitches'
 import { bookingsApi, type PanelBooking } from '../api'
-import { MAX_SLOTS } from '../limits'
 import { useStarts } from '../useStarts'
 import { TimeFields, type Time } from './TimeFields'
 
@@ -45,8 +44,9 @@ export function NewBookingDialog({
   const free = useStarts(pitchId, time.date)
   const zone = free.zone ?? DEFAULT_ZONE
   const pitch = pitches.data?.find((p) => p.id === pitchId)
+  const limits = useLimits(pitch)
   // Only the lengths that fit before the next booking or closing time.
-  const lengths = Array.from({ length: MAX_SLOTS }, (_, i) => i + 1).filter(
+  const lengths = Array.from({ length: limits?.maxSlots ?? 1 }, (_, i) => i + 1).filter(
     (n) => n === 1 || (time.at !== null && free.starts(n).some((s) => s.at === time.at)),
   )
   const length = lengths.includes(slots) ? slots : 1
@@ -108,6 +108,7 @@ export function NewBookingDialog({
           pitches={pitches.data ?? []}
           starts={free.starts(1)}
           zone={zone}
+          daysAhead={limits?.bookAheadDays}
           loading={free.loading || pitches.loading}
           loadError={free.error ?? pitches.error}
           missing={checked}

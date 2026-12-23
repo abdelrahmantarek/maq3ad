@@ -1,4 +1,4 @@
-import { BOOK_AHEAD_DAYS, MAX_SLOTS } from '../features/bookings/limits'
+import { BOOK_AHEAD_DAYS, MAX_SLOTS } from './limits'
 import type { OpeningHours, SlotPrice } from '../features/pitches/api/types'
 import { spanOf } from '../features/pitches/hours'
 import { addDays, localDate, MINUTE, toInstant, weekdayOf } from '../lib/time'
