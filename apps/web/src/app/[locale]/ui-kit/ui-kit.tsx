@@ -112,7 +112,7 @@ export function UiKit({ s }: { s: Samples }) {
             ))}
           </Select>
           <Input label={s.search} hideLabel placeholder={s.search} start={<icons.SearchIcon />} type="search" optional />
-          <Input label={s.locked} value="+20 100 000 0000" dir="ltr" readOnly locked />
+          <Input label={s.locked} value="+44 7700 900000" dir="ltr" readOnly locked />
           <Input
             label={s.password}
             type={shown ? "text" : "password"}

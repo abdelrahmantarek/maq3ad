@@ -218,7 +218,7 @@ async function submit() {
 
 | Component | Props and behaviour |
 |---|---|
-| `useContactForm()` + `ContactFields` | Demo mode: sample details, locked, with a notice. Otherwise prefilled from the user and kept for the tab until `clear()`. `validate()` returns the phone in E.164 |
+| `useContactForm()` + `ContactFields` | Demo mode: no fields, only a notice that the booking gets a sample name and phone picked by the server; `validate()` returns a stand-in. Otherwise prefilled from the user and kept for the tab until `clear()`. `validate()` returns the phone in E.164 |
 | `useConsentForm()` + `ConsentCheckbox` | Empty box for terms, cancellation and age; a second one when `legal.transferConsentRequired`. `validate()` returns the contract's `acceptance`. Registration uses it too |
 | `CancellationNotice` | `kind`: `"tickets"` or `"pitch"`, `totalMinor`, `deadline` (`cancelDeadlineAt`), `timeZone`, `cancellable` (`cancellableAfterPayment`), `hoursBefore` (pitches). Place it right above the pay button |
 | `PriceSummary` | `lines: { key, label, detail, totalMinor }[]`, `pricing` from the API, `title` |

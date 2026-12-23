@@ -56,8 +56,12 @@ export type LegalDocument = {
   sections: LegalSection[];
 };
 
-/** Stand-in visitor used while the site runs in demo mode; none of it belongs to anyone. */
+/**
+ * Stand-in visitor used while the site runs in demo mode. The server requires a contact and
+ * swaps it for a sample of its own, so never show this as what a booking will say. The number
+ * comes from +44 7700 900000 to 900999, a range set aside for fiction: it is nobody's.
+ */
 export const sampleContact: Record<Locale, { name: string; phone: string }> = {
-  ar: { name: "زائر تجريبي", phone: "+201000000000" },
-  en: { name: "Demo Visitor", phone: "+201000000000" },
+  ar: { name: "زائر تجريبي", phone: "+447700900000" },
+  en: { name: "Demo Visitor", phone: "+447700900000" },
 };
