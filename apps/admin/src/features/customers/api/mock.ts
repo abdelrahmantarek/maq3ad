@@ -33,7 +33,7 @@ export const mock: CustomersApi = {
           (c) =>
             !text ||
             (c.name?.toLowerCase().includes(text) ?? false) ||
-            (c.email?.includes(text) ?? false) ||
+            c.email?.toLowerCase() === text ||
             phoneMatches(c.phone, input.q ?? ''),
         )
         .sort((a, b) => (b.lastActivityAt ?? 0) - (a.lastActivityAt ?? 0))

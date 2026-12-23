@@ -1,13 +1,14 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test } from './support'
 
-test('a phone number is found whole or by its last four digits, in every search', async ({ page, panel, t }) => {
+test('a phone number is found whole or by its last four digits, and an e-mail only whole', async ({ page, panel, t }) => {
   await panel.signIn('admin', '/customers')
   const search = page.getByRole('searchbox')
-  await expect(search).toHaveAccessibleDescription(t.customer.phoneSearch)
+  await expect(search).toHaveAccessibleDescription(t.customers.searchHint)
   const row = page.locator('#main tbody tr').filter({ hasText: '@' }).first()
   await row.getByRole('button').click()
   await panel.button(t.customers.reveal).click()
+  const email = (await page.locator('a[href^="mailto:"]').getAttribute('href'))!.replace('mailto:', '')
   const phone = (await page.locator('a[href^="tel:"]').getAttribute('href'))!.replace('tel:', '')
   const rows = page.locator('#main tbody tr')
   for (const section of ['customers', 'bookings', 'orders'] as const) {
@@ -20,6 +21,12 @@ test('a phone number is found whole or by its last four digits, in every search'
     await search.fill(phone.replace('+2', ''))
     await expect(rows.first()).toBeVisible()
   }
+  await panel.go('/customers')
+  await expect(page.getByRole('heading', { level: 1, name: t.customers.title })).toBeVisible()
+  await search.fill(email.slice(1))
+  await expect(page.getByText(t.states.empty, { exact: true })).toBeVisible()
+  await search.fill(email.toUpperCase())
+  await expect(rows).toHaveCount(1)
 })
 
 test('a customer is masked until shown, exported on request and erased for good', async ({ page, panel, t }) => {

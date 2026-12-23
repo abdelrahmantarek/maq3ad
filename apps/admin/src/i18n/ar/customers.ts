@@ -2,6 +2,7 @@ export const customers = {
   title: 'العملاء',
   intro: 'فتح ملف عميل أو إظهار بياناته يُسجَّل في سجل التدقيق.',
   searchLabel: 'الاسم أو الهاتف أو البريد',
+  searchHint: 'الهاتف: الرقم كاملًا أو آخر ٤ أرقام. البريد: العنوان كاملًا.',
   kinds: { guest: 'زائر', member: 'عضو' },
   columns: { name: 'العميل', contact: 'التواصل', bookings: 'الحجوزات', lastActivity: 'آخر نشاط', since: 'منذ' },
   unnamed: 'زائر بلا اسم',

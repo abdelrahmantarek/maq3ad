@@ -58,7 +58,7 @@ test('a guest is found by the whole phone number or its last four digits, and by
   const search = page.getByRole('searchbox')
   const main = page.locator('#main')
   await page.goto('/customers')
-  await expect(search).toHaveAccessibleDescription(t.customer.phoneSearch)
+  await expect(search).toHaveAccessibleDescription(t.customers.searchHint)
   await search.fill(phone.replace('+2', ''))
   const found = main.getByRole('button', { name: new RegExp(customer.contact.name) })
   await expect(found).toHaveCount(1)
