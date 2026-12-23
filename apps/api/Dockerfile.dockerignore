@@ -1,0 +1,9 @@
+**
+!apps/api/global.json
+!apps/api/Directory.Build.props
+!apps/api/src
+!packages/seatmap/layouts
+**/bin
+**/obj
+**/appsettings.Local.json
+**/.env*
