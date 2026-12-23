@@ -246,8 +246,9 @@ export function Board({
                       {day(column.date, 'weekday')}
                       {column.date === today && <span className="size-1.5 rounded-full bg-accent" aria-hidden="true" />}
                     </span>
-                    <span className="text-sm text-ink-2">
-                      {join(day(column.date, 'dayMonth'), count(column.bookings, t.calendar.month.bookings))}
+                    <span className="flex flex-wrap gap-x-2.5 text-sm text-ink-2">
+                      <span>{day(column.date, 'dayMonth')}</span>
+                      <span>{count(column.bookings, t.calendar.month.bookings)}</span>
                     </span>
                   </button>
                 )}
@@ -295,6 +296,10 @@ export function Board({
             }}
           >
             <Closed column={column} axis={axis} at={at} />
+            {/* Under the cards, so it never runs through a name or a time. */}
+            {lineShown && line !== null && (mode === 'day' || column.date === today) && (
+              <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 h-0.5 bg-(--now)" style={{ top: at(line) }} />
+            )}
             {!loading &&
               column.resource.active &&
               column.slots.map((slot) =>
@@ -338,9 +343,6 @@ export function Board({
                 </div>
               </div>
             )}
-            {lineShown && line !== null && (mode === 'day' || column.date === today) && (
-              <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 z-[2] h-0.5 bg-(--now)" style={{ top: at(line) }} />
-            )}
           </div>
         ))}
       </div>
@@ -356,7 +358,7 @@ function PitchHead({ column, bookings }: { column: BoardColumn; bookings: string
     <div className="flex min-h-14 items-center gap-2 px-2 py-1.5">
       <CourtPlan sport={resource.sport} className="h-6 w-9.5" />
       <div className="min-w-0 leading-tight">
-        <p className="truncate text-sm font-semibold" title={of(resource.name)}>
+        <p className="line-clamp-2 text-sm leading-snug font-semibold" title={of(resource.name)}>
           {of(resource.name)}
         </p>
         <p className="truncate text-xs text-ink-2">

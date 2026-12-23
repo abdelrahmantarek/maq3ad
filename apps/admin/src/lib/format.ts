@@ -118,6 +118,11 @@ export function latinDigits(text: string): string {
   return text.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660)).replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x6f0))
 }
 
+/** Digits inside a name such as block 108, in the script of the numbers around it. */
+export function localDigits(text: string, lang: Lang): string {
+  return lang === 'ar' ? text.replace(/\d/g, (d) => String.fromCharCode(0x660 + Number(d))) : text
+}
+
 /**
  * An Egyptian or international number as E.164, or null. `01xxxxxxxxx` is how people say it
  * on the phone, so it is accepted and completed.

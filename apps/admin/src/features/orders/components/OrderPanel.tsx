@@ -16,7 +16,7 @@ import { ordersApi, type PanelTicketOrderDetail } from '../api'
 import { orderTone } from '../look'
 
 export function OrderPanel({ id, onClose, onChanged }: { id: string; onClose: () => void; onChanged: () => void }) {
-  const { t, of, fill, join, money, instant, number, count } = useText()
+  const { t, of, fill, join, money, instant, number, count, digits } = useText()
   const wide = useWide()
   const [cancelling, setCancelling] = useState(false)
   const query = useQuery(id, (signal) => ordersApi.get(id, signal))
@@ -79,7 +79,7 @@ export function OrderPanel({ id, onClose, onChanged }: { id: string; onClose: ()
                       <span>
                         <span className="block font-medium">
                           {fill(t.orders.panel.seat, {
-                            block: ticket.seat.block,
+                            block: digits(ticket.seat.block),
                             row: number(ticket.seat.row),
                             number: number(ticket.seat.number),
                           })}

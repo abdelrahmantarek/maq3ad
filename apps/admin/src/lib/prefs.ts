@@ -37,6 +37,7 @@ export function useText() {
       money: (minor: number) => format.formatMoney(minor, lang),
       moneyCompact: (minor: number) => format.formatMoneyCompact(minor, lang),
       number: (value: number) => format.formatNumber(value, lang),
+      digits: (text: string) => format.localDigits(text, lang),
       compact: (value: number) => format.formatCompact(value, lang),
       percent: (value: number) => format.formatPercent(value, lang),
       count: (value: number, forms: PluralForms) => format.formatCount(value, forms, lang),

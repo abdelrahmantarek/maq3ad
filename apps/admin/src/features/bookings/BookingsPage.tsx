@@ -46,6 +46,7 @@ export default function BookingsPage() {
   return (
     <Page
       title={t.bookings.title}
+      beside={!!open}
       actions={
         <Button variant="primary" icon="plus" onClick={() => setCreating(true)}>
           {t.bookings.create.title}
@@ -143,7 +144,7 @@ export default function BookingsPage() {
               },
             ]}
             phone={(b) => (
-              <div className="grid gap-1.5">
+              <div className="grid grid-cols-1 gap-1.5">
                 <div className="flex items-start justify-between gap-3">
                   <OwnText className="min-w-0 font-semibold">{who(b)}</OwnText>
                   <span className="font-medium whitespace-nowrap">{money(b.totalMinor)}</span>

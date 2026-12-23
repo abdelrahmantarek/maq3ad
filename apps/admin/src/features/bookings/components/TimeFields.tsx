@@ -72,7 +72,7 @@ export function TimeFields({
         hint={!loading && starts.length === 0 ? t.bookings.create.noSlots : undefined}
         onChange={(e) => onChange({ ...value, at: e.target.value ? Number(e.target.value) : null })}
       >
-        <option value="">{loading ? t.states.loading : ''}</option>
+        <option value="">{loading ? t.states.loading : t.matches.form.choose}</option>
         {gone && value.at !== null && <option value={value.at}>{instant(value.at, zone, 'time')}</option>}
         {starts.map((slot) => (
           <option key={slot.at} value={slot.at}>

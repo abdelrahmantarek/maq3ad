@@ -75,7 +75,7 @@ export default function PitchesPage() {
             { key: 'state', head: t.bookings.status, cell: state },
           ]}
           phone={(p) => (
-            <div className="grid gap-2">
+            <div className="grid grid-cols-1 gap-2">
               <div className="flex items-start gap-3">
                 <CourtPlan sport={p.sport} className="h-9 w-14" />
                 <div className="min-w-0 flex-1">
@@ -96,7 +96,6 @@ export default function PitchesPage() {
           )}
         />
       )}
-      {query.data && <p className="mt-3 text-sm text-ink-2">{t.pitches.perHour}</p>}
       {pitch && (
         <EditPitch
           key={`${pitch.id}:${pitch.version}`}

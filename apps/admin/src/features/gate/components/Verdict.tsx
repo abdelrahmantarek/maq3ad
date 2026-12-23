@@ -5,7 +5,7 @@ import { looks } from '../looks'
 
 /** The answer has to be readable at arm's length, in the sun, by someone holding a queue. */
 export function Verdict({ answer, code, zone }: { answer: CheckInResult; code: string; zone: string }) {
-  const { t, of, fill, number, instant } = useText()
+  const { t, of, fill, number, instant, digits } = useText()
   const { result, ticket, usedAt } = answer
   const look = looks[result]
   const text = t.gate.results[result]
@@ -21,7 +21,7 @@ export function Verdict({ answer, code, zone }: { answer: CheckInResult; code: s
         <>
           <dl className="mt-1 grid w-full max-w-sm grid-cols-3 rounded-xl border-2 border-current">
             {[
-              [t.gate.seat.block, ticket.block],
+              [t.gate.seat.block, digits(ticket.block)],
               [t.gate.seat.row, number(ticket.row)],
               [t.gate.seat.number, number(ticket.number)],
             ].map(([term, value]) => (

@@ -91,8 +91,8 @@ export function Toolbar(props: Props) {
     return (
       <div className="grid gap-2 border-b border-line bg-surface px-3 py-2">
         {dates}
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          <span className="flex flex-1 [&>div]:w-full">{views}</span>
+        <div className="flex flex-wrap items-center justify-end gap-1">
+          <span className="flex flex-1 [&_button]:px-1 [&>div]:w-full">{views}</span>
           <span className="relative">
             <IconButton icon="filter" label={t.calendar.filters} onClick={() => setFilters(true)} />
             {active > 0 && <span className="absolute end-1.5 top-1.5 size-2 rounded-full bg-accent" aria-hidden="true" />}

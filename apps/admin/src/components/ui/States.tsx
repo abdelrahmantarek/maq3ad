@@ -78,7 +78,7 @@ export function Badge({ tone = 'plain', icon, children }: { tone?: Tone; icon?: 
     plain: 'bg-raised text-ink-2',
   }
   return (
-    <span className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-sm font-medium whitespace-nowrap ${tones[tone]}`}>
+    <span className={`inline-flex max-w-full items-center gap-1 rounded-md px-2 py-0.5 text-sm font-medium sm:whitespace-nowrap ${tones[tone]}`}>
       {icon && <Icon name={icon} className="size-4" />}
       {children}
     </span>
@@ -107,9 +107,21 @@ export function Pager({ page, pageSize, total, onPage }: { page: number; pageSiz
   )
 }
 
-/** The frame of every section except the calendar. */
-export function Page({ title, intro, actions, children }: { title: string; intro?: string; actions?: ReactNode; children: ReactNode }) {
-  return (
+/** The frame of every section except the calendar. `beside` leaves room for an open side panel. */
+export function Page({
+  title,
+  intro,
+  actions,
+  beside,
+  children,
+}: {
+  title: string
+  intro?: string
+  actions?: ReactNode
+  beside?: boolean
+  children: ReactNode
+}) {
+  const page = (
     <div className="mx-auto w-full max-w-7xl px-4 py-5 md:px-6 md:py-7">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
         <div className="min-w-0">
@@ -121,6 +133,7 @@ export function Page({ title, intro, actions, children }: { title: string; intro
       {children}
     </div>
   )
+  return <div className={beside ? 'xl:pe-(--side-panel)' : ''}>{page}</div>
 }
 
 export function Facts({ children }: { children: ReactNode }) {

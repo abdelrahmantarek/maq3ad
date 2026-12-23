@@ -33,7 +33,7 @@ export default function OrdersPage() {
   const who = (o: PanelTicketOrder) => o.customer?.name ?? t.customer.anonymous
 
   return (
-    <Page title={t.orders.title}>
+    <Page title={t.orders.title} beside={!!open}>
       <div className="mb-4 grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))] gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1.5fr)]">
         <SearchBox
           className="col-span-full lg:col-span-1"
@@ -111,7 +111,7 @@ export default function OrdersPage() {
               },
             ]}
             phone={(o) => (
-              <div className="grid gap-1.5">
+              <div className="grid grid-cols-1 gap-1.5">
                 <div className="flex items-start justify-between gap-3">
                   <OwnText className="min-w-0 font-semibold">{who(o)}</OwnText>
                   <span className="font-medium whitespace-nowrap">{money(o.totalMinor)}</span>

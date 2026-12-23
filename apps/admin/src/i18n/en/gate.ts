@@ -11,7 +11,7 @@ export const gate: typeof ar = {
   scan: 'Scan with the camera',
   stopScan: 'Stop the camera',
   cameraDenied: 'The camera is not allowed. Type the code instead.',
-  admitted: 'Inside',
+  admitted: 'inside',
   ofTotal: 'of {total} tickets',
   ready: 'Ready for the next ticket',
   recent: 'Latest checks',
