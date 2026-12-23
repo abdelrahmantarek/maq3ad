@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Maq3ad.Platform.Api.Common;
 
 namespace Maq3ad.Platform.Api.Auth;
 
@@ -30,3 +31,30 @@ public sealed record SessionInfo(UserInfo? User, bool Demo, LegalInfo Legal, Dat
 /// where it is required, storing the data in another country.
 /// </summary>
 public sealed record Acceptance(bool Terms, [StringLength(32)] string TermsVersion, bool? DataTransfer = null);
+
+public sealed record RegisterRequest(
+    string Name,
+    string Email,
+    string Password,
+    string Locale,
+    Acceptance Acceptance,
+    string? Phone = null,
+    bool MarketingConsent = false);
+
+public sealed record LoginRequest(string Email, string Password);
+
+public sealed record ForgotPasswordRequest(string Email);
+
+public sealed record ResetPasswordRequest(Guid UserId, string Token, string NewPassword);
+
+public sealed record VerifyEmailRequest(Guid UserId, string Token);
+
+public sealed record UpdateProfileRequest(
+    Optional<string?> Name = default,
+    Optional<string?> Phone = default,
+    Optional<string?> Locale = default,
+    Optional<bool?> MarketingConsent = default);
+
+public sealed record ChangePasswordRequest(string CurrentPassword, string NewPassword);
+
+public sealed record DeleteAccountRequest(string Confirm, string? Password = null);

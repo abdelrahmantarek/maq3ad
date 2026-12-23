@@ -16,6 +16,12 @@ public sealed class SurfaceTests(TestApp app) : IClassFixture<TestApp>
     [
         "GET api/app/v1/auth/session",
         "POST api/app/v1/auth/guest",
+        "POST api/app/v1/auth/register",
+        "POST api/app/v1/auth/login",
+        "POST api/app/v1/auth/logout",
+        "POST api/app/v1/auth/password/forgot",
+        "POST api/app/v1/auth/password/reset",
+        "POST api/app/v1/auth/email/verify",
     ];
 
     [Fact]

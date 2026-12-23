@@ -1,3 +1,4 @@
+using Maq3ad.Platform.Api.Common;
 using Maq3ad.Platform.Api.Data;
 using Microsoft.AspNetCore.Identity;
 
@@ -17,8 +18,11 @@ internal sealed class AccountSeeder(UserManager<AppUser> users, TimeProvider tim
             return;
         }
 
-        var member = AccountsService.NewMember(time.GetUtcNow(), MemberEmail, "عضو تجريبي", "ar");
+        var member = AccountsService.NewGuest(time.Now(), "ar");
+        member.Kind = UserKinds.Member;
+        member.Email = MemberEmail;
         member.EmailConfirmed = true;
+        member.Name = "عضو تجريبي";
         var password = SeedPasswords.Resolve(configuration, "Seed:CustomerPassword", MemberEmail);
         var created = await users.CreateAsync(member, password);
         if (!created.Succeeded)

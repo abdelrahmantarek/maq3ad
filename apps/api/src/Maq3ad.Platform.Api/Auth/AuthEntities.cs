@@ -158,6 +158,13 @@ public static class AccountTokenPurposes
     public const string VerifyEmail = "verifyEmail";
 }
 
+public static class DataRequestKinds
+{
+    public const string Export = "export";
+    public const string Erasure = "erasure";
+    public const string Rectification = "rectification";
+}
+
 /// <summary>
 /// That somebody exercised a data right, without saying who: what, when, through which channel and
 /// how it ended.
@@ -166,10 +173,10 @@ public sealed class DataRequest
 {
     public required Guid Id { get; init; }
 
-    /// <summary><c>export</c> or <c>erasure</c>.</summary>
+    /// <summary>One of <see cref="DataRequestKinds"/>.</summary>
     public required string Kind { get; init; }
 
-    /// <summary><c>customer</c>, <c>staff</c> or <c>retention</c>.</summary>
+    /// <summary>One of <see cref="DataRequestChannels"/>.</summary>
     public required string Channel { get; init; }
 
     public required string Outcome { get; init; }

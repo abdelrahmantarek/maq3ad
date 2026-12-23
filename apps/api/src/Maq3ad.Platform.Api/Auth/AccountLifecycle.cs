@@ -34,7 +34,7 @@ public sealed class AccountLifecycle(
             export[source.Section] = await source.ExportAsync(userId, cancellationToken);
         }
 
-        Note("export", channel, "done");
+        Note(DataRequestKinds.Export, channel);
         await db.SaveChangesAsync(cancellationToken);
         return export;
     }
@@ -75,7 +75,7 @@ public sealed class AccountLifecycle(
                 await source.EraseAsync(erasure, token);
             }
 
-            Note("erasure", channel, "done");
+            Note(DataRequestKinds.Erasure, channel);
             await db.SaveChangesAsync(token);
             return Result.Ok;
         }, cancellationToken);
@@ -118,12 +118,13 @@ public sealed class AccountLifecycle(
     private IQueryable<AppUser> Customers(Guid userId) => db.Users.Where(user =>
         user.Id == userId && user.ErasedAt == null && (user.Kind == UserKinds.Guest || user.Kind == UserKinds.Member));
 
-    private void Note(string kind, string channel, string outcome) => db.DataRequests.Add(new DataRequest
+    /// <summary>Notes, without saying whose it was, that a data right was exercised (AC-7). Saved with the change.</summary>
+    internal void Note(string kind, string channel) => db.DataRequests.Add(new DataRequest
     {
         Id = Guid.CreateVersion7(time.Now()),
         Kind = kind,
         Channel = channel,
-        Outcome = outcome,
+        Outcome = "done",
         At = time.Now(),
     });
 }

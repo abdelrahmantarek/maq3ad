@@ -27,6 +27,8 @@ public sealed class PasswordCheck(
     public static bool IsAcceptable(string? password) =>
         password is { Length: >= MinLength and <= MaxLength } && password.Any(char.IsLetter) && password.Any(char.IsDigit);
 
+    public string Hash(string password) => hasher.HashPassword(Nobody, password);
+
     /// <summary>The open account of this kind (<see cref="UserKinds"/>) with this e-mail and password.</summary>
     public async Task<Result<AppUser>> SignInAsync(string? email, string? password, string kind, CancellationToken cancellationToken)
     {
@@ -48,7 +50,7 @@ public sealed class PasswordCheck(
     public async Task<string> SetAsync(Guid userId, string password, CancellationToken cancellationToken)
     {
         var stamp = Tokens.New();
-        var hash = hasher.HashPassword(Nobody, password);
+        var hash = Hash(password);
         await db.Users.Where(row => row.Id == userId).ExecuteUpdateAsync(set => set
             .SetProperty(row => row.PasswordHash, hash)
             .SetProperty(row => row.SecurityStamp, stamp)

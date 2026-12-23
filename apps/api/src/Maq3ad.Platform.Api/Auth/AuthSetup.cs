@@ -39,7 +39,9 @@ internal static class AuthSetup
         services.AddSingleton<ISchemaExtras, ConsentLogProtection>();
 
         services.AddScoped<PasswordCheck>();
+        services.AddScoped<AccountLinks>();
         services.AddScoped<AccountsService>();
+        services.AddScoped<ProfileService>();
         services.AddScoped<AccountLifecycle>();
         services.AddScoped<IAccountDataSource, AccountRecords>();
         services.AddScoped<IAccountDataSource, PaymentRecords>();
