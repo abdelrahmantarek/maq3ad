@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useState } from "react";
+import { useState } from "react";
 import { Button, LinkButton } from "@/components/ui/button";
 import { useErrorText } from "@/components/ui/error-state";
 import { Notice } from "@/components/ui/notice";
@@ -10,7 +10,7 @@ import { useLocale, useMessages } from "@/lib/messages";
 import { localePath } from "@/lib/routes";
 import { refreshSession } from "@/lib/session";
 import { authApi } from "../api";
-import { clearLinkSecret, useLinkSecret } from "../lib/use-link-secret";
+import { clearLinkSecret, useForgetAnswer, useLinkSecret } from "../lib/use-link-secret";
 import { Outcome } from "./ResetForm";
 
 /** A press confirms, not the page view: mail scanners open links on their own. */
@@ -20,7 +20,7 @@ export function VerifyEmail() {
   const errorText = useErrorText();
   const secret = useLinkSecret();
   const [state, setState] = useState<"idle" | "busy" | "done" | "bad" | { failure: string }>("idle");
-  useLayoutEffect(() => () => setState("idle"), []);
+  useForgetAnswer(() => setState("idle"));
 
   const toAccount = <LinkButton href={localePath(locale, "/account")}>{t.toAccount}</LinkButton>;
   if (state === "done") {

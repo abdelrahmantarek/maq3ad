@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Button, LinkButton } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Notice } from "@/components/ui/notice";
@@ -11,7 +11,7 @@ import { localePath } from "@/lib/routes";
 import { authApi } from "../api";
 import { checkNewPassword } from "../domain/validation";
 import { useForm } from "../lib/use-form";
-import { clearLinkSecret, useLinkSecret, type LinkSecret } from "../lib/use-link-secret";
+import { clearLinkSecret, useForgetAnswer, useLinkSecret, type LinkSecret } from "../lib/use-link-secret";
 import { PasswordInput } from "./PasswordInput";
 
 export function ResetForm() {
@@ -19,7 +19,7 @@ export function ResetForm() {
   const t = useMessages("auth").reset;
   const secret = useLinkSecret();
   const [outcome, setOutcome] = useState<"done" | "bad" | null>(null);
-  useLayoutEffect(() => () => setOutcome(null), []);
+  useForgetAnswer(() => setOutcome(null));
 
   if (outcome === "done") {
     return (
@@ -36,7 +36,7 @@ export function ResetForm() {
       </Outcome>
     );
   }
-  return <NewPassword secret={secret} onOutcome={setOutcome} />;
+  return <NewPassword key={secret.token} secret={secret} onOutcome={setOutcome} />;
 }
 
 export function Outcome({ title, body, children }: { title: string; body: string; children?: ReactNode }) {
