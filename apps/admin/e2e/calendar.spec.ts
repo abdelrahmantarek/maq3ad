@@ -1,5 +1,5 @@
 import type { Locator } from '@playwright/test'
-import { localMinutes, timeText, toInstant } from '../src/lib/time'
+import { localDate, localMinutes, timeText, toInstant } from '../src/lib/time'
 import { expect, NOW, test, TODAY, TOMORROW, type Panel } from './support'
 
 const zone = 'Africa/Cairo'
@@ -265,4 +265,14 @@ test('a change made at another desk is not overwritten', async ({ page, panel, t
   await panel.button(/./, dialog.locator('footer')).last().click()
   await expect(dialog.getByText(t.errors.version_conflict)).toBeVisible()
   expect((await panel.read()).bookings.find((b) => b.id === booking.id)!.status).toBe('confirmed')
+})
+
+test('the details of a hold follow when its time runs out', async ({ page, panel, t }) => {
+  const held = (await panel.read()).bookings.find((b) => b.status === 'held')!
+  await panel.go(`/calendar?date=${localDate(held.start, zone)}&booking=${held.id}`)
+  const details = panel.dialog(t.bookings.panel.title)
+  await expect(details).toContainText(t.bookings.statuses.held)
+  await page.clock.fastForward('15:00')
+  await expect(details).toContainText(t.bookings.statuses.expired)
+  await expect(card(panel, held.id)).toHaveCount(0)
 })

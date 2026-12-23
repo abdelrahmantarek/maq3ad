@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { ConfirmDialog } from '../../../components/ConfirmDialog'
+import { CustomerLink } from '../../../components/CustomerLink'
 import { Countdown } from '../../../components/Countdown'
 import { History } from '../../../components/History'
 import { RevealPhone } from '../../../components/RevealPhone'
@@ -8,13 +9,14 @@ import { Button } from '../../../components/ui/Button'
 import { SidePanel } from '../../../components/ui/Dialog'
 import { ActionError, Badge, Fact, Facts, LoadError, SkeletonRows } from '../../../components/ui/States'
 import { toast } from '../../../components/ui/toast'
-import { useNow } from '../../../lib/clock'
+import { serverNow, useNow } from '../../../lib/clock'
 import { paymentText } from '../../../lib/paymentText'
 import { useText } from '../../../lib/prefs'
 import { localDate } from '../../../lib/time'
 import { useAction } from '../../../lib/useAction'
 import { useWide } from '../../../lib/useMedia'
 import { useQuery } from '../../../lib/useQuery'
+import { isLive } from '../../calendar/model'
 import { bookingsApi, type PanelBooking } from '../api'
 import { BookingBadge } from './BookingBadge'
 import { CancelDialog } from './CancelDialog'
@@ -31,7 +33,7 @@ export function BookingPanel({
   onChanged,
 }: {
   id: string
-  /** The version on the board; a newer one loads the details again. */
+  /** The version on the board; the details load again when it is newer, or gone from there. */
   version?: number
   inCalendar?: boolean
   onClose: () => void
@@ -46,8 +48,16 @@ export function BookingPanel({
   const [known, setKnown] = useState(version)
   if (version !== known) {
     setKnown(version)
-    if (booking && version !== undefined && version > booking.version) query.reload()
+    if (booking && (version === undefined ? isLive(booking) : version > booking.version)) query.reload()
   }
+  // A hold runs out without anybody pressing anything.
+  const { reload } = query
+  const deadline = booking?.deadlineAt
+  useEffect(() => {
+    if (!deadline) return
+    const timer = setTimeout(reload, Math.max(0, Date.parse(deadline) - serverNow()) + 1000)
+    return () => clearTimeout(timer)
+  }, [deadline, reload])
 
   const changed = (next: PanelBooking) => {
     query.setData(next)
@@ -170,14 +180,17 @@ export function BookingPanel({
               {booking.refundedMinor !== null && <Fact term={t.payment.refunded}>{money(booking.refundedMinor)}</Fact>}
             </Facts>
 
-            {!inCalendar && (
-              <Link
-                to={`/calendar?date=${localDate(Date.parse(booking.startsAt), booking.timeZone)}&pitch=${booking.pitchId}&booking=${booking.id}`}
-                className="inline-flex min-h-11 items-center font-medium text-accent-text underline underline-offset-4"
-              >
-                {t.bookings.panel.openInCalendar}
-              </Link>
-            )}
+            <div className="flex flex-wrap gap-x-6 empty:hidden">
+              {!inCalendar && (
+                <Link
+                  to={`/calendar?date=${localDate(Date.parse(booking.startsAt), booking.timeZone)}&pitch=${booking.pitchId}&booking=${booking.id}`}
+                  className="inline-flex min-h-11 items-center font-medium text-accent-text underline underline-offset-4"
+                >
+                  {t.bookings.panel.openInCalendar}
+                </Link>
+              )}
+              <CustomerLink id={booking.customer?.id} />
+            </div>
 
             <History
               entries={booking.history}
