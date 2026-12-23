@@ -34,7 +34,7 @@ a law. A lawyer confirms them before real customers are served.
 | Contact, player count, note on a pitch booking | booking (`Pitches`) | to run the booking | same as above | same as above | retention job, erasure |
 | Reasons written when cancelling or moving | booking and order history | to explain the change | the customer; staff | same as the contact | retention job, erasure |
 | What was booked, when, and for how much | orders, tickets, bookings, payments | the booking itself, reports | the customer; staff | stays, without a person after erasure | – |
-| Calendar subscription link | calendar feeds (`Schedule`), as a hash | to serve the customer's calendar app | whoever has the link: times and places, no contact details | until it is rotated or stopped | the customer, erasure, `access revoke-all` |
+| Calendar subscription link | calendar feeds (`Schedule`), as a hash | to serve the customer's calendar app | whoever has the link: times and places, no contact details | until it is rotated or stopped | the customer, a new password, erasure, `access revoke-all` |
 | E-mail verification and password reset links | `AccountTokens` (`Auth`), as a hash | to prove the address | nobody | usable once and for a short time; the row stays as long as the account | erasure |
 
 There are no card fields and no card data anywhere. The demo payment stores an amount, a
@@ -46,6 +46,7 @@ status and a time.
 |---|---|---|---|---|---|
 | Name, work e-mail, role, active or not | account (`Auth`) | to sign in and to know who did what | `admin`; the name appears next to actions in the panel | while the person works here | deactivation keeps the row so that the audit log still makes sense; replace the name and e-mail on request |
 | Password | account, as a slow salted hash | to sign in | nobody | same | – |
+| That the password is a temporary one, and until when | `StaffTemporaryPasswords` (`Panel`) | to refuse it after 72 hours and to have it replaced | the staff member, as a request to change it | until its owner chooses a password | the staff member |
 | Two-factor secret, last accepted step | `StaffTwoFactors` (`Panel`), encrypted with `Panel:TwoFactorKey` | the second factor | the staff member, once, during set-up | until two-factor is reset | reset by an `admin`, `staff reset` |
 | Recovery codes | `StaffRecoveryCodes` (`Panel`), as slow salted hashes | to sign in without the phone | the staff member, once | until two-factor is reset | reset by an `admin`, `staff reset` |
 | Last sign-in time | account (`Auth`) | to notice unused accounts | `admin` | same as the account | – |
@@ -55,6 +56,7 @@ status and a time.
 
 | Data | Where | Why | Kept |
 |---|---|---|---|
+| Failed panel sign-ins: account number and reason, never the address that was typed | server logs | to notice guessing | 14 days, as below |
 | IP address, path, status | proxy and server logs | security, faults | 14 days, set on the log store by whoever deploys the server |
 | IP address for rate limits | memory only | to slow down guessing | minutes |
 | Maintenance log: which rule or command, when, how many | `MaintenanceRuns` (`Panel`) | proof that the retention job ran and that access was revoked | stays; it identifies nobody |
