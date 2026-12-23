@@ -1,5 +1,5 @@
 import { found, isoOf, mockCall, writeAudit } from '../../../mock/db'
-import { gatesOpenAt, titleOf } from '../../../mock/matchDesk'
+import { admittedOf, gatesOpenAt, salesOf, titleOf } from '../../../mock/matchDesk'
 import { seatCategories } from '../../../mock/catalogue'
 import { GATES_OPEN_HOURS } from '../../../mock/rules'
 import type { CheckInOutcome, GateApi } from './types'
@@ -42,8 +42,7 @@ export const mock: GateApi = {
 
   stats: (matchId, signal) =>
     mockCall('staff', (db) => {
-      found(db.matches.get(matchId))
-      const tickets = db.orders.all().filter((o) => o.matchId === matchId && o.status === 'confirmed').flatMap((o) => o.tickets)
-      return { admitted: tickets.filter((t) => t.status === 'used').length, total: tickets.length }
+      const match = found(db.matches.get(matchId))
+      return { admitted: admittedOf(db, match), total: salesOf(db, match).reduce((n, c) => n + c.sold, 0) }
     }, signal),
 }
