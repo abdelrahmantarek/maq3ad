@@ -1,62 +1,75 @@
-:root {
-  --bg: #05080f;
-  --panel: rgba(11, 16, 26, 0.86);
-  --panel-solid: #0e1522;
-  --line: rgba(255, 255, 255, 0.12);
-  --text: #f1f5f9;
-  --muted: #a4b0c2;
-  --accent: #14b8a6;
-  --accent-ink: #04201c;
-  --warn: #facc15;
-  --radius: 14px;
-  --gap: 12px;
-  --font: system-ui, -apple-system, 'Segoe UI', 'Noto Sans Arabic', 'Geeza Pro', Tahoma, sans-serif;
+/*
+ * Styles of the seat picker. Every rule starts from a class with the `sm-`
+ * prefix, so nothing here can reach the page around it, and the font is the
+ * page's own. Sizes follow the picker's box, not the window.
+ */
+.sm {
+  --sm-bg: #05080f;
+  --sm-panel: rgba(11, 16, 26, 0.86);
+  --sm-panel-solid: #0e1522;
+  --sm-line: rgba(255, 255, 255, 0.12);
+  --sm-text: #f1f5f9;
+  --sm-muted: #a4b0c2;
+  --sm-accent: #14b8a6;
+  --sm-accent-ink: #04201c;
+  --sm-warn: #facc15;
+  --sm-radius: 14px;
+  /* Text sizes are multiples of this, which grows with the reader's own font size. */
+  --sm-rem: 0.9375rem;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  isolation: isolate;
+  container: sm / size;
   color-scheme: dark;
+  background: var(--sm-bg);
+  color: var(--sm-text);
+  font-family: inherit;
+  font-size: var(--sm-rem);
+  line-height: 1.5;
+  text-align: start;
 }
 
-* {
+:where(.sm) *,
+:where(.sm) *::before {
   box-sizing: border-box;
   scrollbar-width: thin;
   scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
 }
 
-html,
-body {
-  block-size: 100%;
+/* As weak as they can be, so that every rule further down wins over them. */
+:where(.sm) h2 {
   margin: 0;
-  overflow: hidden;
-  background: var(--bg);
-  color: var(--text);
-  font-family: var(--font);
-  font-size: 15px;
-  line-height: 1.5;
+  font: inherit;
+  font-size: var(--sm-rem);
+  font-weight: 700;
 }
 
-h2 {
-  margin: 0;
-  font-size: 1rem;
-}
-
-p {
-  margin: 0;
-}
-
-ul,
-ol,
-dl,
-dd {
+:where(.sm) p,
+:where(.sm) ul,
+:where(.sm) ol,
+:where(.sm) dl,
+:where(.sm) dd {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-#scene {
-  position: fixed;
+:where(.sm) b {
+  font-weight: 700;
+}
+
+.sm [hidden] {
+  display: none;
+}
+
+.sm-scene {
+  position: absolute;
   inset: 0;
 }
 
-.scene-status {
-  position: fixed;
+.sm-status {
+  position: absolute;
   inset: 0;
   display: grid;
   place-content: center;
@@ -64,42 +77,43 @@ dd {
   gap: 14px;
   padding: 24px;
   text-align: center;
-  color: var(--muted);
+  color: var(--sm-muted);
   pointer-events: none;
 }
 
-.scene-status:empty {
+.sm-status:empty {
   display: none;
 }
 
-.scene-status .btn {
+.sm-status .sm-btn {
   pointer-events: auto;
 }
 
-[data-scene='failed'] .ui {
+.sm[data-scene='failed'] .sm-ui {
   display: none;
 }
 
 /* Panels get their content from the script; showing them empty would make them jump. */
-body:not([data-scene]) .ui {
+.sm:not([data-scene]) .sm-ui {
   visibility: hidden;
 }
 
 /* Panels are visible while the 3D code loads, but cannot act on it yet. */
-body:not([data-scene='ready']) .ui {
+.sm:not([data-scene='ready']) .sm-ui {
   opacity: 0.55;
 }
 
-body:not([data-scene='ready']) .panel {
+.sm:not([data-scene='ready']) .sm-panel {
   pointer-events: none;
 }
 
-#scene canvas {
+.sm-scene canvas {
   display: block;
 }
 
-.ui {
-  position: fixed;
+.sm-ui {
+  --sm-gap: 12px;
+  position: absolute;
   inset: 0;
   display: grid;
   grid-template:
@@ -108,23 +122,23 @@ body:not([data-scene='ready']) .panel {
     'start . end' minmax(0, 1fr)
     'hint hint hint' auto
     / minmax(0, auto) minmax(0, 1fr) minmax(0, auto);
-  gap: var(--gap);
-  padding: max(var(--gap), env(safe-area-inset-top)) max(var(--gap), env(safe-area-inset-right))
-    max(var(--gap), env(safe-area-inset-bottom)) max(var(--gap), env(safe-area-inset-left));
+  gap: var(--sm-gap);
+  padding: max(var(--sm-gap), env(safe-area-inset-top)) max(var(--sm-gap), env(safe-area-inset-right))
+    max(var(--sm-gap), env(safe-area-inset-bottom)) max(var(--sm-gap), env(safe-area-inset-left));
   pointer-events: none;
 }
 
-.panel {
+.sm-panel {
   pointer-events: auto;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  background: var(--sm-panel);
+  border: 1px solid var(--sm-line);
+  border-radius: var(--sm-radius);
   backdrop-filter: blur(14px) saturate(1.2);
   -webkit-backdrop-filter: blur(14px) saturate(1.2);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
 }
 
-.dot {
+.sm-dot {
   display: inline-block;
   inline-size: 10px;
   block-size: 10px;
@@ -133,61 +147,71 @@ body:not([data-scene='ready']) .panel {
   flex: none;
 }
 
+/* Dark team colours would vanish on the dark panel. */
+.sm-team .sm-dot {
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.45);
+}
+
 /* ---------------------------------------------------------------- buttons */
 
-.btn {
+.sm-btn {
   font: inherit;
-  color: var(--text);
+  color: var(--sm-text);
   min-block-size: 40px;
   padding: 8px 14px;
   border-radius: 10px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--sm-line);
   background: rgba(255, 255, 255, 0.06);
   cursor: pointer;
   transition: background 0.15s, border-color 0.15s;
 }
 
-.btn:hover {
+.sm-btn:hover {
   background: rgba(255, 255, 255, 0.13);
 }
 
-.btn.primary {
-  background: var(--accent);
+.sm-btn.sm-primary {
+  background: var(--sm-accent);
   border-color: transparent;
-  color: var(--accent-ink);
+  color: var(--sm-accent-ink);
   font-weight: 700;
 }
 
-.btn.primary:hover {
+.sm-btn.sm-primary:hover {
   background: #2dd4bf;
 }
 
-.btn[disabled] {
+.sm-btn[disabled] {
   opacity: 0.5;
   cursor: not-allowed;
 }
 
-.btn[aria-pressed='true'] {
-  border-color: var(--accent);
+.sm-btn[aria-busy='true'] {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.sm-btn[aria-pressed='true'] {
+  border-color: var(--sm-accent);
   color: #5eead4;
 }
 
-.btn.small {
+.sm-btn.sm-small {
   min-block-size: 32px;
   padding: 4px 10px;
-  font-size: 0.85rem;
+  font-size: calc(0.85 * var(--sm-rem));
 }
 
-.btn.block {
+.sm-btn.sm-block {
   inline-size: 100%;
 }
 
-:focus-visible {
+.sm :focus-visible {
   outline: 2px solid #5eead4;
   outline-offset: 2px;
 }
 
-.icon {
+.sm-icon {
   inline-size: 20px;
   block-size: 20px;
   fill: none;
@@ -197,67 +221,84 @@ body:not([data-scene='ready']) .panel {
   flex: none;
 }
 
-.narrow-only {
+.sm-narrow-only {
   display: none;
 }
 
-.badge {
+.sm-badge {
   display: inline-grid;
   place-items: center;
   min-inline-size: 22px;
   block-size: 22px;
   padding-inline: 6px;
   border-radius: 11px;
-  background: var(--accent-ink);
+  background: var(--sm-accent-ink);
   color: #5eead4;
-  font-size: 0.8rem;
+  font-size: calc(0.8 * var(--sm-rem));
 }
 
 /* ----------------------------------------------------------------- topbar */
 
-.topbar {
+.sm-topbar {
   grid-area: top;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--gap);
+  gap: var(--sm-gap);
   padding: 10px 14px;
 }
 
-.fixture {
+.sm-fixture {
   min-inline-size: 0;
 }
 
-.teams {
+.sm-teams {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0 10px;
-  font-size: 1.05rem;
+  font-size: calc(1.05 * var(--sm-rem));
 }
 
-.team {
+.sm-team {
   display: inline-flex;
   align-items: center;
 }
 
-.vs {
-  color: var(--muted);
-  font-size: 0.85rem;
+.sm-vs {
+  color: var(--sm-muted);
+  font-size: calc(0.85 * var(--sm-rem));
 }
 
-.meta {
-  color: var(--muted);
-  font-size: 0.82rem;
+.sm-meta {
+  color: var(--sm-muted);
+  font-size: calc(0.82 * var(--sm-rem));
 }
 
-.topbar-actions {
+.sm-topbar-actions {
   display: flex;
   gap: 8px;
   flex: none;
 }
 
-.topbar-actions .btn {
+/* Filled in by the page around the picker. */
+.sm-slot {
+  display: flex;
+  align-items: center;
+}
+
+.sm-slot:empty {
+  display: none;
+}
+
+/* Leaving works before the stadium is there, and when it never comes. */
+.sm .sm-exit {
+  flex: none;
+  pointer-events: auto;
+}
+
+.sm-exit,
+.sm-topbar-actions .sm-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -268,7 +309,7 @@ body:not([data-scene='ready']) .panel {
 
 /* ----------------------------------------------------------------- crumbs */
 
-.crumbs {
+.sm-crumbs {
   grid-area: crumbs;
   align-self: start;
   justify-self: start;
@@ -278,7 +319,7 @@ body:not([data-scene='ready']) .panel {
   padding: 6px;
 }
 
-.back {
+.sm-back {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -286,38 +327,38 @@ body:not([data-scene='ready']) .panel {
   font-weight: 700;
 }
 
-[dir='rtl'] .back .icon {
+.sm[dir='rtl'] .sm-back .sm-icon {
   transform: scaleX(-1);
 }
 
-body[data-mode='stadium'] .back {
+.sm[data-mode='stadium'] .sm-back {
   display: none;
 }
 
-.crumbs ol {
+.sm-crumbs ol {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
 }
 
-.crumbs li {
+.sm-crumbs li {
   display: inline-flex;
   align-items: center;
   padding: 4px 6px;
-  font-size: 0.88rem;
+  font-size: calc(0.88 * var(--sm-rem));
 }
 
-.crumbs li + li::before {
+.sm-crumbs li + li::before {
   content: '›';
-  color: var(--muted);
+  color: var(--sm-muted);
   margin-inline-end: 10px;
 }
 
-[dir='rtl'] .crumbs li + li::before {
+.sm[dir='rtl'] .sm-crumbs li + li::before {
   content: '‹';
 }
 
-.crumb {
+.sm-crumb {
   font: inherit;
   color: #5eead4;
   background: none;
@@ -330,7 +371,7 @@ body[data-mode='stadium'] .back {
 
 /* ------------------------------------------------------------------ tools */
 
-.tools {
+.sm-tools {
   grid-area: tools;
   align-self: start;
   justify-self: end;
@@ -339,19 +380,19 @@ body[data-mode='stadium'] .back {
   padding: 6px;
 }
 
-.tools .btn {
+.sm-tools .sm-btn {
   min-block-size: 36px;
   padding: 4px 12px;
-  font-size: 0.85rem;
+  font-size: calc(0.85 * var(--sm-rem));
 }
 
-body:not([data-mode='stadium']) .overview-only {
+.sm:not([data-mode='stadium']) .sm-overview-only {
   display: none;
 }
 
 /* ----------------------------------------------------------------- legend */
 
-.legend {
+.sm-legend {
   grid-area: start;
   align-self: end;
   inline-size: 300px;
@@ -361,19 +402,19 @@ body:not([data-mode='stadium']) .overview-only {
 }
 
 /* The card for a block or seat takes the overview panel's place. */
-body:not([data-mode='stadium']) .legend {
+.sm:not([data-mode='stadium']) .sm-legend {
   display: none;
 }
 
-.legend ul {
+.sm-legend ul {
   display: grid;
   gap: 6px;
   margin-block: 8px;
 }
 
-.chip {
+.sm-chip {
   font: inherit;
-  color: var(--text);
+  color: var(--sm-text);
   inline-size: 100%;
   display: flex;
   align-items: center;
@@ -381,52 +422,52 @@ body:not([data-mode='stadium']) .legend {
   min-block-size: 36px;
   padding: 6px 10px;
   border-radius: 9px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--sm-line);
   background: rgba(255, 255, 255, 0.05);
   cursor: pointer;
 }
 
-.chip span {
+.sm-chip span {
   flex: 1;
   text-align: start;
 }
 
-.chip[aria-pressed='false'] {
+.sm-chip[aria-pressed='false'] {
   opacity: 0.45;
   text-decoration: line-through;
 }
 
-.note {
-  color: var(--muted);
-  font-size: 0.8rem;
+.sm-note {
+  color: var(--sm-muted);
+  font-size: calc(0.8 * var(--sm-rem));
 }
 
-.finder {
+.sm-finder {
   display: grid;
   gap: 10px;
   margin-block: 12px 10px;
 }
 
-.party {
+.sm-party {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
 }
 
-.stepper {
+.sm-stepper {
   display: flex;
   align-items: center;
-  border: 1px solid var(--line);
+  border: 1px solid var(--sm-line);
   border-radius: 10px;
   background: rgba(255, 255, 255, 0.05);
 }
 
-.stepper button {
+.sm-stepper button {
   font: inherit;
-  font-size: 1.25rem;
+  font-size: calc(1.25 * var(--sm-rem));
   line-height: 1;
-  color: var(--text);
+  color: var(--sm-text);
   inline-size: 44px;
   block-size: 42px;
   border: 0;
@@ -436,16 +477,16 @@ body:not([data-mode='stadium']) .legend {
   touch-action: manipulation;
 }
 
-.stepper button:hover:not([disabled]) {
+.sm-stepper button:hover:not([disabled]) {
   background: rgba(255, 255, 255, 0.1);
 }
 
-.stepper button[disabled] {
+.sm-stepper button[disabled] {
   opacity: 0.35;
   cursor: not-allowed;
 }
 
-.stepper output {
+.sm-stepper output {
   min-inline-size: 28px;
   text-align: center;
   font-weight: 700;
@@ -453,7 +494,7 @@ body:not([data-mode='stadium']) .legend {
 
 /* ---------------------------------------------------------------- minimap */
 
-.minimap {
+.sm-minimap {
   grid-area: end;
   align-self: end;
   justify-self: end;
@@ -463,42 +504,42 @@ body:not([data-mode='stadium']) .legend {
   padding: 12px;
 }
 
-.minimap svg {
+.sm-minimap svg {
   display: block;
   inline-size: 100%;
   margin-block-start: 6px;
 }
 
-.map-pitch {
+.sm-map-pitch {
   fill: #23803e;
 }
 
-.map-line {
+.sm-map-line {
   fill: none;
   stroke: rgba(255, 255, 255, 0.6);
   stroke-width: 1;
 }
 
-.map-block {
+.sm-map-block {
   opacity: 0.8;
   cursor: pointer;
   stroke: #05080f;
   stroke-width: 0.6;
 }
 
-.map-block:hover,
-.map-block:focus-visible {
+.sm-map-block:hover,
+.sm-map-block:focus-visible {
   opacity: 1;
   stroke: #fff;
   stroke-width: 1.6;
   outline: none;
 }
 
-.map-block.dim {
+.sm-map-block.sm-dim {
   opacity: 0.18;
 }
 
-.map-block.active {
+.sm-map-block.sm-active {
   opacity: 1;
   fill: #fff;
   stroke: #fff;
@@ -507,7 +548,7 @@ body:not([data-mode='stadium']) .legend {
 
 /* ------------------------------------------------------------------- card */
 
-.card {
+.sm-card {
   grid-area: start;
   align-self: end;
   inline-size: 320px;
@@ -516,7 +557,7 @@ body:not([data-mode='stadium']) .legend {
   padding: 14px;
 }
 
-.card-head {
+.sm-card-head {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -524,40 +565,40 @@ body:not([data-mode='stadium']) .legend {
   gap: 2px 12px;
 }
 
-.card-head h2 {
-  font-size: 1.1rem;
+.sm-card-head h2 {
+  font-size: calc(1.1 * var(--sm-rem));
 }
 
-.price {
-  font-size: 1.15rem;
+.sm-price {
+  font-size: calc(1.15 * var(--sm-rem));
   white-space: nowrap;
 }
 
-.sub {
-  color: var(--muted);
-  font-size: 0.86rem;
+.sm-sub {
+  color: var(--sm-muted);
+  font-size: calc(0.86 * var(--sm-rem));
   margin-block: 4px 10px;
 }
 
-.key {
+.sm-key {
   display: flex;
   flex-wrap: wrap;
   gap: 2px 14px;
   margin-block-end: 12px;
-  font-size: 0.84rem;
+  font-size: calc(0.84 * var(--sm-rem));
 }
 
-.key li {
+.sm-key li {
   display: inline-flex;
   align-items: center;
 }
 
-.key .dot {
+.sm-key .sm-dot {
   border-radius: 3px;
 }
 
 /* Selected seats, on one line that scrolls sideways so the card stays low. */
-.picks {
+.sm-picks {
   display: flex;
   gap: 8px;
   /* Room for the focus ring, which a scrolling box would cut off. */
@@ -568,7 +609,7 @@ body:not([data-mode='stadium']) .legend {
 }
 
 /* The seats to see the view from: the label scrolls away with them. */
-.views {
+.sm-views {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -576,29 +617,29 @@ body:not([data-mode='stadium']) .legend {
   margin: 4px -4px -4px;
   overflow-x: auto;
   overscroll-behavior-x: contain;
-  font-size: 0.84rem;
-  color: var(--muted);
+  font-size: calc(0.84 * var(--sm-rem));
+  color: var(--sm-muted);
 }
 
-.views > span {
+.sm-views > span {
   flex: none;
 }
 
-.views .picks {
+.sm-views .sm-picks {
   flex: none;
   padding: 0;
   margin: 0;
   overflow: visible;
 }
 
-.picks li {
+.sm-picks li {
   flex: none;
 }
 
-.pick {
+.sm-pick {
   font: inherit;
-  font-size: 0.86rem;
-  color: var(--text);
+  font-size: calc(0.86 * var(--sm-rem));
+  color: var(--sm-text);
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -611,24 +652,24 @@ body:not([data-mode='stadium']) .legend {
   cursor: pointer;
 }
 
-.pick .icon {
+.sm-pick .sm-icon {
   inline-size: 16px;
   block-size: 16px;
 }
 
-.pick[aria-pressed='false'] {
-  border-color: var(--line);
+.sm-pick[aria-pressed='false'] {
+  border-color: var(--sm-line);
   background: rgba(255, 255, 255, 0.05);
 }
 
-.pick[aria-pressed='true'] {
-  background: var(--accent);
+.sm-pick[aria-pressed='true'] {
+  background: var(--sm-accent);
   border-color: transparent;
-  color: var(--accent-ink);
+  color: var(--sm-accent-ink);
   font-weight: 700;
 }
 
-.buy {
+.sm-buy {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -636,56 +677,56 @@ body:not([data-mode='stadium']) .legend {
   gap: 8px 12px;
 }
 
-.buy p {
+.sm-buy p {
   display: grid;
 }
 
-.buy small {
-  color: var(--muted);
-  font-size: 0.8rem;
+.sm-buy small {
+  color: var(--sm-muted);
+  font-size: calc(0.8 * var(--sm-rem));
 }
 
-.buy .btn {
+.sm-buy .sm-btn {
   flex: 1 1 130px;
   min-block-size: 44px;
 }
 
-.rows > div {
+.sm-rows > div {
   display: flex;
   justify-content: space-between;
   gap: 12px;
   padding-block: 5px;
-  border-block-end: 1px dashed var(--line);
+  border-block-end: 1px dashed var(--sm-line);
 }
 
-.rows dt {
-  color: var(--muted);
+.sm-rows dt {
+  color: var(--sm-muted);
 }
 
-.rows .strong {
+.sm-rows .sm-strong {
   border-block-end: 0;
   font-weight: 700;
-  font-size: 1.05rem;
+  font-size: calc(1.05 * var(--sm-rem));
 }
 
-.rows .strong dt {
-  color: var(--text);
+.sm-rows .sm-strong dt {
+  color: var(--sm-text);
 }
 
-.score span {
-  color: var(--muted);
-  font-size: 0.84rem;
+.sm-score span {
+  color: var(--sm-muted);
+  font-size: calc(0.84 * var(--sm-rem));
 }
 
-.score b {
-  color: var(--warn);
+.sm-score b {
+  color: var(--sm-warn);
 }
 
-.score small {
-  color: var(--muted);
+.sm-score small {
+  color: var(--sm-muted);
 }
 
-.bar {
+.sm-bar {
   display: block;
   block-size: 5px;
   margin-block-end: 12px;
@@ -694,78 +735,73 @@ body:not([data-mode='stadium']) .legend {
   overflow: hidden;
 }
 
-.bar i {
+.sm-bar i {
   display: block;
   block-size: 100%;
-  background: var(--warn);
+  background: var(--sm-warn);
 }
 
-.actions {
+.sm-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   margin-block-start: 12px;
 }
 
-.actions .btn.primary {
+.sm-actions .sm-btn.sm-primary {
   flex: 1 1 100%;
 }
 
-.actions .btn.ghost {
+.sm-actions .sm-btn.sm-ghost {
   flex: 1 1 auto;
 }
 
 /* Next to each other where there is room, so that the card hides fewer seats. */
-.actions.pair .btn.primary {
+.sm-actions.sm-pair .sm-btn.sm-primary {
   flex: 2 1 auto;
 }
 
-.actions.even .btn {
+.sm-actions.sm-even .sm-btn {
   flex: 1 1 0;
   padding-inline: 6px;
-  font-size: 0.9rem;
+  font-size: calc(0.9 * var(--sm-rem));
 }
 
 /* ----------------------------------------------------------------- drawer */
 
-.drawer {
+.sm-drawer {
   grid-row: 2 / 4;
   grid-column: 1 / -1;
   justify-self: end;
   inline-size: min(360px, 100%);
   padding: 14px;
   overflow: auto;
-  background: var(--panel-solid);
+  background: var(--sm-panel-solid);
   z-index: 5;
 }
 
-.drawer-head {
+.sm-drawer-head {
   display: flex;
   justify-content: space-between;
   align-items: center;
   margin-block-end: 10px;
 }
 
-.items {
+.sm-items {
   display: grid;
   gap: 8px;
   margin-block-end: 12px;
 }
 
-.items li {
+.sm-items li {
   display: flex;
   gap: 6px;
   align-items: center;
 }
 
-.items.plain li {
-  justify-content: space-between;
-  padding-block: 4px;
-}
-
-.item {
+.sm-item {
   font: inherit;
-  color: var(--text);
+  color: var(--sm-text);
   flex: 1;
   display: flex;
   align-items: center;
@@ -773,138 +809,29 @@ body:not([data-mode='stadium']) .legend {
   min-block-size: 40px;
   padding: 6px 10px;
   border-radius: 9px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--sm-line);
   background: rgba(255, 255, 255, 0.05);
   cursor: pointer;
   text-align: start;
 }
 
-.item span {
+.sm-item span {
   flex: 1;
-  font-size: 0.88rem;
+  font-size: calc(0.88 * var(--sm-rem));
 }
 
-.empty {
-  color: var(--muted);
+.sm-empty {
+  color: var(--sm-muted);
   padding-block: 18px;
 }
 
-.drawer .btn.block {
+.sm-drawer .sm-btn.sm-block {
   margin-block: 12px 8px;
-}
-
-/* ----------------------------------------------------------------- dialog */
-
-.dialog {
-  inline-size: min(560px, calc(100% - 24px));
-  max-block-size: calc(100% - 24px);
-  padding: 20px;
-  color: var(--text);
-  background: var(--panel-solid);
-  overflow: auto;
-}
-
-.dialog::backdrop {
-  background: rgba(2, 4, 8, 0.7);
-}
-
-.dialog h2 {
-  font-size: 1.2rem;
-  margin-block-end: 10px;
-}
-
-.demo {
-  margin-block: 10px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  border: 1px solid rgba(250, 204, 21, 0.45);
-  background: rgba(250, 204, 21, 0.1);
-  color: #fde68a;
-  font-size: 0.88rem;
-}
-
-.methods {
-  margin: 14px 0 0;
-  padding: 10px 12px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  display: grid;
-  gap: 6px;
-}
-
-.methods legend {
-  padding-inline: 6px;
-  color: var(--muted);
-  font-size: 0.85rem;
-}
-
-.methods label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-block-size: 32px;
-  cursor: pointer;
-}
-
-.ref b {
-  font-size: 1.15rem;
-  letter-spacing: 0.06em;
-}
-
-.booking {
-  margin-block-start: 18px;
-}
-
-.booking .sub {
-  margin-block-end: 0;
-}
-
-.ticket .crumb {
-  justify-self: start;
-  min-block-size: 32px;
-}
-
-.tickets {
-  display: grid;
-  gap: 10px;
-  margin-block-start: 12px;
-}
-
-.ticket {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  padding: 10px;
-  border-radius: 12px;
-  border: 1px dashed var(--line);
-  background: rgba(255, 255, 255, 0.04);
-}
-
-.ticket-code {
-  inline-size: 84px;
-  block-size: 84px;
-  border-radius: 6px;
-  flex: none;
-}
-
-.ticket div {
-  display: grid;
-  gap: 2px;
-  font-size: 0.86rem;
-}
-
-.ticket small {
-  color: var(--warn);
-  font-weight: 700;
-}
-
-.ticket span {
-  color: var(--muted);
 }
 
 /* ------------------------------------------------------ hint/tooltip/toast */
 
-.hint {
+.sm-hint {
   grid-area: hint;
   justify-self: center;
   padding: 2px 12px;
@@ -912,38 +839,31 @@ body:not([data-mode='stadium']) .legend {
   background: rgba(5, 8, 15, 0.6);
   text-align: center;
   color: #cbd5e1;
-  font-size: 0.86rem;
+  font-size: calc(0.86 * var(--sm-rem));
 }
 
-.tooltip {
-  position: fixed;
+.sm-tooltip {
+  position: absolute;
   z-index: 20;
   display: grid;
   gap: 2px;
   padding: 8px 10px;
   border-radius: 10px;
   background: rgba(8, 12, 20, 0.94);
-  border: 1px solid var(--line);
-  font-size: 0.84rem;
+  border: 1px solid var(--sm-line);
+  font-size: calc(0.84 * var(--sm-rem));
   pointer-events: none;
   max-inline-size: 240px;
 }
 
-.tooltip[hidden],
-.toast[hidden],
-.card[hidden],
-.drawer[hidden] {
-  display: none;
-}
-
-.tooltip span {
-  color: var(--muted);
+.sm-tooltip span {
+  color: var(--sm-muted);
   display: flex;
   align-items: center;
 }
 
-.toast {
-  position: fixed;
+.sm-toast {
+  position: absolute;
   z-index: 30;
   inset-block-end: 70px;
   inset-inline-start: 50%;
@@ -951,36 +871,33 @@ body:not([data-mode='stadium']) .legend {
   padding: 10px 16px;
   border-radius: 10px;
   background: #111a2a;
-  border: 1px solid var(--line);
+  border: 1px solid var(--sm-line);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
   max-inline-size: calc(100% - 24px);
   text-align: center;
 }
 
-[dir='rtl'] .toast {
+.sm[dir='rtl'] .sm-toast {
   transform: translateX(50%);
 }
 
 /* ------------------------------------------------------------- responsive */
 
-@media (max-width: 900px) {
-  .legend,
-  .card {
+@container sm (max-width: 900px) {
+  .sm-legend,
+  .sm-card {
     inline-size: 280px;
   }
 
-  .minimap {
+  .sm-minimap {
     inline-size: 200px;
   }
 }
 
 /* Phones: one column, with the panel for the current step at the bottom. */
-@media (max-width: 720px) {
-  :root {
-    --gap: 10px;
-  }
-
-  .ui {
+@container sm (max-width: 720px) {
+  .sm-ui {
+    --sm-gap: 10px;
     grid-template:
       'top' auto
       'crumbs' auto
@@ -992,182 +909,182 @@ body:not([data-mode='stadium']) .legend {
     gap: 8px;
   }
 
-  .topbar {
+  .sm-topbar {
     padding: 6px 6px 6px 12px;
     padding-inline: 12px 6px;
   }
 
-  .meta,
-  .wide-only,
-  body[data-mode='stadium'] .crumbs,
-  body:not([data-mode='stadium']) .tools,
-  body:not([data-mode='stadium']) .minimap,
-  .legend h2,
-  .minimap h2 {
+  .sm-meta,
+  .sm-wide-only,
+  .sm[data-mode='stadium'] .sm-crumbs,
+  .sm:not([data-mode='stadium']) .sm-tools,
+  .sm:not([data-mode='stadium']) .sm-minimap,
+  .sm-legend h2,
+  .sm-minimap h2 {
     display: none;
   }
 
-  .narrow-only {
+  .sm-narrow-only {
     display: inline;
   }
 
   /* The card right below already names the current block or seats. */
-  .crumbs li[aria-current] {
+  .sm-crumbs li[aria-current] {
     display: none;
   }
 
-  .crumb {
+  .sm-crumb {
     min-block-size: 32px;
   }
 
-  .tools {
+  .sm-tools {
     justify-self: start;
     max-inline-size: 100%;
     overflow-x: auto;
   }
 
-  .legend,
-  .card {
+  .sm-legend,
+  .sm-card {
     inline-size: auto;
-    max-block-size: 58dvh;
+    max-block-size: 58cqh;
     padding: 12px;
   }
 
-  .legend ul {
+  .sm-legend ul {
     grid-template-columns: 1fr 1fr;
     margin-block: 0;
   }
 
-  .chip {
+  .sm-chip {
     flex-wrap: wrap;
     min-block-size: 44px;
     padding: 4px 10px;
     line-height: 1.25;
-    font-size: 0.88rem;
+    font-size: calc(0.88 * var(--sm-rem));
   }
 
-  .finder {
+  .sm-finder {
     margin-block: 10px 6px;
   }
 
-  .minimap {
+  .sm-minimap {
     inline-size: 116px;
     padding: 6px;
   }
 
-  .minimap svg {
+  .sm-minimap svg {
     margin: 0;
   }
 
-  .drawer {
+  .sm-drawer {
     grid-row: 2 / -1;
     inline-size: 100%;
   }
 
-  .hint {
-    font-size: 0.8rem;
+  .sm-hint {
+    font-size: calc(0.8 * var(--sm-rem));
   }
 
   /* Clear of the buttons in the panel at the bottom. */
-  .toast {
+  .sm-toast {
     inset-block: 146px auto;
   }
 }
 
-@media (max-width: 360px) {
-  .teams {
+@container sm (max-width: 360px) {
+  .sm-teams {
     gap: 0 6px;
-    font-size: 0.95rem;
+    font-size: calc(0.95 * var(--sm-rem));
   }
 
-  .team .dot {
+  .sm-team .sm-dot {
     margin-inline-end: 4px;
   }
 
-  .chip b {
+  .sm-chip b {
     flex: 1 1 100%;
     padding-inline-start: 20px;
   }
 
-  .topbar-actions {
+  .sm-topbar-actions {
     gap: 6px;
   }
 
-  .topbar-actions .btn {
+  .sm-topbar-actions .sm-btn {
     gap: 4px;
     padding-inline: 8px;
   }
 }
 
 /* Small phones have no room for the map next to the stadium. */
-@media (max-width: 720px) and (max-height: 640px) {
-  .minimap,
-  .hint,
-  .legend .note {
+@container sm (max-width: 720px) and (max-height: 640px) {
+  .sm-minimap,
+  .sm-hint,
+  .sm-legend .sm-note {
     display: none;
   }
 }
 
 /* Phones held sideways. */
-@media (min-width: 721px) and (max-height: 520px) {
-  .ui {
+@container sm (min-width: 721px) and (max-height: 520px) {
+  .sm-ui {
     gap: 8px;
   }
 
-  .topbar {
+  .sm-topbar {
     padding-block: 4px;
   }
 
-  .legend ul {
+  .sm-legend ul {
     grid-template-columns: 1fr 1fr;
   }
 
-  .meta,
-  .bar,
-  .chip span,
-  .legend h2,
-  .legend .note,
-  .minimap h2,
-  .hint {
+  .sm-meta,
+  .sm-bar,
+  .sm-chip span,
+  .sm-legend h2,
+  .sm-legend .sm-note,
+  .sm-minimap h2,
+  .sm-hint {
     display: none;
   }
 
-  .legend,
-  .card {
+  .sm-legend,
+  .sm-card {
     padding: 10px 12px;
   }
 
-  .sub {
+  .sm-sub {
     margin-block: 0 4px;
   }
 
-  .views {
+  .sm-views {
     margin-block-start: 0;
   }
 
-  .actions {
+  .sm-actions {
     margin-block-start: 8px;
   }
 
-  .actions.even .btn,
-  .actions.pair .btn {
+  .sm-actions.sm-even .sm-btn,
+  .sm-actions.sm-pair .sm-btn {
     padding-inline: 6px;
-    font-size: 0.78rem;
+    font-size: calc(0.78 * var(--sm-rem));
     white-space: nowrap;
   }
 
-  .legend ul {
+  .sm-legend ul {
     margin-block-start: 0;
   }
 
-  .minimap {
+  .sm-minimap {
     inline-size: 170px;
     padding: 8px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  * {
-    transition: none !important;
+  .sm * {
+    transition: none;
   }
 }

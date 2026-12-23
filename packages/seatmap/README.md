@@ -1,10 +1,38 @@
-# maq3ad
+# Seat picker
 
 Pick a seat in a 3D stadium, see the view from it, and book it.
 
-The current version is a front-end demo: the venue, teams, prices and
-availability are placeholder data, bookings are stored in the visitor's own
-browser, and checkout takes no real payment.
+The picker is a component. The customer site mounts it on the seats page of a
+match and gives it the stadium, the prices and a way to reach the server. It
+also runs alone (`pnpm dev`) as a demo with placeholder data: bookings are then
+stored in the visitor's own browser, and checkout takes no real payment.
+
+## Using it
+
+```ts
+import { mountSeatPicker, SeatSession } from '@maq3ad/seatmap';
+import '@maq3ad/seatmap/styles.css';
+
+const session = new SeatSession(layout.seatCount, source, { limit: 6 });
+const picker = mountSeatPicker(element, { lang, session, stadium, match, categories, currency, maxSeats, onCheckout });
+
+await picker.ready; // false when there is no WebGL, see onFailure
+picker.destroy();   // the page, WebGL, listeners and timers
+session.close();
+```
+
+- `element` needs a size and `position: relative`; the picker fills it. Sizes and
+  breakpoints follow that element, not the window, and the font is inherited.
+- All class names start with `sm-` and every style is below `.sm`.
+- `SeatSource` is the adapter to the server: availability as a bitset with the
+  visitor's own seats, and a basket that is replaced as a whole. `SeatSession`
+  polls it, follows changes from other tabs and lets go of the seats when the
+  server's deadline passes. Throw `HoldRefused` with the seats that were lost.
+- `StadiumLayout` (see `layouts/`) is rebuilt in the browser and compared with
+  what was sent. Seats are sold by index, so a mismatch is refused, not shown.
+- `@maq3ad/seatmap/core` has the session without the picture, for a list of
+  seats. Three.js is only downloaded once a picker is mounted.
+- The picker never adds prices up: totals come from the hold.
 
 ## Features
 
@@ -51,28 +79,20 @@ pnpm dev
 
 ```
 src/
-  config/venue.ts        venue, fixture, tiers, prices (edit this to change the stadium)
-  domain/                seat layout, availability, view score, pricing (pure, tested)
-  data/                  BookingRepository interface + browser-storage implementations
+  index.ts, core.ts      what other packages may import
+  data/seatSession.ts    availability, basket and deadline, in step with a SeatSource
+  domain/                seat layout, bitset, view score, selection (pure, tested)
   scene/                 Three.js scene, camera modes, picking, ambient match
-  ui/                    DOM panels, basket, checkout
+  ui/                    the picker: panels, basket, steps of the back button
   i18n/                  Arabic and English strings
+  styles/picker.css      styles of the picker
+  config/venue.ts        placeholder venue and match of the demo
+  standalone/            the demo page around the picker
+layouts/                 stadiums as the server stores them
 tests/
 ```
 
 ## Configuration
 
-There are no environment variables and no secrets. Everything about the venue
-lives in `src/config/venue.ts`.
-
-## Going to production
-
-This demo is not a ticketing system yet. Before selling real tickets it needs:
-
-- a server-side `BookingRepository` that holds seats atomically, so two people
-  cannot book the same seat
-- accounts, a real payment provider (confirmed by the provider's webhook, never
-  by the browser), and tickets that can be verified at the gate
-- an agreement with the event organiser, and licences for any real venue,
-  club names or logos
-- privacy policy and terms pages
+There are no environment variables and no secrets. The stadium, the match and
+the prices of the demo live in `src/config/venue.ts`.

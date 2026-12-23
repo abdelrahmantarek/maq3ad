@@ -4,7 +4,6 @@ import type { Block, Layout } from '../domain/layout';
 
 export type SeatMark = 'none' | 'check' | 'selected' | 'dot';
 
-const LABEL_FONT = "'Segoe UI', Tahoma, 'Noto Sans Arabic', system-ui, sans-serif";
 /** Leans marks and row labels back towards a camera looking down at the stand. */
 const LEAN = -0.6;
 
@@ -162,7 +161,7 @@ export class SeatDetail {
   }
 
   /** Row names in the aisles on both sides of a block. */
-  label(block: Block, aisle: number, nameOf: (row: number) => string): void {
+  label(block: Block, aisle: number, font: string, nameOf: (row: number) => string): void {
     const cell = { w: 160, h: 64 };
     const rows = block.rows.length;
     const canvas = document.createElement('canvas');
@@ -171,7 +170,7 @@ export class SeatDetail {
     const g = canvas.getContext('2d') as CanvasRenderingContext2D;
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.font = `600 38px ${LABEL_FONT}`;
+    g.font = `600 38px ${font}`;
     const parts: THREE.BufferGeometry[] = [];
     const { pos, rotY } = this.layout;
     block.rows.forEach(({ row, seatStart, count }, k) => {
