@@ -42,7 +42,7 @@ function transition(
 
 const attended = (id: string, version: number, to: PitchBookingStatus, action: string) =>
   transition(id, version, action, (b, _db, actor) => {
-    if (b.status !== 'confirmed' || b.start > Date.now()) fail(409, 'invalid_transition')
+    if (b.status !== 'confirmed' || b.start > Date.now()) fail(409, 'attendance_not_open')
     return { status: to, history: [...b.history, staffStep(actor, b.status, to)] }
   })
 
@@ -121,7 +121,7 @@ export const mock: BookingsApi = {
         const booking = open(db, id)
         checkVersion(booking.version, input.version)
         if (!input.reason.trim()) fail(400, 'validation_failed')
-        if (booking.status !== 'confirmed' || booking.start <= Date.now()) fail(409, 'invalid_transition')
+        if (booking.status !== 'confirmed' || booking.start <= Date.now()) fail(409, 'booking_not_movable')
         const pitch = found(db.pitches.get(input.pitchId ?? booking.pitchId))
         const start = Date.parse(input.startsAt)
         checkTime(db, pitch, start, booking.slots, id)
@@ -163,7 +163,7 @@ export const mock: BookingsApi = {
 
   markPaid: (id, version) =>
     transition(id, version, 'pitchBooking.markPaid', (b) => {
-      if (!['confirmed', 'completed'].includes(b.status) || b.payment?.status === 'succeeded') fail(409, 'booking_not_payable')
+      if (!['confirmed', 'completed'].includes(b.status) || b.payment?.status === 'succeeded') fail(409, 'already_paid')
       return { payment: payment(b.id, b.pricing.totalMinor, 'succeeded', 'onSite') }
     }),
 

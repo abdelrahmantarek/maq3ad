@@ -3,11 +3,15 @@ import { addDays, DEFAULT_ZONE, HOUR, localDate } from '../../../lib/time'
 import { competitions, SEAT_COUNT, seatCategories, stadium, teams } from '../../../mock/catalogue'
 import { checkVersion, fail, found, mockCall, once, pageOf, writeAudit } from '../../../mock/db'
 import { chance } from '../../../mock/hash'
-import { cancelOrder, salesOf, settleOrders, toPanelMatch } from '../../../mock/matchDesk'
+import { admittedOf, cancelOrder, salesOf, settleOrders, toPanelMatch } from '../../../mock/matchDesk'
 import type { StoredMatch } from '../../../mock/state'
 import type { MatchesApi, MatchSales } from './types'
 
 const subject = (id: string) => ({ kind: 'match', id, code: null })
+
+function kickoffInPast(): never {
+  return fail(400, 'validation_failed', undefined, [{ field: 'kickoffAt', code: 'out_of_range', message: '' }])
+}
 
 /** Spreads the sold seats over the days on sale, more of them close to the match. */
 function salesByDay(match: StoredMatch, sold: number, revenueMinor: number): MatchSales['byDay'] {
@@ -52,7 +56,7 @@ export const mock: MatchesApi = {
         fail(400, 'validation_failed', undefined, [{ field: 'awayTeamId', code: 'same_team', message: '' }])
       }
       const kickoff = Date.parse(input.kickoffAt)
-      if (kickoff <= Date.now()) fail(422, 'kickoff_in_past')
+      if (kickoff <= Date.now()) kickoffInPast()
       const home = found(teams.find((t) => t.id === input.homeTeamId))
       const away = found(teams.find((t) => t.id === input.awayTeamId))
       const match = db.matches.put({
@@ -81,11 +85,11 @@ export const mock: MatchesApi = {
     mockCall('admin', (db, actor) => {
       const match = found(db.matches.get(id))
       checkVersion(match.version, changes.version)
-      if (match.cancelled) fail(409, 'match_cancelled')
+      if (match.cancelled) fail(409, 'match_not_editable')
       const kickoff = changes.kickoffAt ? Date.parse(changes.kickoffAt) : match.kickoff
       if (kickoff !== match.kickoff) {
         if (!changes.reason?.trim()) fail(400, 'validation_failed', undefined, [{ field: 'reason', code: 'required', message: '' }])
-        if (kickoff <= Date.now()) fail(422, 'kickoff_in_past')
+        if (kickoff <= Date.now()) kickoffInPast()
       }
       const updated = db.matches.put({
         ...match,
@@ -99,7 +103,7 @@ export const mock: MatchesApi = {
         })),
         version: match.version + 1,
       })
-      const action = kickoff !== match.kickoff ? 'match.reschedule' : changes.salesPaused !== undefined ? 'match.pauseSales' : 'match.update'
+      const action = kickoff !== match.kickoff ? 'match.reschedule' : changes.salesPaused !== undefined ? (changes.salesPaused ? 'match.pauseSales' : 'match.resumeSales') : 'match.update'
       writeAudit(db, actor, action, subject(id), changes.reason ?? null)
       return toPanelMatch(db, updated)
     }),
@@ -109,7 +113,7 @@ export const mock: MatchesApi = {
       once(db, requestId, { id, ...input }, () => {
         const match = found(db.matches.get(id))
         checkVersion(match.version, input.version)
-        if (match.cancelled || match.kickoff + 2 * HOUR < Date.now()) fail(409, 'match_not_cancellable')
+        if (match.cancelled || match.kickoff + 2 * HOUR < Date.now()) fail(409, 'match_not_editable')
         if (!input.reason.trim()) fail(400, 'validation_failed')
         for (const order of db.orders.all()) {
           if (order.matchId === id && (order.status === 'confirmed' || order.status === 'pendingPayment')) {
@@ -130,8 +134,6 @@ export const mock: MatchesApi = {
       const sold = categories.reduce((n, c) => n + c.sold, 0)
       const held = categories.reduce((n, c) => n + c.held, 0)
       const revenueMinor = categories.reduce((n, c) => n + c.revenueMinor, 0)
-      const used = db.orders.all().flatMap((o) => (o.matchId === id ? o.tickets : [])).filter((t) => t.status === 'used').length
-      const finished = match.kickoff < Date.now()
       return {
         matchId: id,
         seatCount: SEAT_COUNT,
@@ -139,7 +141,7 @@ export const mock: MatchesApi = {
         held,
         available: SEAT_COUNT - sold - held,
         revenueMinor,
-        checkedIn: finished ? Math.round(sold * 0.91) : used,
+        checkedIn: admittedOf(db, match),
         byCategory: categories.map(({ categoryId, name, seats, sold: n, held: h, revenueMinor: r }) => ({
           categoryId, name, seats, sold: n, held: h, revenueMinor: r,
         })),

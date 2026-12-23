@@ -4,7 +4,7 @@ import type { Localized } from '../lib/contract'
 import { HOUR, MINUTE } from '../lib/time'
 import { competitions, seatCategories, stadium, teams } from './catalogue'
 import { isoOf, type MockDb } from './db'
-import { maskPhone, MATCH_MINUTES, priceOf } from './rules'
+import { GATES_OPEN_HOURS, maskPhone, MATCH_MINUTES, priceOf } from './rules'
 import type { StoredMatch, StoredOrder } from './state'
 
 const byId = <T extends { id: string }>(items: T[], id: string): T => items.find((i) => i.id === id) ?? items[0]
@@ -144,6 +144,14 @@ export function cancelOrder(db: MockDb, order: StoredOrder, actorName: string, r
     version: order.version + 1,
     history: [...order.history, { at: isoOf(Date.now()), from: order.status, to: 'cancelled', actor: 'staff', actorName, reason }],
   })
+}
+
+/** Tickets already through the gate: those scanned here plus a fixed share of the seeded crowd. */
+export function admittedOf(db: MockDb, match: StoredMatch): number {
+  const used = db.orders.all().flatMap((o) => (o.matchId === match.id ? o.tickets : [])).filter((t) => t.status === 'used').length
+  const now = Date.now()
+  const share = match.kickoff < now ? 0.91 : gatesOpenAt(match, GATES_OPEN_HOURS) <= now ? 0.34 : 0
+  return used + Math.round(match.prices.reduce((n, p) => n + p.seededSold, 0) * share)
 }
 
 export const gatesOpenAt = (match: StoredMatch, hours: number): number => match.kickoff - hours * HOUR
