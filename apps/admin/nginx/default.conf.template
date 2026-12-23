@@ -1,0 +1,57 @@
+# The staff panel: static files with a fallback to index.html, and /api/panel/ handed to the API.
+# ${API_UPSTREAM} is the API as host:port. See "Serving it" in README.md.
+
+# The API resolves ".." as well, so a path that could leave /api/panel/ over there is refused here:
+# two dots, or an encoded dot, slash or backslash, anywhere before the query.
+map $request_uri $odd_path {
+    default 0;
+    "~*^[^?]*(\.\.|%2e|%2f|%5c|\\\\)" 1;
+}
+
+server {
+    listen 8080;
+    server_name _;
+    server_tokens off;
+    absolute_redirect off;
+    root /usr/share/nginx/html;
+
+    # Addresses of staff are not kept here.
+    access_log off;
+
+    gzip on;
+    gzip_types text/css application/javascript application/json image/svg+xml;
+
+    location /api/panel/ {
+        if ($odd_path) {
+            return 400;
+        }
+
+        # No path here: the request goes on exactly as it arrived. The API sends its own headers.
+        proxy_pass http://${API_UPSTREAM};
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Host $host;
+        # The proxy that faces the internet wrote the visitor's address; nothing is added to it here.
+        proxy_set_header X-Forwarded-For $http_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $http_x_forwarded_proto;
+    }
+
+    # Nothing else below /api belongs to the panel: not the customers' API, not the health checks.
+    location /api/ {
+        include /etc/nginx/snippets/headers.conf;
+        return 404;
+    }
+
+    # Named by their content, so they never change.
+    location /assets/ {
+        include /etc/nginx/snippets/headers.conf;
+        add_header Cache-Control "public, max-age=31536000, immutable" always;
+        try_files $uri =404;
+    }
+
+    location / {
+        include /etc/nginx/snippets/headers.conf;
+        add_header Cache-Control "no-store" always;
+        try_files $uri /index.html;
+    }
+}
