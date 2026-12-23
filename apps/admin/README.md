@@ -9,7 +9,9 @@ cp .env.example .env.local
 pnpm dev
 ```
 
-`/api/*` is forwarded to the API server named in `API_INTERNAL_URL`. With `VITE_API_MODE=mock` the
+`/api/panel` is forwarded to the API server named in `API_INTERNAL_URL`, and in development also
+`/api/dev/totp`, where "Fetch the code" asks for the second factor; no other part of the API can be
+reached through the panel. With `VITE_API_MODE=mock` the
 panel keeps a small sample database in the browser instead and needs no server. Sample accounts:
 `admin@maq3ad.test`, `staff@maq3ad.test`, and `gate@maq3ad.test`, which has not set up its second
 factor yet. Any password of 8 characters works, and "Fetch the code" on the sign-in page fills in
@@ -62,13 +64,16 @@ that signs in too often waits for the next minute.
 
 ## Serving it
 
-The build is static files with a fallback to `index.html`, on the same origin as `/api`. All of `/api`
-has to reach the server, not only `/api/panel`: the booking limits come from the customer endpoint
-`/api/app/v1/pitches/{slug}`. The page
+The build is static files with a fallback to `index.html`, on the same origin as `/api`. Only
+`/api/panel/` goes to the API server. Keep every other path under `/api` away from it (404), above
+all `/api/dev` and `/api/health`, and match the path after `..` in it has been resolved, encoded or
+not: the API resolves it as well, so `/api/panel/../dev` would arrive at `/api/dev`. The page
 carries its own content policy; the host has to add what a page cannot say about itself:
 
 - `Cache-Control: no-store` for `index.html` (files under `/assets` are named by their content and
   can be cached for good)
+- `Strict-Transport-Security: max-age=31536000; includeSubDomains`, over HTTPS; leave
+  `includeSubDomains` out while a name below this host is still served over HTTP
 - `Content-Security-Policy: frame-ancestors 'none'`
 - `X-Robots-Tag: noindex, nofollow`
 - `X-Content-Type-Options: nosniff`

@@ -1,6 +1,6 @@
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
-import { defineConfig, loadEnv, type Plugin } from 'vite'
+import { defineConfig, loadEnv, type Plugin, type ProxyOptions } from 'vite'
 
 /**
  * Everything the panel loads comes from its own origin. Styles need `unsafe-inline` for the
@@ -37,15 +37,29 @@ const headers = {
   'Permissions-Policy': 'camera=(self), microphone=(), geolocation=(), payment=()',
 }
 
-// The panel only talks to its own origin; /api is forwarded to the API server.
+/**
+ * The panel only talks to its own origin. Of the API it can reach what it uses and nothing else;
+ * the rest of /api answers 404. The address is resolved first, so "/api/panel/../dev" does not pass.
+ */
+const forward = (target: string, allowed: string[]): Record<string, ProxyOptions> => ({
+  '/api': {
+    target,
+    changeOrigin: false,
+    bypass: (request) => {
+      const { pathname } = new URL(request.url ?? '/', 'http://panel')
+      return allowed.some((path) => pathname === path || pathname.startsWith(`${path}/`)) ? undefined : false
+    },
+  },
+})
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   const api = env.API_INTERNAL_URL || 'http://127.0.0.1:5320'
-  const proxy = { '/api': { target: api, changeOrigin: false } }
   return {
     plugins: [react(), tailwindcss(), contentPolicy],
-    server: { port: 5310, proxy, headers },
-    preview: { port: 5310, proxy, headers: { ...headers, 'Cache-Control': 'no-store' } },
+    // The sign-in page of the dev server can fetch the code of the second factor.
+    server: { port: 5310, proxy: forward(api, ['/api/panel', '/api/dev/totp']), headers },
+    preview: { port: 5310, proxy: forward(api, ['/api/panel']), headers: { ...headers, 'Cache-Control': 'no-store' } },
     test: { environment: 'node', include: ['src/**/*.test.ts', 'src/**/*.test.tsx'] },
   }
 })

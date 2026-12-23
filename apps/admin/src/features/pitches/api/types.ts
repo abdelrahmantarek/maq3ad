@@ -35,6 +35,9 @@ export type PanelPitch = {
   active: boolean
   openingHours: OpeningHours[]
   peakRules: PeakRule[]
+  /** Consecutive slots one booking may take, and how many days ahead it may be. */
+  maxSlots?: number
+  bookAheadDays?: number
   version: number
 }
 
@@ -47,11 +50,7 @@ export type PitchChanges = {
   version: number
 }
 
-/** How long and how far ahead a pitch can be booked. The server checks both again. */
-export type BookingLimits = { maxSlots: number; bookAheadDays: number }
-
 export interface PitchesApi {
   list(signal?: AbortSignal): Promise<PanelPitch[]>
   update(id: string, changes: PitchChanges): Promise<PanelPitch>
-  limits(slug: string, signal?: AbortSignal): Promise<BookingLimits>
 }

@@ -3,6 +3,7 @@ import type { CalendarResource, PanelBlock } from '../features/calendar/api/type
 import type { PanelPitch } from '../features/pitches/api/types'
 import { addDays, localDate, toInstant, weekdayOf } from '../lib/time'
 import { isoOf, isoOrNull, type MockDb } from './db'
+import { BOOK_AHEAD_DAYS, MAX_SLOTS } from './limits'
 import { overlaps, priceOf, type Interval } from './rules'
 import type { StoredBooking, StoredPitch } from './state'
 import { maskPhone, SLOT_MINUTES } from './rules'
@@ -113,6 +114,8 @@ export function toPanelPitch(p: StoredPitch): PanelPitch {
     fromTotalMinor: Math.min(offPeak.totalMinor, peak.totalMinor),
     feeRatePercent: 5,
     currency: 'EGP',
+    maxSlots: MAX_SLOTS,
+    bookAheadDays: BOOK_AHEAD_DAYS,
   }
 }
 
