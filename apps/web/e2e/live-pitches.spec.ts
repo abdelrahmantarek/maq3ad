@@ -1,4 +1,16 @@
-import { bookButton, expect, minorOf, payButton, seen, slot, test, words, type Lang } from "./pitches-helpers";
+import {
+  bookButton,
+  expect,
+  expectWithinReach,
+  likeSafariOnPhone,
+  minorOf,
+  payButton,
+  seen,
+  slot,
+  test,
+  words,
+  type Lang,
+} from "./pitches-helpers";
 import {
   allPitches,
   bookHours,
@@ -63,6 +75,21 @@ for (const lang of ["ar", "en"] as Lang[]) {
     expect(bad).toEqual([]);
   });
 }
+
+test("on a phone the payment is on screen at once, and a second booking knows who books", async ({ page }) => {
+  await likeSafariOnPhone(page);
+  await holdHours(page, "ar");
+  const name = seen(page, "input[name=name]");
+  const typed = await name.isEditable();
+  await fillDetails(page, "ar");
+  await expect(page.getByRole("heading", { name: "الدفع التجريبي" })).toBeFocused();
+  await expectWithinReach(payButton(page, "ar"));
+  await payDemo(page, "ar");
+
+  await holdHours(page, "ar");
+  await expect(name).toHaveValue(typed ? "زائر تجريبي" : /.+/);
+  await expect(seen(page, "input[name=phone]")).toHaveValue(typed ? "+20 100 000 0000" : /.+/);
+});
 
 test("an hour taken by somebody else in the meantime is refused, and the hours are read again", async ({
   page,

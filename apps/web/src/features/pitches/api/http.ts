@@ -2,6 +2,7 @@ import { api } from "@/lib/api";
 import type {
   Area,
   Availability,
+  Contact,
   DemoPaymentResult,
   Paged,
   PitchBooking,
@@ -35,6 +36,18 @@ export const httpPitches: PitchesApi = {
   listBookings: (page = {}, options) =>
     api<Paged<PitchBooking>>(`/pitch-bookings${query(page)}`, { cache: "no-store", ...options }),
   getBooking: (id, options) => api<PitchBooking>(booking(id), { cache: "no-store", ...options }),
+  async previousContact() {
+    type Booked = { contact: Contact | null; createdAt: string };
+    // Both lists are newest first. One that cannot be read must not hide the other.
+    const latest = (path: string) =>
+      api<Paged<Booked>>(`${path}${query({ page: 1, pageSize: 5 })}`, { cache: "no-store" }).then(
+        ({ items }) => items.filter(({ contact }) => contact !== null),
+        () => [],
+      );
+    const booked = (await Promise.all([latest("/pitch-bookings"), latest("/ticket-orders")])).flat();
+    booked.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+    return booked[0]?.contact ?? null;
+  },
   cancelBooking: (id, input) => api<PitchBooking>(booking(id, "/cancel"), { method: "POST", body: input }),
   acceptChange: (id, input) => api<PitchBooking>(booking(id, "/accept-change"), { method: "POST", body: input }),
   rescheduleBooking: (id, input) => api<PitchBooking>(booking(id, "/reschedule"), { method: "POST", body: input }),
