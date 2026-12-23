@@ -22,6 +22,12 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The stadium layouts are shared with the 3D seat picker; the ticketing data is seeded from them. -->
+    <Content Include="..\..\..\..\packages\seatmap\layouts\*.json" Link="Layouts\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Update="appsettings.Local.json" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="Maq3ad.Platform.Api.Tests" />
   </ItemGroup>
 
