@@ -68,6 +68,11 @@ Sizes to respect: sticky things start at `top-(--mq-header-h)`; the phone's bott
 `--mq-bottom-inset`. A full-height screen is `h-[calc(100dvh-var(--mq-header-h))]` with
 `immersive`.
 
+The bottom bar hides while a text field has the focus, since an open keyboard would lift it into
+the form. The rule is in `globals.css` and covers every field that can be typed in; its room stays
+reserved, so nothing moves. Pages change softly inside the site only (`PageTransition`, already in
+`Page`); the first load does not animate.
+
 Wide screens are designed as a website: columns, a side column for the summary, dialogs in
 the centre. Do not stretch the phone layout.
 
