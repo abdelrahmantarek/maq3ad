@@ -116,6 +116,33 @@ public sealed class SignInTests(TestApp app) : IClassFixture<TestApp>
     }
 
     [Fact]
+    public async Task Access_taken_away_while_a_code_is_checked_does_not_end_in_a_session()
+    {
+        var staff = await app.NewStaffAsync(StaffRoles.Staff);
+        var (_, secret, _) = await app.EnrolAsync(staff);
+        var client = app.Visitor(PanelActors.Surface);
+        (await client.LoginAsync(staff.Email!)).Expect(200);
+        var code = app.NextCode(secret);
+
+        // The row is held the way switching the account off holds it, until the check is waiting for it.
+        var response = await app.DbAsync(async db =>
+        {
+            await using var transaction = await db.Database.BeginTransactionAsync();
+            await db.Users.Where(user => user.Id == staff.Id).ExecuteUpdateAsync(set => set.SetProperty(user => user.Name, "Held"));
+            var checking = client.VerifyAsync(code);
+            await Task.Delay(TimeSpan.FromMilliseconds(500));
+            Assert.False(checking.IsCompleted);
+            await db.UserSessions.Where(session => session.UserId == staff.Id)
+                .ExecuteUpdateAsync(set => set.SetProperty(session => session.RevokedAt, app.Now));
+            await transaction.CommitAsync();
+            return await checking;
+        });
+
+        response.ExpectProblem(401, "unauthenticated");
+        Assert.False(await app.DbAsync(db => db.UserSessions.AnyAsync(session => session.UserId == staff.Id && session.RevokedAt == null)));
+    }
+
+    [Fact]
     public async Task Five_wrong_passwords_pause_the_account_for_a_while()
     {
         var staff = await app.NewStaffAsync();

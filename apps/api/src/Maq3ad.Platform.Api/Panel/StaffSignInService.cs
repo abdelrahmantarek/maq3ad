@@ -54,6 +54,11 @@ public sealed class StaffSignInService(
         return await db.InTransactionAsync<TwoFactorSetup>(async token =>
         {
             var staff = await LockAsync(staffId, token);
+            if (!await IsLiveAsync(sessionId, token))
+            {
+                return CommonErrors.Unauthenticated;
+            }
+
             if (staff.TwoFactorEnabled)
             {
                 return CommonErrors.Forbidden;
@@ -99,6 +104,11 @@ public sealed class StaffSignInService(
         var attempt = await db.InTransactionAsync<Attempt>(async token =>
         {
             var staff = await LockAsync(staffId, token);
+            if (!await IsLiveAsync(sessionId, token))
+            {
+                return CommonErrors.Unauthenticated;
+            }
+
             var factor = await db.StaffTwoFactors.SingleOrDefaultAsync(row => row.UserId == staffId, token);
             if (factor is null || (!staff.TwoFactorEnabled && factor.SetupSessionId != sessionId))
             {
@@ -253,6 +263,13 @@ public sealed class StaffSignInService(
     private Task<AppUser> LockAsync(Guid staffId, CancellationToken cancellationToken) => db.Users
         .FromSql($"""SELECT * FROM platform."Users" WHERE "Id" = {staffId} FOR UPDATE""")
         .SingleAsync(cancellationToken);
+
+    /// <summary>
+    /// Asked again behind the lock: an account that was switched off, or a sign-in that was used or
+    /// revoked, while this request waited must not end in a new session.
+    /// </summary>
+    private Task<bool> IsLiveAsync(Guid sessionId, CancellationToken cancellationToken) =>
+        db.UserSessions.AnyAsync(row => row.Id == sessionId && row.RevokedAt == null, cancellationToken);
 
     private Error NotPending() => current.Id is null ? CommonErrors.Unauthenticated : CommonErrors.Forbidden;
 
