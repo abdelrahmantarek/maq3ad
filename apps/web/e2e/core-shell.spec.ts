@@ -1,0 +1,112 @@
+import { expect, test, type Page } from "@playwright/test";
+import ar from "../src/i18n/ar/common";
+import en from "../src/i18n/en/common";
+
+const isPhone = (page: Page) => (page.viewportSize()?.width ?? 0) < 768;
+
+test.describe("language", () => {
+  test("a bare address goes to the browser's language, then to the chosen one", async ({ browser }) => {
+    for (const [locale, expected] of [
+      ["en-GB", "/en"],
+      ["ar-EG", "/ar"],
+      ["fr-FR", "/ar"],
+    ] as const) {
+      const context = await browser.newContext({ locale });
+      const page = await context.newPage();
+      await page.goto("/");
+      expect(new URL(page.url()).pathname).toBe(expected);
+      await context.addCookies([{ name: "mq_locale", value: "en", url: page.url() }]);
+      await page.goto("/privacy");
+      expect(new URL(page.url()).pathname).toBe("/en/privacy");
+      await context.close();
+    }
+  });
+
+  test("switching keeps the page and its filters, and is remembered", async ({ page, context }) => {
+    await page.goto("/ar/privacy?x=1");
+    await page.getByRole("link", { name: ar.nav.languageHint }).click();
+    await expect(page).toHaveURL(/\/en\/privacy\?x=1$/);
+    await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
+    await expect(page.getByRole("heading", { level: 1, name: en.footer.privacy })).toBeVisible();
+    const cookie = (await context.cookies()).find(({ name }) => name === "mq_locale");
+    expect(cookie).toMatchObject({ value: "en", sameSite: "Lax" });
+  });
+});
+
+test.describe("navigation", () => {
+  test("the main sections are one press away on every size", async ({ page }) => {
+    await page.goto("/ar/terms");
+    const nav = page.getByRole("navigation", { name: ar.nav.main });
+    await expect(nav).toHaveCount(1);
+    await expect(nav.getByRole("link")).toHaveCount(isPhone(page) ? 5 : 4);
+    await nav.getByRole("link", { name: ar.nav.matches }).click();
+    await expect(page).toHaveURL(/\/ar\/matches$/);
+    await expect(nav.getByRole("link", { name: ar.nav.matches })).toHaveAttribute("aria-current", "page");
+  });
+
+  test("the phone's bar stays within reach and hides nothing at the end of a page", async ({ page }) => {
+    test.skip(!isPhone(page), "phones only");
+    await page.goto("/en/privacy");
+    await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight }));
+    const bar = await page.getByRole("navigation", { name: en.nav.main }).boundingBox();
+    const last = await page.getByRole("contentinfo").getByRole("link", { name: en.footer.contact }).boundingBox();
+    expect(bar!.y + bar!.height).toBeCloseTo(page.viewportSize()!.height, 0);
+    expect(last!.y + last!.height).toBeLessThanOrEqual(bar!.y);
+  });
+
+  test("the first Tab offers to skip to the content", async ({ page }) => {
+    await page.goto("/en/terms");
+    await page.keyboard.press("Tab");
+    const skip = page.getByRole("link", { name: en.skipToContent });
+    await expect(skip).toBeFocused();
+    await expect(skip).toBeInViewport();
+    await page.keyboard.press("Enter");
+    await expect(page.locator("#main")).toBeFocused();
+  });
+
+  test("the footer reaches every legal page", async ({ page }) => {
+    await page.goto("/ar");
+    const links = page.getByRole("contentinfo").getByRole("link");
+    for (const name of ["terms", "privacy", "cancellation", "cookies", "contact"] as const) {
+      await expect(links.filter({ hasText: ar.footer[name] })).toHaveAttribute("href", `/ar/${name}`);
+    }
+  });
+});
+
+test.describe("demo notice", () => {
+  test("folds into a badge that follows the visitor, and is back on the next visit", async ({ page }) => {
+    await page.goto("/ar");
+    const notice = page.getByRole("complementary", { name: ar.demo.region });
+    await expect(notice).toContainText(ar.demo.strip);
+    await notice.getByRole("button", { name: ar.demo.collapse }).click();
+    await expect(notice).toBeHidden();
+    const badge = page.getByRole("button", { name: ar.demo.expand });
+    await expect(badge).toBeVisible();
+
+    await page.getByRole("contentinfo").getByRole("link", { name: ar.footer.terms }).click();
+    await expect(page).toHaveURL(/\/ar\/terms$/);
+    await expect(badge).toBeVisible();
+    await badge.click();
+    await expect(notice).toBeVisible();
+
+    await notice.getByRole("button", { name: ar.demo.collapse }).click();
+    await page.reload();
+    await expect(notice).toBeVisible();
+  });
+});
+
+test.describe("unknown addresses", () => {
+  for (const [locale, t] of [
+    ["ar", ar],
+    ["en", en],
+  ] as const) {
+    test(`answer 404 inside the site, in the right language (${locale})`, async ({ page }) => {
+      const response = await page.goto(`/${locale}/no/such/page`);
+      expect(response?.status()).toBe(404);
+      await expect(page.getByRole("heading", { level: 1, name: t.errors.notFoundTitle })).toBeVisible();
+      await page.getByRole("main").getByRole("link", { name: t.errors.notFoundAction }).click();
+      await expect(page).toHaveURL(new RegExp(`/${locale}$`));
+      await expect(page.getByRole("heading", { level: 1, name: t.tagline })).toBeVisible();
+    });
+  }
+});

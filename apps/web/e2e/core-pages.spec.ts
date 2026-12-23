@@ -1,0 +1,131 @@
+import { expect, test } from "@playwright/test";
+import ar from "../src/i18n/ar";
+import en from "../src/i18n/en";
+import { TERMS_VERSION } from "../src/lib/legal";
+
+const legalPages = ["terms", "privacy", "cancellation", "cookies", "contact"] as const;
+const languages = [
+  ["ar", ar],
+  ["en", en],
+] as const;
+
+test("the home page leads to both kinds of booking", async ({ page }) => {
+  for (const [locale, dict] of languages) {
+    await page.goto(`/${locale}`);
+    const main = page.getByRole("main");
+    await expect(main.getByRole("heading", { level: 1 })).toHaveText(dict.common.tagline);
+    await expect(main.getByRole("link", { name: dict.home.hero.seat })).toHaveAttribute("href", `/${locale}/matches`);
+    await expect(main.getByRole("link", { name: dict.home.hero.pitch })).toHaveAttribute("href", `/${locale}/pitches`);
+    await expect(main.locator("#how ol > li")).toHaveCount(4);
+  }
+});
+
+test("both booking buttons are visible on opening the home page on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/ar");
+  const bar = await page.getByRole("navigation", { name: ar.common.nav.main }).boundingBox();
+  for (const name of [ar.home.hero.seat, ar.home.hero.pitch]) {
+    const button = await page.getByRole("main").getByRole("link", { name }).boundingBox();
+    expect(button!.y + button!.height).toBeLessThan(bar!.y);
+  }
+});
+
+for (const name of legalPages) {
+  test(`/${name} states its version and has no gaps in its text`, async ({ page }) => {
+    for (const [locale, dict] of languages) {
+      await page.goto(`/${locale}/${name}`);
+      const main = page.getByRole("main");
+      await expect(main.getByRole("heading", { level: 1 })).toHaveText(dict.legal[name].title);
+      await expect(main).toContainText(TERMS_VERSION);
+      await expect(main.getByRole("heading", { level: 2 })).toHaveText(dict.legal[name].sections.map((s) => s.title));
+      expect(await main.innerText()).not.toMatch(/[{}]|undefined/);
+    }
+  });
+}
+
+test("a link to a part of a legal page stops below the header", async ({ page }) => {
+  await page.goto("/ar/privacy#rights");
+  const heading = page.getByRole("heading", { level: 2, name: ar.legal.privacy.sections.find((s) => s.id === "rights")!.title });
+  await expect(heading).toBeInViewport();
+  const header = await page.getByRole("banner").boundingBox();
+  expect((await heading.boundingBox())!.y).toBeGreaterThanOrEqual(header!.y + header!.height);
+});
+
+test("no page scrolls sideways on the narrowest phones, even with larger text", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  for (const path of ["", ...legalPages.map((name) => `/${name}`), "/no-such-page"]) {
+    for (const [locale] of languages) {
+      await page.goto(`/${locale}${path}`);
+      await page.addStyleTag({ content: "html { font-size: 130% !important }" });
+      const extra = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      expect(extra, `/${locale}${path}`).toBeLessThanOrEqual(0);
+    }
+  }
+});
+
+test("browsing sets no cookie, stores nothing and asks no other site for anything", async ({ page, context }) => {
+  const foreign: string[] = [];
+  const problems: string[] = [];
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (url.protocol.startsWith("http") && url.origin !== new URL(page.url()).origin && page.url() !== "about:blank") {
+      foreign.push(request.url());
+    }
+  });
+  page.on("console", (message) => {
+    if (message.type() === "error") problems.push(message.text());
+  });
+  page.on("pageerror", (error) => problems.push(error.message));
+  for (const path of ["/ar", "/en", ...legalPages.map((name) => `/ar/${name}`)]) {
+    await page.goto(path, { waitUntil: "load" });
+  }
+  expect(foreign).toEqual([]);
+  expect(problems).toEqual([]);
+  expect(await context.cookies()).toEqual([]);
+  expect(await page.evaluate(() => [localStorage.length, sessionStorage.length])).toEqual([0, 0]);
+});
+
+test.describe("search engines", () => {
+  test("may list the home and legal pages, and the home page says it is a demo", async ({ page }) => {
+    for (const path of ["", "/privacy"]) {
+      await page.goto(`/en${path}`);
+      await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "index, follow");
+      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", new RegExp(`/en${path}$`));
+      await expect(page.locator('link[rel="alternate"][hreflang="ar"]')).toHaveAttribute("href", new RegExp(`/ar${path}$`));
+      await expect(page.locator('script[type="application/ld+json"]')).toHaveCount(0);
+    }
+    await page.goto("/ar");
+    await expect(page).toHaveTitle(new RegExp(ar.common.demo.badge));
+    await page.goto("/en");
+    await expect(page).toHaveTitle(new RegExp(en.common.demo.badge));
+  });
+
+  test("are told to leave out everything made up or personal", async ({ request }) => {
+    for (const path of ["/ar/matches", "/en/pitches/any", "/ar/bookings", "/en/account"]) {
+      const response = await request.get(path);
+      expect(response.headers()["x-robots-tag"], path).toBe("noindex");
+    }
+    const map = await (await request.get("/sitemap.xml")).text();
+    const listed = [...map.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]!).pathname).sort();
+    const expected = ["", ...legalPages.map((name) => `/${name}`)].flatMap((path) => [`/ar${path}`, `/en${path}`]).sort();
+    expect(listed).toEqual(expected);
+  });
+
+  test("get a share picture in each language", async ({ page, request }) => {
+    for (const [locale] of languages) {
+      await page.goto(`/${locale}`);
+      const src = await page.locator('meta[property="og:image"]').getAttribute("content");
+      const response = await request.get(new URL(src!).pathname);
+      expect(response.headers()["content-type"]).toBe("image/jpeg");
+    }
+  });
+});
+
+test("every page carries the security headers", async ({ request }) => {
+  const headers = (await request.get("/ar")).headers();
+  expect(headers["content-security-policy"]).toContain("default-src 'self'");
+  expect(headers["content-security-policy"]).toContain("frame-ancestors 'none'");
+  expect(headers["x-content-type-options"]).toBe("nosniff");
+  expect(headers["referrer-policy"]).toBe("strict-origin-when-cross-origin");
+  expect(headers["x-powered-by"]).toBeUndefined();
+});
