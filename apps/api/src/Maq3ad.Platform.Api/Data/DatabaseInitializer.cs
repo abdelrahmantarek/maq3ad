@@ -1,14 +1,17 @@
+using Maq3ad.Platform.Api.Demo;
+using Maq3ad.Platform.Api.Errors;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage;
 
 namespace Maq3ad.Platform.Api.Data;
 
-/// <summary>Brings the database up to date with the migrations, and fills it in development.</summary>
+/// <summary>Brings the database up to date with the migrations, and fills it with sample data.</summary>
 public sealed class DatabaseInitializer(
     PlatformDbContext db,
     IEnumerable<IDevelopmentSeeder> seeders,
     IHostEnvironment environment,
+    IDemoMode demo,
     ILogger<DatabaseInitializer> logger)
 {
     private const string AddMigration =
@@ -57,7 +60,11 @@ public sealed class DatabaseInitializer(
     /// <summary>Drops the platform's schema with everything in it and creates it again. Development only.</summary>
     public async Task ResetAsync(CancellationToken cancellationToken)
     {
-        RequireDevelopment("reset");
+        if (!environment.IsDevelopment())
+        {
+            throw new InvalidOperationException("'db reset' only runs in development.");
+        }
+
         if (await db.GetService<IRelationalDatabaseCreator>().ExistsAsync(cancellationToken))
         {
             await db.Database.ExecuteSqlRawAsync($"DROP SCHEMA IF EXISTS {PlatformDbContext.Schema} CASCADE", cancellationToken);
@@ -66,29 +73,58 @@ public sealed class DatabaseInitializer(
         await MigrateAsync(cancellationToken);
     }
 
-    /// <summary>Runs every <see cref="IDevelopmentSeeder"/> in order. Development only.</summary>
+    /// <summary>
+    /// Applies the missing migrations and runs every <see cref="IDevelopmentSeeder"/> in order: all of them or, when one
+    /// fails, none. In development it can be repeated and adds what is missing. A deployment is only filled in demo
+    /// mode, and only while there is nothing to book: demo mode is on unless it is switched off, so a command that was
+    /// started without the settings of the server must not add invented bookings to real ones.
+    /// </summary>
     public async Task SeedAsync(CancellationToken cancellationToken)
     {
-        RequireDevelopment("seed");
-        foreach (var seeder in seeders.OrderBy(seeder => seeder.Order))
+        var deployed = !environment.IsDevelopment();
+        if (deployed && !demo.Enabled)
         {
-            await seeder.SeedAsync(cancellationToken);
-            db.ChangeTracker.Clear();
-            logger.LogInformation("Seeded {Seeder}", seeder.GetType().Name);
+            throw new InvalidOperationException(
+                "'db seed' adds invented matches, pitches and bookings. Outside development it only runs in demo mode, and Demo:Enabled is false.");
+        }
+
+        await MigrateAsync(cancellationToken);
+        var seeded = await db.InTransactionAsync(async token =>
+        {
+            if (deployed && await HasCatalogueAsync(token))
+            {
+                throw new InvalidOperationException(
+                    "The database already has matches or pitches, so nothing was added. To renew the sample data, drop the schema "
+                    + "first: see 'Sample data for a public demo' in apps/api/README.md.");
+            }
+
+            foreach (var seeder in seeders.OrderBy(seeder => seeder.Order))
+            {
+                await seeder.SeedAsync(token);
+                db.ChangeTracker.Clear();
+                logger.LogInformation("Seeded {Seeder}", seeder.GetType().Name);
+            }
+
+            return Result.Ok;
+        }, cancellationToken);
+        if (seeded.Failed)
+        {
+            throw new InvalidOperationException($"The sample data was refused: {seeded.Error.Code}.");
         }
     }
+
+    private async Task<bool> HasCatalogueAsync(CancellationToken cancellationToken) =>
+        await db.Teams.AnyAsync(cancellationToken)
+        || await db.Competitions.AnyAsync(cancellationToken)
+        || await db.Stadiums.AnyAsync(cancellationToken)
+        || await db.Matches.AnyAsync(cancellationToken)
+        || await db.Areas.AnyAsync(cancellationToken)
+        || await db.Facilities.AnyAsync(cancellationToken)
+        || await db.Pitches.AnyAsync(cancellationToken);
 
     private async Task<bool> HasTablesAsync(CancellationToken cancellationToken) =>
         await db.GetService<IRelationalDatabaseCreator>().ExistsAsync(cancellationToken)
         && await db.Database.SqlQuery<int>(
             $"""SELECT count(*)::int AS "Value" FROM information_schema.tables WHERE table_schema = {PlatformDbContext.Schema}""")
             .SingleAsync(cancellationToken) > 0;
-
-    private void RequireDevelopment(string command)
-    {
-        if (!environment.IsDevelopment())
-        {
-            throw new InvalidOperationException($"'db {command}' only runs in development.");
-        }
-    }
 }

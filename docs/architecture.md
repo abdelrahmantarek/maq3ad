@@ -67,7 +67,7 @@ request rules, rate limits, security headers), `Audit/`, `Demo/`, `Dev/`, `Data/
 | Register a domain's services | `Program.cs` already calls `Add<Domain>()`; fill your `<Domain>Setup.cs` |
 | Map a domain's tables | `partial void Configure<Domain>(ModelBuilder)` declared in `PlatformDbContext`, implemented in your partial file |
 | SQL that EF cannot express | `migrationBuilder.Sql(…)` in the migration that needs it |
-| Development data | implement `IDevelopmentSeeder` |
+| Sample data for development and public demos | implement `IDevelopmentSeeder` |
 | Items of "my schedule" | implement `IScheduleSource` |
 | Something that can be paid | implement `IPaymentSubject` |
 | A change visitors see on prerendered pages | `ISiteCache.Invalidate(tags)` next to the write; it is sent after the commit |

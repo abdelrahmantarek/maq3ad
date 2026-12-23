@@ -29,8 +29,9 @@ You need the .NET SDK of `global.json` and a PostgreSQL 17 server.
    dotnet run --project src/Maq3ad.Platform.Api      # http://127.0.0.1:5320
    ```
 
-`db reset` drops the schema first and only runs in development. `db migrate` applies the migrations that are
-missing and keeps the data. Until it has run, `/api/health/ready` answers `503` and the log says why.
+`db reset` drops the schema first and only runs in development. `db seed` adds the sample data that is missing.
+`db migrate` applies the migrations that are missing and keeps the data. Until it has run, `/api/health/ready` answers
+`503` and the log says why.
 
 A change of the model needs a migration, otherwise a test fails:
 
@@ -84,7 +85,11 @@ visitors is kept by the deployment and not by the code.
 - `db migrate` creates and updates the tables: run the image with those arguments before each new version starts. The
   application never does it by itself.
 - Point the health check at `/api/health` (the process is up) and wait for `/api/health/ready` (the database
-  answers and fits the application; the answer is up to five seconds old).
+  answers and fits the application; the answer is up to five seconds old). The image has no `curl`, but it has `bash`:
+
+  ```bash
+  bash -c 'exec 3<>/dev/tcp/127.0.0.1/8080 && printf "GET /api/health HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n" >&3 && read -r _ status _ <&3 && [ "$status" = 200 ]'
+  ```
 - `Api__TrustedProxies__…` lists the hops in front of the API. "Proxies and addresses" in
   [`docs/architecture.md`](../../docs/architecture.md) says what each hop has to do and how to test it.
 - Serve it below the site's own origin at `/api`: the sessions are first-party cookies.
@@ -132,6 +137,29 @@ given to `db migrate`.
    ```
 
 4. Start the application with `maq3ad_app`. The other commands (`staff …`, `access …`) work with it, too.
+
+### Sample data for a public demo
+
+`db seed` fills an empty database with invented teams, matches, pitches, bookings and accounts. On a server it only runs
+in demo mode and only while there are no matches and pitches; `db reset` never runs there.
+
+1. After `db migrate` and the `GRANT`s above, run the image with `db seed` and the settings of the application, as
+   `maq3ad_app`. All of it is stored or, when something fails, none.
+2. It prints the passwords of the three sample accounts once, random ones as long as `Seed__CustomerPassword` and
+   `Seed__StaffPassword` are empty. `member@maq3ad.test` can sign in on the site.
+3. The two staff accounts cannot sign in yet, because nobody knows their second factor. `staff reset admin@maq3ad.test`
+   prints a temporary password; the first sign-in with it sets up the owner's phone. To run the panel under another
+   address use `staff create-admin <email> <name>`. In demo mode it has to be one of a reserved domain (`….test`,
+   `example.com`).
+
+The dates are relative to the day of the command: the last match is 38 days later, the bookings of the pitches reach two
+weeks ahead. To renew them, stop the application and repeat everything, because the schema takes its privileges and
+**all accounts with it, the owner's as well**: as `maq3ad_owner` `DROP SCHEMA platform CASCADE;`, then `db migrate`, the
+`GRANT`s of step 3, `db seed` and `staff reset`.
+
+Pages the site has kept are cleared by `db seed` itself, provided that `SiteCache__…` is set and the command can reach the
+site. A warning that starts with "The site did not clear" is normal while no site is running. If one is, its pages of
+pitches stay old for up to an hour.
 
 ### Before the first public launch
 

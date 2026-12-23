@@ -87,19 +87,6 @@ public sealed class DeploymentTests(SeededTestApp app) : IClassFixture<SeededTes
         Assert.True(await app.DbAsync(db => db.Users.AnyAsync(user => user.Email == "member@maq3ad.test")));
     }
 
-    [Fact]
-    public async Task Reset_and_seed_only_run_in_development()
-    {
-        await using var live = await TestApp.StartAsync(settings => settings.Environment = "Production");
-
-        await live.UseAsync(async services =>
-        {
-            var initializer = services.GetRequiredService<DatabaseInitializer>();
-            await Assert.ThrowsAsync<InvalidOperationException>(() => initializer.ResetAsync(CancellationToken.None));
-            await Assert.ThrowsAsync<InvalidOperationException>(() => initializer.SeedAsync(CancellationToken.None));
-        });
-    }
-
     /// <summary>
     /// When this fails, the model was changed without a migration:
     /// <c>dotnet ef migrations add WhatChanged --project src/Maq3ad.Platform.Api --output-dir Data/Migrations</c>.

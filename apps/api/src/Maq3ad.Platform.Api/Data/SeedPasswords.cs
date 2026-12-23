@@ -2,7 +2,7 @@ using System.Security.Cryptography;
 
 namespace Maq3ad.Platform.Api.Data;
 
-/// <summary>Passwords of the seeded development accounts. They are never written in the repository.</summary>
+/// <summary>Passwords of the seeded sample accounts. They are never written in the repository.</summary>
 public static class SeedPasswords
 {
     /// <summary>
