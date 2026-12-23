@@ -24,6 +24,7 @@ export const errors: typeof ar = {
   attendance_not_open: 'Attendance opens when the booking starts, for confirmed bookings only.',
   already_paid: 'This booking is already paid, or cannot be paid at the venue.',
   match_not_editable: 'This match cannot be changed or cancelled in its current state.',
+  stadium_busy: 'The stadium has another match close to this time. Leave at least two hours between them.',
   weak_password: 'Choose a password of 8 characters or more, with a letter and a number.',
   email_taken: 'There is already a staff member with this e-mail.',
   last_admin: 'This is the last active admin. Make someone else an admin first.',

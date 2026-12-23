@@ -47,6 +47,7 @@ export const matches: typeof ar = {
     kickoffTime: 'Kick-off',
     salesOpen: 'Sales open',
     salesClose: 'Sales close',
+    salesCloseHint: 'Left empty, sales close an hour before kick-off.',
     prices: 'Seat price by category',
     pricesHint: 'In pounds, before the service fee. New prices never change an existing order.',
     sameTeam: 'Choose two different teams',

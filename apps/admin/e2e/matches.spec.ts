@@ -11,6 +11,10 @@ test('an admin makes a match, moves it, stops its sales and cancels it', async (
   await expect(dialog.getByText(t.matches.form.sameTeam)).toBeVisible()
   await field(t.matches.form.away).selectOption({ index: 2 })
   await field(t.matches.form.competition).selectOption({ index: 1 })
+  // The categories come from the stadium, so a new match starts without prices.
+  const prices = dialog.locator('input[inputmode="decimal"]')
+  await expect(prices).toHaveCount(4)
+  for (const [i, price] of ['1200', '750', '450', '250'].entries()) await prices.nth(i).fill(price)
   const kickoff = (label: string) => field(`${t.orders.panel.kickoff}: ${label}`)
   await kickoff(t.matches.form.kickoffDate).fill('2026-12-01')
   await panel.button(t.matches.form.createSubmit, dialog).click()
