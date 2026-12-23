@@ -12,7 +12,6 @@ import { useSession, type User } from "@/lib/session";
 
 export function EmailStatus({ user }: { user: User }) {
   const t = useMessages("account").email;
-  const demoText = useMessages("auth").demo;
   const { demo } = useSession();
   const errorText = useErrorText();
   const [busy, setBusy] = useState(false);
@@ -36,18 +35,19 @@ export function EmailStatus({ user }: { user: User }) {
         <bdi dir="ltr" className="font-bold break-all">
           {user.email}
         </bdi>
-        <StatusPill tone={user.emailVerified ? "success" : "warn"}>
+        <StatusPill tone={user.emailVerified ? "success" : demo ? "neutral" : "warn"}>
           {user.emailVerified ? t.verified : t.unverified}
         </StatusPill>
       </div>
-      {user.emailVerified ? null : (
+      {user.emailVerified ? null : demo ? (
+        <p className="text-sm text-muted">{t.demo}</p>
+      ) : (
         <>
           <div>
             <Button variant="secondary" busy={busy} onClick={() => void resend()}>
               {t.resend}
             </Button>
           </div>
-          {demo ? <p className="text-sm text-muted">{demoText.noMail}</p> : null}
           <Mailbox key={sent} kind="verifyEmail" />
         </>
       )}

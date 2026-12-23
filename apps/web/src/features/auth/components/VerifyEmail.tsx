@@ -8,7 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { isApiError } from "@/lib/api";
 import { useLocale, useMessages } from "@/lib/messages";
 import { localePath } from "@/lib/routes";
-import { refreshSession } from "@/lib/session";
+import { refreshSession, useSession } from "@/lib/session";
 import { authApi } from "../api";
 import { clearLinkSecret, useForgetAnswer, useLinkSecret } from "../lib/use-link-secret";
 import { Outcome } from "./ResetForm";
@@ -18,6 +18,7 @@ export function VerifyEmail() {
   const locale = useLocale();
   const t = useMessages("auth").verify;
   const errorText = useErrorText();
+  const { status, demo } = useSession();
   const secret = useLinkSecret();
   const [state, setState] = useState<"idle" | "busy" | "done" | "bad" | { failure: string }>("idle");
   useForgetAnswer(() => setState("idle"));
@@ -30,10 +31,11 @@ export function VerifyEmail() {
       </Outcome>
     );
   }
-  if (secret === undefined) return <Skeleton className="h-13" />;
-  if (secret === null || state === "bad") {
+  const bad = secret === null || state === "bad";
+  if (secret === undefined || (bad && status === "loading")) return <Skeleton className="h-13" />;
+  if (secret === null || bad) {
     return (
-      <Outcome title={t.badTitle} body={t.badBody}>
+      <Outcome title={t.badTitle} body={demo ? t.badBodyDemo : t.badBody}>
         {toAccount}
       </Outcome>
     );

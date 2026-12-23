@@ -5,7 +5,7 @@ import { useErrorText } from "@/components/ui/error-state";
 import { Checkbox } from "@/components/ui/field";
 import { toast } from "@/components/ui/toast";
 import { useMessages } from "@/lib/messages";
-import { setSessionUser, type User } from "@/lib/session";
+import { setSessionUser, useSession, type User } from "@/lib/session";
 import { accountApi } from "../api";
 
 /**
@@ -15,6 +15,7 @@ import { accountApi } from "../api";
 export function MarketingConsent({ user }: { user: User }) {
   const t = useMessages("account").marketing;
   const label = useMessages("common").consent.marketing;
+  const { demo } = useSession();
   const errorText = useErrorText();
   const [wanted, setWanted] = useState<boolean | null>(null);
   const latest = useRef<boolean | null>(null);
@@ -46,7 +47,7 @@ export function MarketingConsent({ user }: { user: User }) {
       aria-busy={wanted !== null || undefined}
       onChange={(event) => void change(event.target.checked)}
       label={label}
-      hint={checked ? t.on : t.off}
+      hint={checked ? (demo ? t.onDemo : t.on) : t.off}
     />
   );
 }

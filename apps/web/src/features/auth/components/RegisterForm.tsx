@@ -172,14 +172,16 @@ export function RegisterForm() {
                   <ReturnLink to="/login" className="link inline-flex min-h-11 items-center">
                     {t.register.login}
                   </ReturnLink>
-                  <ReturnLink to="/forgot-password" className="link inline-flex min-h-11 items-center">
-                    {t.login.forgot}
-                  </ReturnLink>
+                  {demo ? null : (
+                    <ReturnLink to="/forgot-password" className="link inline-flex min-h-11 items-center">
+                      {t.login.forgot}
+                    </ReturnLink>
+                  )}
                 </>
               ) : undefined
             }
           >
-            {taken ? t.errors.emailTaken : form.failure.text}
+            {taken ? (demo ? t.errors.emailTakenDemo : t.errors.emailTaken) : form.failure.text}
           </Notice>
         ) : null}
         <Button type="submit" size="lg" block busy={form.busy}>

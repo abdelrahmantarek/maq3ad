@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { AuthLayout } from "@/features/auth/components/AuthLayout";
-import { ForgotForm } from "@/features/auth/components/ForgotForm";
+import { ForgotForm, ForgotLead } from "@/features/auth/components/ForgotForm";
 import { getDictionary, isLocale } from "@/i18n";
 import { pageMetadata } from "@/lib/seo";
 
@@ -17,7 +17,7 @@ export default async function ForgotPasswordPage({ params }: PageProps<"/[locale
   if (!isLocale(locale)) notFound();
   const { auth } = await getDictionary(locale);
   return (
-    <AuthLayout locale={locale} auth={auth} title={auth.forgot.title} lead={auth.forgot.lead}>
+    <AuthLayout locale={locale} auth={auth} title={auth.forgot.title} lead={<ForgotLead />}>
       <ForgotForm />
     </AuthLayout>
   );

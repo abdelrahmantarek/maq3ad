@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { guest, memberOf, memberPassword, seed } from "./account-support";
+import { expectNoSideScroll, guest, memberOf, memberPassword, seed } from "./account-support";
 
 test.describe("registering in a demo", () => {
   test("fills made-up details, keeps the real ones out and returns the visitor", async ({ page }) => {
@@ -7,6 +7,7 @@ test.describe("registering in a demo", () => {
     await page.goto("/ar/register?next=%2Far%2Fcalendar%3Fview%3Dlist");
     const main = page.locator("#main");
     await expect(main.getByText("لا تكتب بياناتك الحقيقية")).toBeVisible();
+    await expect(main.getByText("رقم الهاتف اختياري", { exact: false })).toBeVisible();
 
     // Name and phone are given and locked; both consents start empty.
     await expect(main.getByLabel("الاسم")).toHaveValue("زائر تجريبي");
@@ -28,6 +29,8 @@ test.describe("registering in a demo", () => {
     await main.getByRole("button", { name: "املأ ببيانات تجريبية" }).click();
     await expect(main.getByLabel("البريد الإلكتروني")).toHaveValue(/^demo-\w+@example\.com$/);
     await expect(main.getByLabel("كلمة المرور", { exact: true })).toHaveAttribute("type", "text");
+    // Said while the password can still be noted down.
+    await expect(main.getByText(/احتفظ بهما.*لا تُستعاد/)).toBeVisible();
 
     // The sample never ticks a consent: the terms still have to be accepted.
     await main.getByRole("button", { name: "إنشاء الحساب" }).click();
@@ -41,21 +44,27 @@ test.describe("registering in a demo", () => {
     expect(stored).toMatchObject({ kind: "member", id: guest.id, name: "زائر تجريبي", marketingConsent: false });
   });
 
-  test("answers a taken address without pointing at anybody", async ({ page }) => {
-    await seed(page, { user: null });
-    await page.addInitScript((row) => {
-      if (!localStorage.getItem("mq-mock:accounts")) localStorage.setItem("mq-mock:accounts", JSON.stringify([row]));
-    }, { user: memberOf("en"), salt: "x", digest: "x", parked: { ticketOrders: [], pitchBookings: [] } });
-    await page.goto("/en/register");
-    const main = page.locator("#main");
-    await main.getByLabel("E-mail").fill("fan@example.com");
-    await main.getByLabel("Password", { exact: true }).fill(memberPassword);
-    await main.getByRole("checkbox", { name: /I accept/ }).check();
-    await main.getByRole("button", { name: "Create account" }).click();
-    const alert = main.getByRole("alert").filter({ hasText: "can't be created" });
-    await expect(alert).toBeVisible();
-    await expect(alert.getByRole("link", { name: "Forgotten your password?" })).toBeVisible();
-  });
+  for (const demo of [true, false]) {
+    test(`answers a taken address without pointing at anybody (${demo ? "demo" : "real"})`, async ({ page }) => {
+      await seed(page, { user: null, config: { demo } });
+      await page.addInitScript((row) => {
+        if (!localStorage.getItem("mq-mock:accounts")) localStorage.setItem("mq-mock:accounts", JSON.stringify([row]));
+      }, { user: memberOf("en"), salt: "x", digest: "x", parked: { ticketOrders: [], pitchBookings: [] } });
+      await page.goto("/en/register");
+      const main = page.locator("#main");
+      if (!demo) await main.getByLabel("Name").fill("Demo Visitor");
+      await main.getByLabel("E-mail").fill("fan@example.com");
+      await main.getByLabel("Password", { exact: true }).fill(memberPassword);
+      await main.getByRole("checkbox", { name: /I accept/ }).check();
+      await main.getByRole("button", { name: "Create account" }).click();
+      const alert = main.getByRole("alert").filter({ hasText: "can't be created" });
+      await expect(alert).toBeVisible();
+      await expect(alert.getByRole("link", { name: "Sign in" })).toBeVisible();
+      // Only where a link can really arrive.
+      await expect(alert.getByRole("link", { name: "Forgotten your password?" })).toHaveCount(demo ? 0 : 1);
+      await expect(alert.getByText("use another sample address")).toHaveCount(demo ? 1 : 0);
+    });
+  }
 
   test("a real deployment asks for a name, checks the phone and asks about the data's country", async ({ page }) => {
     await seed(page, {
@@ -122,6 +131,23 @@ test.describe("signing in and out", () => {
     await expect(page).toHaveURL(/\/ar\/calendar$/);
   });
 
+  test("the button that shows the password is large enough for a finger", async ({ page }) => {
+    await seed(page, { user: null });
+    for (const path of ["/ar/login", "/ar/register"]) {
+      await page.goto(path);
+      const main = page.locator("#main:visible");
+      const field = main.getByLabel("كلمة المرور", { exact: true });
+      const button = main.getByRole("button", { name: "إظهار كلمة المرور" });
+      const box = await button.boundingBox();
+      expect(box?.width).toBeGreaterThanOrEqual(44);
+      expect(box?.height).toBeGreaterThanOrEqual(44);
+      await field.fill(memberPassword);
+      // At its very edge, far from the icon.
+      await button.click({ position: { x: 22, y: 1 } });
+      await expect(field).toHaveAttribute("type", "text");
+    }
+  });
+
   test("never follows an address of another site", async ({ page }) => {
     await seed(page, { user: memberOf("en") });
     await page.goto(`/en/login?next=${encodeURIComponent("//evil.example/en/x")}`);
@@ -132,7 +158,7 @@ test.describe("signing in and out", () => {
 
 test.describe("links sent by e-mail", () => {
   test("a forgotten password is replaced, once", async ({ page }) => {
-    await seed(page, { user: memberOf("en") });
+    await seed(page, { user: memberOf("en"), config: { demo: false } });
     await page.addInitScript(() => {
       if (!localStorage.getItem("mq-e2e-out")) {
         localStorage.setItem("mq-e2e-out", "1");
@@ -178,8 +204,33 @@ test.describe("links sent by e-mail", () => {
     await expect(page).toHaveURL(/\/en\/bookings$/);
   });
 
+  test("a new password ends the session of this browser and its calendar link", async ({ page }) => {
+    await seed(page, { user: memberOf("en"), config: { demo: false } });
+    await page.goto("/en/account");
+    const main = page.locator("#main:visible");
+    await main.getByRole("button", { name: "Create the link" }).click();
+    await expect(main.getByLabel("Subscription link")).toBeVisible();
+    await page.goto("/en/forgot-password");
+    await main.getByLabel("E-mail").fill("fan@example.com");
+    await main.getByRole("button", { name: "Send the link" }).click();
+    await main.getByRole("link", { name: "Open the new password link" }).click();
+    await expect(main.getByText("turns your calendar link off")).toBeVisible();
+    await main.getByLabel("New password").fill("another-pass-2");
+    await main.getByRole("button", { name: "Save password" }).click();
+    await expect(main.getByText("Password changed")).toBeVisible();
+
+    // The site knows at once: it asks for the new password instead of saying "You're signed in".
+    await main.getByRole("link", { name: "Sign in" }).click();
+    await main.getByLabel("E-mail").fill("fan@example.com");
+    await main.getByLabel("Password", { exact: true }).fill("another-pass-2");
+    await main.getByRole("button", { name: "Sign in" }).click();
+    await expect(page).toHaveURL(/\/en\/bookings$/);
+    await page.goto("/en/account");
+    await expect(main.getByText("There is no active link.")).toBeVisible();
+  });
+
   test("an address is confirmed by a press, not by opening the page", async ({ page }) => {
-    await seed(page, { user: memberOf("ar") });
+    await seed(page, { user: memberOf("ar"), config: { demo: false } });
     await page.goto("/ar/account");
     const main = page.locator("#main:visible");
     await main.getByRole("button", { name: "أرسل رابط التأكيد" }).click();
@@ -192,3 +243,85 @@ test.describe("links sent by e-mail", () => {
     expect(await verified()).toBe(true);
   });
 });
+
+/* No provider sends the e-mail of a demo: nothing on the site may promise or wait for one. */
+const demoWords = {
+  ar: {
+    forgot: "نسيت كلمة المرور؟",
+    noMail: "هذه نسخة تجريبية لا ترسل بريدًا، فلا يمكن استعادة كلمة المرور هنا.",
+    startOver: "أنشئ حسابًا جديدًا",
+    promises: /أرسل|سنرسل|راجع بريدك|اطلب رابطًا/,
+    badLink: "الرابط غير صالح",
+    noOther: /لا ترسل بريدًا، فلن يصلك رابط آخر/,
+    unconfirmed: "هذه نسخة تجريبية لا ترسل بريدًا، فلا يمكن تأكيده.",
+    newPassword: "كلمة المرور الجديدة",
+    save: "احفظ كلمة المرور",
+    changed: "تم تغيير كلمة المرور",
+  },
+  en: {
+    forgot: "Forgotten your password?",
+    noMail: "This demo doesn't send e-mail, so a password can't be reset here.",
+    startOver: "Create a new account",
+    promises: /send the|we'll send|check your inbox|ask for a new/i,
+    badLink: "This link doesn't work",
+    noOther: /doesn't send e-mail, so there won't be another one/,
+    unconfirmed: "This demo doesn't send e-mail, so the address can't be confirmed.",
+    newPassword: "New password",
+    save: "Save password",
+    changed: "Password changed",
+  },
+} as const;
+
+for (const lang of ["ar", "en"] as const) {
+  const words = demoWords[lang];
+  test.describe(`a demo sends no e-mail (${lang})`, () => {
+    test("says that a password can't come back, and offers a new account", async ({ page }) => {
+      await seed(page, { user: null });
+      const main = page.locator("#main:visible");
+      await page.goto(`/${lang}/login?next=%2F${lang}%2Fcalendar`);
+      await main.getByRole("link", { name: words.forgot }).click();
+      await expect(page).toHaveURL(new RegExp(`/${lang}/forgot-password`));
+      await expect(main.getByText(words.noMail)).toBeVisible();
+      await expect(main.getByText(words.promises)).toHaveCount(0);
+      await expect(main.getByRole("textbox")).toHaveCount(0);
+      await expectNoSideScroll(page);
+      // The page to return to is not lost on the way.
+      const startOver = main.getByRole("link", { name: words.startOver });
+      await expect(startOver).toHaveAttribute("href", new RegExp(`^/${lang}/register\\?next=.*calendar`));
+      await startOver.click();
+      await expect(page).toHaveURL(new RegExp(`/${lang}/register\\?next=`));
+    });
+
+    test("keeps links that still exist working, and promises no other", async ({ page }) => {
+      const member = memberOf(lang);
+      await seed(page, { user: member });
+      await page.addInitScript((userId) => {
+        if (localStorage.getItem("mq-mock:mailbox")) return;
+        const expiresAt = new Date(Date.now() + 3_600_000).toISOString();
+        const row = { id: "old", kind: "resetPassword", path: "", at: expiresAt, userId, token: "old-link", expiresAt, used: false };
+        localStorage.setItem("mq-mock:mailbox", JSON.stringify([row]));
+      }, member.id);
+      const main = page.locator("#main:visible");
+      const link = `/reset-password#userId=${member.id}&token=old-link`;
+      await page.goto(`/${lang}${link}`);
+      await main.getByLabel(words.newPassword).fill("another-pass-2");
+      await main.getByRole("button", { name: words.save }).click();
+      await expect(main.getByText(words.changed)).toBeVisible();
+
+      for (const path of ["/reset-password", "/verify-email"]) {
+        await page.goto(`/${lang}${path}`);
+        await expect(main.getByText(words.badLink)).toBeVisible();
+        await expect(main.getByText(words.noOther)).toBeVisible();
+        await expect(main.getByText(words.promises)).toHaveCount(0);
+      }
+    });
+
+    test("does not offer to confirm the address", async ({ page }) => {
+      await seed(page, { user: memberOf(lang) });
+      await page.goto(`/${lang}/account`);
+      const main = page.locator("#main:visible");
+      await expect(main.getByText(words.unconfirmed)).toBeVisible();
+      await expect(main.getByText(words.promises)).toHaveCount(0);
+    });
+  });
+}
