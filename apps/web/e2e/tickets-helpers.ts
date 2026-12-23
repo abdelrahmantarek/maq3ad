@@ -6,7 +6,7 @@ import enCommon from "../src/i18n/en/common";
 import enMatches from "../src/i18n/en/matches";
 import enTickets from "../src/i18n/en/tickets";
 
-/* The site has to run with NEXT_PUBLIC_API_MODE=mock: these tests steer the pretend server. */
+/* What steers the pretend server needs a site built with NEXT_PUBLIC_API_MODE=mock. */
 
 export type Lang = "ar" | "en";
 export const texts = {
@@ -80,6 +80,49 @@ export async function keepBestSeats(page: Page, lang: Lang, seats = 1): Promise<
   await picker(page, "[data-action=best-overall]").click();
   await picker(page, "[data-part=card] [data-action=toggle-seat]").click();
   await expect(basketCount(page)).toHaveText(digits(seats, lang)!);
+}
+
+/**
+ * Chooses seats by touch: a tap on a stand, one that comes closer, then one for each seat.
+ * Open the stadium with reduced motion, so that it stands still and the camera does not fly:
+ * taps during a flight are left out on purpose. Each tap is judged by what it did, not by time.
+ */
+export async function pickWithFinger(page: Page, seats: number): Promise<void> {
+  const box = (await main(page).locator(".sm-scene canvas").boundingBox())!;
+  const tap = (x: number, y: number) => page.touchscreen.tap(box.x + box.width * x, box.y + box.height * y);
+  const root = main(page).locator(".sm");
+  const picks = picker(page, ".sm-picks .sm-pick");
+  const became = (check: () => Promise<boolean>) =>
+    expect
+      .poll(check, { timeout: 1500, intervals: [50, 100] })
+      .toBe(true)
+      .then(
+        () => true,
+        () => false,
+      );
+
+  for (const y of [0.47, 0.44, 0.5, 0.41, 0.53]) {
+    await tap(0.5, y);
+    if (await became(async () => (await root.getAttribute("data-mode")) === "block")) break;
+  }
+  await expect(root).toHaveAttribute("data-mode", "block");
+
+  // The first tap in a block comes closer and picks nothing. Later ones may meet a seat that is
+  // taken, so many places are tried, further apart than a chair is wide.
+  await page.waitForTimeout(300);
+  await tap(0.5, 0.42);
+  await page.waitForTimeout(500);
+  await expect(picks).toHaveCount(0);
+  const spots = [0.42, 0.3, 0.54, 0.36, 0.48, 0.6].flatMap((y) =>
+    [0.5, 0.24, 0.76, 0.37, 0.63, 0.12, 0.88].map((x) => [x, y] as const),
+  );
+  for (const [x, y] of spots) {
+    const before = await picks.count();
+    if (before >= seats) break;
+    await tap(x, y);
+    await became(async () => (await picks.count()) > before);
+  }
+  await expect(picks).toHaveCount(seats);
 }
 
 /** From the 3D stadium to the checkout. */

@@ -153,6 +153,8 @@ test.describe("checkout", () => {
     await openStadium(page, "en");
     await keepBestSeats(page, "en");
     await goToCheckout(page, "en");
+    // The end is noticed by a clock that runs, so it has to be running.
+    await expect(main(page).getByRole("timer").first()).toHaveText(/\d\d:\d\d/);
     await mock(page, (server, ms) => server.advance(ms), minutes(11));
     await expect(main(page).getByText(common.hold.expiredHold)).toBeVisible();
     await expect(payButton(page, "en")).toBeDisabled();
