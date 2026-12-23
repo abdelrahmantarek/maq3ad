@@ -80,6 +80,8 @@ export async function api<T>(path: string, init: ApiInit = {}): Promise<T> {
   const startedAt = isServer ? 0 : Date.now();
   const response = await send(path, init);
   if (response.status === 204) return undefined as T;
+  // "Accepted" may come with nothing to read.
+  if (response.status === 202 && (await response.clone().text()).trim() === "") return undefined as T;
   return read<T>(response, startedAt, isServer ? 0 : Date.now());
 }
 
