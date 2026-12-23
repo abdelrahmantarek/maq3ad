@@ -141,7 +141,7 @@ export function Page({
 }
 
 export function Facts({ children }: { children: ReactNode }) {
-  return <dl className="grid grid-cols-[minmax(6rem,auto)_minmax(0,1fr)] gap-x-4 gap-y-2.5">{children}</dl>
+  return <dl className="grid grid-cols-[minmax(min(6rem,33%),auto)_minmax(0,1fr)] gap-x-4 gap-y-2.5">{children}</dl>
 }
 
 export function Fact({ term, children }: { term: string; children: ReactNode }) {
