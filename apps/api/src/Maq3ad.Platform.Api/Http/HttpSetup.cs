@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace Maq3ad.Platform.Api.Http;
 
@@ -49,6 +50,14 @@ internal static class HttpSetup
         services.Configure<ForwardedHeadersOptions>(forwarded =>
         {
             forwarded.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+            // The header is read from the right, the end written by the proxy nearest to us, and only past proxies we
+            // know: the first other address is the visitor, and whatever a visitor made up stands to its left. Without
+            // a known proxy as the sender nothing is read. Said in full so that no default can loosen it.
+            forwarded.ForwardLimit = null;
+            forwarded.KnownProxies.Clear();
+            forwarded.KnownIPNetworks.Clear();
+            forwarded.KnownProxies.Add(IPAddress.IPv6Loopback);
+            forwarded.KnownIPNetworks.Add(new System.Net.IPNetwork(IPAddress.Parse("127.0.0.0"), 8));
             foreach (var proxy in api.TrustedProxies)
             {
                 if (System.Net.IPNetwork.TryParse(proxy, out var network))
@@ -71,6 +80,15 @@ internal static class HttpSetup
 
     public static WebApplication UseHttp(this WebApplication app)
     {
+        if (!app.Environment.IsDevelopment()
+            && app.Services.GetRequiredService<IOptions<ApiOptions>>().Value.TrustedProxies.Length == 0)
+        {
+            app.Logger.LogWarning(
+                "Api:TrustedProxies is empty. Behind a proxy every visitor then has the proxy's address and shares one "
+                + "rate limit: ten wrong passwords a minute lock everybody out of signing in. List the proxies' addresses, "
+                + "see 'Proxies and addresses' in docs/architecture.md.");
+        }
+
         app.UseForwardedHeaders();
         app.UseSecurityHeaders(app.Environment);
         app.UseExceptionHandler(failed => failed.Run(WriteExceptionAsync));
