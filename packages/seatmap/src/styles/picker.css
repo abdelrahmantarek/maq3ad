@@ -894,8 +894,11 @@
   }
 }
 
-/* Phones: one column, with the panel for the current step at the bottom. */
-@container sm (max-width: 720px) {
+/*
+ * Phones: one column, with the panel for the current step at the bottom. A small phone
+ * held sideways has no height for that and gets the wide layout further down instead.
+ */
+@container sm (max-width: 540px) or ((max-width: 720px) and (min-height: 421px)) {
   .sm-ui {
     --sm-gap: 10px;
     grid-template:
@@ -1017,7 +1020,7 @@
 }
 
 /* Small phones have no room for the map next to the stadium. */
-@container sm (max-width: 720px) and (max-height: 640px) {
+@container sm (max-width: 540px) and (max-height: 640px) {
   .sm-minimap,
   .sm-hint,
   .sm-legend .sm-note {
@@ -1026,7 +1029,7 @@
 }
 
 /* Phones held sideways. */
-@container sm (min-width: 721px) and (max-height: 520px) {
+@container sm ((min-width: 721px) and (max-height: 520px)) or ((min-width: 541px) and (max-height: 420px)) {
   .sm-ui {
     gap: 8px;
   }
@@ -1042,6 +1045,8 @@
   .sm-meta,
   .sm-bar,
   .sm-chip span,
+  .sm-party > span,
+  .sm[data-mode='stadium'] .sm-crumbs,
   .sm-legend h2,
   .sm-legend .sm-note,
   .sm-minimap h2,
@@ -1052,6 +1057,25 @@
   .sm-legend,
   .sm-card {
     padding: 10px 12px;
+  }
+
+  /* The place of the stadium's name is free here, and height is what is short. */
+  .sm-legend {
+    grid-row: 2 / 4;
+  }
+
+  .sm-finder {
+    grid-template-columns: auto minmax(0, 1fr);
+    margin-block: 8px 0;
+  }
+
+  .sm-finder .sm-btn {
+    padding-inline: 6px;
+    font-size: calc(0.85 * var(--sm-rem));
+  }
+
+  .sm-tools .sm-btn {
+    white-space: nowrap;
   }
 
   .sm-sub {

@@ -20,3 +20,11 @@ export type {
   SeatPickerTeam,
 } from './ui/picker';
 export * from './core';
+
+/**
+ * Starts downloading the 3D code before there is anything to mount, so that it arrives
+ * together with the stadium's data instead of after it.
+ */
+export function preloadStadium(): void {
+  import('./scene/StadiumScene').catch(() => undefined);
+}

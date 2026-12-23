@@ -90,7 +90,7 @@ interface CloseWatcherLike {
 }
 
 /** Below this width the panels are stacked: see picker.css. */
-const NARROW = 720;
+const isStacked = (width: number, height: number) => width <= 540 || (width <= 720 && height > 420);
 
 const esc = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] ?? c);
@@ -377,7 +377,7 @@ export function mountSeatPicker(container: HTMLElement, options: SeatPickerOptio
   function syncInsets(): void {
     if (!scene) return;
     const box = root.getBoundingClientRect();
-    if (box.width > NARROW) {
+    if (!isStacked(box.width, box.height)) {
       scene.setInsets(0, 0);
       return;
     }
