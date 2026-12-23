@@ -67,7 +67,7 @@ function Board({ left, className }: { left: number | null; className?: string })
       {cells.map((cell) => (
         <div
           key={cell.label}
-          className="grid justify-items-center rounded-seat border border-line-soft bg-surface-2 px-1 pt-2 pb-1.5"
+          className="grid min-w-0 justify-items-center rounded-seat border border-line-soft bg-surface-2 px-0.5 pt-2 pb-1.5"
         >
           <bdi dir="ltr" className="text-2xl leading-tight font-bold tabular-nums">
             {cell.value === undefined ? "–" : formatNumber(cell.value, locale)}

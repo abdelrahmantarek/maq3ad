@@ -78,8 +78,8 @@ const common: typeof ar = {
   time: {
     days: "days",
     hours: "hours",
-    minutes: "minutes",
-    seconds: "seconds",
+    minutes: "min",
+    seconds: "sec",
     fiveMinutesLeft: "Five minutes left.",
     oneMinuteLeft: "One minute left.",
     ended: "Time is up.",
