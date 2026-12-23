@@ -1,0 +1,398 @@
+# Customer site: UI kit and shared code
+
+What `apps/web` offers to every feature. Import components by file, for example
+`import { Button } from "@/components/ui/button"`; there is no barrel file.
+Every component in every state: `/ar/ui-kit` and `/en/ui-kit` (mock mode only).
+
+Contents: [Look](#look) · [Page frame](#page-frame) · [Components](#components) ·
+[Booking parts](#booking-parts) · [Texts](#texts) · [Session](#session) ·
+[Server clock](#server-clock) · [Formatting](#formatting) ·
+[Loading, empty, error](#loading-empty-error) · [Caching in Next 16](#caching-in-next-16) ·
+[Search engines](#search-engines) · [Security headers](#security-headers) ·
+[Checklist](#checklist-for-a-new-page)
+
+## Look
+
+"Stadium night": dark, quiet surfaces and one lit thing. Turquoise is the lit seat, so use
+it for the main action, the selected item and links, and nothing else. Green (`pitch`) is
+only for what is about a pitch. One primary button per view.
+
+All raw values live in `src/styles/tokens.css`. Only the project's own scale compiles:
+
+| Kind | Classes |
+|---|---|
+| Surfaces | `bg-bg` `bg-bg-raised` `bg-surface` `bg-surface-2` `bg-surface-3` |
+| Text | `text-text` `text-muted` `text-subtle` |
+| Lines | `border-line-soft` `border-line` `border-line-control` (borders that alone show a control) |
+| Accent | `bg-accent` `text-accent-ink` (text on it) `text-accent-text` `bg-accent-soft` `border-accent-line` |
+| Pitch | `bg-pitch` `text-pitch-text` `bg-pitch-soft` |
+| States | `warn` `danger` `success` `info`, each with `-soft`; `warn-line` `danger-line` `danger-solid` |
+| Type | `text-xs` to `text-4xl` (fluid from `xl` up), `font-normal` and `font-bold` only |
+| Corners | `rounded-xs` `rounded-control` `rounded-card` `rounded-panel` `rounded-seat` `rounded-full` |
+| Shadows | `shadow-raised` `shadow-overlay` `shadow-lit` |
+| Breakpoints | `sm` 480, `md` 768 (header replaces the bottom bar), `lg` 1024, `xl` 1280 |
+
+In plain CSS use the variables (`var(--mq-surface)`, `var(--mq-base)`, `var(--mq-ease)`).
+Motion durations become `0s` with reduced motion, so never write a raw duration.
+Spacing uses Tailwind's numeric scale. Named widths: `max-w-prose` `max-w-narrow` `max-w-shell`;
+`max-w-md` and friends do not exist, use `max-w-112` (numbers are quarter rems).
+
+Utilities: `shell` (centred column), `link` (link in running text), `flip-rtl` (arrows),
+`above-nav` (bottom edge above the phone's bar), `short:` (a phone on its side).
+
+RTL: write `ms-` `me-` `ps-` `pe-` `start-` `end-` `text-start`, never left and right.
+`<ChevronEndIcon>` and `<ArrowEndIcon>` already point with the reading direction.
+
+## Page frame
+
+The root layout provides header, bottom bar, footer, demo strip, toasts, session and the
+`common` texts. A page returns exactly one `<Page>`:
+
+```tsx
+import { Page, PageHeader, Section } from "@/components/ui/page";
+
+<Page>
+  <PageHeader title={t.title} intro={t.intro} action={<LinkButton …/>} />
+  <Section title={t.upcoming} action={<Link className="link" …/>}>…</Section>
+</Page>
+```
+
+| Component | Props |
+|---|---|
+| `Page` | `width`: `"shell"` (default), `"prose"`, `"narrow"` (one form), `"bleed"`; `immersive` hides footer, bottom bar and demo strip (the "Demo" badge stays) and is meant for the 3D picker |
+| `PageHeader` | `title` (the only `h1`), `intro`, `action`, `back` |
+| `Section` | `title` (`h2`), `intro`, `action`, `id` |
+| `ActionBar` | Total and main button: sticks above the bottom bar on phones, an ordinary block from `md` up |
+
+Sizes to respect: sticky things start at `top-(--mq-header-h)`; the phone's bottom bar takes
+`--mq-bottom-inset`. A full-height screen is `h-[calc(100dvh-var(--mq-header-h))]` with
+`immersive`.
+
+Wide screens are designed as a website: columns, a side column for the summary, dialogs in
+the centre. Do not stretch the phone layout.
+
+The slots `AccountMenu` (header) and `PendingBar` (hangs under the header) are already placed;
+fill the file in your feature. Both may render `null`. `AccountMenu` should keep a fixed size
+(`size-11`) while the session loads so the header does not shift.
+
+The payment bar marks itself with `data-pending-bar`, is `--mq-pending-h` high and moves the
+page down by that much, so it never lands on a button someone is about to press. While it is
+there `--mq-header-h` inside the page counts it: a sticky column that starts at
+`var(--mq-header-h)` stays clear of it without doing anything.
+
+On the home page `HomeNextUp`, `HomeMatches` and `HomePitches` stand in this order between the
+hero and "How it works". They are part of the prerendered page: read public data in a
+`"use cache"` function and the visitor's in the browser. There is no `<Suspense>` around them,
+because a large one is sent after the rest of the page and pushes it down when it arrives.
+`HomeMatches` and `HomePitches` render a `Section`; the space between sections comes from the
+page.
+`HomeNextUp` brings its own bottom margin, because most visitors never see it, and holds its
+height while it loads for visitors who have a session.
+
+## Components
+
+### Buttons — `ui/button`
+
+```tsx
+<Button onClick={save} busy={saving} icon={<TicketIcon />}>{t.save}</Button>
+<LinkButton href={localePath(locale, "/matches")} variant="secondary">{t.matches}</LinkButton>
+<IconButton label={t.close} icon={<CloseIcon />} onClick={close} />
+```
+
+`variant`: `primary` (default), `secondary`, `ghost`, `danger`. `size`: `sm`, `md`, `lg`.
+`block` fills the width. `busy` shows a spinner, keeps size and focus, and ignores presses.
+Use `LinkButton` whenever the address changes. `buttonClass(variant, size)` dresses other
+elements. `type` is `"button"` unless you pass `type="submit"`.
+
+### Fields — `ui/field`
+
+```tsx
+<Input label={t.email} type="email" dir="ltr" autoComplete="email" error={errors.email} hint={t.emailHint} />
+<Select label={t.sport} value={sport} onChange={…}><option …/></Select>
+<Textarea label={t.notes} optional />
+<Checkbox label={t.remember} checked={on} onChange={…} error={…} />
+<RadioGroup label={t.surface} value={value} onChange={setValue} options={[{ value, label, hint }]} />
+```
+
+`label` is required on all; `hideLabel` keeps it for screen readers only. `error` marks the
+field, ties the message to it and announces it. Fields are required unless `optional`.
+`start` puts an icon inside an `Input`, `end` one `<IconButton>` (show the password, clear the
+search); `locked` with `readOnly` shows a lock. Native
+attributes and `ref` pass through. Numbers, e-mails and codes take `dir="ltr"`.
+Focus the first wrong field on submit; put `noValidate` on the form.
+
+### Dialog — `ui/dialog`
+
+```tsx
+<Dialog open={open} onClose={() => setOpen(false)} title={t.cancelTitle} description={t.cancelText}
+  footer={<><Button variant="danger" …/><Button variant="ghost" …/></>}>
+  …
+</Dialog>
+```
+
+The only dialog: a window in the centre on wide screens and a sheet from the bottom on
+phones. `placement="side"` is a panel along the end edge on wide screens. `size`: `sm`, `md`,
+`lg`. `dismissible={false}` while a request runs. Focus, Escape, scroll lock and closing when
+the visitor leaves the page are handled. First button in `footer` is the main one.
+
+### Messages
+
+| Component | Use |
+|---|---|
+| `toast({ message, tone, action, duration })` from `ui/toast` | What just happened. `tone`: `neutral`, `success`, `info`, `danger` |
+| `Notice` from `ui/notice` | Something to know at this point of the page. `tone`: `info`, `success`, `warn`, `danger`; `title`, `action`; `live` announces one that appears after an action |
+| `EmptyState` from `ui/empty-state` | `icon`, `title`, `children`, `action`, `headingLevel` |
+| `ErrorState` from `ui/error-state` | `error`, `onRetry`, `busy`, `title`, `action` |
+| `useErrorText()` from `ui/error-state` | `toast({ message: errorText(error), tone: "danger" })` |
+
+### Showing things
+
+| Component | Use |
+|---|---|
+| `Card`, `CardLink` from `ui/card` | `Card` takes `as` and `padded`; `CardLink` is one link, with nothing pressable inside |
+| `Badge`, `StatusPill` from `ui/badge` | `tone`: `neutral` `accent` `success` `warn` `danger` `info` `pitch` |
+| `Price` from `ui/price` | `minor`, `currency`, `locale`. Always the total, fee included |
+| `DateTime` from `ui/date-time` | `iso`, `timeZone` (of the venue), `locale`, `format`, `showZone` for deadlines |
+| `RichText` from `ui/rich-text` | A sentence with components in its placeholders: `<RichText text={t.x} values={{ total: <Price …/> }} />` |
+| `Countdown` from `ui/countdown` | `to`, `variant`: `"clock"` or `"board"`, `onEnd`, `announce` |
+| `Segmented`, `SegmentedLinks`, `Tabs` from `ui/segmented` | Values in place; addresses; panels of one subject |
+| `Pagination` from `ui/pagination` | `path`, `query`, `page`, `pageSize`, `total`. Works from a server component |
+| `Skeleton`, `LoadingRegion` from `ui/skeleton` | See [Loading](#loading-empty-error) |
+| Icons from `ui/icons` | 1.25rem unless given a size class. Decorative: the words next to them carry the meaning |
+
+There is no image content in the API, so there is no image viewer. If photos of pitches are
+ever added, build one shared viewer here first.
+
+## Booking parts
+
+Both checkouts use the same parts, so they feel like one product. Folder
+`components/booking`. All need the root layout's providers only; their texts are in `common`.
+
+```tsx
+"use client";
+const contact = useContactForm();
+const consent = useConsentForm();
+
+async function submit() {
+  const who = contact.validate();        // shows and focuses mistakes
+  const acceptance = who && consent.validate();
+  if (!who || !acceptance) return;
+  try {
+    await ensureSession();
+    const order = await api.checkout({ contact: who, acceptance, requestId });
+    contact.clear();
+  } catch (error) {
+    if (consent.handleError(error)) return;   // terms_outdated
+    contact.showServerErrors(error);          // validation_failed, next to the fields
+    toast({ message: errorText(error), tone: "danger" });
+  }
+}
+
+<ContactFields form={contact} />
+<ConsentCheckbox form={consent} />
+```
+
+| Component | Props and behaviour |
+|---|---|
+| `useContactForm()` + `ContactFields` | Demo mode: sample details, locked, with a notice. Otherwise prefilled from the user and kept for the tab until `clear()`. `validate()` returns the phone in E.164 |
+| `useConsentForm()` + `ConsentCheckbox` | Empty box for terms, cancellation and age; a second one when `legal.transferConsentRequired`. `validate()` returns the contract's `acceptance`. Registration uses it too |
+| `CancellationNotice` | `kind`: `"tickets"` or `"pitch"`, `totalMinor`, `deadline` (`cancelDeadlineAt`), `timeZone`, `cancellable` (`cancellableAfterPayment`), `hoursBefore` (pitches). Place it right above the pay button |
+| `PriceSummary` | `lines: { key, label, detail, totalMinor }[]`, `pricing` from the API, `title` |
+| `HoldTimer` | `expiresAt`, `kind`: `"hold"` or `"payment"`, `onExpire`, `expiredAction`, `compact`. Turns into an explanation at the end |
+| `DemoPayPanel` | `totalMinor`, `onPay(outcome, requestId)` resolving to `"paid"` or `"declined"`, `beforePay`, `disabled`. A retry after a lost answer reuses the same `requestId`; double presses are ignored |
+| `BookingStatusPill` | `status` of an order or a booking |
+
+Rules: nothing here has, or may get, a card field or a payment logo. Figures come from the
+API; components never add prices up.
+
+## Texts
+
+Texts live in `src/i18n/{ar,en}/<namespace>.ts`; the English file is typed as the Arabic one,
+so a missing text does not compile. No text inside components.
+
+Server components read the dictionary:
+
+```tsx
+const { matches: t, common } = await getDictionary(locale);
+```
+
+Client components read what a provider above them passed. The layout passes `common`; a
+feature wraps its own client part once and sends only its namespace to the browser:
+
+```tsx
+// server component
+<MessagesProvider locale={locale} messages={{ matches: dict.matches }}><MatchFilters /></MessagesProvider>
+
+// client component
+const t = useMessages("matches");
+const locale = useLocale();
+```
+
+Providers nest and add up. Never import `@/i18n/ar` or `getDictionary` in a client component:
+it would ship both languages.
+
+Sentences with values use placeholders: `fill(t.page, { page })` for text, `<RichText>` for
+components. Counted nouns use `plural(locale, n, { one, two, few, many, other })`; Arabic
+needs all of them. Do not build sentences from pieces.
+
+Links: `localePath(locale, "/matches")`, always.
+
+## Session
+
+```tsx
+const { status, user, demo, legal } = useSession();
+await ensureSession();       // before the first action that needs a session (hold, checkout)
+await refreshSession();      // after something changed on the server
+setSessionUser(user);        // with the user an auth call returned; null after signing out
+```
+
+- `status`: `"loading"`, `"ready"`, `"error"`. Prerendered HTML is always `"loading"`, so
+  reserve space and do not flash "signed out".
+- Opening a page never creates a session; `ensureSession()` creates a guest, once, even when
+  called in parallel. It throws `ApiError`.
+- `demo` is `true` until the server says otherwise.
+- Signing in or out in one tab updates the others.
+- `TERMS_VERSION` (`lib/legal.ts`) is what visitors read and what is sent. It must equal the
+  server's `legal.termsVersion`.
+
+Mock mode keeps the user in `mockKeys.user`. To try another deployment, set
+`localStorage["mq-mock:session-config"]` to JSON such as
+`{"demo":false,"legal":{"dataCountry":"DE","transferConsentRequired":true}}` and reload.
+
+## Server clock
+
+The device's clock is never trusted. The API client corrects the offset from every answer
+that carries `serverTime`; nothing to do in features.
+
+- `useNow()` in components: milliseconds, every second, and `null` until the page is live.
+  Render reserved space for `null`.
+- `serverNow()` in event handlers and mocks. Never while rendering.
+
+Countdowns show only real deadlines from the API.
+
+## Formatting
+
+`lib/format.ts`: `formatMoney`, `formatNumber`, `formatInstant(iso, timeZone, locale, style)`,
+`formatDay("2026-12-23", locale, style)`, `localDateOf(iso, timeZone)`, `countryName`.
+Styles: `date` `dateLong` `time` `dateTime` `dateTimeLong` `weekday` `dayMonth` `monthYear`.
+`lib/phone.ts`: `normalizePhone`, `formatPhone`, `toLatinDigits`. Phones, codes and references
+go inside `<bdi dir="ltr">`.
+
+## Loading, empty, error
+
+- **Content that is the same for everyone** (matches, pitches) is rendered on the server from
+  a cached read. No skeleton in front of it.
+- **Content of the visitor** is fetched in the browser inside space that is already reserved:
+  skeletons of the real size inside `<LoadingRegion label={common.ui.loading}>`.
+- **Empty** is an `EmptyState` that says what would be here and how to get it.
+- **Failed** is an `ErrorState` with `onRetry`, in place of the part that failed, never the
+  whole page. Actions that fail say so next to the button or in a toast, and keep the input.
+- A refetch keeps the old content on screen; skeletons are for the first load only.
+
+`app/[locale]/error.tsx`, `not-found.tsx` and the catch-all route give every feature a crash
+page and a 404 inside the site's frame. Call `notFound()` for an unknown match or pitch.
+
+## Caching in Next 16
+
+`cacheComponents` and `partialPrefetching` are on. Read the guides shipped in
+`node_modules/next/dist/docs` before relying on memory.
+
+1. Every page is prerendered. Anything that needs the request (`searchParams`, unknown
+   `params`, `cookies()`) must sit inside `<Suspense>` with a fallback of the same size, or
+   the build fails.
+2. Public data is read in a function marked `"use cache"` with `cacheLife(…)` and
+   `cacheTag(…)`. Never cache anything that depends on the visitor.
+   The API clears them when staff change something, see below.
+3. No `new Date()`, `Date.now()`, `Math.random()` or `crypto` while rendering on the server:
+   the build fails. Use `useNow()` in a client component.
+4. `usePathname()` and `useSearchParams()` need `<Suspense>` on pages with unknown params.
+5. Pages you leave are hidden, not removed, and keep their state for a while. Close menus and
+   sheets when they are hidden (`Dialog` does), and do not assume an effect runs only once.
+   In browser tests use `getByRole`, which skips hidden pages; a bare `h1` finds two.
+6. `<Link>` prefetches the page's shell when it comes into view. Do not add `prefetch={true}`
+   to lists.
+7. The React compiler is on: skip `useMemo` and `useCallback` unless a value must be stable
+   for an outside library.
+8. Heavy libraries load on first use with `next/dynamic` or `import()`. three.js must never
+   reach a page that does not draw the stadium.
+
+### Clearing the cache from the API
+
+`POST /internal/revalidate` lets the API clear cached pages the moment staff change a pitch or
+a match. It is a message between the two servers; the browser never calls it.
+
+```http
+Authorization: Bearer <REVALIDATE_SECRET>
+Content-Type: application/json
+
+{ "tags": ["matches", "match:north-v-south"] }
+```
+
+- Tags: `pitches`, `matches`, `pitch:<slug>`, `match:<slug>`, up to 20 in one message. A new
+  kind of public data needs its tag in `lib/revalidation.ts`, or the message is refused.
+- Answers: `204` cleared, `400` unknown tag or malformed body, `401` missing or wrong secret,
+  `404` no `REVALIDATE_SECRET` in the environment.
+- The data expires at once (`{ expire: 0 }`), so the next visitor waits for the new page and
+  nobody is shown the old one. A page already open in a browser changes on its next visit.
+- The secret is read when the server starts. On a public site it needs 32 characters or more.
+- Several site servers behind one address each keep their own cache: send it to every one.
+
+## Search engines
+
+Only the home page and the legal pages are indexed. Use `pageMetadata` in every page:
+
+```tsx
+export async function generateMetadata({ params }) {
+  const { locale } = await params;
+  return pageMetadata({ locale, path: "/matches", title: t.title, description: t.intro });
+}
+```
+
+`index` is `false` unless given. Everything under the paths in `lib/security-headers.ts`
+(`privatePaths`) also answers with `X-Robots-Tag: noindex`. Never add `Event` or `Offer`
+structured data: the matches are made up.
+
+`robots.txt` closes a copy that runs on localhost and opens a public one. It does not block
+the pages above: a crawler must be able to open them to read `noindex`. The share pictures
+are `public/og/ar.jpg` and `en.jpg` (1200 × 630).
+
+## Legal pages
+
+The texts are in `i18n/*/legal.ts`, one `LegalDocument` per page, drawn by
+`components/legal/legal-page.tsx`. They say what the platform does, so a change in behaviour
+is a change here in the same commit:
+
+- **A rule or a retention period changes on the server:** change `statedRules` in
+  `lib/legal.ts` and read the sentences that use it.
+- **A new cookie or storage key:** add it to the cookies page. `lib/legal.test.ts`
+  looks for `mq:` and `mq_` names in the code and fails when one is missing there.
+- **A new kind of personal data:** add a row to the privacy page, next to `docs/data-map.md`.
+- **The meaning changes:** raise `TERMS_VERSION` and `LEGAL_UPDATED`, and the server's
+  `Legal:TermsVersion` with them. Visitors are then asked to accept again.
+
+The operator's name, address for questions and hosting country come from the environment
+(`SITE_OPERATOR_NAME`, `SITE_CONTACT_EMAIL`, `SITE_HOSTING_COUNTRY`), never from the
+repository. A build for a public address stops when one is missing.
+
+## Security headers
+
+Set in `next.config.ts` from `lib/security-headers.ts`. The content security policy allows
+this origin only: no foreign scripts, fonts, images, frames or requests. Two things to know:
+
+- `script-src` keeps `'unsafe-inline'` because pages are prerendered and Next writes its page
+  data as inline scripts. A nonce needs a render per request and cannot be combined with
+  prerendered shells; hashes would change with every page and every revalidation. Inline
+  event handlers stay blocked (`script-src-attr 'none'`), and nothing in the site uses
+  `dangerouslySetInnerHTML`; keep it that way.
+- Workers and images may come from `blob:` (3D scene, downloads). Anything else that a
+  library asks for is a reason to look for another library.
+
+## Checklist for a new page
+
+- One `<Page>`, one `h1`, headings in order; `pageMetadata` with a title.
+- 320, 360, 390, 768, 1024 and 1440 wide, both languages, text at 130%: nothing cut,
+  overlapping or scrolling sideways.
+- Everything works with the keyboard, focus is visible, targets are at least 44px.
+- State is in words, not only in colour.
+- The network tab shows no other origin, and the console is clean.
+- Loading, empty, error, expired and offline each looked at once.

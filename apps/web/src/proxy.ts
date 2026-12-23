@@ -1,7 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { defaultLocale, locales, type Locale } from "@/i18n/config";
+import { defaultLocale, isLocale, locales, type Locale } from "@/i18n/config";
+import { localeCookie } from "@/lib/routes";
 
+/** The language chosen in the header wins, then the browser's, then Arabic. */
 function preferredLocale(request: NextRequest): Locale {
+  const chosen = request.cookies.get(localeCookie)?.value;
+  if (chosen && isLocale(chosen)) return chosen;
   const header = request.headers.get("accept-language") ?? "";
   for (const part of header.split(",")) {
     const tag = part.split(";")[0]?.trim().toLowerCase() ?? "";
@@ -18,10 +22,14 @@ export function proxy(request: NextRequest) {
   if (hasLocale) return;
   const url = request.nextUrl.clone();
   url.pathname = `/${preferredLocale(request)}${pathname === "/" ? "" : pathname}`;
-  return NextResponse.redirect(url);
+  const response = NextResponse.redirect(url);
+  // The answer depends on the visitor: a shared cache must not hand it to someone else.
+  response.headers.set("Vary", "Accept-Language, Cookie");
+  return response;
 }
 
 export const config = {
-  // Pages only: the API, Next internals and files with an extension are left alone.
-  matcher: ["/((?!api|_next|.*\\..*).*)"],
+  // Pages only: the API, messages from it (/internal), Next's own files and files with an
+  // extension are left alone.
+  matcher: ["/((?!api|internal/|_next|.*\\..*).*)"],
 };

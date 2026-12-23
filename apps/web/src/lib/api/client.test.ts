@@ -1,6 +1,31 @@
-import { describe, expect, it } from "vitest";
-import { newRequestId } from "./client";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { api, newRequestId } from "./client";
 import { ApiError, isApiError } from "./problem";
+
+describe("api", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const answerWith = (body: string | null, status: number) =>
+    vi.stubGlobal("fetch", async () => new Response(body, { status }));
+
+  it.each([
+    [204, null],
+    [202, null],
+    [202, ""],
+  ])("takes a %i without a body for what it is", async (status, body) => {
+    answerWith(body, status);
+    await expect(api("/anything", { method: "POST" })).resolves.toBeUndefined();
+  });
+
+  it("still reads the body of a 202 that has one", async () => {
+    answerWith('{"queued":true}', 202);
+    await expect(api("/anything", { method: "POST" })).resolves.toEqual({ queued: true });
+  });
+
+  it("does not take an empty 200 for an answer", async () => {
+    answerWith("", 200);
+    await expect(api("/anything")).rejects.toThrow();
+  });
+});
 
 describe("api client helpers", () => {
   it("makes request ids the server accepts", () => {

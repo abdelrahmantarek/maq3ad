@@ -1,12 +1,21 @@
 import type { NextConfig } from "next";
+import { parseEnv } from "./src/lib/env";
+import { privatePaths, securityHeaders } from "./src/lib/security-headers";
 
-// The browser only talks to this origin; /api is forwarded to the API server.
-const apiOrigin = process.env.API_INTERNAL_URL ?? "http://127.0.0.1:5320";
+// A wrong or missing value stops the build here instead of surfacing on the live site.
+const env = parseEnv(process.env);
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   reactCompiler: true,
+  poweredByHeader: false,
+  images: {
+    formats: ["image/avif", "image/webp"],
+    qualities: [70, 75],
+    // Our own pictures only: nothing is fetched from another address.
+    remotePatterns: [],
+  },
   transpilePackages: ["@maq3ad/seatmap"],
   turbopack: {
     rules: {
@@ -16,8 +25,30 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  // The browser only talks to this origin; /api is forwarded to the API server.
   async rewrites() {
-    return [{ source: "/api/:path*", destination: `${apiOrigin}/api/:path*` }];
+    return [{ source: "/api/:path*", destination: `${env.API_INTERNAL_URL}/api/:path*` }];
+  },
+  async headers() {
+    return [
+      {
+        // The API answers with its own headers.
+        source: "/((?!api/).*)",
+        headers: securityHeaders({
+          https: env.NEXT_PUBLIC_SITE_URL.startsWith("https:"),
+          development: process.env.NODE_ENV === "development",
+        }),
+      },
+      {
+        source: "/internal/:path*",
+        headers: [{ key: "X-Robots-Tag", value: "noindex" }],
+      },
+      {
+        // Made-up matches and personal pages stay out of search engines, whatever the page says.
+        source: `/:locale(ar|en)/:section(${privatePaths.join("|")})/:rest*`,
+        headers: [{ key: "X-Robots-Tag", value: "noindex" }],
+      },
+    ];
   },
 };
 
