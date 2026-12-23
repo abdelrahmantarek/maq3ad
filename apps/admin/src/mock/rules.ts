@@ -1,0 +1,69 @@
+import { BOOK_AHEAD_DAYS, MAX_SLOTS } from '../features/bookings/limits'
+import type { OpeningHours, SlotPrice } from '../features/pitches/api/types'
+import { spanOf } from '../features/pitches/hours'
+import { addDays, localDate, MINUTE, toInstant, weekdayOf } from '../lib/time'
+
+export { isPeak, spanOf } from '../features/pitches/hours'
+
+/** The booking rules of the server, as far as the panel can notice them. */
+export const FEE_PERCENT = 5
+export const SLOT_MINUTES = 60
+export const GATES_OPEN_HOURS = 3
+export const MATCH_MINUTES = 120
+
+export type Interval = { start: number; end: number }
+
+export function priceOf(priceMinor: number, feePercent = FEE_PERCENT): SlotPrice {
+  const feeMinor = Math.floor((priceMinor * feePercent + 50) / 100)
+  return { priceMinor, feeMinor, totalMinor: priceMinor + feeMinor }
+}
+
+export function windowOf(date: string, hours: OpeningHours[], timeZone: string): Interval | null {
+  const day = hours.find((h) => h.weekday === weekdayOf(date))
+  if (!day) return null
+  const { opens, closes } = spanOf(day)
+  return { start: toInstant(date, opens, timeZone), end: toInstant(date, closes, timeZone) }
+}
+
+export const overlaps = (a: Interval, b: Interval): boolean => a.start < b.end && b.start < a.end
+
+export type StartProblem =
+  | 'too_many_slots'
+  | 'slot_in_past'
+  | 'too_far_ahead'
+  | 'outside_opening_hours'
+  | 'invalid_slot_start'
+
+/** Why a run of consecutive slots cannot be booked, or null. */
+export function startProblem(
+  start: number,
+  slots: number,
+  hours: OpeningHours[],
+  timeZone: string,
+  now: number,
+): StartProblem | null {
+  if (slots > MAX_SLOTS) return 'too_many_slots'
+  if (start <= now) return 'slot_in_past'
+  const date = localDate(start, timeZone)
+  if (date > addDays(localDate(now, timeZone), BOOK_AHEAD_DAYS)) return 'too_far_ahead'
+  const end = start + slots * SLOT_MINUTES * MINUTE
+  const window = [addDays(date, -1), date]
+    .map((day) => windowOf(day, hours, timeZone))
+    .find((w) => w !== null && start >= w.start && end <= w.end)
+  if (!window) return 'outside_opening_hours'
+  return (start - window.start) % (SLOT_MINUTES * MINUTE) === 0 ? null : 'invalid_slot_start'
+}
+
+export function percentOf(part: number, whole: number): number {
+  return whole <= 0 ? 0 : Math.round(Math.min(1, Math.max(0, part / whole)) * 100)
+}
+
+export function maskPhone(phone: string): string {
+  const digits = phone.replace(/\D/g, '')
+  return digits.length < 8 ? '••• •••' : `••• ••• ${digits.slice(-4)}`
+}
+
+export function maskEmail(email: string): string {
+  const at = email.lastIndexOf('@')
+  return `${at > 1 ? email[0] : ''}•••${email.slice(at)}`
+}
