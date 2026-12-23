@@ -938,10 +938,17 @@ export class StadiumScene {
     return new THREE.Vector2(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
   }
 
-  private pickBlock(x: number, y: number): number {
-    this.raycaster.setFromCamera(this.ndc(x, y), this.camera);
-    const hit = this.raycaster.intersectObjects(this.blockHits, false)[0];
-    return hit ? (hit.object.userData.block as number) : -1;
+  /** The block at a point. A finger that lands on an aisle means the stand right beside it. */
+  private pickBlock(x: number, y: number, precise = true): number {
+    for (const reach of precise ? [0] : [0, 6, 12]) {
+      for (let turn = 0; turn < (reach === 0 ? 1 : 8); turn++) {
+        const angle = (turn * Math.PI) / 4;
+        this.raycaster.setFromCamera(this.ndc(x + Math.cos(angle) * reach, y + Math.sin(angle) * reach), this.camera);
+        const hit = this.raycaster.intersectObjects(this.blockHits, false)[0];
+        if (hit) return hit.object.userData.block as number;
+      }
+    }
+    return -1;
   }
 
   /**
@@ -1026,7 +1033,7 @@ export class StadiumScene {
   private click(x: number, y: number, precise: boolean): void {
     if (this.tween) return;
     if (this.mode === 'stadium') {
-      const block = this.pickBlock(x, y);
+      const block = this.pickBlock(x, y, precise);
       if (block >= 0) this.events.onBlockPick(block);
     } else if (this.mode === 'block') {
       const seat = this.pickSeat(x, y, precise);
