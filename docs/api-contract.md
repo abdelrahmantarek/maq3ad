@@ -10,19 +10,22 @@ the file is changed first. Types are written in TypeScript notation.
   `/api/panel/v1` (staff). `GET /api/health` is liveness, `GET /api/health/ready` checks the
   database. Paths below are relative to their base.
 - JSON, `camelCase` properties, enums as `camelCase` strings, no envelope: an endpoint returns
-  the object itself.
+  the object itself. `null` is sent explicitly; properties are never omitted.
 - Instants are ISO-8601 UTC with `Z` (`2027-01-22T18:00:00Z`). Calendar dates are
   `YYYY-MM-DD` and wall-clock times `HH:mm`, both meant in the time zone of the place
   (`timeZone`, an IANA id). The server is the clock: every response that carries a deadline
   also carries `serverTime`, and clients count down against it, not against the device clock.
 - Money is an integer in the smallest currency unit (`…Minor`, piastres) plus `currency`
-  (`"EGP"`). No decimals anywhere. The server computes every price; a client never sends one.
+  (`"EGP"`). No decimals anywhere. The server computes every price; a client never sends one
+  and never adds prices up. Wherever a price is shown to a customer the figure to show is the
+  **total** (`totalMinor` = price + service fee); the split is secondary detail.
 - Ids are UUID strings. Human references use the alphabet `ABCDEFGHJKLMNPQRSTUVWXYZ23456789`:
   ticket orders `MQ-XXXX-XXXX`, pitch bookings `ML-XXXX-XXXX`, tickets `TK-XXXX-XXXX`.
 - Catalogue text is `Localized = { ar: string; en: string }`; the client picks.
 - Lists: `Paged<T> = { items: T[]; total: number; page: number; pageSize: number }`,
   `page` starts at 1, `pageSize` defaults to 20 and is capped at 100.
 - Rows of another customer answer `404`, never `403`.
+- Personal data never travels in a URL: searches by name, phone or e-mail are `POST` bodies.
 
 ### Errors
 
@@ -48,6 +51,8 @@ General codes: `validation_failed` 400, `client_header_required` 400, `unauthent
 
 - The session is an `HttpOnly`, `SameSite=Lax` cookie (`Secure` outside development):
   `mq_session` for customers, `mq_panel` for staff. Nothing is kept in `localStorage`.
+  Opening a page never creates a session; `POST /auth/guest` does, right before the first
+  action that needs one.
 - Every `POST`, `PUT`, `PATCH`, `DELETE` must carry the header `X-Maq3ad-Client` (any
   non-empty value such as `web/1`) and must not come from another site (`Origin` /
   `Sec-Fetch-Site` are checked). Otherwise `client_header_required` / `cross_site_blocked`.
@@ -57,6 +62,38 @@ General codes: `validation_failed` 400, `client_header_required` 400, `unauthent
   therefore safe.
 - Optimistic concurrency: mutable resources expose `version: number`; updates send it back
   and get `version_conflict` when it is stale.
+- Polling: `GET /matches/{id}/seats` and the panel's `GET /calendar` answer with an `ETag`
+  and honour `If-None-Match` (`304`). There are no web sockets; a client refetches after its
+  own writes and polls while the screen is open (seats every 8 s, calendar every 15 s).
+
+### Demo mode and consent
+
+`GET /auth/session` tells every client how the deployment is configured:
+
+```ts
+type SessionInfo = {
+  user: User | null;
+  demo: boolean;
+  legal: { termsVersion: string; dataCountry: string;      // ISO 3166-1 alpha-2
+           transferConsentRequired: boolean };
+  serverTime: string;
+};
+type Acceptance = { terms: true; termsVersion: string; dataTransfer?: boolean };
+```
+
+- **Demo mode** (`demo: true`, the default outside development) guarantees that no real
+  personal data is stored. The server then: accepts only e-mail addresses on the reserved
+  domains `example.com`, `example.org`, `example.net` and `*.test` (`demo_email_only` 422);
+  replaces every customer-supplied name and phone (profile, booking contact, manual staff
+  bookings) with sample values; discards free text written by customers (`note`, `reason`).
+  Clients show a "sample details" notice, prefill and lock those fields, and still send them.
+- **Consent.** Registration and both checkouts carry `acceptance`. One unticked checkbox
+  covers the terms, the cancellation policy and being 18 or older; the server stores each
+  consent with the version, language and time, and never edits those rows. A stale
+  `termsVersion` answers `terms_outdated` 409 (`params.current`). When
+  `transferConsentRequired` is true, `acceptance.dataTransfer` must be `true`
+  (`transfer_consent_required` 422). Marketing consent is separate, never pre-ticked, never
+  required, and can be withdrawn with one `PATCH /me`.
 
 ## 2. Customers: accounts (`/api/app/v1`)
 
@@ -72,31 +109,36 @@ type User = {
   marketingConsent: boolean;
   createdAt: string;
 };
+type Contact = { name: string; phone: string };
 ```
 
 | Method and path | Body | Result |
 |---|---|---|
-| `GET /auth/session` | – | `{ user: User \| null; serverTime: string }` |
+| `GET /auth/session` | – | `SessionInfo` |
 | `POST /auth/guest` | – | `{ user: User }`; creates a guest when there is no session, else returns the current user |
-| `POST /auth/register` | `{ name, email, password, phone?, locale, acceptTerms: true, marketingConsent?: boolean }` | `{ user: User }`; a guest session is upgraded in place and keeps its bookings |
+| `POST /auth/register` | `{ name, email, password, phone?, locale, acceptance, marketingConsent?: boolean }` | `{ user: User }`; a guest session is upgraded in place and keeps its bookings |
 | `POST /auth/login` | `{ email, password }` | `{ user: User }`; bookings of the current guest session move to the member |
 | `POST /auth/logout` | – | `204` |
 | `POST /auth/password/forgot` | `{ email }` | `202` always |
-| `POST /auth/password/reset` | `{ email, token, newPassword }` | `204` |
+| `POST /auth/password/reset` | `{ userId, token, newPassword }` | `204` |
 | `POST /auth/email/verify` | `{ userId, token }` | `204` |
 | `POST /auth/email/resend` | – | `202` |
 | `PATCH /me` | `{ name?, phone?, locale?, marketingConsent? }` | `{ user: User }` |
 | `POST /me/password` | `{ currentPassword, newPassword }` | `204`; other sessions are revoked |
-| `GET /me/export` | – | a JSON download with everything stored about the user |
-| `DELETE /me` | `{ confirm: "DELETE", password?: string }` | `204`; personal data is erased, future bookings are released |
+| `GET /me/export` | – | a JSON download with everything stored about the user, consents included |
+| `GET /me/deletion-preview` | – | `{ items: { kind: 'match' \| 'pitch'; id; code; title: Localized; startsAt; refundMinor: number }[]; totalRefundMinor: number; currency: 'EGP' }` |
+| `DELETE /me` | `{ confirm: "DELETE", password?: string }` | `204` |
+
+`DELETE /me` works for guests and members, immediately. Upcoming bookings are cancelled
+(refunded when still inside their cancellation window, as the preview lists); name, e-mail,
+phone, notes and reasons are erased from every table; the bookings themselves stay as
+anonymous records (reference, amounts, dates); sessions and the calendar link are revoked.
 
 Codes: `invalid_credentials` 401 (also for unknown e-mail and locked accounts),
-`email_taken` 409, `invalid_token` 400, `already_member` 409, `password_required` 400.
-Passwords: at least 8 characters with a letter and a digit. Marketing consent is never
-pre-ticked and never required.
-
-In development only, `GET /api/dev/mailbox?to=` lists the e-mails the server would have sent
-(verification, reset, confirmations), so flows can be tested without a mail provider.
+`email_taken` 409, `invalid_token` 400, `already_member` 409, `password_required` 400,
+`demo_email_only` 422, `terms_outdated` 409, `transfer_consent_required` 422.
+Passwords: at least 8 characters with a letter and a digit. Registration asks for a name,
+an e-mail and a password; the phone is optional; nothing else is collected.
 
 ## 3. Customers: matches and tickets
 
@@ -111,9 +153,9 @@ type MatchSummary = {
   competition: Competition; round: Localized | null;
   home: Team; away: Team; stadium: StadiumRef;
   kickoffAt: string;
-  salesStatus: SalesStatus; salesOpenAt: string | null; salesCloseAt: string;
-  priceFromMinor: number | null;      // cheapest total (price + fee)
-  seatsLeft: number | null;           // null unless on sale
+  salesStatus: SalesStatus; salesOpenAt: string; salesCloseAt: string;
+  fromTotalMinor: number | null;      // cheapest seat still available, fee included
+  seatsLeft: number | null;           // a plain number, null unless on sale
   currency: 'EGP';
 };
 
@@ -125,18 +167,23 @@ type MatchCategory = {
 type MatchDetail = MatchSummary & {
   categories: MatchCategory[];
   layoutKey: string; layoutVersion: string; seatCount: number;
-  policy: { maxSeatsPerOrder: number; holdMinutes: number; paymentMinutes: number;
-            cancelUntilHoursBefore: number; feeRatePercent: number };
+  policy: { maxSeatsPerCustomer: number; holdMinutes: number; paymentMinutes: number;
+            cancelUntilHoursBefore: number; feeRatePercent: number; gatesOpenHoursBefore: number };
+  cancelDeadlineAt: string;           // kick-off minus cancelUntilHoursBefore
   serverTime: string;
 };
 ```
 
+`salesStatus` is derived by the server: `cancelled`; else `finished` from 120 minutes after
+kick-off; else `closed` after `salesCloseAt` or while staff paused sales; else `scheduled`
+before `salesOpenAt`; else `soldOut` when nothing is left; else `onSale`.
+
 | Method and path | Result |
 |---|---|
-| `GET /matches?from=&to=&teamId=&competitionId=&status=&page=&pageSize=` | `Paged<MatchSummary>`, ordered by kick-off; `from`/`to` are dates |
+| `GET /matches?from=&to=&teamId=&competitionId=&status=&page=&pageSize=` | `Paged<MatchSummary>`, ordered by kick-off; `from`/`to` are dates; past matches only when asked for |
 | `GET /matches/{slug}` | `MatchDetail` |
 | `GET /teams`, `GET /competitions` | arrays, for filters |
-| `GET /stadiums/{slug}/layout` | `StadiumLayout` |
+| `GET /stadiums/{slug}/layout` | `StadiumLayout` (immutable per `version`, cache it) |
 | `GET /matches/{id}/seats` | `SeatMapState`; supports `If-None-Match` |
 
 ```ts
@@ -169,7 +216,7 @@ and verifies them against `blocks`.
 ### Holding seats
 
 A hold is the customer's basket for one match. It has **one** deadline, set when the first
-seat is held (`holdMinutes`, 10) and not extended by later changes.
+seat is held (`holdMinutes`, 10) and never extended by later changes or by reloading.
 
 | Method and path | Body | Result |
 |---|---|---|
@@ -178,62 +225,85 @@ seat is held (`holdMinutes`, 10) and not extended by later changes.
 | `DELETE /matches/{id}/hold` | – | `204` |
 
 ```ts
-type SeatLine = { seat: number; block: string; row: number; number: number;
-                  categoryId: number; priceMinor: number; feeMinor: number };
+type SeatLine = { seat: number; block: string; row: number; number: number; categoryId: number;
+                  priceMinor: number; feeMinor: number; totalMinor: number };
 type Pricing = { subtotalMinor: number; feesMinor: number; totalMinor: number; currency: 'EGP' };
-type TicketHold = { matchId: string; seats: SeatLine[]; expiresAt: string;
-                    pricing: Pricing; serverTime: string };
+type TicketHold = {
+  matchId: string; seats: SeatLine[]; expiresAt: string; pricing: Pricing;
+  cancelDeadlineAt: string;
+  cancellableAfterPayment: boolean;   // false once the deadline has passed: say so before payment
+  serverTime: string;
+};
 ```
 
 Codes: `seats_unavailable` 409 (`params.seats`; the previous hold is unchanged),
-`invalid_seat` 400, `too_many_seats` 422 (`params.max`), `match_limit_reached` 422
-(`params.max`, `params.owned`: seats per customer per match, confirmed orders included),
-`sales_not_open` 409, `sales_closed` 409. The fee is `round(price × feeRate)` per seat.
+`invalid_seat` 400, `too_many_seats` 422 (`params.max`, `params.owned`: one customer may own
+at most `maxSeatsPerCustomer` seats of a match, counting the hold, unpaid and confirmed
+orders), `sales_not_open` 409, `sales_closed` 409. The fee is `round(price × feeRate)` per
+seat. Two customers can never hold or own the same seat of a match: the database refuses.
 
 ### Orders and tickets
 
 | Method and path | Body | Result |
 |---|---|---|
-| `POST /ticket-orders` | `{ matchId, requestId, contact: { name, phone }, acceptTerms: true }` | `201 TicketOrder` (`pendingPayment`); turns the whole hold into an order |
+| `POST /ticket-orders` | `{ matchId, requestId, contact: Contact, acceptance }` | `201 TicketOrder` (`pendingPayment`); turns the whole hold into an order |
 | `GET /ticket-orders?page=&pageSize=` | – | `Paged<TicketOrder>` of the customer |
 | `GET /ticket-orders/{id}` | – | `TicketOrder` |
 | `POST /ticket-orders/{id}/cancel` | `{ requestId, reason?: string }` | `TicketOrder` |
-| `GET /tickets/{id}/qr.svg` | – | `image/svg+xml`, owner only |
+| `POST /ticket-orders/{id}/accept-change` | `{ requestId }` | `TicketOrder` |
+| `GET /tickets/{id}/qr.svg` | – | `image/svg+xml`, owner only, `Cache-Control: private, no-store` |
 
 ```ts
 type OrderStatus = 'pendingPayment' | 'confirmed' | 'cancelled' | 'expired';
-type PaymentInfo = { id: string; provider: 'demo'; status: 'pending' | 'succeeded' | 'failed' | 'refunded';
-                     amountMinor: number; currency: 'EGP' };
+type PaymentInfo = { id: string; provider: 'demo' | 'onSite';
+                     status: 'pending' | 'succeeded' | 'refunded' | 'cancelled';
+                     amountMinor: number; currency: 'EGP'; attempts: number };
 type Ticket = { id: string; code: string; seat: SeatLine; status: 'valid' | 'used' | 'cancelled';
                 usedAt: string | null };
+// Something staff did that the customer must be told about, since the site is the only channel.
+type ChangeNotice = {
+  kind: 'moved' | 'cancelledByStaff' | 'matchRescheduled' | 'matchCancelled';
+  reason: string; at: string; previousStartsAt: string | null;
+  needsAnswer: boolean;       // moved / rescheduled: accept it, or cancel for a full refund
+};
 type TicketOrder = {
   id: string; code: string; status: OrderStatus;
-  match: MatchSummary; seats: SeatLine[]; pricing: Pricing;
-  contact: { name: string; phone: string };
+  match: MatchSummary; seats: SeatLine[]; pricing: Pricing;      // prices as they were at purchase
+  contact: Contact;
   payment: PaymentInfo | null; paymentDueAt: string | null;
   tickets: Ticket[];                          // filled once confirmed
-  canCancel: boolean; cancelDeadlineAt: string | null;
+  cancelDeadlineAt: string; canCancel: boolean;
+  refundableMinor: number;                    // what cancelling right now gives back
+  refundedMinor: number | null;
+  changeNotice: ChangeNotice | null;
+  termsVersion: string;
   createdAt: string; confirmedAt: string | null; cancelledAt: string | null;
   version: number; serverTime: string;
 };
 ```
 
 State machine: `pendingPayment → confirmed` (payment succeeded) `| expired` (deadline passed,
-seats released) `| cancelled`; `confirmed → cancelled` (by the customer until
-`cancelUntilHoursBefore`, by staff any time; the payment becomes `refunded`, seats are
-released, tickets become `cancelled`). Codes: `hold_not_found` 409, `hold_expired` 409,
-`cancel_window_closed` 409, `order_not_cancellable` 409.
+seats released) `| cancelled`; `confirmed → cancelled`. A customer may cancel a confirmed
+order until `cancelDeadlineAt`, and at any time while `changeNotice.needsAnswer` is true;
+staff may cancel at any time. Cancelling a paid order always refunds the **whole** total, fee
+included; the payment becomes `refunded`, the seats are released and the tickets become
+`cancelled`. When staff reschedule or cancel a match, every confirmed order gets a
+`changeNotice` (a cancelled match is refunded automatically).
+Codes: `hold_not_found` 409, `hold_expired` 409, `cancel_window_closed` 409,
+`order_not_cancellable` 409, `no_pending_change` 409.
 
-The QR encodes an opaque signed token (`MQT1.<id>.<signature>`); only the server can tell
-whether it is valid. Every ticket view shows that the ticket is a demo.
+The QR encodes an opaque signed token (`MQT1.<id>.<signature>`) with no personal data; only
+the server can tell whether it is valid. Every ticket view says that the ticket is a demo.
 
 ### Payments (demo provider)
 
-`POST /payments/{id}/demo` with `{ outcome: 'succeed' | 'fail', requestId }` returns
-`{ payment: PaymentInfo; subject: { kind: 'tickets' | 'pitch'; id: string; status: string } }`.
+`POST /payments/{id}/demo` with `{ outcome: 'succeed' | 'decline', requestId }` returns
+`{ payment: PaymentInfo; declined: boolean;
+   subject: { kind: 'tickets' | 'pitch'; id: string; status: string } }`.
 It stands in for a payment provider's verified callback: success confirms the order or
-booking in the same transaction. Codes: `payment_not_pending` 409, `payment_expired` 409.
-There are no card fields anywhere.
+booking in the same transaction; a decline leaves the payment `pending` (the customer may
+try again until the deadline) and counts an attempt. Codes: `payment_not_pending` 409,
+`payment_expired` 409. There are no card fields and no card data anywhere.
 
 ## 4. Customers: pitches
 
@@ -244,11 +314,13 @@ type Amenity = 'parking' | 'showers' | 'lights' | 'cafe' | 'lockers' | 'balls' |
 type Area = { id: string; slug: string; name: Localized };
 type Facility = { id: string; slug: string; name: Localized; area: Area; address: Localized;
                   timeZone: string; amenities: Amenity[] };
+type SlotPrice = { priceMinor: number; feeMinor: number; totalMinor: number };
 
 type PitchSummary = {
   id: string; slug: string; name: Localized; facility: Facility;
   sport: Sport; surface: Surface; indoor: boolean; players: number;
-  priceMinor: number; peakPriceMinor: number;      // per slot, fee not included
+  offPeak: SlotPrice; peak: SlotPrice;             // per slot
+  fromTotalMinor: number;                          // the lower of the two totals
   feeRatePercent: number; currency: 'EGP';
 };
 
@@ -268,14 +340,15 @@ type PitchDetail = PitchSummary & {
 | Method and path | Result |
 |---|---|
 | `GET /areas` | `Area[]` |
-| `GET /pitches?sport=&areaId=&indoor=&q=&page=&pageSize=` | `Paged<PitchSummary>` |
+| `GET /pitches?sport=&areaId=&indoor=&q=&page=&pageSize=` | `Paged<PitchSummary>` (`q` matches pitch and facility names only) |
 | `GET /pitches/{slug}` | `PitchDetail` |
 | `GET /pitches/{id}/availability?from=YYYY-MM-DD&days=7` | `Availability`; `days` 1–14 |
 
 ```ts
 type SlotStatus = 'free' | 'taken' | 'past' | 'blocked' | 'mine';
 type Slot = { startsAt: string; endsAt: string; localStart: string; localEnd: string;
-              status: SlotStatus; peak: boolean; priceMinor: number; feeMinor: number };
+              status: SlotStatus; peak: boolean;
+              priceMinor: number; feeMinor: number; totalMinor: number };
 type AvailabilityDay = { date: string; weekday: number; closed: boolean; slots: Slot[] };
 type Availability = { pitchId: string; timeZone: string; days: AvailabilityDay[]; serverTime: string };
 ```
@@ -289,11 +362,12 @@ zone, and on daylight-saving changes a day simply has the slots that really exis
 | Method and path | Body | Result |
 |---|---|---|
 | `POST /pitch-bookings` | `{ pitchId, startsAt, slots, requestId }` | `201 PitchBooking` (`held`) |
-| `POST /pitch-bookings/{id}/checkout` | `{ contact: { name, phone }, players?: number, note?: string, acceptTerms: true, requestId }` | `PitchBooking` (`pendingPayment`) |
+| `POST /pitch-bookings/{id}/checkout` | `{ contact: Contact, players?: number, note?: string, acceptance, requestId }` | `PitchBooking` (`pendingPayment`) |
 | `GET /pitch-bookings?page=&pageSize=` | – | `Paged<PitchBooking>` of the customer |
 | `GET /pitch-bookings/{id}` | – | `PitchBooking` |
 | `POST /pitch-bookings/{id}/cancel` | `{ requestId, reason?: string }` | `PitchBooking` |
-| `POST /pitch-bookings/{id}/reschedule` | `{ startsAt, version, requestId }` | `PitchBooking` (same length; optional feature) |
+| `POST /pitch-bookings/{id}/accept-change` | `{ requestId }` | `PitchBooking` |
+| `POST /pitch-bookings/{id}/reschedule` | `{ startsAt, version, requestId }` | `PitchBooking` (same length and same total only; optional feature) |
 
 ```ts
 type PitchBookingStatus = 'held' | 'pendingPayment' | 'confirmed' | 'cancelled' | 'expired'
@@ -302,25 +376,34 @@ type PitchBooking = {
   id: string; code: string; status: PitchBookingStatus;
   pitch: PitchSummary;
   startsAt: string; endsAt: string; timeZone: string; slots: number;
-  lines: { startsAt: string; localStart: string; peak: boolean; priceMinor: number; feeMinor: number }[];
-  pricing: Pricing;
-  contact: { name: string; phone: string } | null; players: number | null; note: string | null;
+  lines: { startsAt: string; localStart: string; peak: boolean;
+           priceMinor: number; feeMinor: number; totalMinor: number }[];
+  pricing: Pricing;                               // prices as they were when the hold was made
+  contact: Contact | null; players: number | null; note: string | null;   // note: 200 chars at most
   holdExpiresAt: string | null; paymentDueAt: string | null; payment: PaymentInfo | null;
-  canCancel: boolean; canReschedule: boolean; cancelDeadlineAt: string | null;
+  cancelDeadlineAt: string;                       // known from the moment of the hold
+  cancellableAfterPayment: boolean;               // false when the deadline has already passed
+  canCancel: boolean; canReschedule: boolean;
+  refundableMinor: number; refundedMinor: number | null;
+  changeNotice: ChangeNotice | null;
+  termsVersion: string | null;
   createdAt: string; confirmedAt: string | null; cancelledAt: string | null;
   version: number; serverTime: string;
 };
 ```
 
 State machine: `held → pendingPayment → confirmed`; `held | pendingPayment → expired`
-(deadline) `| cancelled`; `confirmed → cancelled` (customer until `cancelUntilHoursBefore`,
-staff any time) `| completed | noShow` (staff, or automatically `completed` after the end).
-Two live bookings of one pitch can never overlap: the database refuses the second one.
+(deadline) `| cancelled`; `confirmed → cancelled | completed | noShow` (the last two by
+staff, or automatically `completed` after the end). A customer may cancel a confirmed booking
+until `cancelDeadlineAt` and while `changeNotice.needsAnswer` is true; staff at any time.
+Cancelling a paid booking refunds the whole total. Creating a hold releases the customer's
+earlier `held` booking of the same pitch. Two live bookings of one pitch can never overlap:
+the database refuses the second one.
 Codes: `slot_unavailable` 409, `outside_opening_hours` 422, `slot_in_past` 422,
 `too_far_ahead` 422, `invalid_slot_start` 422, `too_many_slots` 422 (`params.max`),
-`too_many_holds` 422 (a customer may keep two unpaid bookings at a time), `pitch_inactive`
-409, `booking_not_payable` 409, `cancel_window_closed` 409, `booking_not_cancellable` 409.
-The fee is `round(price × feeRate)` per slot.
+`too_many_holds` 422 (two unpaid bookings at a time), `pitch_inactive` 409,
+`booking_not_payable` 409, `cancel_window_closed` 409, `booking_not_cancellable` 409,
+`price_differs` 409, `no_pending_change` 409. The fee is `round(price × feeRate)` per slot.
 
 ## 5. Customers: schedule and calendar
 
@@ -330,13 +413,14 @@ type ScheduleItem = {
   id: string;                  // ticket order id or pitch booking id
   code: string;
   status: 'held' | 'pendingPayment' | 'confirmed' | 'completed' | 'cancelled' | 'expired' | 'noShow';
-  title: Localized;            // "Al-Shorouk v Al-Marfa" / pitch name
+  title: Localized;            // "Oasis Falcons v Marsa Stars" / pitch name
   subtitle: Localized;         // competition and round / sport and facility
   place: { name: Localized; city: Localized };
   startsAt: string; endsAt: string; timeZone: string;   // a match lasts 120 minutes
   quantity: number;            // tickets or slots
   totalMinor: number; currency: 'EGP';
   deadlineAt: string | null;   // hold or payment deadline while unpaid
+  notice: ChangeNotice['kind'] | null;
   path: string;                // site path without the locale, e.g. "/bookings/tickets/<id>"
 };
 ```
@@ -348,44 +432,209 @@ type ScheduleItem = {
 | `GET /me/schedule/pending` | `{ items: ScheduleItem[]; serverTime }`: unpaid holds and orders still within their deadline |
 | `GET /me/schedule.ics` | all upcoming confirmed items as an iCalendar file |
 | `GET /me/schedule/{kind}/{id}.ics` | one item |
-| `POST /me/calendar-feed` | `{ url: string }`: creates or rotates the private subscription link |
+| `GET /me/calendar-feed` | `{ active: boolean; createdAt: string \| null }` |
+| `POST /me/calendar-feed` | `{ url: string }`: creates or rotates the private subscription link; shown once |
 | `DELETE /me/calendar-feed` | `204` |
 | `GET /calendar/{token}.ics` | public, unguessable, revocable; no personal data beyond the bookings themselves |
 
+Guests have a schedule too: everything here works with any session. Site paths used in
+`path`: `/bookings/tickets/{id}` and `/bookings/pitches/{id}`.
+
 ## 6. Staff panel (`/api/panel/v1`)
 
-Roles: `admin` (everything) and `staff` (calendar, bookings, orders, check-in). Two-factor
-(TOTP) is mandatory before any panel data is served.
+Roles: `admin` (everything) and `staff` (calendar, bookings, orders, check-in; no customer
+list, no audit log, no staff management). Two-factor (TOTP) is mandatory before any panel
+data is served. Staff and customers go through the **same** booking rules; a staff move or
+manual booking that would overlap is refused with `slot_unavailable` exactly like a
+customer's. Every panel write, and every view of a customer's file or phone number, is
+recorded in the audit log with the actor. Phone numbers and e-mails are masked in lists
+(`••• ••• 4321`) and revealed one at a time by an audited call.
 
-| Area | Endpoints |
-|---|---|
-| Session | `POST /auth/login { email, password }` → `{ twoFactor: 'required' \| 'setupRequired' }`; `POST /auth/2fa/setup` → `{ sharedKey, otpauthUri, qrSvg }`; `POST /auth/2fa/verify { code }` → `{ user: PanelUser; recoveryCodes?: string[] }`; `GET /auth/session`; `POST /auth/logout` |
-| Calendar | `GET /calendar?from=YYYY-MM-DD&days=1\|7&facilityId=&pitchId=` → `PanelCalendar`; `GET /calendar/month?month=YYYY-MM&facilityId=` → `{ days: { date; bookings; blocks }[] }` |
-| Pitch bookings | `GET /pitch-bookings?q=&status=&pitchId=&from=&to=&page=`; `GET /pitch-bookings/{id}` (with history); `POST /pitch-bookings` (manual: `{ pitchId, startsAt, slots, customer: { name, phone }, paid: boolean, note?, requestId }`); `POST /pitch-bookings/{id}/move { pitchId?, startsAt, version, reason }`; `POST …/cancel`, `…/complete`, `…/no-show` `{ version, reason? }` |
-| Blocks | `POST /pitch-blocks { pitchId, startsAt, endsAt, reason }`; `DELETE /pitch-blocks/{id}` |
-| Pitches | `GET /facilities`; `GET /pitches`; `PATCH /pitches/{id} { priceMinor?, peakPriceMinor?, active?, openingHours?, version }`; `GET /pitches/overview?days=7\|30\|90` |
-| Matches | `GET /matches`; `POST /matches`; `PATCH /matches/{id}` (kick-off, sales window, category prices, status; `version`); `GET /matches/{id}/sales`; `GET /matches/overview` |
-| Ticket orders | `GET /ticket-orders?q=&status=&matchId=&page=`; `GET /ticket-orders/{id}`; `POST /ticket-orders/{id}/cancel { version, reason }` |
-| Check-in | `POST /check-in { code }` (a ticket code or a scanned token, `matchId?`) → `{ result: 'admitted' \| 'alreadyUsed' \| 'cancelled' \| 'wrongMatch' \| 'invalid'; ticket?: …; usedAt? }` |
-| Customers | `GET /customers?q=&page=`; `GET /customers/{id}` |
-| Audit | `GET /audit?actor=&action=&from=&to=&page=` |
-| Staff | `GET /staff`; `POST /staff`; `PATCH /staff/{id}` (admin only) |
+### Session
 
 ```ts
 type PanelUser = { id: string; name: string; email: string; role: 'admin' | 'staff' };
+```
+
+| Method and path | Body | Result |
+|---|---|---|
+| `POST /auth/login` | `{ email, password }` | `{ step: 'twoFactor' \| 'twoFactorSetup' }` (a short-lived pre-auth cookie) |
+| `POST /auth/2fa/setup` | – | `{ sharedKey: string; otpauthUri: string; qrSvg: string }` (only in step `twoFactorSetup`) |
+| `POST /auth/2fa/verify` | `{ code }` (a TOTP code or a recovery code) | `{ user: PanelUser; recoveryCodes: string[] \| null }` (codes only right after setup) |
+| `GET /auth/session` | – | `{ user: PanelUser \| null; demo: boolean; serverTime: string }` |
+| `POST /auth/logout` | – | `204` |
+
+Codes: `invalid_credentials` 401, `invalid_code` 401, `two_factor_required` 401.
+
+### Pitch calendar and bookings
+
+```ts
+type PanelCustomerRef = { id: string | null; name: string; phoneMasked: string };  // id null: walk-in
+type PanelBookingEvent = {
+  id: string; code: string; pitchId: string; startsAt: string; endsAt: string; slots: number;
+  status: PitchBookingStatus; source: 'online' | 'panel';
+  customer: PanelCustomerRef | null;          // null while only held
+  totalMinor: number; paid: boolean; deadlineAt: string | null; note: string | null;
+  version: number;
+};
+type PanelBlock = { id: string; pitchId: string; startsAt: string; endsAt: string; reason: string;
+                    createdBy: string };
 type PanelCalendar = {
   timeZone: string; from: string; days: number; serverTime: string;
-  resources: { pitchId: string; name: Localized; facility: Localized; sport: Sport; active: boolean;
+  resources: { pitchId: string; name: Localized; facility: Localized; sport: Sport;
+               active: boolean; slotMinutes: number;
                hours: { date: string; opens: string | null; closes: string | null }[] }[];
-  events: { id: string; code: string; pitchId: string; startsAt: string; endsAt: string;
-            status: PitchBookingStatus; source: 'online' | 'panel';
-            customer: { name: string; phone: string } | null; totalMinor: number;
-            paid: boolean; deadlineAt: string | null; version: number }[];
-  blocks: { id: string; pitchId: string; startsAt: string; endsAt: string; reason: string }[];
+  events: PanelBookingEvent[];                // live ones, plus cancelled/expired when asked
+  blocks: PanelBlock[];
+};
+type BookingHistory = { at: string; from: PitchBookingStatus | null; to: PitchBookingStatus;
+                        actor: 'customer' | 'staff' | 'system'; actorName: string | null;
+                        reason: string | null }[];
+type PanelBooking = PanelBookingEvent & {
+  pitch: { id: string; name: Localized; facility: Localized }; timeZone: string;
+  pricing: Pricing; players: number | null; payment: PaymentInfo | null;
+  refundableMinor: number; refundedMinor: number | null;
+  createdAt: string; confirmedAt: string | null; cancelledAt: string | null;
+  history: BookingHistory;
 };
 ```
 
-Staff and customers go through the **same** booking rules; a staff move or manual booking
-that would overlap is refused with `slot_unavailable` exactly like a customer's. Every panel
-write is recorded in the audit log with the actor. The exact panel DTOs beyond the ones above
-are documented next to their endpoints as they are built (`docs/api-panel-*.md`).
+| Method and path | Body / query | Result |
+|---|---|---|
+| `GET /calendar` | `from=YYYY-MM-DD&days=1\|7&facilityId=&pitchId=&includeEnded=` | `PanelCalendar` (`ETag`) |
+| `GET /calendar/month` | `month=YYYY-MM&facilityId=&pitchId=` | `{ timeZone: string; days: { date: string; bookings: number; revenueMinor: number; blocks: number }[] }` |
+| `POST /pitch-bookings/search` | `{ q?, status?: PitchBookingStatus[], pitchId?, from?, to?, page?, pageSize? }` | `Paged<PanelBookingEvent>` |
+| `GET /pitch-bookings/{id}` | – | `PanelBooking` |
+| `POST /pitch-bookings` | `{ pitchId, startsAt, slots, customer: Contact, paid: boolean, note?, informedOfPolicies: true, requestId }` | `201 PanelBooking` (`confirmed`; `paid` records an on-site payment) |
+| `POST /pitch-bookings/{id}/move` | `{ pitchId?, startsAt, reason, version, requestId }` | `PanelBooking`; the customer gets a `changeNotice` |
+| `POST /pitch-bookings/{id}/cancel` | `{ reason, version, requestId }` | `PanelBooking`; full refund, `changeNotice` |
+| `POST /pitch-bookings/{id}/mark-paid` | `{ version }` | `PanelBooking` |
+| `POST /pitch-bookings/{id}/complete`, `…/no-show` | `{ version }` | `PanelBooking` |
+| `POST /pitch-bookings/{id}/reveal-phone` | – | `{ phone: string }` (audited) |
+| `POST /pitch-blocks` | `{ pitchId, startsAt, endsAt, reason, requestId }` | `201 PanelBlock`; `slot_unavailable` (`params.bookings`: codes) when it would cover a live booking |
+| `DELETE /pitch-blocks/{id}` | – | `204` |
+
+### Pitches
+
+```ts
+type PanelPitch = PitchSummary & {
+  active: boolean; openingHours: PitchDetail['openingHours']; peakRules: PitchDetail['peakRules'];
+  version: number;
+};
+type PitchesOverview = {
+  from: string; to: string; currency: 'EGP';
+  totals: { bookings: number; revenueMinor: number; cancelled: number; noShow: number;
+            occupancyPercent: number };       // booked slot-hours over open slot-hours
+  byDay: { date: string; bookings: number; revenueMinor: number }[];
+  byPitch: { pitchId: string; name: Localized; bookings: number; revenueMinor: number;
+             occupancyPercent: number }[];
+  byHour: { hour: number; bookings: number }[];
+};
+```
+
+`GET /facilities` → `Facility[]`; `GET /pitches` → `PanelPitch[]`;
+`PATCH /pitches/{id}` `{ priceMinor?, peakPriceMinor?, active?, openingHours?, peakRules?, version }`
+→ `PanelPitch` (existing bookings keep their prices); `GET /pitches/overview?days=7|30|90` →
+`PitchesOverview`.
+
+### Matches, ticket orders and the gate
+
+```ts
+type PanelMatch = MatchSummary & {
+  categories: MatchCategory[]; salesPaused: boolean;
+  sold: number; held: number; revenueMinor: number; version: number;
+};
+type MatchSales = {
+  matchId: string; seatCount: number; sold: number; held: number; available: number;
+  revenueMinor: number; checkedIn: number;
+  byCategory: { categoryId: number; name: Localized; seats: number; sold: number; held: number;
+                revenueMinor: number }[];
+  byDay: { date: string; tickets: number; revenueMinor: number }[];
+};
+type MatchesOverview = {
+  upcoming: number; ticketsSold: number; revenueMinor: number; currency: 'EGP';
+  byMatch: { matchId: string; title: Localized; kickoffAt: string; sold: number; seatCount: number;
+             revenueMinor: number }[];
+  byDay: { date: string; tickets: number; revenueMinor: number }[];
+};
+type PanelTicketOrder = {
+  id: string; code: string; status: OrderStatus;
+  match: { id: string; slug: string; title: Localized; kickoffAt: string };
+  seats: number; totalMinor: number; customer: PanelCustomerRef | null;
+  createdAt: string; version: number;
+};
+type PanelTicketOrderDetail = PanelTicketOrder & {
+  seatLines: SeatLine[]; pricing: Pricing; payment: PaymentInfo | null;
+  refundableMinor: number; refundedMinor: number | null; tickets: Ticket[];
+  history: { at: string; from: OrderStatus | null; to: OrderStatus;
+             actor: 'customer' | 'staff' | 'system'; actorName: string | null; reason: string | null }[];
+};
+type CheckInResult = {
+  result: 'admitted' | 'alreadyUsed' | 'cancelled' | 'wrongMatch' | 'notYetOpen' | 'invalid';
+  ticket: { code: string; block: string; row: number; number: number; category: Localized;
+            match: Localized; kickoffAt: string } | null;       // seat and status only, no person
+  usedAt: string | null;
+};
+```
+
+| Method and path | Body / query | Result |
+|---|---|---|
+| `GET /matches` | `status=&from=&to=&page=&pageSize=` | `Paged<PanelMatch>` |
+| `GET /matches/{id}` | – | `PanelMatch` |
+| `POST /matches` | `{ competitionId, round?: Localized, homeTeamId, awayTeamId, stadiumId, kickoffAt, salesOpenAt?, salesCloseAt?, prices: { categoryId: number; priceMinor: number }[] }` | `201 PanelMatch` |
+| `PATCH /matches/{id}` | `{ kickoffAt?, salesOpenAt?, salesCloseAt?, salesPaused?, prices?, reason?, version }` | `PanelMatch`; a new `kickoffAt` needs `reason` and gives every confirmed order a `changeNotice`; new prices never touch existing orders |
+| `POST /matches/{id}/cancel` | `{ reason, version, requestId }` | `PanelMatch`; every order is cancelled and refunded in full |
+| `GET /matches/{id}/sales` | – | `MatchSales` |
+| `GET /matches/overview` | `days=7\|30\|90` | `MatchesOverview` |
+| `GET /teams`, `GET /competitions`, `GET /stadiums` | – | arrays, for the form |
+| `POST /ticket-orders/search` | `{ q?, status?: OrderStatus[], matchId?, page?, pageSize? }` | `Paged<PanelTicketOrder>` |
+| `GET /ticket-orders/{id}` | – | `PanelTicketOrderDetail` |
+| `POST /ticket-orders/{id}/cancel` | `{ reason, version, requestId }` | `PanelTicketOrderDetail`; full refund, `changeNotice` |
+| `POST /ticket-orders/{id}/reveal-phone` | – | `{ phone: string }` (audited) |
+| `POST /check-in` | `{ code: string; matchId?: string }` (a ticket code or the scanned token) | `CheckInResult`, always `200` |
+| `GET /check-in/stats` | `matchId=` | `{ admitted: number; total: number }` |
+
+### Customers, audit and staff (admin only)
+
+```ts
+type PanelCustomer = {
+  id: string; kind: 'guest' | 'member'; name: string | null;
+  emailMasked: string | null; phoneMasked: string | null;
+  createdAt: string; bookings: number; lastActivityAt: string | null;
+};
+type PanelCustomerDetail = PanelCustomer & {
+  ticketOrders: PanelTicketOrder[]; pitchBookings: PanelBookingEvent[];
+};
+type AuditEntry = {
+  id: string; at: string; actor: { id: string; name: string; role: 'admin' | 'staff' };
+  action: string;                                       // e.g. "pitchBooking.move", "customer.revealPhone"
+  subject: { kind: string; id: string; code: string | null };   // ids, never names
+  summary: string | null;
+};
+type PanelStaff = { id: string; name: string; email: string; role: 'admin' | 'staff'; active: boolean;
+                    twoFactorEnabled: boolean; lastLoginAt: string | null };
+```
+
+| Method and path | Body / query | Result |
+|---|---|---|
+| `POST /customers/search` | `{ q?, page?, pageSize? }` | `Paged<PanelCustomer>` |
+| `GET /customers/{id}` | – | `PanelCustomerDetail` (the view is audited) |
+| `POST /customers/{id}/reveal` | – | `{ email: string \| null; phone: string \| null }` (audited) |
+| `POST /customers/{id}/export` | – | the same JSON the customer's own export gives |
+| `POST /customers/{id}/erase` | `{ confirm: "ERASE", reason }` | `204`; the same erasure as `DELETE /me` |
+| `GET /audit` | `actorId=&action=&from=&to=&page=&pageSize=` | `Paged<AuditEntry>` (read-only) |
+| `GET /staff` | – | `PanelStaff[]` |
+| `POST /staff` | `{ name, email, role }` | `{ staff: PanelStaff; temporaryPassword: string }` |
+| `PATCH /staff/{id}` | `{ role?, active?, resetTwoFactor?: true }` | `PanelStaff` |
+
+There is no bulk export of customers.
+
+## 7. Development helpers
+
+Mapped only when the server runs in development, never elsewhere:
+
+| Method and path | What it does |
+|---|---|
+| `GET /api/dev/mailbox?to=` | the e-mails the server would have sent (verification, reset, confirmations) |
+| `GET /api/dev/totp?email=` | the current two-factor code of a seeded staff account |
+| `POST /api/dev/clock/advance` `{ seconds }`, `DELETE /api/dev/clock` | shifts the server's clock forward (to watch holds and deadlines expire) and resets it |

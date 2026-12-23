@@ -27,3 +27,9 @@ TestResults/
 # Local tooling output
 playwright-report/
 test-results/
+
+# local settings
+appsettings.Local.json
+appsettings.*.local.json
+.env.local
+.env.*.local

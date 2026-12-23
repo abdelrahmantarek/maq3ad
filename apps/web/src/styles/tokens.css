@@ -1,0 +1,10 @@
+/* Design tokens: the only place for raw colour, type and motion values. */
+:root {
+  --bg: #05080f;
+  --text: #f1f5f9;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+}

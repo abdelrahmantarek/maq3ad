@@ -17,7 +17,7 @@ are `HttpOnly` cookies. `docs/api-contract.md` is the contract between server an
 
 ## Server (`apps/api`)
 
-Solution `Maq3ad.Platform.sln`: `src/Maq3ad.Platform.Api` and
+Solution `Maq3ad.Platform.slnx`: `src/Maq3ad.Platform.Api` and
 `tests/Maq3ad.Platform.Api.Tests` (xUnit, real PostgreSQL). `net11.0`, nullable enabled,
 warnings are errors.
 
@@ -36,11 +36,11 @@ warnings are errors.
 Data/PlatformDbContext.<Domain>.cs   DbSets and fluent model configuration (partial class)
 ```
 
-Domains: `Auth` (accounts, sessions), `Payments`, `Schedule`, `Matches` (catalogue, stadium
-layouts), `Ticketing` (holds, orders, tickets, check-in), `Pitches` (facilities, availability,
-bookings, blocks, panel calendar), `Panel` (staff accounts, two-factor, audit, customers).
-Cross-cutting: `Errors/`, `Texts/`, `Http/` (surfaces, request rules, rate limits, security
-headers), `Audit/`, `Cli/`, `Data/`.
+Domains: `Auth` (accounts, sessions, consents), `Payments`, `Schedule`, `Matches` (catalogue,
+stadium layouts), `Ticketing` (holds, orders, tickets, check-in), `Pitches` (facilities,
+availability, bookings, blocks, panel calendar), `Panel` (staff sign-in and two-factor, staff
+accounts, customers, audit viewer). Cross-cutting: `Common/`, `Errors/`, `Http/` (surfaces,
+request rules, rate limits, security headers), `Audit/`, `Demo/`, `Dev/`, `Data/`.
 
 ### Rules every domain follows
 
@@ -72,6 +72,11 @@ headers), `Audit/`, `Cli/`, `Data/`.
 | Something that can be paid | implement `IPaymentSubject` |
 | Holds and deadlines | implement `IExpiring` (called by the expiry worker) |
 | Account export, erasure, guest-to-member merge | implement `IAccountDataSource` |
+| Names, phones and free text from people | pass them through `IDemoMode` before storing |
+| A consent given at checkout | record it with `IConsentLog` |
+| Something staff did or looked at | record it with `IAuditLog` |
+
+The exact signatures, with an example for each, are in `docs/api-extending.md`.
 
 While the domains are built in parallel **no EF migrations are added**: development and test
 databases are created from the model plus `ISchemaExtras`. One initial migration is generated
@@ -101,6 +106,12 @@ src/styles/               tokens (colours, type, motion) – the only place for 
 
 - One HTTP client (`src/lib/api`): adds the client header, turns `Problem` into a typed error,
   never retries a write with a new `requestId`.
+- Features meet through slots, not imports of each other's internals: the home page mounts
+  `features/matches/components/HomeMatches`, `features/pitches/components/HomePitches` and
+  `features/schedule/components/HomeNextUp`; the header mounts
+  `features/auth/components/AccountMenu` and `features/schedule/components/PendingBar`. Each
+  slot belongs to its feature and takes `{ locale }`.
+- How to use the shared primitives, the session and the server clock: `docs/web-ui.md`.
 - `NEXT_PUBLIC_API_MODE=mock` swaps each feature's `http.ts` for its `mock.ts` so screens can
   be built and tested without the server; `live` is the default.
 - Text lives in dictionaries, never in components. Numbers, money and dates go through one
