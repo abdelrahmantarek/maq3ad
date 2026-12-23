@@ -1,6 +1,26 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test } from './support'
 
+test('a phone number is found whole or by its last four digits, in every search', async ({ page, panel, t }) => {
+  await panel.signIn('admin', '/customers')
+  const search = page.getByRole('searchbox')
+  await expect(search).toHaveAccessibleDescription(t.customer.phoneSearch)
+  const row = page.locator('#main tbody tr').filter({ hasText: '@' }).first()
+  await row.getByRole('button').click()
+  await panel.button(t.customers.reveal).click()
+  const phone = (await page.locator('a[href^="tel:"]').getAttribute('href'))!.replace('tel:', '')
+  const rows = page.locator('#main tbody tr')
+  for (const path of ['/customers', '/bookings', '/orders']) {
+    await panel.go(path)
+    await search.fill(phone.slice(-4))
+    await expect(rows.first()).toBeVisible()
+    await search.fill(phone.slice(-6))
+    await expect(page.getByText(t.states.empty, { exact: true })).toBeVisible()
+    await search.fill(phone.replace('+2', ''))
+    await expect(rows.first()).toBeVisible()
+  }
+})
+
 test('a customer is masked until shown, exported on request and erased for good', async ({ page, panel, t }) => {
   await panel.signIn('admin', '/customers')
   const table = page.getByRole('table', { name: t.customers.title })

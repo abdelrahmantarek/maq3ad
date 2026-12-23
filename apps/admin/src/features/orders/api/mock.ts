@@ -1,6 +1,7 @@
 import { latinDigits } from '../../../lib/format'
 import { checkVersion, fail, found, mockCall, once, pageOf, writeAudit } from '../../../mock/db'
 import { cancelOrder, settleOrders, toOrder, toOrderDetail } from '../../../mock/matchDesk'
+import { phoneMatches } from '../../../mock/rules'
 import type { StoredOrder } from '../../../mock/state'
 import type { OrdersApi } from './types'
 
@@ -11,7 +12,6 @@ export const mock: OrdersApi = {
     mockCall('staff', (db) => {
       settleOrders(db)
       const text = latinDigits(input.q ?? '').trim().toLowerCase()
-      const digits = text.replace(/\D/g, '')
       const items = db.orders.all().filter((o) => {
         if (input.status?.length && !input.status.includes(o.status)) return false
         if (input.matchId && o.matchId !== input.matchId) return false
@@ -20,7 +20,7 @@ export const mock: OrdersApi = {
           o.code.toLowerCase().includes(text) ||
           o.tickets.some((t) => t.code.toLowerCase().includes(text)) ||
           (o.person?.name.toLowerCase().includes(text) ?? false) ||
-          (digits.length >= 4 && (o.person?.phone.includes(digits.replace(/^0/, '')) ?? false))
+          phoneMatches(o.person?.phone, input.q ?? '')
         )
       })
       return pageOf(items.sort((a, b) => b.createdAt - a.createdAt).map((o) => toOrder(db, o)), input.page, input.pageSize)

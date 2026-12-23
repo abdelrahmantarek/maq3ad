@@ -57,6 +57,7 @@ export default function BookingsPage() {
         <SearchBox
           className="col-span-full lg:col-span-1"
           label={t.bookings.searchLabel}
+          hint={t.customer.phoneSearch}
           value={text}
           onChange={(value) => {
             setText(value)

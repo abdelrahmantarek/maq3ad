@@ -1,6 +1,7 @@
 import { BOOK_AHEAD_DAYS, MAX_SLOTS } from './limits'
 import type { OpeningHours, SlotPrice } from '../features/pitches/api/types'
 import { spanOf } from '../features/pitches/hours'
+import { latinDigits, normalizePhone } from '../lib/format'
 import { addDays, localDate, MINUTE, toInstant, weekdayOf } from '../lib/time'
 
 export { isPeak, spanOf } from '../features/pitches/hours'
@@ -56,6 +57,18 @@ export function startProblem(
 
 export function percentOf(part: number, whole: number): number {
   return whole <= 0 ? 0 : Math.round(Math.min(1, Math.max(0, part / whole)) * 100)
+}
+
+/**
+ * A number is found whole or by exactly its last four digits, which lists show anyway. Any other
+ * part would confirm guesses, digit by digit, of what only an audited call may reveal.
+ */
+export function phoneMatches(phone: string | null | undefined, typed: string): boolean {
+  if (!phone) return false
+  const whole = normalizePhone(typed)
+  if (whole) return phone === whole
+  const ending = latinDigits(typed).trim()
+  return /^\d{4}$/.test(ending) && phone.endsWith(ending)
 }
 
 export function maskPhone(phone: string): string {

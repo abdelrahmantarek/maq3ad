@@ -65,6 +65,6 @@ export const common = {
   payment: { paid: 'مدفوع', unpaid: 'غير مدفوع', refunded: 'أُعيد المبلغ', demo: 'دفع تجريبي', onSite: 'دفع في الموقع', pending: 'بانتظار الدفع', none: 'لم يُسجَّل دفع' },
   chart: { hint: 'حرّك المؤشر أو استخدم الأسهم لقراءة القيم', table: 'عرض الأرقام في جدول' },
   money: { price: 'السعر', fee: 'رسوم الخدمة', total: 'الإجمالي', withFee: 'شامل رسوم الخدمة ({fee})' },
-  customer: { anonymous: 'بلا بيانات شخصية', phone: 'الهاتف', name: 'الاسم', file: 'فتح ملف العميل' },
+  customer: { anonymous: 'بلا بيانات شخصية', phone: 'الهاتف', phoneSearch: 'الهاتف: الرقم كاملًا أو آخر ٤ أرقام.', name: 'الاسم', file: 'فتح ملف العميل' },
   history: 'السجل',
 }

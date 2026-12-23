@@ -4,7 +4,7 @@ import { HOUR } from '../../../lib/time'
 import { checkVersion, fail, found, mockCall, once, pageOf, staffStep, writeAudit, type MockDb } from '../../../mock/db'
 import { reference } from '../../../mock/hash'
 import { attendanceUntil, clashes, dateOf, isBlocked, settle, toBooking, toEvent } from '../../../mock/pitchDesk'
-import { isPeak, priceOf, startProblem } from '../../../mock/rules'
+import { isPeak, phoneMatches, priceOf, startProblem } from '../../../mock/rules'
 import { payment, pricingOf } from '../../../mock/seed'
 import type { StoredBooking, StoredPitch, StoredStaff } from '../../../mock/state'
 import type { BookingsApi, PitchBookingStatus } from './types'
@@ -51,7 +51,6 @@ export const mock: BookingsApi = {
     mockCall('staff', (db) => {
       settle(db)
       const text = latinDigits(input.q ?? '').trim().toLowerCase()
-      const digits = text.replace(/\D/g, '')
       const zone = 'Africa/Cairo'
       const items = db.bookings.all().filter((b) => {
         if (input.status?.length && !input.status.includes(b.status)) return false
@@ -62,7 +61,7 @@ export const mock: BookingsApi = {
         return (
           b.code.toLowerCase().includes(text) ||
           (b.person?.name.toLowerCase().includes(text) ?? false) ||
-          (digits.length >= 4 && (b.person?.phone.includes(digits.replace(/^0/, '')) ?? false))
+          phoneMatches(b.person?.phone, input.q ?? '')
         )
       })
       return pageOf(items.sort((a, b) => b.start - a.start).map(toEvent), input.page, input.pageSize)

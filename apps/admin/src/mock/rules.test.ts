@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { OpeningHours } from '../features/pitches/api/types'
 import { toInstant } from '../lib/time'
-import { maskEmail, maskPhone, percentOf, priceOf, startProblem } from './rules'
+import { maskEmail, maskPhone, percentOf, phoneMatches, priceOf, startProblem } from './rules'
 
 const zone = 'Africa/Cairo'
 const hours: OpeningHours[] = Array.from({ length: 7 }, (_, weekday) => ({ weekday, opens: '16:00', closes: '02:00' }))
@@ -32,5 +32,16 @@ describe('what the mock server refuses', () => {
     expect(maskPhone('+201000001234')).toContain('1234')
     expect(maskEmail('nadia@example.com')).toBe('n•••@example.com')
     expect(percentOf(5, 0)).toBe(0)
+  })
+
+  it('finds a phone number whole or by its last four digits, and by nothing else', () => {
+    const phone = '+201000004821'
+    for (const typed of ['01000004821', '0100 000 4821', '+201000004821', '٠١٠٠٠٠٠٤٨٢١', '4821', ' ٤٨٢١ ']) {
+      expect(phoneMatches(phone, typed), typed).toBe(true)
+    }
+    for (const typed of ['', '482', '0482', '04821', '0000', '010000', '1000004821', '4822', 'x4821']) {
+      expect(phoneMatches(phone, typed), typed).toBe(false)
+    }
+    expect(phoneMatches(null, '4821')).toBe(false)
   })
 })
