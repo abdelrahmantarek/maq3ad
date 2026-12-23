@@ -67,7 +67,7 @@ request rules, rate limits, security headers), `Audit/`, `Demo/`, `Dev/`, `Data/
 | Register a domain's services | `Program.cs` already calls `Add<Domain>()`; fill your `<Domain>Setup.cs` |
 | Map a domain's tables | `partial void Configure<Domain>(ModelBuilder)` declared in `PlatformDbContext`, implemented in your partial file |
 | SQL that EF cannot express | `migrationBuilder.Sql(…)` in the migration that needs it |
-| Development data | implement `IDevelopmentSeeder` |
+| Sample data for development and public demos | implement `IDevelopmentSeeder` |
 | Items of "my schedule" | implement `IScheduleSource` |
 | Something that can be paid | implement `IPaymentSubject` |
 | A change visitors see on prerendered pages | `ISiteCache.Invalidate(tags)` next to the write; it is sent after the commit |
@@ -100,6 +100,8 @@ be able to choose it. A request passes these hops, and each has one duty:
 - List every hop between the internet and the API, the site's own address included. While the list is
   empty outside development, the API warns when it starts: all visitors would share the site's address and
   one limit, and ten wrong passwords a minute would keep everybody from signing in.
+- An IPv6 address counts as its `/64` network, because a single connection usually comes with all of it. An
+  IPv4 address counts as itself, also when it arrives in IPv6 notation.
 - List only addresses that nobody else can send from. A range that also contains visitors lets them
   choose their address.
 - **Before each launch, try to cheat on the deployed system:** eleven wrong sign-ins with a different

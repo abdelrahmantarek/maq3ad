@@ -48,6 +48,13 @@ internal static class HttpSetup
 
         services.AddRateLimits(configuration);
         services.AddSingleton<Readiness>();
+        services.AddStartupWarning(provider =>
+            provider.GetRequiredService<IHostEnvironment>().IsDevelopment()
+            || provider.GetRequiredService<IOptions<ApiOptions>>().Value.TrustedProxies.Length > 0
+                ? null
+                : "Api:TrustedProxies is empty. Behind a proxy every visitor then has the proxy's address and shares one "
+                    + "rate limit: ten wrong passwords a minute lock everybody out of signing in. List the proxies' addresses, "
+                    + "see 'Proxies and addresses' in docs/architecture.md.");
         services.Configure<ForwardedHeadersOptions>(forwarded =>
         {
             forwarded.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
@@ -81,15 +88,6 @@ internal static class HttpSetup
 
     public static WebApplication UseHttp(this WebApplication app)
     {
-        if (!app.Environment.IsDevelopment()
-            && app.Services.GetRequiredService<IOptions<ApiOptions>>().Value.TrustedProxies.Length == 0)
-        {
-            app.Logger.LogWarning(
-                "Api:TrustedProxies is empty. Behind a proxy every visitor then has the proxy's address and shares one "
-                + "rate limit: ten wrong passwords a minute lock everybody out of signing in. List the proxies' addresses, "
-                + "see 'Proxies and addresses' in docs/architecture.md.");
-        }
-
         app.UseForwardedHeaders();
         app.UseSecurityHeaders(app.Environment);
         app.UseExceptionHandler(failed => failed.Run(WriteExceptionAsync));

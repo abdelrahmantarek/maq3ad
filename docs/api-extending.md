@@ -182,7 +182,8 @@ int Order { get; }                            // staff 15, catalogues 20-29, boo
 Task SeedAsync(CancellationToken cancellationToken);
 ```
 
-Must do nothing when its data exists. Runs with `db seed` and `db reset`. Passwords come from
+Must do nothing when its data exists. Runs with `db seed` and `db reset`, on a server only for a public demo and with
+the application's own database user, so it cannot change tables. All seeders share one transaction. Passwords come from
 `SeedPasswords.Resolve(configuration, "Seed:StaffPassword", email)`.
 
 ### `ISiteCache`: the site's cached pages

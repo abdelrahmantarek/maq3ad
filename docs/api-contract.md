@@ -147,7 +147,9 @@ an e-mail and a password; the phone is optional; nothing else is collected.
 Links in e-mails carry their secret after `#`, which a browser never sends to a server:
 `/{locale}/verify-email#userId=…&token=…` and `/{locale}/reset-password#userId=…&token=…`.
 The page reads the two values and posts them. A reset link works for an hour and a
-verification link for 24 hours; only the newest link of each kind works.
+verification link for 24 hours; only the newest link of each kind works. `password/forgot` and
+`email/resend` send nothing when a link of the same kind went to that account within the last
+minute, and answer `202` all the same: wait a minute before offering to send another one.
 
 ## 3. Customers: matches and tickets
 

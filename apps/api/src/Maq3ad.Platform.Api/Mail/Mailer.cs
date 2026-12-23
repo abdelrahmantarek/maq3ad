@@ -1,5 +1,7 @@
 using System.Collections.Concurrent;
 using Maq3ad.Platform.Api.Common;
+using Maq3ad.Platform.Api.Demo;
+using Maq3ad.Platform.Api.Http;
 
 namespace Maq3ad.Platform.Api.Mail;
 
@@ -75,6 +77,12 @@ internal static class MailSetup
         else
         {
             services.AddSingleton<IMailer, NoMailer>();
+            // With real customers a dropped message is somebody who waits for it.
+            services.AddStartupWarning(provider =>
+                provider.GetRequiredService<IMailer>() is not NoMailer || provider.GetRequiredService<IDemoMode>().Enabled
+                    ? null
+                    : "Demo mode is off, but no e-mail provider is connected: nobody receives a link to reset a password or "
+                        + "to confirm an address. Connect one before real customers sign up, or leave demo mode on.");
         }
 
         return services;

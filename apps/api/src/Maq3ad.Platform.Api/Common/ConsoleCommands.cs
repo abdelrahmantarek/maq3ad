@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Options;
+
 namespace Maq3ad.Platform.Api.Common;
 
 /// <summary>
@@ -26,7 +28,21 @@ internal static class ConsoleCommands
             return null;
         }
 
-        await using var scope = app.Services.CreateAsyncScope();
+        try
+        {
+            return await RunAsync(app.Services, args);
+        }
+        // A refusal, or settings that are missing: said in one line instead of a crash.
+        catch (Exception exception) when (exception is InvalidOperationException or OptionsValidationException)
+        {
+            await Console.Error.WriteLineAsync(exception.Message);
+            return 1;
+        }
+    }
+
+    private static async Task<int> RunAsync(IServiceProvider services, string[] args)
+    {
+        await using var scope = services.CreateAsyncScope();
         var commands = scope.ServiceProvider.GetServices<IConsoleCommand>().ToList();
         var command = commands.SingleOrDefault(candidate => candidate.Name == args[0]);
         if (command is null)
@@ -37,21 +53,12 @@ internal static class ConsoleCommands
         }
 
         // Everything after the first --option belongs to the configuration.
-        var arguments = args.Skip(1).TakeWhile(argument => !argument.StartsWith('-')).ToList();
-        try
+        var code = await command.RunAsync([.. args.Skip(1).TakeWhile(argument => !argument.StartsWith('-'))], CancellationToken.None);
+        if (code == 2)
         {
-            var code = await command.RunAsync(arguments, CancellationToken.None);
-            if (code == 2)
-            {
-                await Console.Error.WriteLineAsync(command.Usage);
-            }
+            await Console.Error.WriteLineAsync(command.Usage);
+        }
 
-            return code;
-        }
-        catch (InvalidOperationException exception)
-        {
-            await Console.Error.WriteLineAsync(exception.Message);
-            return 1;
-        }
+        return code;
     }
 }

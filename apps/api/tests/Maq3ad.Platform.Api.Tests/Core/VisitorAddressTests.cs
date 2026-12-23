@@ -28,6 +28,7 @@ public sealed class VisitorAddressTests(BehindProxiesApp app) : IClassFixture<Be
     // The site's server on the same machine.
     [InlineData("127.0.0.1", "198.51.100.7", "198.51.100.7")]
     [InlineData("::1", "1.1.1.1, 198.51.100.7", "198.51.100.7")]
+    [InlineData("::ffff:10.0.0.2", "1.1.1.1, 2001:db8:1:2::7", "2001:db8:1:2::7")]
     // A sender we do not know is the visitor, whatever it claims.
     [InlineData("198.51.100.8", "1.1.1.1", "198.51.100.8")]
     [InlineData("10.0.1.2", "1.1.1.1", "10.0.1.2")]
