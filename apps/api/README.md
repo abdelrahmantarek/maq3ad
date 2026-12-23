@@ -69,6 +69,9 @@ dotnet test
 The tests run against the PostgreSQL server of `appsettings.Local.json` or `ConnectionStrings__Platform`. They
 create databases of their own, named `maq3ad_test_…`, and drop them; the configured database is never touched.
 
+`packages.lock.json` pins every NuGet package with its hash. `dotnet restore` rewrites it when a version in the
+project file changes: commit it with the change. The image is built in locked mode and fails when the two differ.
+
 ## Deploy it
 
 - [`.env.example`](.env.example) lists the settings. The application checks them when it starts and names
@@ -78,7 +81,9 @@ create databases of their own, named `maq3ad_test_…`, and drop them; the confi
 - `db migrate` creates and updates the tables: run the image with those arguments before each new version starts. The
   application never does it by itself.
 - Point the health check at `/api/health` (the process is up) and wait for `/api/health/ready` (the database
-  answers and fits the application).
+  answers and fits the application; the answer is up to five seconds old).
+- `Api__TrustedProxies__…` lists the hops in front of the API. "Proxies and addresses" in
+  [`docs/architecture.md`](../../docs/architecture.md) says what each hop has to do and how to test it.
 - Serve it below the site's own origin at `/api`: the sessions are first-party cookies.
 - `SiteCache__Url` and `SiteCache__Secret` let the API clear the site's prerendered pages the moment staff change a
   match or a pitch. The address is the internal one of the site's `/internal/revalidate`, the secret the site's
@@ -90,3 +95,36 @@ create databases of their own, named `maq3ad_test_…`, and drop them; the confi
 - Demo mode is on unless `Demo__Enabled` is `false`: names and phones are replaced by samples before they
   are stored, and only addresses of reserved domains such as `example.com` can register.
 - No e-mail provider is connected yet: outside development messages are dropped.
+
+### Two database users
+
+The user that owns the tables can change and empty them and switch off the triggers that protect the audit log and
+the consents. The application needs none of that, so it runs as another user, and the owner's password is only
+given to `db migrate`.
+
+1. Once, as an administrator of the server. Set the passwords with `\password` in `psql`, so that they do not end
+   up in a file or a log:
+
+   ```sql
+   CREATE ROLE maq3ad_owner LOGIN;
+   CREATE ROLE maq3ad_app LOGIN;
+   CREATE DATABASE maq3ad OWNER maq3ad_owner;
+   REVOKE ALL ON DATABASE maq3ad FROM PUBLIC;
+   GRANT CONNECT ON DATABASE maq3ad TO maq3ad_app;
+   ```
+
+2. Run `db migrate` with the owner in `ConnectionStrings__Platform`. It creates the schema.
+
+3. Once after the first migration, as `maq3ad_owner` in the database. The default privileges cover the tables of
+   later migrations:
+
+   ```sql
+   GRANT USAGE ON SCHEMA platform TO maq3ad_app;
+   GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA platform TO maq3ad_app;
+   GRANT USAGE ON ALL SEQUENCES IN SCHEMA platform TO maq3ad_app;
+   REVOKE INSERT, UPDATE, DELETE ON platform."__EFMigrationsHistory" FROM maq3ad_app;
+   ALTER DEFAULT PRIVILEGES IN SCHEMA platform GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO maq3ad_app;
+   ALTER DEFAULT PRIVILEGES IN SCHEMA platform GRANT USAGE ON SEQUENCES TO maq3ad_app;
+   ```
+
+4. Start the application with `maq3ad_app`. The other commands (`staff …`, `access …`) work with it, too.
