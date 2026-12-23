@@ -1,0 +1,186 @@
+import { useState } from 'react'
+import { History } from '../../../components/History'
+import { ReasonField } from '../../../components/ReasonField'
+import { RevealPhone } from '../../../components/RevealPhone'
+import { Button } from '../../../components/ui/Button'
+import { Dialog, SidePanel } from '../../../components/ui/Dialog'
+import { ActionError, Badge, Fact, Facts, LoadError, Note, SkeletonRows } from '../../../components/ui/States'
+import { toast } from '../../../components/ui/toast'
+import { paymentText } from '../../../lib/paymentText'
+import { useText } from '../../../lib/prefs'
+import { DEFAULT_ZONE } from '../../../lib/time'
+import { useAction } from '../../../lib/useAction'
+import { useWide } from '../../../lib/useMedia'
+import { useQuery } from '../../../lib/useQuery'
+import { ordersApi, type PanelTicketOrderDetail } from '../api'
+import { orderTone } from '../look'
+
+export function OrderPanel({ id, onClose, onChanged }: { id: string; onClose: () => void; onChanged: () => void }) {
+  const { t, of, fill, join, money, instant, number, count } = useText()
+  const wide = useWide()
+  const [cancelling, setCancelling] = useState(false)
+  const query = useQuery(id, (signal) => ordersApi.get(id, signal))
+  const order = query.data
+  const zone = DEFAULT_ZONE
+  return (
+    <>
+      <SidePanel
+        title={t.orders.panel.title}
+        modal={!wide}
+        onClose={onClose}
+        footer={
+          order &&
+          (order.status === 'confirmed' || order.status === 'pendingPayment') && (
+            <Button variant="dangerQuiet" icon="close" className="w-full" onClick={() => setCancelling(true)}>
+              {t.orders.cancel.action}
+            </Button>
+          )
+        }
+      >
+        {!order && query.error !== null && <LoadError error={query.error} onRetry={query.reload} />}
+        {!order && query.error === null && <SkeletonRows rows={6} />}
+        {order && (
+          <div className="grid gap-6">
+            <div className="grid justify-items-start gap-2">
+              <Badge tone={orderTone[order.status]}>{t.orders.statuses[order.status]}</Badge>
+              <p className="text-xl font-semibold">{order.customer?.name ?? t.customer.anonymous}</p>
+              <p>
+                {of(order.match.title)}
+                <br />
+                <span className="text-ink-2">{instant(order.match.kickoffAt, zone, 'dateTimeFull')}</span>
+              </p>
+            </div>
+            <Facts>
+              <Fact term={t.orders.columns.code}>
+                <span className="code">{order.code}</span>
+              </Fact>
+              {order.customer && (
+                <Fact term={t.customer.phone}>
+                  <RevealPhone masked={order.customer.phoneMasked} reveal={() => ordersApi.revealPhone(id)} />
+                </Fact>
+              )}
+              <Fact term={t.orders.columns.seats}>{count(order.seats, t.orders.seats)}</Fact>
+              <Fact term={t.money.total}>
+                {money(order.pricing.totalMinor)}
+                <span className="block text-sm font-normal text-ink-2">
+                  {fill(t.money.withFee, { fee: money(order.pricing.feesMinor) })}
+                </span>
+              </Fact>
+              <Fact term={t.bookings.columns.payment}>{paymentText(order.payment, { t, join })}</Fact>
+              {order.refundedMinor !== null && <Fact term={t.payment.refunded}>{money(order.refundedMinor)}</Fact>}
+              <Fact term={t.orders.columns.created}>{instant(order.createdAt, zone, 'dateTimeFull')}</Fact>
+            </Facts>
+            {order.tickets.length > 0 && (
+              <section>
+                <h3 className="mb-2 font-semibold">{t.orders.panel.tickets}</h3>
+                <ul className="divide-y divide-line rounded-xl border border-line">
+                  {order.tickets.map((ticket) => (
+                    <li key={ticket.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3 py-2.5">
+                      <span>
+                        <span className="block font-medium">
+                          {fill(t.orders.panel.seat, {
+                            block: ticket.seat.block,
+                            row: number(ticket.seat.row),
+                            number: number(ticket.seat.number),
+                          })}
+                        </span>
+                        <span className="code text-sm text-ink-2">{ticket.code}</span>
+                      </span>
+                      <span className="text-end">
+                        <Badge tone={ticket.status === 'valid' ? 'good' : ticket.status === 'used' ? 'info' : 'bad'}>
+                          {t.orders.ticketStatus[ticket.status]}
+                        </Badge>
+                        {ticket.usedAt && (
+                          <span className="block text-sm text-ink-2">
+                            {fill(t.orders.panel.used, { time: instant(ticket.usedAt, zone, 'time') })}
+                          </span>
+                        )}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+            <History entries={order.history} zone={zone} name={(entry) => t.orders.statuses[entry.to]} />
+          </div>
+        )}
+      </SidePanel>
+      {order && cancelling && (
+        <CancelOrder
+          order={order}
+          onClose={() => setCancelling(false)}
+          onFailed={() => {
+            query.reload()
+            onChanged()
+          }}
+          onDone={(next) => {
+            query.setData(next)
+            setCancelling(false)
+            onChanged()
+          }}
+        />
+      )}
+    </>
+  )
+}
+
+function CancelOrder({
+  order,
+  onClose,
+  onDone,
+  onFailed,
+}: {
+  order: PanelTicketOrderDetail
+  onClose: () => void
+  onDone: (order: PanelTicketOrderDetail) => void
+  onFailed: () => void
+}) {
+  const { t, fill, money } = useText()
+  const [reason, setReason] = useState('')
+  const [checked, setChecked] = useState(false)
+  const cancel = useAction(
+    (_: void, requestId) => ordersApi.cancel(order.id, { reason: reason.trim(), version: order.version, requestId }),
+    onFailed,
+  )
+  const amount = money(order.refundableMinor)
+  const refund = order.refundableMinor > 0
+  async function submit() {
+    setChecked(true)
+    if (!reason.trim()) return
+    const result = await cancel.start()
+    if (!result) return
+    toast(fill(t.orders.cancel.done, { code: result.code }))
+    onDone(result)
+  }
+  return (
+    <Dialog
+      title={t.orders.cancel.title}
+      onClose={onClose}
+      onSubmit={() => void submit()}
+      footer={
+        <>
+          <Button onClick={onClose}>{t.actions.cancel}</Button>
+          <Button type="submit" variant="danger" busy={cancel.busy}>
+            {refund ? fill(t.orders.cancel.submit, { amount }) : t.orders.cancel.submitFree}
+          </Button>
+        </>
+      }
+    >
+      <div className="grid gap-4">
+        <p>
+          <span className="font-semibold">{order.customer?.name}</span> <span className="code text-ink-2">{order.code}</span>
+        </p>
+        <Note tone={refund ? 'warn' : 'plain'} icon="coin">
+          {refund ? fill(t.orders.cancel.refund, { amount }) : t.orders.cancel.noRefund}
+        </Note>
+        <ReasonField
+          value={reason}
+          onChange={setReason}
+          suggestions={t.orders.cancel.reasons}
+          error={checked && !reason.trim() ? t.form.reasonRequired : null}
+        />
+        {cancel.error !== null && !cancel.busy && <ActionError error={cancel.error} />}
+      </div>
+    </Dialog>
+  )
+}
