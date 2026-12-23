@@ -1,0 +1,34 @@
+import { describe, expect, it } from 'vitest'
+import { dictionaries } from '.'
+
+const placeholders = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join()
+
+function walk(a: unknown, b: unknown, path: string, visit: (a: string, b: string, path: string) => void) {
+  if (typeof a === 'string' && typeof b === 'string') return visit(a, b, path)
+  if (typeof a !== 'object' || !a || typeof b !== 'object' || !b) return
+  for (const key of Object.keys(a)) walk((a as Record<string, unknown>)[key], (b as Record<string, unknown>)[key], `${path}.${key}`, visit)
+}
+
+describe('the two languages', () => {
+  it('ask for the same values in the same texts', () => {
+    const wrong: string[] = []
+    walk(dictionaries.ar, dictionaries.en, '', (ar, en, path) => {
+      // Arabic says "one" and "two" in words, so counted nouns may drop their number.
+      if (placeholders(ar) !== placeholders(en) && !/\.(zero|one|two|few|many|other)$/.test(path)) wrong.push(path)
+    })
+    expect(wrong).toEqual([])
+  })
+
+  it('have words for every audit action in both languages', () => {
+    expect(Object.keys(dictionaries.en.audit.actions).sort()).toEqual(Object.keys(dictionaries.ar.audit.actions).sort())
+    expect(Object.keys(dictionaries.en.errors).sort()).toEqual(Object.keys(dictionaries.ar.errors).sort())
+  })
+
+  it('leave no Arabic in the English texts', () => {
+    const wrong: string[] = []
+    walk(dictionaries.en, dictionaries.en, '', (en, _, path) => {
+      if (/[\u0600-\u06ff]/.test(en) && !path.startsWith('.prefs.')) wrong.push(path)
+    })
+    expect(wrong).toEqual([])
+  })
+})
