@@ -1,6 +1,13 @@
 import type { Role } from '../../../lib/contract'
 
-export type PanelUser = { id: string; name: string; email: string; role: Role }
+export type PanelUser = {
+  id: string
+  name: string
+  email: string
+  role: Role
+  /** The password was handed over by somebody else: nothing opens until its owner has replaced it. */
+  mustChangePassword: boolean
+}
 export type PanelSession = { user: PanelUser | null; demo: boolean; serverTime: string }
 export type LoginStep = 'twoFactor' | 'twoFactorSetup'
 export type TwoFactorSetup = { sharedKey: string; otpauthUri: string; qrSvg: string }

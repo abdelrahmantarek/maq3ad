@@ -376,13 +376,14 @@ function staff(now: number, secrets: string[]): StoredStaff[] {
     secret: null,
     twoFactorEnabled: false,
     recoveryCodes: [],
+    mustChangePassword: false,
     lastLoginAt: null,
     ...over,
   })
   return [
     member('admin', ADMIN_NAME, 'admin', { secret: secrets[0], twoFactorEnabled: true, recoveryCodes: ['7KQ2M-9XWDR'], lastLoginAt: now - 20 * HOUR }),
     member('staff', STAFF_NAME, 'staff', { secret: secrets[1], twoFactorEnabled: true, recoveryCodes: ['H4TNP-3BVZC'], lastLoginAt: now - 3 * HOUR }),
-    member('gate', 'هبة رشدي', 'staff'),
+    member('gate', 'هبة رشدي', 'staff', { mustChangePassword: true }),
     member('former', 'شادي نصر', 'staff', { active: false, lastLoginAt: now - 60 * 24 * HOUR }),
   ]
 }

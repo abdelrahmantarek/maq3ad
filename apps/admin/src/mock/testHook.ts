@@ -60,6 +60,12 @@ const hook = {
     const booking = db.bookings.get(id)
     if (booking) db.bookings.put({ ...booking, note: 'Changed elsewhere', version: booking.version + 1 })
   },
+  /** An account gets a temporary password while its owner is signed in. */
+  handPassword(email: string): void {
+    const db = database()
+    const staff = db.staff.all().find((s) => s.email === email)
+    if (staff) db.staff.put({ ...staff, mustChangePassword: true })
+  },
   failNext: failNextWrite,
   callsInFlight,
   setDemo(on: boolean): void {

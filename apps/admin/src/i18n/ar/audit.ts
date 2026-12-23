@@ -36,6 +36,7 @@ export const audit = {
     'customer.export': 'نزّل بيانات عميل',
     'customer.erase': 'محا بيانات عميل',
     'staff.signIn': 'دخل اللوحة',
+    'staff.signInRecovery': 'دخل اللوحة برمز استرداد',
     'staff.enableTwoFactor': 'فعّل العامل الثاني',
     'staff.changePassword': 'غيّر كلمة مروره',
     'staff.create': 'أضاف موظفًا',

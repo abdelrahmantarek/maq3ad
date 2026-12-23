@@ -34,7 +34,13 @@ export const auth: typeof ar = {
     intro: 'One of these lets you in if you lose your phone. They are shown only now, so keep them somewhere safe and away from the phone.',
     copy: 'Copy the codes',
     acknowledge: 'I saved the codes somewhere safe',
-    done: 'Open the panel',
+    done: 'Continue',
+  },
+  replace: {
+    title: 'Choose a new password',
+    intro: 'You signed in with a temporary password that somebody handed you, so others may know it. Choose one that only you know, and the panel opens.',
+    current: 'Temporary password',
+    submit: 'Save and open the panel',
   },
   change: {
     action: 'Change password',

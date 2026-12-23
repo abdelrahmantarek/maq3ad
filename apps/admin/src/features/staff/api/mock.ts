@@ -30,6 +30,7 @@ export const mock: StaffApi = {
         secret: null,
         twoFactorEnabled: false,
         recoveryCodes: [],
+        mustChangePassword: true,
         lastLoginAt: null,
       })
       writeAudit(db, actor, 'staff.create', subject(staff.id))

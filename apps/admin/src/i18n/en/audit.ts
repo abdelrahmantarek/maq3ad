@@ -38,6 +38,7 @@ export const audit: typeof ar = {
     'customer.export': "Downloaded a customer's data",
     'customer.erase': "Erased a customer's data",
     'staff.signIn': 'Signed in',
+    'staff.signInRecovery': 'Signed in with a recovery code',
     'staff.enableTwoFactor': 'Turned on the second factor',
     'staff.changePassword': 'Changed their password',
     'staff.create': 'Added a staff member',

@@ -10,20 +10,27 @@ export type ApiInit = {
 
 const BASE = '/api/panel/v1'
 
-type Listener = () => void
-const signedOutListeners = new Set<Listener>()
+/** Why the server closed the panel: the session is gone, or its password has to be replaced first. */
+export type SessionRefusal = 'signedOut' | 'passwordChange'
 
-/** Called whenever the server says the session is gone, whichever screen asked. */
-export function onSignedOut(listener: Listener): () => void {
-  signedOutListeners.add(listener)
-  return () => signedOutListeners.delete(listener)
+const refusals: Record<string, SessionRefusal> = {
+  unauthenticated: 'signedOut',
+  two_factor_required: 'signedOut',
+  password_change_required: 'passwordChange',
 }
 
-export function notifySignedOut(): void {
-  for (const listener of signedOutListeners) listener()
+type Listener = (refusal: SessionRefusal) => void
+const listeners = new Set<Listener>()
+
+/** Called whenever an answer closes the panel, whichever screen asked. */
+export function onSessionRefused(listener: Listener): () => void {
+  listeners.add(listener)
+  return () => listeners.delete(listener)
 }
 
-const SESSION_CODES = new Set(['unauthenticated', 'two_factor_required'])
+export function noticeRefusal(code: string): void {
+  if (Object.hasOwn(refusals, code)) for (const listener of listeners) listener(refusals[code])
+}
 
 async function send(path: string, init: ApiInit, base: string): Promise<Response> {
   const method = init.method ?? 'GET'
@@ -58,7 +65,7 @@ async function send(path: string, init: ApiInit, base: string): Promise<Response
   } catch {
     problem = { status: response.status, code: 'unexpected_response', message: '' }
   }
-  if (SESSION_CODES.has(problem.code) && !path.startsWith('/auth/')) notifySignedOut()
+  noticeRefusal(problem.code)
   const wait = Number(response.headers.get('Retry-After'))
   throw new ApiError(problem, Number.isFinite(wait) && wait > 0 ? wait : null)
 }

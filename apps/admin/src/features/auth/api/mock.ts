@@ -8,7 +8,9 @@ import { randomSecret, totp } from '../../../mock/totp'
 import { isStrong } from '../password'
 import type { AuthApi, PanelUser } from './types'
 
-const asUser = (s: StoredStaff): PanelUser => ({ id: s.id, name: s.name, email: s.email, role: s.role })
+const asUser = (s: StoredStaff): PanelUser => ({
+  id: s.id, name: s.name, email: s.email, role: s.role, mustChangePassword: s.mustChangePassword ?? false,
+})
 
 let failures = 0
 
@@ -94,7 +96,7 @@ export const mock: AuthApi = {
         : staff.recoveryCodes.filter((c) => c !== recovery)
       const updated = db.staff.put({ ...staff, twoFactorEnabled: true, recoveryCodes: codes, lastLoginAt: Date.now() })
       db.session = { staffId: staff.id, step: 'complete' }
-      writeAudit(db, updated, firstTime ? 'staff.enableTwoFactor' : 'staff.signIn', { kind: 'staff', id: staff.id, code: null })
+      writeAudit(db, updated, firstTime ? 'staff.enableTwoFactor' : recovery ? 'staff.signInRecovery' : 'staff.signIn', { kind: 'staff', id: staff.id, code: null })
       db.save()
       return { user: asUser(updated), recoveryCodes: firstTime ? codes : null }
     }),
@@ -106,11 +108,12 @@ export const mock: AuthApi = {
     }),
 
   changePassword: (currentPassword, newPassword) =>
-    mockCall('staff', (db, actor) => {
+    mockCall('account', (db, actor) => {
+      const refuse = (code: string) => fail(400, 'validation_failed', undefined, [{ field: 'newPassword', code, message: '' }])
+      if (newPassword === currentPassword) refuse('same_password')
       if (currentPassword.includes('wrong')) fail(401, 'invalid_credentials')
-      if (!isStrong(newPassword)) {
-        fail(400, 'validation_failed', undefined, [{ field: 'newPassword', code: 'weak_password', message: '' }])
-      }
+      if (!isStrong(newPassword)) refuse('weak_password')
+      db.staff.put({ ...actor, mustChangePassword: false })
       writeAudit(db, actor, 'staff.changePassword', { kind: 'staff', id: actor.id, code: null })
     }),
 

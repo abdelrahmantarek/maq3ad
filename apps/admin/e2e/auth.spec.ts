@@ -1,4 +1,4 @@
-import { expect, test } from './support'
+import { expect, PASSWORD, test } from './support'
 
 test('nothing of the panel shows before the second factor is done', async ({ page, panel, t }) => {
   await page.goto('/bookings')
@@ -64,7 +64,7 @@ test('a recovery code works once', async ({ page, panel, t }) => {
   await expect(page.locator('#main')).toHaveCount(0)
 })
 
-test('the first sign-in sets up the second factor and hands out recovery codes', async ({ page, panel, t }) => {
+test('the first sign-in sets up the second factor, hands out recovery codes and replaces the temporary password', async ({ page, panel, t }) => {
   await page.goto('/gate')
   await panel.password('gate')
   await expect(page.getByRole('heading', { name: t.auth.setup.title })).toBeVisible()
@@ -77,7 +77,37 @@ test('the first sign-in sets up the second factor and hands out recovery codes',
   await expect(panel.button(t.auth.recovery.done)).toBeDisabled()
   await page.getByLabel(t.auth.recovery.acknowledge).check()
   await panel.button(t.auth.recovery.done).click()
+
+  const { replace, change } = t.auth
+  const next = page.getByLabel(change.next, { exact: true })
+  await expect(page.getByRole('heading', { name: replace.title })).toBeVisible()
+  await expect(page.getByLabel(replace.current, { exact: true })).toBeFocused()
+  await expect(page.locator('#main')).toHaveCount(0)
+  // A reload finds the same step, not the panel.
+  await page.reload()
+  await expect(page.getByRole('heading', { name: replace.title })).toBeVisible()
+  await expect(page.locator('#main')).toHaveCount(0)
+  await page.getByLabel(replace.current, { exact: true }).fill(PASSWORD)
+  await next.fill(PASSWORD)
+  await panel.button(replace.submit).click()
+  await expect(page.getByText(t.errors.same_password)).toBeVisible()
+  await next.fill('another-pass-2')
+  await panel.button(replace.submit).click()
   await expect(page.getByRole('heading', { level: 1, name: t.gate.title })).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('heading', { level: 1, name: t.gate.title })).toBeVisible()
+})
+
+test('a password that turns temporary while the panel is open closes it until it is replaced', async ({ page, panel, t }) => {
+  await panel.signIn('staff', '/calendar')
+  await page.evaluate(() => window.__mqMock!.handPassword('staff@maq3ad.test'))
+  await panel.go('/bookings')
+  await expect(page.getByRole('heading', { name: t.auth.replace.title })).toBeVisible()
+  await expect(page.locator('#main')).toHaveCount(0)
+  await page.getByLabel(t.auth.replace.current, { exact: true }).fill(PASSWORD)
+  await page.getByLabel(t.auth.change.next, { exact: true }).fill('another-pass-2')
+  await panel.button(t.auth.replace.submit).click()
+  await expect(page.getByRole('heading', { level: 1, name: t.bookings.title })).toBeVisible()
 })
 
 test('signing out closes the panel, also with the back button', async ({ page, panel, t }) => {
