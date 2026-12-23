@@ -8,7 +8,7 @@ import type { Locale } from "@/i18n/config";
 export const TERMS_VERSION = "2026-12";
 
 /** "Last updated" on the legal pages (a calendar date). */
-export const LEGAL_UPDATED = "2026-12-23";
+export const LEGAL_UPDATED = "2026-12-24";
 
 /**
  * The rules the legal pages and the home page state in words. They repeat the server's
@@ -27,7 +27,10 @@ export const statedRules = {
   pitchMaxHours: 4,
   pitchAheadDays: 14,
   sessionDays: 30,
+  memberSessionDays: 180,
   unpaidContactHours: 24,
+  /** The daily clean-up may have just run when the hours above are over. */
+  unpaidContactLatestHours: 48,
   finishedContactDays: 30,
   idleGuestDays: 30,
   inactiveAccountDays: 90,
