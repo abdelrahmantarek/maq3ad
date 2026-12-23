@@ -1,0 +1,295 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { BookingStatusPill } from "@/components/booking/booking-status";
+import { HoldTimer } from "@/components/booking/hold-timer";
+import { PriceSummary } from "@/components/booking/price-summary";
+import { Button, buttonClass, LinkButton } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Countdown } from "@/components/ui/countdown";
+import { DateTime } from "@/components/ui/date-time";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ErrorState } from "@/components/ui/error-state";
+import { CalendarIcon, LockIcon, MapPinIcon, TicketIcon } from "@/components/ui/icons";
+import { Notice } from "@/components/ui/notice";
+import { Page } from "@/components/ui/page";
+import { Price } from "@/components/ui/price";
+import { RichText } from "@/components/ui/rich-text";
+import { LoadingRegion, Skeleton } from "@/components/ui/skeleton";
+import { BackLink } from "@/features/matches/components/BackLink";
+import { Fact } from "@/features/matches/components/Fact";
+import { FaceOff } from "@/features/matches/components/FaceOff";
+import { placeName, roundName } from "@/features/matches/domain/names";
+import { isApiError } from "@/lib/api";
+import { useNow } from "@/lib/clock";
+import { useLocale, useMessages } from "@/lib/messages";
+import { localePath } from "@/lib/routes";
+import { fill } from "@/lib/text";
+import { ticketsApi, type TicketOrder } from "../api";
+import { seatText } from "../domain/seats";
+import { useOrder } from "../use-order";
+import { CancelDialog, CancelRules } from "./CancelOrder";
+import { ContactLines } from "./CheckoutScreen";
+import { OrderChange } from "./OrderChange";
+import { TicketCard } from "./TicketCard";
+
+/** A booking and its tickets, in whatever state it is. */
+export function OrderScreen({ id }: { id: string }) {
+  const { order, error, busy, reload, replace } = useOrder(id);
+  if (order) return <OrderView order={order} onChange={replace} onOutdated={reload} />;
+  if (error) return <NoOrder error={error} busy={busy} onRetry={reload} />;
+  return <OrderFallback />;
+}
+
+function AllBookings() {
+  const t = useMessages("tickets").order;
+  return <BackLink href={localePath(useLocale(), "/bookings")}>{t.allBookings}</BackLink>;
+}
+
+export function OrderFallback() {
+  const t = useMessages("common").ui;
+  return (
+    <Page>
+      <div className="grid gap-3">
+        <AllBookings />
+        <LoadingRegion label={t.loading} className="grid gap-6">
+          <Skeleton className="h-96 w-full rounded-panel" />
+          <Skeleton className="h-56 w-full rounded-card" />
+        </LoadingRegion>
+      </div>
+    </Page>
+  );
+}
+
+function NoOrder({ error, busy, onRetry }: { error: unknown; busy: boolean; onRetry: () => void }) {
+  const t = useMessages("tickets").order;
+  const locale = useLocale();
+  const bookings = (variant: "primary" | "secondary") => (
+    <LinkButton href={localePath(locale, "/bookings")} variant={variant}>
+      {t.allBookings}
+    </LinkButton>
+  );
+  const status = isApiError(error) ? error.status : 0;
+  return (
+    <Page width="narrow">
+      <h1 className="sr-only">{t.title}</h1>
+      {status === 401 ? (
+        <EmptyState
+          icon={<LockIcon />}
+          title={t.signInTitle}
+          action={<LinkButton href={localePath(locale, "/login")}>{t.signIn}</LinkButton>}
+        >
+          {t.signInText}
+        </EmptyState>
+      ) : status === 404 || status === 403 || status === 400 ? (
+        <EmptyState icon={<TicketIcon />} title={t.notFoundTitle} action={bookings("primary")}>
+          {t.notFoundText}
+        </EmptyState>
+      ) : (
+        <ErrorState error={error} onRetry={onRetry} busy={busy} action={bookings("secondary")} />
+      )}
+    </Page>
+  );
+}
+
+function OrderView({
+  order,
+  onChange,
+  onOutdated,
+}: {
+  order: TicketOrder;
+  onChange: (order: TicketOrder) => void;
+  onOutdated: () => void;
+}) {
+  const messages = useMessages("tickets");
+  const t = messages.order;
+  const names = useMessages("matches");
+  const locale = useLocale();
+  const now = useNow();
+  const [cancelling, setCancelling] = useState(false);
+  const { match, status, pricing } = order;
+  const { stadium } = match;
+  const upcoming = now === null || Date.parse(match.kickoffAt) > now;
+  const live = status === "confirmed" || status === "pendingPayment";
+  const again = localePath(locale, match.salesStatus === "onSale" ? `/matches/${match.slug}/seats` : "/matches");
+  const date = (iso: string) => (
+    <DateTime iso={iso} timeZone={stadium.timeZone} locale={locale} format="dateTimeLong" showZone />
+  );
+
+  return (
+    <Page>
+      <div className="grid gap-6 lg:gap-8">
+        <div className="-mb-3 grid lg:-mb-5">
+          <AllBookings />
+        </div>
+
+        <OrderChange
+          order={order}
+          onDone={onChange}
+          onCancel={() => setCancelling(true)}
+          onOutdated={onOutdated}
+        />
+        {status === "expired" ? (
+          <Notice title={t.expiredTitle} action={<BookAgain href={again} />}>
+            {t.expiredText}
+          </Notice>
+        ) : null}
+        {status === "cancelled" ? (
+          <Notice title={t.cancelledTitle} action={<BookAgain href={again} />}>
+            {order.cancelledAt ? (
+              <p>
+                <RichText text={t.cancelledOn} values={{ date: date(order.cancelledAt) }} />
+              </p>
+            ) : null}
+            {order.refundedMinor ? (
+              <p>
+                <RichText
+                  text={t.refunded}
+                  values={{ total: <Price minor={order.refundedMinor} currency={pricing.currency} locale={locale} /> }}
+                />
+              </p>
+            ) : null}
+          </Notice>
+        ) : null}
+
+        <section className="grid gap-6 rounded-panel border border-line-soft bg-surface px-4 py-6 sm:px-8 sm:py-8">
+          <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
+            <p className="text-muted">
+              {t.code}{" "}
+              <bdi dir="ltr" className="font-bold tracking-wide text-text">
+                {order.code}
+              </bdi>
+            </p>
+            <BookingStatusPill status={status} />
+          </div>
+          <div className="grid gap-5">
+            <p className="text-center text-sm text-muted">{roundName(match, locale, names)}</p>
+            <FaceOff match={match} locale={locale} versus={fill(names.versus, { home: "", away: "" }).trim()} />
+          </div>
+          {status === "confirmed" && upcoming ? (
+            <div className="mx-auto grid w-full max-w-88 gap-2 text-center">
+              <p className="text-sm text-muted">{t.kickoffIn}</p>
+              <Countdown key={match.kickoffAt} to={match.kickoffAt} variant="board" />
+            </div>
+          ) : null}
+          <dl className="mx-auto flex flex-wrap justify-center gap-x-10 gap-y-4 text-sm">
+            <Fact icon={<CalendarIcon />} label={names.detail.when}>
+              {date(match.kickoffAt)}
+            </Fact>
+            <Fact icon={<MapPinIcon />} label={names.detail.where}>
+              {placeName(stadium, locale, names)}
+            </Fact>
+          </dl>
+        </section>
+
+        <div className="grid gap-6 lg:grid-cols-[1fr_23rem] lg:items-start lg:gap-10">
+          <div className="grid gap-8">
+            {status === "pendingPayment" && order.paymentDueAt ? (
+              <section className="grid gap-4">
+                <div className="grid gap-1">
+                  <h2 className="text-xl">{t.pendingTitle}</h2>
+                  <p className="text-sm text-muted">{t.pendingText}</p>
+                </div>
+                <HoldTimer expiresAt={order.paymentDueAt} kind="payment" onExpire={onOutdated} />
+                <LinkButton
+                  href={`${localePath(locale, `/checkout/tickets/${match.slug}`)}?order=${encodeURIComponent(order.id)}`}
+                  size="lg"
+                  block
+                >
+                  {t.pay}
+                </LinkButton>
+                <Button variant="ghost" className="justify-self-center" onClick={() => setCancelling(true)}>
+                  {t.cancel.button}
+                </Button>
+              </section>
+            ) : null}
+            {order.tickets.length > 0 ? (
+              <section className="grid gap-4">
+                <h2 className="text-xl">{t.tickets}</h2>
+                <ul className="grid gap-4">
+                  {order.tickets.map((ticket) => (
+                    <li key={ticket.id}>
+                      <TicketCard ticket={ticket} />
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
+            {status === "confirmed" && upcoming ? (
+              <CancelRules order={order} onCancel={() => setCancelling(true)} />
+            ) : null}
+          </div>
+
+          <aside aria-label={t.contact} className="grid gap-4">
+            {status === "confirmed" && upcoming ? <CalendarLink orderId={order.id} version={order.version} /> : null}
+            <Card className="grid gap-6">
+              <PriceSummary
+                pricing={pricing}
+                lines={order.seats.map((line) => ({
+                  key: String(line.seat),
+                  label: seatText(messages.seatLine, line, locale),
+                  totalMinor: line.totalMinor,
+                }))}
+              />
+              <section className="grid gap-3 border-t border-line pt-5">
+                <h2 className="text-lg">{t.contact}</h2>
+                <ContactLines name={order.contact.name} phone={order.contact.phone} />
+                <p className="text-sm">
+                  <span className="block text-muted">{t.bookedAt}</span>
+                  <span className="font-bold">{date(order.createdAt)}</span>
+                </p>
+              </section>
+            </Card>
+          </aside>
+        </div>
+      </div>
+      {live ? (
+        <CancelDialog
+          order={order}
+          open={cancelling}
+          onClose={() => setCancelling(false)}
+          onDone={onChange}
+          onOutdated={onOutdated}
+        />
+      ) : null}
+    </Page>
+  );
+}
+
+function BookAgain({ href }: { href: string }) {
+  const t = useMessages("tickets").order;
+  return (
+    <LinkButton href={href} size="sm" variant="secondary">
+      {t.bookAgain}
+    </LinkButton>
+  );
+}
+
+/** The match for the visitor's own calendar app; a new file after every change. */
+function CalendarLink({ orderId, version }: { orderId: string; version: number }) {
+  const t = useMessages("tickets").order;
+  const [href, setHref] = useState<string | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    ticketsApi.calendarHref(orderId).then(
+      (next) => {
+        if (live) setHref(next);
+      },
+      // Without the file the rest of the booking is as useful as before.
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+  }, [orderId, version]);
+
+  return href ? (
+    <a href={href} download="maq3ad.ics" className={buttonClass("secondary", "md", "w-full")}>
+      <CalendarIcon />
+      {t.addToCalendar}
+    </a>
+  ) : (
+    <Skeleton className="h-11 w-full" />
+  );
+}

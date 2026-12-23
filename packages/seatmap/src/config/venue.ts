@@ -1,25 +1,11 @@
 /**
- * Single source of truth for the venue, fixture, pricing and bowl shape.
- * Everything here is fictional placeholder data; swap it when a real
- * organiser agreement exists.
+ * The venue, fixture and prices of the picker's own page (`pnpm dev`), and the
+ * bowl that `layouts/grand-oasis.json` is generated from. Inside the site all
+ * of this comes from the server instead. Everything here is fictional.
  */
 
-export type Lang = 'ar' | 'en';
-export type Localized = Record<Lang, string>;
-
-export interface TierConfig {
-  id: number;
-  rows: number;
-  blocks: number;
-  /** Horizontal distance from the bowl's inner edge to the first row (m). */
-  innerOffset: number;
-  /** Height of the first row (m). */
-  baseY: number;
-  rowDepth: number;
-  rowRise: number;
-  /** Block labels are labelBase + block number, e.g. 101..128. */
-  labelBase: number;
-}
+import type { TierConfig } from '../domain/shape';
+import type { Localized } from '../i18n';
 
 export interface CategoryConfig {
   id: number;
@@ -37,19 +23,20 @@ export interface TeamConfig {
 export const venue = {
   id: 'grand-oasis',
   name: { ar: 'ملعب الواحة الكبير', en: 'Grand Oasis Stadium' } as Localized,
+  timeZone: 'Africa/Cairo',
   city: { ar: 'مدينة الواحة', en: 'Oasis City' } as Localized,
   fixture: {
-    competition: { ar: 'دوري المحترفين · الجولة ١٢', en: 'Pro League · Matchday 12' } as Localized,
+    competition: { ar: 'دوري الواحات الثماني · الجولة ١٢', en: 'Eight Oases League · Matchday 12' } as Localized,
     kickoff: '2027-01-22T20:00:00+02:00',
     home: {
-      name: { ar: 'الشروق', en: 'Al-Shorouk' },
-      short: 'SHR',
-      colors: ['#14b8a6', '#f8fafc'],
+      name: { ar: 'صقور الواحة', en: 'Oasis Falcons' },
+      short: 'SQW',
+      colors: ['#0f766e', '#f8fafc'],
     } as TeamConfig,
     away: {
-      name: { ar: 'المرفأ', en: 'Al-Marfa' },
-      short: 'MRF',
-      colors: ['#f97316', '#1e293b'],
+      name: { ar: 'نجوم المرسى', en: 'Marsa Stars' },
+      short: 'NJM',
+      colors: ['#1e3a8a', '#fbbf24'],
     } as TeamConfig,
   },
   currency: 'EGP',
@@ -79,9 +66,3 @@ export const venue = {
 };
 
 export type Venue = typeof venue;
-
-export function categoryById(id: number): CategoryConfig {
-  const c = venue.categories.find((x) => x.id === id);
-  if (!c) throw new Error(`Unknown category ${id}`);
-  return c;
-}

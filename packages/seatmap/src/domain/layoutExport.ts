@@ -1,6 +1,6 @@
-import type { Venue } from '../config/venue';
-import type { Layout } from './layout';
+import { buildLayout, type Layout } from './layout';
 import { hashString } from './rng';
+import type { BowlShape } from './shape';
 
 /**
  * The stadium as the server stores it: the bowl's shape, from which the seats are rebuilt,
@@ -11,7 +11,7 @@ export interface StadiumLayout {
   key: string;
   version: string;
   seatCount: number;
-  shape: { bowl: Venue['bowl']; tiers: Venue['tiers'] };
+  shape: BowlShape;
   blocks: {
     index: number;
     label: string;
@@ -24,7 +24,7 @@ export interface StadiumLayout {
   }[];
 }
 
-export function toStadiumLayout(v: Venue, layout: Layout): StadiumLayout {
+export function toStadiumLayout(v: BowlShape & { id: string }, layout: Layout): StadiumLayout {
   const core = {
     key: v.id,
     seatCount: layout.seatCount,
@@ -43,14 +43,45 @@ export function toStadiumLayout(v: Venue, layout: Layout): StadiumLayout {
   return { key: core.key, version, seatCount: core.seatCount, shape: core.shape, blocks: core.blocks };
 }
 
+type StoredBlock = StadiumLayout['blocks'][number];
+
+function sameBlock(a: StoredBlock, b: StoredBlock): boolean {
+  return (
+    a.index === b.index &&
+    a.label === b.label &&
+    a.tier === b.tier &&
+    a.category === b.category &&
+    a.seatStart === b.seatStart &&
+    a.seatCount === b.seatCount &&
+    a.rows.length === b.rows.length &&
+    a.rows.every((row, r) => row.every((n, k) => n === b.rows[r][k]))
+  );
+}
+
 /** The first difference between a rebuilt layout and the stored one, or null when they match. */
 export function layoutMismatch(built: StadiumLayout, stored: StadiumLayout): string | null {
   if (built.seatCount !== stored.seatCount) return `seat count ${built.seatCount} != ${stored.seatCount}`;
   if (built.blocks.length !== stored.blocks.length) return `block count ${built.blocks.length} != ${stored.blocks.length}`;
   for (let i = 0; i < built.blocks.length; i++) {
-    const a = built.blocks[i];
-    const b = stored.blocks[i];
-    if (JSON.stringify(a) !== JSON.stringify(b)) return `block ${b.label}`;
+    if (!sameBlock(built.blocks[i], stored.blocks[i])) return `block ${stored.blocks[i].label}`;
   }
   return null;
+}
+
+export class LayoutMismatchError extends Error {
+  constructor(difference: string) {
+    super(`The stadium built here is not the one seats are sold in: ${difference}`);
+    this.name = 'LayoutMismatchError';
+  }
+}
+
+/**
+ * Rebuilds the seats of a stored stadium. Seats are sold by their index, so a
+ * stadium that comes out differently must never be shown.
+ */
+export function rebuildLayout(stored: StadiumLayout): Layout {
+  const layout = buildLayout(stored.shape);
+  const difference = layoutMismatch(toStadiumLayout({ id: stored.key, ...stored.shape }, layout), stored);
+  if (difference) throw new LayoutMismatchError(difference);
+  return layout;
 }

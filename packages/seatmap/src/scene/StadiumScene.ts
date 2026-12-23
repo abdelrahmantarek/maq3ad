@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import type { Venue } from '../config/venue';
 import { SEAT_FREE, SEAT_MINE, SEAT_SOLD, type Block, type Layout } from '../domain/layout';
 import { hash01 } from '../domain/rng';
+import type { BowlShape } from '../domain/shape';
 import {
   ellipseBand,
   facadeTexture,
@@ -19,6 +19,20 @@ import { MatchSim } from './match';
 import { chairGeometry, SeatDetail, type SeatMark } from './seatDetail';
 
 export type ViewMode = 'stadium' | 'block' | 'seat';
+
+export interface SceneTeam {
+  /** Letters for the scoreboard. */
+  short: string;
+  colors: readonly [string, string];
+}
+
+export interface SceneConfig extends BowlShape {
+  categories: readonly { id: number; color: string }[];
+  home: SceneTeam;
+  away: SceneTeam;
+  /** CSS font family of the row labels. */
+  font: string;
+}
 
 export interface SceneEvents {
   onBlockHover(block: number | null, x: number, y: number): void;
@@ -67,6 +81,8 @@ const BLOCK_ELEVATION = THREE.MathUtils.degToRad(38);
 /** Blocks this close to the open one are drawn with real chairs (m). */
 const DETAIL_RADIUS = 27;
 const DETAIL_SEATS = 4000;
+/** Supporters who can still arrive while the stadium is open. */
+const SPARE_CROWD = 4096;
 /** How much closer than the opening view one finger starts pushing, not turning. */
 const PUSH_ZOOM = 0.2;
 
@@ -117,7 +133,9 @@ export class StadiumScene {
   private readonly blockHits: THREE.Mesh[] = [];
   private readonly cursor: THREE.InstancedMesh;
   private readonly crowdMaterial = new THREE.MeshLambertMaterial();
-  private readonly crowd = new THREE.Group();
+  private readonly crowdGroup = new THREE.Group();
+  private readonly crowdColors: THREE.Color[][];
+  private readonly crowd: { bodies: THREE.InstancedMesh; heads: THREE.InstancedMesh; seats: number[] };
   private readonly detail: SeatDetail;
   private readonly match: MatchSim;
   private readonly scoreboard: Scoreboard;
@@ -159,7 +177,7 @@ export class StadiumScene {
   constructor(
     private readonly container: HTMLElement,
     private readonly layout: Layout,
-    private readonly venue: Venue,
+    private readonly venue: SceneConfig,
     private readonly status: Uint8Array,
     private readonly events: SceneEvents,
   ) {
@@ -187,7 +205,10 @@ export class StadiumScene {
     this.buildEnvironment();
     this.buildStands();
     this.seats = this.buildSeats();
-    this.buildCrowd();
+    this.crowdColors = [venue.home.colors, venue.away.colors, ['#cbd5e1', '#64748b', '#e2e8f0', '#94a3b8']].map((set) =>
+      set.map((c) => new THREE.Color(c)),
+    );
+    this.crowd = this.buildCrowd();
     this.buildBlockHits();
 
     const chair = chairGeometry();
@@ -201,18 +222,18 @@ export class StadiumScene {
     this.cursor.frustumCulled = false;
     this.scene.add(this.cursor);
 
-    this.match = new MatchSim(venue.fixture.home.colors[0], venue.fixture.away.colors[0]);
+    this.match = new MatchSim(venue.home.colors[0], venue.away.colors[0]);
     this.scene.add(this.match.group);
 
     this.scoreboard = new Scoreboard({
-      home: venue.fixture.home.short,
-      away: venue.fixture.away.short,
-      homeColor: venue.fixture.home.colors[0],
-      awayColor: venue.fixture.away.colors[0],
+      home: venue.home.short,
+      away: venue.away.short,
+      homeColor: venue.home.colors[0],
+      awayColor: venue.away.colors[0],
     });
     this.buildScoreboards();
 
-    this.led = ledTexture('MAQ3AD', venue.fixture.home.colors[0]);
+    this.led = ledTexture('MAQ3AD', venue.home.colors[0]);
     this.buildLedRibbon();
 
     this.bindPointer();
@@ -409,30 +430,54 @@ export class StadiumScene {
   }
 
   /** Supporters occupy the seats that were already sold. */
-  private buildCrowd(): void {
-    const { seatBlock, blocks } = this.layout;
+  private buildCrowd(): { bodies: THREE.InstancedMesh; heads: THREE.InstancedMesh; seats: number[] } {
     const sold: number[] = [];
     for (let i = 0; i < this.layout.seatCount; i++) if (this.status[i] === SEAT_SOLD) sold.push(i);
-    if (sold.length === 0) return;
+    const capacity = Math.min(this.layout.seatCount, sold.length + SPARE_CROWD);
 
-    const mesh = new THREE.InstancedMesh(openBox(0.36, 0.52, 0.24, 0.42), this.crowdMaterial, sold.length);
-    const heads = new THREE.InstancedMesh(openBox(0.23, 0.25, 0.23, 0.95), this.crowdMaterial, sold.length);
-    heads.instanceMatrix = mesh.instanceMatrix;
-    const home = this.venue.fixture.home.colors.map((c) => new THREE.Color(c));
-    const away = this.venue.fixture.away.colors.map((c) => new THREE.Color(c));
-    const neutral = ['#cbd5e1', '#64748b', '#e2e8f0', '#94a3b8'].map((c) => new THREE.Color(c));
-    sold.forEach((seat, k) => {
-      this.placeInSeat(mesh, k, seat);
-      heads.setColorAt(k, SKIN[Math.floor(hash01(11, seat) * SKIN.length)]);
-      const r = hash01(7, seat);
-      const palette = blocks[seatBlock[seat]].away ? away : home;
-      const color = r < 0.72 ? palette[r < 0.5 ? 0 : 1] : neutral[Math.floor(r * 97) % neutral.length];
-      mesh.setColorAt(k, color);
-    });
-    mesh.frustumCulled = false;
+    const bodies = new THREE.InstancedMesh(openBox(0.36, 0.52, 0.24, 0.42), this.crowdMaterial, capacity);
+    const heads = new THREE.InstancedMesh(openBox(0.23, 0.25, 0.23, 0.95), this.crowdMaterial, capacity);
+    heads.instanceMatrix = bodies.instanceMatrix;
+    bodies.frustumCulled = false;
     heads.frustumCulled = false;
-    this.crowd.add(mesh, heads);
-    this.scene.add(this.crowd);
+    this.crowdGroup.add(bodies, heads);
+    this.scene.add(this.crowdGroup);
+    const crowd = { bodies, heads, seats: sold };
+    sold.forEach((seat, k) => this.seatPerson(crowd, k, seat));
+    bodies.count = heads.count = sold.length;
+    return crowd;
+  }
+
+  private seatPerson({ bodies, heads }: { bodies: THREE.InstancedMesh; heads: THREE.InstancedMesh }, k: number, seat: number): void {
+    this.placeInSeat(bodies, k, seat);
+    heads.setColorAt(k, SKIN[Math.floor(hash01(11, seat) * SKIN.length)]);
+    const r = hash01(7, seat);
+    const [home, away, neutral] = this.crowdColors;
+    const palette = this.layout.blocks[this.layout.seatBlock[seat]].away ? away : home;
+    bodies.setColorAt(k, r < 0.72 ? palette[r < 0.5 ? 0 : 1] : neutral[Math.floor(r * 97) % neutral.length]);
+  }
+
+  /** Lets supporters in or out of seats that were sold or given back. */
+  private updateCrowd(changed: readonly number[]): void {
+    const { bodies, heads, seats } = this.crowd;
+    const leaving = new Set(changed.filter((seat) => this.status[seat] !== SEAT_SOLD));
+    for (let k = seats.length - 1; k >= 0 && leaving.size > 0; k--) {
+      if (!leaving.delete(seats[k])) continue;
+      const last = seats.pop() as number;
+      if (k === seats.length) continue;
+      seats[k] = last;
+      this.seatPerson(this.crowd, k, last);
+    }
+    for (const seat of changed) {
+      if (this.status[seat] !== SEAT_SOLD || seats.length >= bodies.instanceMatrix.count) continue;
+      this.seatPerson(this.crowd, seats.length, seat);
+      seats.push(seat);
+    }
+    bodies.count = heads.count = seats.length;
+    for (const { instanceMatrix, instanceColor } of [bodies, heads]) {
+      instanceMatrix.needsUpdate = true;
+      if (instanceColor) instanceColor.needsUpdate = true;
+    }
   }
 
   private buildBlockHits(): void {
@@ -475,6 +520,14 @@ export class StadiumScene {
   repaint(): void {
     for (let i = 0; i < this.layout.seatCount; i++) this.seats.setColorAt(i, this.colorFor(i));
     if (this.seats.instanceColor) this.seats.instanceColor.needsUpdate = true;
+    this.paintDetail();
+  }
+
+  /** Repaints only the seats whose availability has changed. */
+  refresh(changed: readonly number[]): void {
+    for (const i of changed) this.seats.setColorAt(i, this.colorFor(i));
+    if (this.seats.instanceColor) this.seats.instanceColor.needsUpdate = true;
+    this.updateCrowd(changed);
     this.paintDetail();
   }
 
@@ -527,7 +580,7 @@ export class StadiumScene {
   /** Also needed after the language changes. */
   labelRows(): void {
     const block = this.layout.blocks[this.activeBlock];
-    if (block) this.detail.label(block, this.venue.bowl.aisle, (row) => this.events.rowLabel(row));
+    if (block) this.detail.label(block, this.venue.bowl.aisle, this.venue.font, (row) => this.events.rowLabel(row));
   }
 
   setBasket(basket: Set<number>): void {
@@ -672,7 +725,7 @@ export class StadiumScene {
     this.activeSeat = -1;
     this.selection = [];
     this.clearHover();
-    this.crowd.visible = true;
+    this.crowdGroup.visible = true;
     this.flyTo(this.homePosition(), HOME_LOOK.clone(), ORBIT_FOV, () => {
       this.showDetail(-1);
       this.settleOrbit(HOME_LOOK);
@@ -689,7 +742,7 @@ export class StadiumScene {
     this.activeBlock = index;
     this.activeSeat = -1;
     this.selection = selection;
-    this.crowd.visible = false;
+    this.crowdGroup.visible = false;
     if (changed) this.showDetail(index);
     else this.paintDetail();
     this.clearHover();
@@ -750,7 +803,7 @@ export class StadiumScene {
     const changed = this.activeBlock !== block;
     this.activeBlock = block;
     this.selection = [];
-    this.crowd.visible = true;
+    this.crowdGroup.visible = true;
     if (changed) this.showDetail(block);
     else this.paintDetail();
     this.clearHover();
@@ -779,7 +832,7 @@ export class StadiumScene {
     this.activeBlock = -1;
     this.activeSeat = -1;
     this.selection = [];
-    this.crowd.visible = true;
+    this.crowdGroup.visible = true;
     this.showDetail(-1);
     this.clearHover();
     this.tween = null;
@@ -915,6 +968,15 @@ export class StadiumScene {
       }
     }
     return best;
+  }
+
+  /** Where a seat is on the page, or null when it is outside the picture. */
+  locate(seat: number): { x: number; y: number } | null {
+    const { pos } = this.layout;
+    const v = new THREE.Vector3(pos[seat * 3], pos[seat * 3 + 1] + 0.3, pos[seat * 3 + 2]).project(this.camera);
+    if (Math.abs(v.x) > 1 || Math.abs(v.y) > 1 || Math.abs(v.z) > 1) return null;
+    const r = this.renderer.domElement.getBoundingClientRect();
+    return { x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height };
   }
 
   private setHoverBlock(index: number): void {
@@ -1072,12 +1134,25 @@ export class StadiumScene {
     this.renderer.render(this.scene, this.camera);
   }
 
+  /** Gives everything back to the browser: it allows only a few WebGL contexts at a time. */
   dispose(): void {
+    if (this.disposed) return;
     this.disposed = true;
     this.renderer.setAnimationLoop(null);
     this.resizeObserver.disconnect();
     this.controls.dispose();
+    this.scene.traverse((object) => {
+      const { geometry, material } = object as Partial<THREE.Mesh>;
+      geometry?.dispose();
+      for (const m of material ? [material].flat() : []) {
+        for (const value of Object.values(m)) if (value instanceof THREE.Texture) value.dispose();
+        m.dispose();
+      }
+      if (object instanceof THREE.InstancedMesh) object.dispose();
+    });
+    this.scene.clear();
     this.renderer.dispose();
+    this.renderer.forceContextLoss();
     this.renderer.domElement.remove();
   }
 }
