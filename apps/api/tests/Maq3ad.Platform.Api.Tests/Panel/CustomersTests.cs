@@ -16,7 +16,6 @@ public sealed class CustomersTests(CustomersApp app) : IClassFixture<CustomersAp
     [Theory]
     [InlineData("nour el-samahy")]
     [InlineData("SAMAHY")]
-    [InlineData("nour.samahy-")]
     [InlineData("+20 100 777 4321")]
     [InlineData("01007774321")]
     [InlineData("٠١٠٠٧٧٧٤٣٢١")]
@@ -35,6 +34,33 @@ public sealed class CustomersTests(CustomersApp app) : IClassFixture<CustomersAp
         Assert.Equal("••• ••• 4321", row.PhoneMasked);
     }
 
+    /// <summary>The list masks the address, so parts of it would confirm guesses just as with a number.</summary>
+    [Fact]
+    public async Task An_address_is_found_whole_and_in_no_other_way()
+    {
+        var admin = await app.StaffAsync();
+        // Letters only, and a name that shares nothing with it, so that only the address could match.
+        var local = $"zz{Letters()}";
+        var customer = await app.MemberAsync($"{local}@maq3ad.test", name: "Nour El-Samahy");
+
+        foreach (var typed in new[] { customer.Email!, customer.Email!.ToUpperInvariant(), $"  {customer.Email} " })
+        {
+            Assert.Equal([customer.UserId], await FoundAsync(typed));
+        }
+
+        foreach (var typed in new[]
+        {
+            local, "zz", $"{local}@", $"{local}@maq3ad", $"{local}@maq3ad.tes", $"{local[1..]}@maq3ad.test", "@maq3ad.test", "maq3ad.test",
+            "%@maq3ad.test", $"{local}@maq3ad_test",
+        })
+        {
+            Assert.DoesNotContain(customer.UserId, await FoundAsync(typed));
+        }
+
+        async Task<IEnumerable<Guid>> FoundAsync(string typed) =>
+            (await admin.PostAsync("customers/search", new { q = typed, pageSize = 100 })).Read<Paged<PanelCustomer>>().Items.Select(item => item.Id);
+    }
+
     /// <summary>Otherwise a few guesses would give the whole number away, without the entry that revealing it leaves.</summary>
     [Theory]
     [InlineData("0077")]
@@ -50,8 +76,7 @@ public sealed class CustomersTests(CustomersApp app) : IClassFixture<CustomersAp
     {
         var admin = await app.StaffAsync();
         // An address without digits, so that only the number could match.
-        var address = string.Concat(Guid.NewGuid().ToString("N").Select(digit => (char)('a' + Convert.ToInt32(digit.ToString(), 16))));
-        var customer = await app.MemberAsync($"{address}@maq3ad.test", name: "Nour El-Samahy", phone: "+201007774321");
+        var customer = await app.MemberAsync($"{Letters()}@maq3ad.test", name: "Nour El-Samahy", phone: "+201007774321");
 
         var found = (await admin.PostAsync("customers/search", new { q = typed, pageSize = 100 })).Read<Paged<PanelCustomer>>();
 
@@ -214,6 +239,10 @@ public sealed class CustomersTests(CustomersApp app) : IClassFixture<CustomersAp
         Assert.Empty(await app.AuditOfAsync(customer.UserId));
         Assert.Equal("Nour El-Samahy", (await admin.GetAsync($"customers/{customer.UserId}")).Json.GetProperty("name").GetString());
     }
+
+    /// <summary>Unique, and without a digit that a search for a number could find.</summary>
+    private static string Letters() =>
+        string.Concat(Guid.NewGuid().ToString("N").Select(digit => (char)('a' + Convert.ToInt32(digit.ToString(), 16))));
 
     private Task<TestClient> SamahyAsync() =>
         app.MemberAsync($"nour.samahy-{Guid.NewGuid():N}@maq3ad.test", name: "Nour El-Samahy", phone: "+201007774321");
