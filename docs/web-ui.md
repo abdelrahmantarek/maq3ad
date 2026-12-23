@@ -408,7 +408,8 @@ this origin only: no foreign scripts, fonts, images, frames or requests. Two thi
   data as inline scripts. A nonce needs a render per request and cannot be combined with
   prerendered shells; hashes would change with every page and every revalidation. Inline
   event handlers stay blocked (`script-src-attr 'none'`), and nothing in the site uses
-  `dangerouslySetInnerHTML`; keep it that way.
+  `dangerouslySetInnerHTML`; keep it that way. The site has one inline script of its own,
+  `lib/language-script.ts`: a constant, with nothing from a visitor or the API in it.
 - Workers and images may come from `blob:` (3D scene, downloads). Anything else that a
   library asks for is a reason to look for another library.
 

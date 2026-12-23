@@ -4,11 +4,12 @@ import { usePathname } from "next/navigation";
 import { Suspense } from "react";
 import type { Locale } from "@/i18n/config";
 import { useLocale, useMessages } from "@/lib/messages";
-import { localeCookie, localePath, swapLocale } from "@/lib/routes";
+import { localePath, swapLocale } from "@/lib/routes";
 
-const oneYear = 60 * 60 * 24 * 365;
-
-/** Opens the same page, filters included, in the other language, and remembers the choice. */
+/**
+ * Opens the same page, filters included, in the other language, and remembers the choice. The
+ * filters and the cookie are the work of lib/language-script.ts, which the header carries.
+ */
 export function LanguageSwitch() {
   const to: Locale = useLocale() === "ar" ? "en" : "ar";
   return (
@@ -30,10 +31,7 @@ function SwitchLink({ to, href }: { to: Locale; href: string }) {
       href={href}
       hrefLang={to}
       title={t.languageHint}
-      onClick={(event) => {
-        document.cookie = `${localeCookie}=${to}; path=/; max-age=${oneYear}; samesite=lax`;
-        event.currentTarget.href = href + window.location.search + window.location.hash;
-      }}
+      data-language=""
       className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-control px-1.5 text-sm @min-[22rem]:px-2.5 font-bold text-muted transition-colors hover:bg-surface-2 hover:text-text"
     >
       <span lang={to} aria-hidden="true" className="@min-[22rem]:max-md:hidden md:@min-[44rem]:hidden">
