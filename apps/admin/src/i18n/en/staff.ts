@@ -14,6 +14,7 @@ export const staff: typeof ar = {
   twoFactorOn: 'Second factor on',
   twoFactorOff: 'Second factor not set up yet',
   lastLogin: 'Last signed in {time}',
+  lastLoginHead: 'Last sign-in',
   never: 'Has not signed in yet',
   actions: { makeAdmin: 'Make admin', makeStaff: 'Change to staff', deactivate: 'Deactivate account', activate: 'Activate account', reset: 'Reset second factor' },
   menu: "Actions on {name}'s account",
@@ -21,6 +22,7 @@ export const staff: typeof ar = {
   password: {
     title: 'Temporary password',
     text: 'Hand it to {name} in a safe way. It is shown only now, and they will set up the second factor when they first sign in.',
+    change: 'Ask them to change it after their first sign-in, from their account menu.',
     done: 'I passed it on',
   },
   confirm: {
