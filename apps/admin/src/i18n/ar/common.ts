@@ -63,6 +63,7 @@ export const common = {
   sports: { football5: 'كرة خماسية', football7: 'كرة سباعية', padel: 'بادل', tennis: 'تنس', basketball: 'كرة سلة' },
   actors: { customer: 'العميل', staff: 'الموظف', system: 'النظام' },
   payment: { paid: 'مدفوع', unpaid: 'غير مدفوع', refunded: 'أُعيد المبلغ', demo: 'دفع تجريبي', onSite: 'دفع في الموقع', pending: 'بانتظار الدفع', none: 'لم يُسجَّل دفع' },
+  chart: { hint: 'حرّك المؤشر أو استخدم الأسهم لقراءة القيم', table: 'عرض الأرقام في جدول' },
   money: { price: 'السعر', fee: 'رسوم الخدمة', total: 'الإجمالي', withFee: 'شامل رسوم الخدمة ({fee})' },
   customer: { anonymous: 'بلا بيانات شخصية', walkIn: 'حجز من الموظف', phone: 'الهاتف', name: 'الاسم' },
   history: 'السجل',

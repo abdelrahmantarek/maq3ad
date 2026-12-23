@@ -4,7 +4,7 @@ import { Icon } from '../../../components/ui/Icon'
 import { OwnText } from '../../../components/ui/OwnText'
 import { toast } from '../../../components/ui/toast'
 import { useText } from '../../../lib/prefs'
-import { localDate, timeText, toInstant } from '../../../lib/time'
+import { localDate, timeText } from '../../../lib/time'
 import type { PanelBookingEvent } from '../../bookings/api'
 import { lookOf, lookStyle } from '../../bookings/look'
 import type { PanelBlock } from '../api'
@@ -57,7 +57,7 @@ export function Board({
   onMove,
   onDay,
 }: Props) {
-  const { t, of, fill, join, day, instant, count, range } = useText()
+  const { t, of, fill, join, day, instant, clock, count, range } = useText()
   const root = useRef<HTMLDivElement>(null)
   const help = useId()
   const [focused, setFocused] = useState<string | null>(null)
@@ -198,7 +198,6 @@ export function Board({
   const hours = Array.from({ length: length / 60 }, (_, i) => axis.start + i * 60)
   const line = columns.some((c) => c.date === today) ? minuteOn(today, now, zone) : null
   const lineShown = line !== null && line >= axis.start && line <= axis.end
-  const hourText = (minute: number) => instant(toInstant('2027-01-02', minute % 1440, 'UTC'), 'UTC', 'hour')
 
   return (
     <section
@@ -269,7 +268,7 @@ export function Board({
               className={`absolute end-2 text-xs whitespace-nowrap text-muted ${i === 0 ? 'translate-y-1' : '-translate-y-1/2'}`}
               style={{ top: at(minute) }}
             >
-              {hourText(minute)}
+              {clock(minute, 'hour')}
             </span>
           ))}
           {lineShown && line !== null && (

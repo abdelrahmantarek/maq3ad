@@ -3,7 +3,6 @@ export const overview = {
   tabs: { label: 'القسم', pitches: 'الملاعب', matches: 'المباريات' },
   range: { label: 'الفترة', 7: '7 أيام', 30: '30 يومًا', 90: '90 يومًا' },
   rangeText: 'من {from} إلى {to}',
-  table: 'عرض الأرقام في جدول',
   date: 'اليوم',
   pitches: {
     bookings: 'الحجوزات',

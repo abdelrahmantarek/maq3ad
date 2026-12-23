@@ -5,7 +5,6 @@ export const overview: typeof ar = {
   tabs: { label: 'Area', pitches: 'Pitches', matches: 'Matches' },
   range: { label: 'Period', 7: '7 days', 30: '30 days', 90: '90 days' },
   rangeText: '{from} to {to}',
-  table: 'Show the numbers in a table',
   date: 'Day',
   pitches: {
     bookings: 'Bookings',

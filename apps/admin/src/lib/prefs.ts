@@ -3,6 +3,7 @@ import type { Dictionary } from '../i18n'
 import type { Localized } from './contract'
 import * as format from './format'
 import type { DateStyle, Lang, PluralForms } from './format'
+import { DAY_MINUTES, MINUTE } from './time'
 
 export type Theme = 'light' | 'dark'
 
@@ -42,6 +43,9 @@ export function useText() {
       countdown: (ms: number) => format.formatCountdown(ms, lang),
       day: (date: string, style: DateStyle) => format.formatDay(date, lang, style),
       instant: (at: string | number, zone: string, style: DateStyle) => format.formatInstant(at, zone, lang, style),
+      /** A time of day given as minutes since midnight. */
+      clock: (minutes: number, style: 'time' | 'hour' = 'time') =>
+        format.formatInstant((minutes % DAY_MINUTES) * MINUTE, 'UTC', lang, style),
       range: (from: string | number, to: string | number, zone: string) =>
         `${format.formatInstant(from, zone, lang, 'time')} – ${format.formatInstant(to, zone, lang, 'time')}`,
     }),

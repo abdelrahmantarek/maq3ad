@@ -63,6 +63,7 @@ export const common: typeof ar = {
   sports: { football5: 'Five-a-side', football7: 'Seven-a-side', padel: 'Padel', tennis: 'Tennis', basketball: 'Basketball' },
   actors: { customer: 'Customer', staff: 'Staff', system: 'System' },
   payment: { paid: 'Paid', unpaid: 'Not paid', refunded: 'Refunded', demo: 'Demo payment', onSite: 'Paid on site', pending: 'Awaiting payment', none: 'No payment recorded' },
+  chart: { hint: 'Hover or use the arrow keys to read the values', table: 'Show the numbers in a table' },
   money: { price: 'Price', fee: 'Service fee', total: 'Total', withFee: 'including the service fee ({fee})' },
   customer: { anonymous: 'No personal details', walkIn: 'Booked by staff', phone: 'Phone', name: 'Name' },
   history: 'History',
