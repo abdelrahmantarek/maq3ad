@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { isApiError } from '../../lib/api'
 import { errorText } from '../../lib/errorText'
 import { useText } from '../../lib/prefs'
 import { Button } from './Button'
@@ -37,9 +38,12 @@ export function LoadError({ error, onRetry }: { error: unknown; onRetry: () => v
       <Icon name="warning" className="size-8 text-bad" />
       <p className="text-lg font-semibold">{t.states.loadFailed}</p>
       <p className="max-w-md text-ink-2">{errorText(error, t)}</p>
-      <Button className="mt-2" icon="refresh" onClick={onRetry}>
-        {t.actions.retry}
-      </Button>
+      {/* What is gone does not come back by asking again. */}
+      {!isApiError(error, 'not_found') && (
+        <Button className="mt-2" icon="refresh" onClick={onRetry}>
+          {t.actions.retry}
+        </Button>
+      )}
     </div>
   )
 }

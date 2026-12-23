@@ -279,7 +279,7 @@ export function MatchForm({
           <fieldset>
             <legend className="font-semibold">{t.matches.form.prices}</legend>
             <p className="mb-3 text-sm text-muted">{t.matches.form.pricesHint}</p>
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
               {categories.map((c) => (
                 <TextField
                   key={c.id}
