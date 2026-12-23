@@ -68,6 +68,7 @@ const common: typeof ar = {
     network: "We couldn't reach the server. Check your connection, then try again.",
     unexpected: "Something went wrong. Try again, and if it keeps happening come back in a while.",
     rateLimited: "Too many attempts in a short time. Wait a moment, then try again.",
+    notFoundName: "Page not found",
     notFoundTitle: "This page is off the pitch",
     notFoundText: "The link is wrong, or the page no longer exists.",
     notFoundAction: "Go to the home page",
