@@ -1,6 +1,7 @@
 # Maq3ad staff panel
 
-React, Vite, React Router, Tailwind. Never indexed; staff sign in with a second factor.
+The daily desk of the platform: the pitch calendar, bookings, ticket orders, match sales and the gate.
+React, Vite, React Router and Tailwind. Arabic and English, dark and light, phones to wide screens.
 
 ```bash
 pnpm install          # from the repository root
@@ -8,7 +9,51 @@ cp .env.example .env.local
 pnpm dev
 ```
 
-`/api/*` is forwarded to the API server named in `API_INTERNAL_URL`. With
-`VITE_API_MODE=mock` the panel serves built-in mock data and no server is needed.
+`/api/*` is forwarded to the API server named in `API_INTERNAL_URL`. With `VITE_API_MODE=mock` the
+panel keeps a small sample database in the browser instead and needs no server. Sample accounts:
+`admin@maq3ad.test`, `staff@maq3ad.test`, and `gate@maq3ad.test`, which has not set up its second
+factor yet. Any password of 8 characters works, and "Fetch the code" on the sign-in page fills in
+the second factor.
 
-Checks: `pnpm lint && pnpm typecheck && pnpm test && pnpm build`.
+## Layout
+
+- `src/features/<name>`: one folder for each section. `api/types.ts` is the contract, `api/http.ts`
+  calls the server and `api/mock.ts` answers from the sample database; `api/index.ts` picks one.
+- `src/mock`: the sample database and the rules it shares between sections. A build with
+  `VITE_API_MODE=live` leaves all of it out.
+- `src/i18n`: every text, in Arabic and English. The English files are typed by the Arabic ones.
+- `src/lib`: time in the venue's zone, formatting, queries, writes and the API client.
+
+Rules worth knowing before changing something:
+
+- Times belong to the venue, never to the device. Use `lib/time.ts` and the `useText()` formatters.
+- The server sets prices and decides conflicts. The panel sends `requestId` and `version` with
+  writes, keeps the same `requestId` after a lost answer, and shows the server's reason when refused.
+- Phones and e-mails arrive masked; showing one is a separate call that the audit log records.
+  Search text goes in a request body and never in the address.
+- Nothing of the panel is rendered before the second factor is done. Hiding a section from staff is
+  only a convenience: the server checks the role on every call.
+
+## Checks
+
+```bash
+pnpm lint && pnpm typecheck && pnpm test && pnpm build
+pnpm e2e
+```
+
+`pnpm e2e` builds the panel with sample data, serves it on port 5310 (`E2E_PORT` changes it) and
+drives the Chrome that is already installed, in both languages and themes and from 320 to 1440 pixels.
+
+## Serving it
+
+The build is static files with a fallback to `index.html`, on the same origin as `/api`. The page
+carries its own content policy; the host has to add what a page cannot say about itself:
+
+- `Cache-Control: no-store` for `index.html` (files under `/assets` are named by their content and
+  can be cached for good)
+- `Content-Security-Policy: frame-ancestors 'none'`
+- `X-Robots-Tag: noindex, nofollow`
+- `X-Content-Type-Options: nosniff`
+- `Referrer-Policy: same-origin`
+- `Permissions-Policy: camera=(self), microphone=(), geolocation=(), payment=()`; the gate uses the
+  camera to read tickets, and only over HTTPS

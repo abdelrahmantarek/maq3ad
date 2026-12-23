@@ -1,0 +1,66 @@
+import { expect, test } from './support'
+
+test('bookings are filtered in the address and searched without it', async ({ page, panel, t }) => {
+  await panel.signIn('staff', '/bookings')
+  const table = page.getByRole('table', { name: t.bookings.title })
+  await expect(table.locator('tbody tr').first()).toBeVisible()
+  await page.getByLabel(t.bookings.status, { exact: true }).selectOption('cancelled')
+  await expect(page).toHaveURL(/status=cancelled/)
+  await expect(table.getByText(t.bookings.statuses.confirmed, { exact: true })).toHaveCount(0)
+  await expect(table.getByText(t.bookings.statuses.cancelled, { exact: true }).first()).toBeVisible()
+  await page.getByLabel(t.bookings.status, { exact: true }).selectOption('')
+  const { bookings } = await panel.read()
+  const wanted = bookings.find((b) => b.status === 'confirmed')!
+  await page.getByRole('searchbox').fill(wanted.code)
+  await expect(table.locator('tbody tr')).toHaveCount(1)
+  await expect(table).toContainText(wanted.code)
+  await expect(page).not.toHaveURL(new RegExp(wanted.code))
+  await table.locator('tbody tr').getByRole('button').click()
+  await expect(panel.dialog(t.bookings.panel.title)).toContainText(wanted.code)
+  await page.getByRole('searchbox').fill('no such booking')
+  await expect(page.getByText(t.states.empty, { exact: true })).toBeVisible()
+})
+
+test('an order is cancelled with its reason and its tickets stop working', async ({ page, panel, t }) => {
+  await panel.signIn('staff', '/orders?status=confirmed')
+  const table = page.getByRole('table', { name: t.orders.title })
+  const { tickets, matches } = await panel.read()
+  const open = new Set(matches.filter((m) => !m.cancelled && m.kickoff > Date.parse('2026-12-27T00:00:00Z')).map((m) => m.id))
+  const ticket = tickets.find((x) => x.status === 'valid' && open.has(x.matchId))!
+  // A ticket number finds its order.
+  await page.getByRole('searchbox').fill(ticket.code)
+  await expect(table.locator('tbody tr')).toHaveCount(1)
+  await table.locator('tbody tr').getByRole('button').click()
+  const details = panel.dialog(t.orders.panel.title)
+  await expect(details).toContainText(ticket.order)
+  await panel.button(t.orders.cancel.action, details).click()
+  const dialog = panel.dialog(t.orders.cancel.title)
+  const submit = panel.button(/./, dialog.locator('footer')).last()
+  await submit.click()
+  await expect(dialog.getByText(t.form.reasonRequired)).toBeVisible()
+  await panel.button(t.orders.cancel.reasons[0], dialog).click()
+  await submit.click()
+  await panel.toast(panel.fill(t.orders.cancel.done, { code: ticket.order }))
+  await expect(details).toContainText(t.orders.statuses.cancelled)
+  expect((await panel.read()).tickets.filter((x) => x.order === ticket.order).every((x) => x.status === 'cancelled')).toBe(true)
+})
+
+test('a new price shows with its fee and leaves old bookings alone', async ({ page, panel, t }) => {
+  await panel.signIn('staff', '/pitches')
+  const { pitches } = await panel.read()
+  const pitch = pitches.find((p) => p.active)!
+  const name = pitch.name[panel.lang]
+  await panel.button(panel.fill(t.pitches.edit.title, { name })).click()
+  const dialog = panel.dialog(panel.fill(t.pitches.edit.title, { name }))
+  const price = dialog.getByLabel(t.pitches.edit.price, { exact: true })
+  await price.fill('0')
+  await panel.button(t.actions.save, dialog).click()
+  await expect(dialog.getByText(t.form.invalidMoney)).toBeVisible()
+  await price.fill('٣٣٣')
+  await dialog.getByRole('switch', { name: t.pitches.active }).click()
+  await panel.button(t.actions.save, dialog).click()
+  await panel.toast(panel.fill(t.pitches.edit.done, { name }))
+  const row = page.getByRole('row').filter({ hasText: name })
+  await expect(row).toContainText(panel.money(34965))
+  await expect(row).toContainText(t.pitches.inactive)
+})

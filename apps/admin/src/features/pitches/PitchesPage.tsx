@@ -1,0 +1,113 @@
+import { useState } from 'react'
+import { CourtPlan } from '../../components/ui/CourtPlan'
+import { DataTable } from '../../components/ui/DataTable'
+import { Badge, LoadError, Page, SkeletonRows } from '../../components/ui/States'
+import { useText, useTitle } from '../../lib/prefs'
+import type { PanelPitch } from './api'
+import { EditPitch } from './components/EditPitch'
+import { hoursLines } from './hoursText'
+import { usePitches } from './usePitches'
+
+export default function PitchesPage() {
+  const text = useText()
+  const { t, of, join, money, fill } = text
+  useTitle(t.pitches.title)
+  const query = usePitches()
+  const [editing, setEditing] = useState<string | null>(null)
+  const pitch = query.data?.find((p) => p.id === editing)
+
+  const state = (p: PanelPitch) => (
+    <Badge tone={p.active ? 'good' : 'warn'} icon={p.active ? 'check' : 'pause'}>
+      {p.active ? t.pitches.active : t.pitches.inactive}
+    </Badge>
+  )
+  const kind = (p: PanelPitch) => join(t.sports[p.sport], t.pitches.surfaces[p.surface], p.indoor ? t.pitches.indoor : t.pitches.outdoor)
+  const hours = (p: PanelPitch) => (
+    <span className="grid gap-0.5 text-sm">
+      {hoursLines(p.openingHours, text).map((line) => (
+        <span key={line.days} className="whitespace-nowrap">
+          <span className="text-ink-2">{line.days}</span> {line.time}
+        </span>
+      ))}
+    </span>
+  )
+
+  return (
+    <Page title={t.pitches.title} intro={t.pitches.intro}>
+      {!query.data && query.error !== null && <LoadError error={query.error} onRetry={query.reload} />}
+      {!query.data && query.error === null && <SkeletonRows />}
+      {query.data && (
+        <DataTable
+          label={t.pitches.title}
+          rows={query.data}
+          open={(p) => setEditing(p.id)}
+          openLabel={(p) => fill(t.pitches.edit.title, { name: of(p.name) })}
+          columns={[
+            {
+              key: 'name',
+              head: t.calendar.pitch,
+              cell: (p) => (
+                <span className="flex items-center gap-3">
+                  <CourtPlan sport={p.sport} className="h-9 w-14" />
+                  <span>
+                    <span className="block font-semibold">{of(p.name)}</span>
+                    <span className="text-sm text-ink-2">
+                      {of(p.facility.name) === of(p.name) ? of(p.facility.area.name) : join(of(p.facility.name), of(p.facility.area.name))}
+                    </span>
+                  </span>
+                </span>
+              ),
+            },
+            { key: 'kind', head: t.pitches.sport, className: 'max-lg:hidden text-sm text-ink-2', cell: kind },
+            { key: 'hours', head: t.pitches.hours, cell: hours },
+            {
+              key: 'offPeak',
+              head: t.pitches.offPeak,
+              className: 'tabular whitespace-nowrap',
+              cell: (p) => <span className="font-medium">{money(p.offPeak.totalMinor)}</span>,
+            },
+            {
+              key: 'peak',
+              head: t.pitches.peak,
+              className: 'tabular whitespace-nowrap',
+              cell: (p) => <span className="font-medium">{money(p.peak.totalMinor)}</span>,
+            },
+            { key: 'state', head: t.bookings.status, cell: state },
+          ]}
+          phone={(p) => (
+            <div className="grid grid-cols-1 gap-2">
+              <div className="flex items-start gap-3">
+                <CourtPlan sport={p.sport} className="h-9 w-14" />
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold">{of(p.name)}</p>
+                  <p className="text-sm text-ink-2">{kind(p)}</p>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-end justify-between gap-2">
+                <p className="text-sm">
+                  <span className="text-ink-2">{t.pitches.offPeak}</span> <span className="font-semibold">{money(p.offPeak.totalMinor)}</span>
+                  <br />
+                  <span className="text-ink-2">{t.pitches.peak}</span> <span className="font-semibold">{money(p.peak.totalMinor)}</span>
+                </p>
+                {state(p)}
+              </div>
+              {hours(p)}
+            </div>
+          )}
+        />
+      )}
+      {pitch && (
+        <EditPitch
+          key={`${pitch.id}:${pitch.version}`}
+          pitch={pitch}
+          onClose={() => setEditing(null)}
+          onConflict={query.reload}
+          onSaved={(saved) => {
+            query.setData((query.data ?? []).map((p) => (p.id === saved.id ? saved : p)))
+            setEditing(null)
+          }}
+        />
+      )}
+    </Page>
+  )
+}

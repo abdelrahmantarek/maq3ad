@@ -1,0 +1,293 @@
+import { useState } from 'react'
+import { ReasonField } from '../../../components/ReasonField'
+import { Button } from '../../../components/ui/Button'
+import { Dialog } from '../../../components/ui/Dialog'
+import { SelectField, TextField } from '../../../components/ui/Field'
+import { ActionError, Note, SkeletonRows } from '../../../components/ui/States'
+import { toast } from '../../../components/ui/toast'
+import { isApiError } from '../../../lib/api'
+import { serverNow } from '../../../lib/clock'
+import { parseMoney } from '../../../lib/format'
+import { useText } from '../../../lib/prefs'
+import { DEFAULT_ZONE, HOUR, isDateKey, isoSeconds, localDate, localMinutes, parseTime, timeText, toInstant } from '../../../lib/time'
+import { useAction } from '../../../lib/useAction'
+import { useQuery } from '../../../lib/useQuery'
+import { matchesApi, type MatchCategory, type MatchChanges, type PanelMatch } from '../api'
+
+/** A date and a time as typed, in the stadium's time zone. */
+type When = { date: string; time: string }
+
+const whenOf = (iso: string, zone: string): When => {
+  const at = Date.parse(iso)
+  return { date: localDate(at, zone), time: timeText(localMinutes(at, zone)) }
+}
+const instantOf = (when: When, zone: string): number | null =>
+  isDateKey(when.date) && /^\d{2}:\d{2}$/.test(when.time) ? toInstant(when.date, parseTime(when.time), zone) : null
+
+const MATCH_LENGTH = 2 * HOUR
+
+/** Creates a match, or changes the date, sales window and prices of one. */
+export function MatchForm({
+  match,
+  onClose,
+  onSaved,
+  onConflict,
+}: {
+  match?: PanelMatch
+  onClose: () => void
+  onSaved: (match: PanelMatch) => void
+  onConflict?: () => void
+}) {
+  const { t, of } = useText()
+  const zone = match?.stadium.timeZone ?? DEFAULT_ZONE
+  // The categories belong to the stadium; an existing match of the panel names them.
+  const setup = useQuery(match ? null : 'match-setup', async (signal) => {
+    const [teams, competitions, stadiums, sample] = await Promise.all([
+      matchesApi.teams(signal),
+      matchesApi.competitions(signal),
+      matchesApi.stadiums(signal),
+      matchesApi.list({ pageSize: 1 }, signal),
+    ])
+    return { teams, competitions, stadiums, categories: sample.items[0]?.categories ?? [] }
+  })
+  const categories: MatchCategory[] = match?.categories ?? setup.data?.categories ?? []
+
+  const [competitionId, setCompetition] = useState('')
+  const [homeTeamId, setHome] = useState('')
+  const [awayTeamId, setAway] = useState('')
+  const [stadium, setStadium] = useState('')
+  const [roundAr, setRoundAr] = useState('')
+  const [roundEn, setRoundEn] = useState('')
+  const [kickoff, setKickoff] = useState<When>(match ? whenOf(match.kickoffAt, zone) : { date: '', time: '20:00' })
+  const [opens, setOpens] = useState<When>(whenOf(match?.salesOpenAt ?? isoSeconds(serverNow()), zone))
+  const [closes, setCloses] = useState<When>(match ? whenOf(match.salesCloseAt, zone) : { date: '', time: '' })
+  const [prices, setPrices] = useState<Record<number, string>>({})
+  const [reason, setReason] = useState('')
+  const [checked, setChecked] = useState(false)
+
+  const stadiumId = stadium || (setup.data?.stadiums[0]?.id ?? '')
+  const kickoffAt = instantOf(kickoff, zone)
+  const opensAt = instantOf(opens, zone)
+  // Sales of a new match end at kick-off unless another time is typed.
+  const closesAt = closes.date || closes.time ? instantOf(closes, zone) : kickoffAt
+  const priceText = (c: MatchCategory) => prices[c.id] ?? String(c.priceMinor / 100)
+  const priceOf = (c: MatchCategory) => parseMoney(priceText(c)) || null
+
+  const moved = match !== undefined && kickoffAt !== null && kickoffAt !== Date.parse(match.kickoffAt)
+  const need = (value: string) => (checked && !value ? t.form.required : null)
+  const kickoffError = checked && (kickoffAt === null ? t.form.required : (!match || moved) && kickoffAt <= serverNow() ? t.matches.form.past : null)
+  const windowError =
+    checked &&
+    (opensAt === null || closesAt === null || opensAt >= closesAt || (kickoffAt !== null && closesAt > kickoffAt + MATCH_LENGTH))
+      ? t.matches.form.window
+      : null
+  const sameTeam = !!homeTeamId && homeTeamId === awayTeamId
+  const halfRound = !!roundAr.trim() !== !!roundEn.trim()
+  const valid =
+    kickoffAt !== null &&
+    opensAt !== null &&
+    closesAt !== null &&
+    opensAt < closesAt &&
+    closesAt <= kickoffAt + MATCH_LENGTH &&
+    categories.length > 0 &&
+    categories.every((c) => priceOf(c) !== null) &&
+    (match
+      ? !moved || (kickoffAt > serverNow() && !!reason.trim())
+      : kickoffAt > serverNow() && !!competitionId && !!homeTeamId && !!awayTeamId && !sameTeam && !halfRound && !!stadiumId)
+
+  const save = useAction(
+    () => {
+      const iso = (at: number | null) => isoSeconds(at ?? 0)
+      const priced = categories.map((c) => ({ categoryId: c.id, priceMinor: priceOf(c) ?? 0 }))
+      if (!match) {
+        return matchesApi.create({
+          competitionId,
+          homeTeamId,
+          awayTeamId,
+          stadiumId,
+          round: roundAr.trim() ? { ar: roundAr.trim(), en: roundEn.trim() } : undefined,
+          kickoffAt: iso(kickoffAt),
+          salesOpenAt: iso(opensAt),
+          salesCloseAt: iso(closesAt),
+          prices: priced,
+        })
+      }
+      const changes: MatchChanges = { version: match.version }
+      if (moved) {
+        changes.kickoffAt = iso(kickoffAt)
+        changes.reason = reason.trim()
+      }
+      if (opensAt !== Date.parse(match.salesOpenAt)) changes.salesOpenAt = iso(opensAt)
+      if (closesAt !== Date.parse(match.salesCloseAt)) changes.salesCloseAt = iso(closesAt)
+      const changed = priced.filter((p, i) => p.priceMinor !== categories[i].priceMinor)
+      if (changed.length > 0) changes.prices = changed
+      return Object.keys(changes).length === 1 ? Promise.resolve(match) : matchesApi.update(match.id, changes)
+    },
+    (error) => {
+      if (isApiError(error, 'version_conflict')) onConflict?.()
+    },
+  )
+
+  async function submit() {
+    setChecked(true)
+    if (!valid) return
+    const saved = await save.start()
+    if (!saved) return
+    toast(match ? t.matches.form.saved : t.matches.form.created)
+    onSaved(saved)
+  }
+
+  const whenFields = (label: string, value: When, set: (when: When) => void, error: string | null | false, optional = false) => (
+    <fieldset className="min-w-0">
+      <legend className="mb-1 text-sm font-medium text-ink-2">
+        {label}
+        {optional && <span className="font-normal text-muted"> ({t.form.optional})</span>}
+      </legend>
+      <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-2">
+        <input
+          type="date"
+          aria-label={`${label}: ${t.matches.form.kickoffDate}`}
+          aria-invalid={error ? true : undefined}
+          value={value.date}
+          onChange={(e) => set({ ...value, date: e.target.value })}
+          className="min-h-11 min-w-0 rounded-lg border border-line-strong/70 bg-surface px-3 aria-invalid:border-bad"
+        />
+        <input
+          type="time"
+          aria-label={`${label}: ${t.matches.form.kickoffTime}`}
+          aria-invalid={error ? true : undefined}
+          value={value.time}
+          onChange={(e) => set({ ...value, time: e.target.value })}
+          className="min-h-11 min-w-0 rounded-lg border border-line-strong/70 bg-surface px-3 aria-invalid:border-bad"
+        />
+      </div>
+      {error && <p className="mt-1 text-sm text-bad">{error}</p>}
+    </fieldset>
+  )
+  const options = (items: { id: string; name: { ar: string; en: string } }[]) => (
+    <>
+      <option value="">{t.matches.form.choose}</option>
+      {items.map((item) => (
+        <option key={item.id} value={item.id}>
+          {of(item.name)}
+        </option>
+      ))}
+    </>
+  )
+
+  return (
+    <Dialog
+      wide
+      title={match ? t.matches.form.editTitle : t.matches.form.createTitle}
+      onClose={onClose}
+      onSubmit={() => void submit()}
+      footer={
+        <>
+          <Button onClick={onClose}>{t.actions.cancel}</Button>
+          <Button type="submit" variant="primary" busy={save.busy} disabled={!match && !setup.data}>
+            {match ? t.actions.save : t.matches.form.createSubmit}
+          </Button>
+        </>
+      }
+    >
+      {!match && !setup.data ? (
+        setup.error ? (
+          <ActionError error={setup.error} />
+        ) : (
+          <SkeletonRows rows={6} />
+        )
+      ) : (
+        <div className="grid gap-5">
+          {setup.data && (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <SelectField label={t.matches.form.home} value={homeTeamId} onChange={(e) => setHome(e.target.value)} error={need(homeTeamId)}>
+                {options(setup.data.teams)}
+              </SelectField>
+              <SelectField
+                label={t.matches.form.away}
+                value={awayTeamId}
+                onChange={(e) => setAway(e.target.value)}
+                error={sameTeam ? t.matches.form.sameTeam : need(awayTeamId)}
+              >
+                {options(setup.data.teams)}
+              </SelectField>
+              <SelectField
+                label={t.matches.form.competition}
+                value={competitionId}
+                onChange={(e) => setCompetition(e.target.value)}
+                error={need(competitionId)}
+              >
+                {options(setup.data.competitions)}
+              </SelectField>
+              <SelectField label={t.matches.form.stadium} value={stadiumId} onChange={(e) => setStadium(e.target.value)}>
+                {setup.data.stadiums.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {of(s.name)}
+                  </option>
+                ))}
+              </SelectField>
+              <TextField
+                label={`${t.matches.form.round} ${t.matches.form.roundAr}`}
+                optional
+                dir="rtl"
+                maxLength={60}
+                value={roundAr}
+                onChange={(e) => setRoundAr(e.target.value)}
+                error={checked && halfRound ? t.matches.form.bothLanguages : null}
+              />
+              <TextField
+                label={`${t.matches.form.round} ${t.matches.form.roundEn}`}
+                optional
+                dir="ltr"
+                maxLength={60}
+                value={roundEn}
+                onChange={(e) => setRoundEn(e.target.value)}
+              />
+            </div>
+          )}
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="sm:col-span-2 sm:max-w-[calc(50%-0.5rem)]">
+              {whenFields(t.orders.panel.kickoff, kickoff, setKickoff, kickoffError)}
+            </div>
+            {whenFields(t.matches.form.salesOpen, opens, setOpens, windowError)}
+            {whenFields(t.matches.form.salesClose, closes, setCloses, null, !match)}
+          </div>
+
+          {moved && (
+            <div className="grid gap-3 rounded-xl border border-line p-4">
+              <Note tone="warn" icon="warning">
+                {t.matches.form.rescheduleNote}
+              </Note>
+              <ReasonField
+                value={reason}
+                onChange={setReason}
+                suggestions={t.matches.cancel.reasons}
+                error={checked && !reason.trim() ? t.form.reasonRequired : null}
+              />
+            </div>
+          )}
+
+          <fieldset>
+            <legend className="font-semibold">{t.matches.form.prices}</legend>
+            <p className="mb-3 text-sm text-muted">{t.matches.form.pricesHint}</p>
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+              {categories.map((c) => (
+                <TextField
+                  key={c.id}
+                  label={of(c.name)}
+                  inputMode="decimal"
+                  autoComplete="off"
+                  value={priceText(c)}
+                  onChange={(e) => setPrices({ ...prices, [c.id]: e.target.value })}
+                  error={checked && priceOf(c) === null ? t.form.invalidMoney : null}
+                />
+              ))}
+            </div>
+          </fieldset>
+          {save.error !== null && !save.busy && <ActionError error={save.error} />}
+        </div>
+      )}
+    </Dialog>
+  )
+}
