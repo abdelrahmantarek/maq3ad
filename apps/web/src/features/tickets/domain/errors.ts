@@ -17,6 +17,7 @@ const texts: Partial<Record<string, keyof Texts>> = {
   cancel_window_closed: "cancelClosed",
   order_not_cancellable: "changed",
   no_pending_change: "changed",
+  version_conflict: "changed",
 };
 
 /** What went wrong and what to do about it, for the refusals of ticket booking. */

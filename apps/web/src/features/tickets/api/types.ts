@@ -104,7 +104,8 @@ export type TicketsApi = {
   listOrders(page?: number, pageSize?: number): Promise<Paged<TicketOrder>>;
   getOrder(id: string, signal?: AbortSignal): Promise<TicketOrder>;
   cancelOrder(id: string, body: { requestId: string; reason?: string }): Promise<TicketOrder>;
-  acceptChange(id: string, body: { requestId: string }): Promise<TicketOrder>;
+  /** `version` is the one the visitor was shown: a change after it is not accepted unseen. */
+  acceptChange(id: string, body: { requestId: string; version: number }): Promise<TicketOrder>;
   payDemo(paymentId: string, body: { outcome: "succeed" | "decline"; requestId: string }): Promise<DemoPaymentResult>;
   /** Address of a ticket's QR image. */
   qrSrc(ticketId: string): Promise<string>;

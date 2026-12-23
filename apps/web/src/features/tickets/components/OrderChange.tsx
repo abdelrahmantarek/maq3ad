@@ -42,7 +42,7 @@ export function OrderChange({
 
   async function accept() {
     try {
-      const next = await send((requestId) => ticketsApi.acceptChange(order.id, { requestId }));
+      const next = await send((requestId) => ticketsApi.acceptChange(order.id, { requestId, version: order.version }));
       if (!next) return;
       onDone(next);
       toast({ message: t.accepted, tone: "success" });
