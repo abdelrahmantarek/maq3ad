@@ -76,7 +76,8 @@ public sealed class AccountLinks(PlatformDbContext db, TimeProvider time, IMaile
     {
         var english = user.Locale == Languages.English;
         var page = purpose == AccountTokenPurposes.ResetPassword ? "reset-password" : "verify-email";
-        var link = $"{platform.Value.SiteUrl}/{user.Locale}/{page}?userId={user.Id}&token={token}";
+        // Behind the '#' the secret never reaches a server log or a Referer header.
+        var link = $"{platform.Value.SiteUrl}/{user.Locale}/{page}#userId={user.Id}&token={token}";
         var (subject, text) = (purpose, english) switch
         {
             (AccountTokenPurposes.ResetPassword, false) => (

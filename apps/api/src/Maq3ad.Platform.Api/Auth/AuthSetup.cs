@@ -42,6 +42,8 @@ internal static class AuthSetup
         services.AddScoped<AccountLinks>();
         services.AddScoped<AccountsService>();
         services.AddScoped<ProfileService>();
+        services.AddScoped<Housekeeping>();
+        services.AddHostedService<HousekeepingWorker>();
         services.AddScoped<AccountLifecycle>();
         services.AddScoped<IAccountDataSource, AccountRecords>();
         services.AddScoped<IAccountDataSource, PaymentRecords>();

@@ -78,6 +78,13 @@ public sealed class AccountsService(
             return consent.Error;
         }
 
+        // The index decides; asking first keeps an everyday answer from being logged as a failed statement.
+        var normalized = normalizer.NormalizeEmail(email);
+        if (await db.Users.AnyAsync(user => user.NormalizedEmail == normalized, cancellationToken))
+        {
+            return AuthErrors.EmailTaken;
+        }
+
         var guestId = current.Id;
         var member = await db.InTransactionAsync<AppUser>(async token =>
         {
@@ -99,7 +106,7 @@ public sealed class AccountsService(
 
             user.Kind = UserKinds.Member;
             user.Email = email;
-            user.NormalizedEmail = normalizer.NormalizeEmail(email);
+            user.NormalizedEmail = normalized;
             user.EmailConfirmed = false;
             user.Name = demo.Name(request.Name, request.Locale);
             user.PhoneNumber = demo.Phone(phone) ?? user.PhoneNumber;

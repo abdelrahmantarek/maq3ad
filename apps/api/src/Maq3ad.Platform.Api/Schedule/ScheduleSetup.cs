@@ -7,6 +7,8 @@ internal static class ScheduleSetup
     public static IServiceCollection AddSchedule(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddScoped<CalendarFeeds>();
+        services.AddScoped<ScheduleService>();
+        services.AddSingleton<CalendarFile>();
         services.AddScoped<IAccountDataSource, CalendarFeedRecords>();
         return services;
     }

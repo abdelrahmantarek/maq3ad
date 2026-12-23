@@ -55,3 +55,21 @@ public static class ScheduleStatuses
     public const string Expired = "expired";
     public const string NoShow = "noShow";
 }
+
+public static class ScheduleScopes
+{
+    public const string Upcoming = "upcoming";
+    public const string Past = "past";
+    public const string All = "all";
+}
+
+/// <summary>A page of "my schedule", with the clock that the countdowns run against.</summary>
+public sealed record SchedulePage(IReadOnlyList<ScheduleItem> Items, int Total, int Page, int PageSize, DateTimeOffset ServerTime);
+
+public sealed record NextScheduleItem(ScheduleItem? Item, DateTimeOffset ServerTime);
+
+public sealed record PendingScheduleItems(IReadOnlyList<ScheduleItem> Items, DateTimeOffset ServerTime);
+
+public sealed record CalendarFeedInfo(bool Active, DateTimeOffset? CreatedAt);
+
+public sealed record CalendarFeedLink(string Url);

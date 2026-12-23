@@ -365,6 +365,6 @@ public sealed partial class AccountTests(TestApp app) : IClassFixture<TestApp>
         return (Guid.Parse(match.Groups["user"].Value), match.Groups["token"].Value);
     }
 
-    [GeneratedRegex("^http://localhost:5300/(ar|en)/(reset-password|verify-email)\\?userId=(?<user>[0-9a-f-]{36})&token=(?<token>[A-Za-z0-9_-]{43})$", RegexOptions.Multiline)]
+    [GeneratedRegex("^http://localhost:5300/(ar|en)/(reset-password|verify-email)#userId=(?<user>[0-9a-f-]{36})&token=(?<token>[A-Za-z0-9_-]{43})$", RegexOptions.Multiline)]
     private static partial Regex Link();
 }

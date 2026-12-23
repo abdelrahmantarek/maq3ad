@@ -76,8 +76,10 @@ public static class RateLimits
             limiter.GlobalLimiter = PartitionedRateLimiter.CreateChained(
                 PartitionedRateLimiter.Create<HttpContext, string>(context =>
                     Window(Address(context), limits.RequestsPerMinute, limits.Enabled)),
-                PartitionedRateLimiter.Create<HttpContext, string>(context =>
-                    Window(Session(context), limits.WritesPerMinute, limits.Enabled && IsWrite(context.Request.Method))));
+                // Reads need a key of their own: the first request of a key decides how all of them are limited.
+                PartitionedRateLimiter.Create<HttpContext, string>(context => IsWrite(context.Request.Method)
+                    ? Window(Session(context), limits.WritesPerMinute, limits.Enabled)
+                    : Window("reads", 0, enabled: false)));
         });
     }
 
