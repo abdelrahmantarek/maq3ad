@@ -244,7 +244,11 @@ type TicketHold = {
 Codes: `seats_unavailable` 409 (`params.seats`; the previous hold is unchanged),
 `invalid_seat` 400, `too_many_seats` 422 (`params.max`, `params.owned`: one customer may own
 at most `maxSeatsPerCustomer` seats of a match, counting the hold, unpaid and confirmed
-orders), `sales_not_open` 409, `sales_closed` 409. The fee is `round(price × feeRate)` per
+orders), `sales_not_open` 409, `sales_closed` 409. The limit applies to every purchase of an
+account, when seats are held and again when the order is placed. Signing in as a member can
+take an account beyond it, because the orders of the guest session move along: none of them is
+cancelled and unpaid ones can still be paid, but `too_many_seats` answers every new hold and
+order until the account is below the limit again. The fee is `round(price × feeRate)` per
 seat. Two customers can never hold or own the same seat of a match: the database refuses.
 
 ### Orders and tickets
