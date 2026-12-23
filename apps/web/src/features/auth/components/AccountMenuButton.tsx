@@ -1,0 +1,170 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useErrorText } from "@/components/ui/error-state";
+import { BookingsIcon, CalendarIcon, ChevronDownIcon, LogOutIcon, UserIcon } from "@/components/ui/icons";
+import { Skeleton } from "@/components/ui/skeleton";
+import { toast } from "@/components/ui/toast";
+import type { Dictionary } from "@/i18n";
+import { cx } from "@/lib/cx";
+import { useLocale } from "@/lib/messages";
+import { localePath } from "@/lib/routes";
+import { useSession, type User } from "@/lib/session";
+import { withReturnPath } from "../domain/return-path";
+import { signOut } from "../lib/sign-out";
+
+type Words = Dictionary["auth"]["menu"];
+
+const row =
+  "flex min-h-11 w-full items-center gap-3 rounded-xs px-3 text-start text-sm font-bold transition-colors hover:bg-surface-3";
+
+/**
+ * Who is here, in the header. The button has one size in every state, so nothing beside it
+ * moves when the session answer arrives.
+ */
+export function AccountMenuButton({ t }: { t: Words }) {
+  const { status, user } = useSession();
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPress = (event: PointerEvent) => {
+      if (!root.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      setOpen(false);
+      root.current?.querySelector("button")?.focus();
+    };
+    document.addEventListener("pointerdown", onPress);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onPress);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  const member = user?.kind === "member" ? user : null;
+  const label = member ? (member.name ?? member.email ?? t.account) : t.login;
+  return (
+    <div
+      ref={root}
+      className="relative"
+      onBlur={(event) => {
+        // Tabbing past the last link closes the menu; a press inside it has no new focus.
+        if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+      }}
+    >
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls="account-menu"
+        aria-label={`${t.label}: ${label}`}
+        onClick={() => setOpen(!open)}
+        className={cx(
+          "flex size-11 items-center justify-center gap-2 rounded-control text-sm font-bold transition-colors hover:bg-surface-2 md:w-36 lg:w-44 md:justify-start md:border md:border-line md:px-3",
+          open && "bg-surface-2",
+        )}
+      >
+        <span className="relative">
+          <UserIcon />
+          {member ? (
+            <span className="absolute -end-0.5 -bottom-0.5 size-2 rounded-full bg-success ring-2 ring-bg" />
+          ) : null}
+        </span>
+        <span className="hidden min-w-0 flex-1 truncate text-start md:block">
+          {status === "loading" && !user ? <Skeleton className="h-3.5 w-16" /> : label}
+        </span>
+        <ChevronDownIcon className="hidden size-4 text-muted md:block" />
+      </button>
+      {open ? (
+        <div
+          id="account-menu"
+          // Any choice in it closes it: the header stays while the page under it changes.
+          onClick={() => setOpen(false)}
+          className="absolute end-0 top-full z-10 mt-2 grid w-72 max-w-[calc(100vw-2rem)] gap-1 rounded-card border border-line bg-surface p-2 shadow-overlay"
+        >
+          {member ? <MemberLinks t={t} user={member} /> : <VisitorLinks t={t} guest={user !== null} />}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function MenuLink({ href, icon, children }: { href: string; icon: ReactNode; children: ReactNode }) {
+  return (
+    <Link href={href} className={row}>
+      <span className="text-muted">{icon}</span>
+      {children}
+    </Link>
+  );
+}
+
+function VisitorLinks({ t, guest }: { t: Words; guest: boolean }) {
+  const locale = useLocale();
+  const pathname = usePathname();
+  return (
+    <>
+      {guest ? (
+        <p className="px-3 py-2">
+          <span className="block text-sm font-bold">{t.guest}</span>
+          <span className="block text-xs text-muted">{t.guestHint}</span>
+        </p>
+      ) : null}
+      <MenuLink href={withReturnPath(localePath(locale, "/login"), pathname)} icon={<UserIcon />}>
+        {t.login}
+      </MenuLink>
+      <MenuLink href={withReturnPath(localePath(locale, "/register"), pathname)} icon={<UserIcon />}>
+        {t.register}
+      </MenuLink>
+      {guest ? (
+        <MenuLink href={localePath(locale, "/account")} icon={<UserIcon />}>
+          {t.account}
+        </MenuLink>
+      ) : null}
+    </>
+  );
+}
+
+function MemberLinks({ t, user }: { t: Words; user: User }) {
+  const locale = useLocale();
+  const router = useRouter();
+  const errorText = useErrorText();
+
+  async function leave() {
+    try {
+      await signOut();
+      toast({ message: t.loggedOut, tone: "success" });
+      router.push(localePath(locale));
+    } catch (error) {
+      toast({ message: errorText(error), tone: "danger" });
+    }
+  }
+
+  return (
+    <>
+      <p className="border-b border-line-soft px-3 pt-1.5 pb-3">
+        <span className="block truncate text-sm font-bold">{user.name}</span>
+        <bdi dir="ltr" className="block truncate text-xs text-muted rtl:text-right">
+          {user.email}
+        </bdi>
+      </p>
+      <MenuLink href={localePath(locale, "/account")} icon={<UserIcon />}>
+        {t.account}
+      </MenuLink>
+      <MenuLink href={localePath(locale, "/bookings")} icon={<BookingsIcon />}>
+        {t.bookings}
+      </MenuLink>
+      <MenuLink href={localePath(locale, "/calendar")} icon={<CalendarIcon />}>
+        {t.calendar}
+      </MenuLink>
+      <button type="button" className={cx(row, "border-t border-line-soft")} onClick={() => void leave()}>
+        <LogOutIcon className="text-muted" />
+        {t.logout}
+      </button>
+    </>
+  );
+}
