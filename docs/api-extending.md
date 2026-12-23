@@ -88,7 +88,9 @@ var checks = new InputChecks()
 if (checks.Failed(out var error)) return error;
 ```
 
-`Contact.Clean(body.Contact)` validates a contact and puts the phone in E.164.
+`Contact.Clean(body.Contact)` validates a contact and puts the phone in E.164; `Emails.Clean` does the same
+for an address. In a `PATCH` body declare a property as `Optional<string?> Note = default`: `IsSent` tells an
+explicit `null`, which clears the value, from a property that was left out.
 
 ## Results, errors and transactions
 
@@ -219,6 +221,10 @@ Task<ScheduleItem?> FindAsync(Guid userId, Guid id, CancellationToken cancellati
 
 Apply `filter.Statuses`, `filter.EndsAfter` and `filter.StartsBefore` in the query. Sorting, paging and
 scopes are done centrally. An item whose deadline has passed is already `expired`.
+
+Fill `Notice`: a cancelled booking whose notice is `cancelledByStaff` or `matchCancelled` stays among the
+upcoming ones until its time has passed, so that nobody travels for nothing. `FindAsync` also returns
+cancelled and expired items; their calendar file says so.
 
 ### `IAccountDataSource`: export, erasure, merging, retention
 
