@@ -10,12 +10,16 @@ pnpm dev
 ```
 
 `/api/panel` is forwarded to the API server named in `API_INTERNAL_URL`, and in development also
-`/api/dev/totp`, where "Fetch the code" asks for the second factor; no other part of the API can be
-reached through the panel. With `VITE_API_MODE=mock` the
-panel keeps a small sample database in the browser instead and needs no server. Sample accounts:
-`admin@maq3ad.test`, `staff@maq3ad.test`, and `gate@maq3ad.test`, which has not set up its second
-factor yet. Any password of 8 characters works, and "Fetch the code" on the sign-in page fills in
-the second factor.
+`/api/dev/totp`, where "Fetch the code" asks for the second factor. No other part of the API can be
+reached through the panel.
+
+With `VITE_API_MODE=mock` the panel keeps a small sample database in the browser instead and needs no
+server. Any password of 8 characters works, and "Fetch the code" on the sign-in page fills in the
+second factor. Sample accounts:
+
+- `admin@maq3ad.test` and `staff@maq3ad.test`
+- `gate@maq3ad.test`: a new account, which sets up its second factor and replaces its temporary
+  password before the panel opens
 
 ## Layout
 
