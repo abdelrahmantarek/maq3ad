@@ -558,6 +558,7 @@ both are `completed`.
 ```ts
 type PanelPitch = PitchSummary & {
   active: boolean; openingHours: PitchDetail['openingHours']; peakRules: PitchDetail['peakRules'];
+  maxSlots: number; bookAheadDays: number;    // the limits of a manual booking and of a move
   version: number;
 };
 type PitchesOverview = {
