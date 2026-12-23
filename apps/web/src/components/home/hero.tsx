@@ -22,13 +22,13 @@ export function Hero({ locale, title, t }: { locale: Locale; title: string; t: D
           <span className="mq-hero-glow" aria-hidden="true" />
         </div>
       </div>
-      <div className="shell relative lg:flex lg:min-h-[inherit] lg:items-center">
-        <div className="grid gap-5 pb-10 md:grid-cols-[1fr_auto] md:items-end md:gap-x-10 lg:w-full lg:max-w-160 lg:grid-cols-1 lg:gap-6 lg:py-16">
-          <div className="grid gap-3 lg:gap-5">
-            <h1 className="text-4xl">{title}</h1>
-            <p className="max-w-128 text-muted lg:text-lg">{t.text}</p>
+      <div className="shell relative beside:flex beside:min-h-[inherit] beside:items-center">
+        <div className="grid gap-5 pb-10 md:grid-cols-[1fr_auto] md:items-end md:gap-x-10 beside:w-full beside:max-w-160 beside:grid-cols-1 beside:gap-6 beside:py-16 short:gap-4 short:py-6">
+          <div className="grid gap-3 beside:gap-5 short:gap-2">
+            <h1 className="text-4xl short:max-w-88 short:text-3xl">{title}</h1>
+            <p className="max-w-128 text-muted lg:text-lg short:max-w-96 short:text-sm">{t.text}</p>
           </div>
-          <div className="flex flex-wrap gap-3 md:max-lg:flex-col [&>*]:max-sm:flex-1 [&>*]:max-sm:basis-36 [&>*]:max-sm:px-2">
+          <div className="flex flex-wrap gap-3 md:flex-col beside:flex-row [&>*]:max-sm:flex-1 [&>*]:max-sm:basis-36 [&>*]:max-sm:px-2">
             <LinkButton size="lg" href={localePath(locale, "/matches")}>
               {t.seat}
             </LinkButton>

@@ -103,6 +103,13 @@
   }
 }
 
+/* Room for text next to a picture: desktops, and phones on their side. */
+@custom-variant beside {
+  @media (width >= 64rem), (width >= 40rem) and (height < 26rem) {
+    @slot;
+  }
+}
+
 /* A phone on its side: too short for bars that stay put. */
 @custom-variant short (@media (height < 26rem));
 
@@ -281,12 +288,12 @@ body:has([data-immersive]) {
   }
 }
 
-/* Desktops: text on the reading side, the stadium fading in from behind it. */
-@media (width >= 64rem) {
+/* The `beside` layout: text on the reading side, the stadium fading in from behind it. */
+@media (width >= 64rem), (width >= 40rem) and (height < 26rem) {
   .mq-hero {
     --fade: to right;
 
-    min-height: clamp(33rem, 50vw, 43rem);
+    min-height: min(clamp(33rem, 50vw, 43rem), max(17rem, 100svh - 6rem));
 
     &:dir(rtl) {
       --fade: to left;
@@ -303,6 +310,13 @@ body:has([data-immersive]) {
       linear-gradient(to top, transparent, #000 13%, #000 90%, transparent),
       linear-gradient(var(--fade), transparent, #000 42%);
     mask-composite: intersect;
+  }
+}
+
+/* A phone on its side: a narrower picture, so the text stays clear of the pitch. */
+@media (width >= 40rem) and (height < 26rem) {
+  .mq-hero-art {
+    width: 52vw;
   }
 }
 

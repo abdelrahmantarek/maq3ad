@@ -36,7 +36,7 @@ export function Footer({ locale, t }: { locale: Locale; t: Dictionary["common"] 
       data-shell="footer"
       className="mb-(--mq-bottom-inset) border-t border-line-soft bg-bg-raised"
     >
-      <div className="shell grid gap-10 py-10 md:grid-cols-[1.4fr_2fr] md:py-14">
+      <div className="shell grid gap-10 py-10 md:py-14 lg:grid-cols-[1.4fr_2fr]">
         <div className="grid content-start gap-3">
           <p className="flex items-center gap-2.5 text-xl font-bold">
             <SeatMark className="size-8" />
