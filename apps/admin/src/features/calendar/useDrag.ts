@@ -95,21 +95,26 @@ export function useDrag({
       if (touch) navigator.vibrate?.(12)
       frame = requestAnimationFrame(scroll)
     }
-    const finish = () => {
+    /** `held` while the button is still down: the click that follows its release is not a press either. */
+    const finish = (held = false) => {
       cancelAnimationFrame(frame)
       window.clearTimeout(holding)
       document.documentElement.style.cursor = ''
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerup', up)
-      window.removeEventListener('pointercancel', cancel)
+      window.removeEventListener('pointercancel', lost)
       window.removeEventListener('keydown', key, true)
       window.removeEventListener('touchmove', hold)
       window.removeEventListener('contextmenu', menu)
       stop.current = null
       setDrag(null)
-      window.setTimeout(() => {
-        justDragged.current = false
-      }, 0)
+      const settle = () => {
+        window.setTimeout(() => {
+          justDragged.current = false
+        }, 0)
+      }
+      if (held) window.addEventListener('pointerup', settle, { once: true })
+      else settle()
     }
     const move = (e: PointerEvent) => {
       if (e.pointerId !== pointer) return
@@ -127,17 +132,18 @@ export function useDrag({
       finish()
       if (result?.moved) latest.current.onDrop(result)
     }
-    const cancel = () => {
+    const cancel = (held: boolean) => {
       const was = active
-      finish()
+      finish(held)
       if (was) latest.current.onCancel()
     }
     const key = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || !active) return
       e.preventDefault()
       e.stopPropagation()
-      cancel()
+      cancel(true)
     }
+    const lost = () => cancel(false)
     // Once the card is picked up the finger moves the card, not the page.
     const hold = (e: TouchEvent) => {
       if (active) e.preventDefault()
@@ -148,12 +154,12 @@ export function useDrag({
 
     window.addEventListener('pointermove', move)
     window.addEventListener('pointerup', up)
-    window.addEventListener('pointercancel', cancel)
+    window.addEventListener('pointercancel', lost)
     window.addEventListener('keydown', key, true)
     window.addEventListener('touchmove', hold, { passive: false })
     window.addEventListener('contextmenu', menu)
     if (touch) holding = window.setTimeout(start, HOLD_MS)
-    stop.current = finish
+    stop.current = () => finish()
   }, [])
 
   return { drag, begin, justDragged }
