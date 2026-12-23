@@ -5,8 +5,11 @@ import { DEFAULT_ZONE, timeText } from '../lib/time'
 import { uuid } from './hash'
 
 /** Fictional names shared with the server's seed data. */
+// The annotations let the build drop this file from a panel that talks to the real API.
+/* @__NO_SIDE_EFFECTS__ */
 const text = (ar: string, en: string): Localized => ({ ar, en })
 
+/* @__NO_SIDE_EFFECTS__ */
 const area = (slug: string, ar: string, en: string): Area => ({ id: uuid(`area:${slug}`), slug, name: text(ar, en) })
 const areas = {
   nakheel: area('nakheel', 'حي النخيل', 'Nakheel District'),
@@ -32,6 +35,7 @@ export type PitchSeed = {
   peakRules: PeakRule[]
 }
 
+/* @__NO_SIDE_EFFECTS__ */
 function pitch(
   slug: string,
   name: Localized,
@@ -96,6 +100,7 @@ export const stadium: StadiumRef = {
   timeZone: DEFAULT_ZONE,
 }
 
+/* @__NO_SIDE_EFFECTS__ */
 const team = (slug: string, ar: string, en: string, short: string, a: string, b: string): Team => ({
   id: uuid(`team:${slug}`),
   slug,

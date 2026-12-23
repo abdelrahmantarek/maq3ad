@@ -26,6 +26,7 @@ export function reference(prefix: 'MQ' | 'ML' | 'TK', key: string): string {
   return `${prefix}-${text.slice(0, 4)}-${text.slice(4)}`
 }
 
+/* @__NO_SIDE_EFFECTS__ */
 export function uuid(key: string): string {
   const part = (i: number) => hashOf(`${key}#${i}`).toString(16).padStart(8, '0')
   const hex = part(0) + part(1) + part(2) + part(3)
