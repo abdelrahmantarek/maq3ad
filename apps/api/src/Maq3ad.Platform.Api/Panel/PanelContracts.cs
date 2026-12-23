@@ -3,10 +3,17 @@ using Maq3ad.Platform.Api.Auth;
 
 namespace Maq3ad.Platform.Api.Panel;
 
-public sealed record PanelUser(Guid Id, string Name, string Email, string Role)
+/// <param name="Id">The account.</param>
+/// <param name="Name">The name shown in the panel.</param>
+/// <param name="Email">The address used to sign in.</param>
+/// <param name="Role">One of <see cref="StaffRoles"/>.</param>
+/// <param name="MustChangePassword">
+/// True while the password is a temporary one: nothing but <c>auth/*</c> answers until it is replaced.
+/// </param>
+public sealed record PanelUser(Guid Id, string Name, string Email, string Role, bool MustChangePassword)
 {
-    public static PanelUser From(AppUser staff) =>
-        new(staff.Id, staff.Name ?? "", staff.Email ?? "", staff.StaffRole ?? StaffRoles.Staff);
+    public static PanelUser From(AppUser staff, bool mustChangePassword) =>
+        new(staff.Id, staff.Name ?? "", staff.Email ?? "", staff.StaffRole ?? StaffRoles.Staff, mustChangePassword);
 }
 
 public sealed record PanelLoginRequest(

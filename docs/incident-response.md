@@ -49,7 +49,7 @@ Pick what applies; the order is from the narrowest to the widest.
 | Situation | Action |
 |---|---|
 | One staff account | Panel → Staff → deactivate the account. Its sessions stop at the next request. Before it is enabled again, reset its password and two-factor from the server: `staff reset <e-mail>`. |
-| One customer account | The customer changes the password (other sessions and the calendar link stop), or staff erase the account when the customer asks. |
+| One customer account | The customer changes the password, or resets it by e-mail when they cannot sign in. Either one ends the account's other sessions and stops its calendar subscription link; the customer makes a new link afterwards. Staff erase the account when the customer asks. |
 | Unclear who is inside, or session or signing keys leaked | Revoke everything (below). |
 | The database password leaked | Change it in PostgreSQL and in the server's settings, restart, then revoke everything. |
 | The hole is still open | Take the API offline. A closed site is better than an open leak. |
@@ -76,8 +76,9 @@ dotnet Maq3ad.Platform.Api.dll staff create-admin <e-mail> <name>
 ```
 
 Both print a temporary password once. The first also ends the account's sessions and makes it set
-up two-factor again. Hand the password over in person or by phone, and have it changed after the
-first sign-in.
+up two-factor again. Hand the password over in person or by phone. It works for 72 hours
+(`Panel:TemporaryPasswordHours`), and the panel shows nothing until its owner has replaced it. When it
+ran out unused, run `staff reset` again.
 
 ### 3. Call the lawyer
 
@@ -101,9 +102,15 @@ limit who can open them: they contain personal data too.
 
 - Which rows, which columns, how many people. `docs/data-map.md` says where each kind of
   personal data lives and who can see it.
-- For a staff account: filter the audit log by its id. `customer.view`, `customer.reveal` and
-  `customer.export` are the entries that mean personal data was shown; `customer.erase` means it
-  was removed. `staff.signIn` gives the times.
+- For a staff account: filter the audit log by its id. These entries mean that personal data was
+  shown: `customer.view`, `customer.reveal`, `customer.export`, `ticketOrder.revealPhone` and
+  `pitchBooking.revealPhone`. `customer.erase` means it was removed. Lists of bookings, orders and
+  customers show names next to masked phones and leave no entry.
+- When that account signed in: `staff.signIn`, and `staff.signInRecovery` for a sign-in with a
+  recovery code instead of the authenticator. Ask the person about every one of the latter.
+- Attempts that failed are in the API log, not in the audit log: `Panel sign-in refused for <id>`
+  with the reason, and until when the account is paused. An address that belongs to no staff account
+  is logged without the address.
 - For a customer account: its own bookings and contact details only.
 - What was **not** touched, and how that is known. "No evidence" and "evidence of nothing" are
   different answers; write down which one it is.

@@ -4,6 +4,7 @@ using Maq3ad.Platform.Api.Common;
 using Maq3ad.Platform.Api.Data;
 using Maq3ad.Platform.Api.Demo;
 using Maq3ad.Platform.Api.Errors;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using QRCoder;
@@ -21,6 +22,8 @@ public sealed class StaffSignInService(
     ISignIn signIn,
     SessionStore sessions,
     PasswordCheck passwords,
+    TemporaryPasswords temporary,
+    ILookupNormalizer normalizer,
     SecretBox box,
     IAuditLog audit,
     IDemoMode demo,
@@ -33,12 +36,18 @@ public sealed class StaffSignInService(
         var checkedPassword = await passwords.SignInAsync(request.Email, request.Password, UserKinds.Staff, cancellationToken);
         if (checkedPassword.Failed)
         {
-            // Without the address: a mistyped one may be a customer's, and people type passwords there.
-            logger.LogWarning("Panel sign-in refused");
+            await LogRefusalAsync(request.Email, cancellationToken);
             return checkedPassword.Error;
         }
 
         var staff = checkedPassword.Value;
+        if (await temporary.HasExpiredAsync(staff.Id, cancellationToken))
+        {
+            // Answered like a wrong password: whoever found an old note learns nothing from trying it.
+            logger.LogWarning("Panel sign-in refused for {StaffId}: the temporary password has expired", staff.Id);
+            return AuthErrors.InvalidCredentials;
+        }
+
         await signIn.StartAsync(staff, complete: false, cancellationToken);
         return new PanelLoginResponse(staff.TwoFactorEnabled ? LoginSteps.TwoFactor : LoginSteps.TwoFactorSetup);
     }
@@ -118,20 +127,23 @@ public sealed class StaffSignInService(
             var now = time.Now();
             if (factor.PausedUntil > now)
             {
+                logger.LogWarning("Panel sign-in refused for {StaffId}: codes are paused until {PausedUntil:u}", staffId, factor.PausedUntil);
                 return new Attempt(null, factor.PausedUntil - now);
             }
 
-            if (!await AcceptAsync(factor, staff.TwoFactorEnabled, SignInCode.Normalize(typed), now, token))
+            var accepted = await AcceptAsync(factor, staff.TwoFactorEnabled, SignInCode.Normalize(typed), now, token);
+            if (accepted == AcceptedCode.None)
             {
+                logger.LogWarning("Panel sign-in refused for {StaffId}: wrong second factor", staffId);
                 factor.FailedAttempts++;
                 if (factor.FailedAttempts >= PasswordCheck.MaxFailures)
                 {
                     factor.FailedAttempts = 0;
                     factor.PausedUntil = now + PasswordCheck.Pause;
+                    logger.LogWarning("Panel codes of {StaffId} are paused until {PausedUntil:u} after too many wrong ones", staffId, factor.PausedUntil);
                 }
 
                 await db.SaveChangesAsync(token);
-                logger.LogWarning("Panel sign-in refused: wrong second factor for {StaffId}", staffId);
                 return Attempt.Refused;
             }
 
@@ -153,8 +165,10 @@ public sealed class StaffSignInService(
                 await audit.RecordAsync("staff.enableTwoFactor", "staff", staffId, cancellationToken: token);
             }
 
-            await audit.RecordAsync("staff.signIn", "staff", staffId, cancellationToken: token);
-            return new Attempt(new TwoFactorVerified(PanelUser.From(staff), codes), null);
+            // An action of its own, because a stolen recovery code is what someone reading the log looks for.
+            await audit.RecordAsync(
+                accepted == AcceptedCode.Recovery ? "staff.signInRecovery" : "staff.signIn", "staff", staffId, cancellationToken: token);
+            return new Attempt(new TwoFactorVerified(await DescribeAsync(staff, token), codes), null);
         }, cancellationToken);
 
         return attempt.Failed ? attempt.Error
@@ -168,7 +182,7 @@ public sealed class StaffSignInService(
         var staff = current.Id is { } id
             ? await db.Users.AsNoTracking().SingleAsync(user => user.Id == id, cancellationToken)
             : null;
-        return new PanelSession(staff is null ? null : PanelUser.From(staff), demo.Enabled, time.Now());
+        return new PanelSession(staff is null ? null : await DescribeAsync(staff, cancellationToken), demo.Enabled, time.Now());
     }
 
     public Task LogoutAsync(CancellationToken cancellationToken) => signIn.EndAsync(cancellationToken);
@@ -181,28 +195,76 @@ public sealed class StaffSignInService(
             return InputChecks.Fail("newPassword", FieldErrors.WeakPassword);
         }
 
+        if (request.NewPassword == request.CurrentPassword)
+        {
+            // Otherwise a temporary password would become permanent by typing it twice.
+            return InputChecks.Fail("newPassword", PanelErrors.SamePassword);
+        }
+
         var staffId = current.RequiredId;
         if (!await passwords.ConfirmAsync(staffId, request.CurrentPassword, cancellationToken))
         {
+            logger.LogWarning("Panel password change refused for {StaffId}: wrong current password", staffId);
             return AuthErrors.InvalidCredentials;
         }
 
+        var sessionId = current.SessionId!.Value;
         return await db.InTransactionAsync(async token =>
         {
+            await LockAsync(staffId, token);
+            if (!await IsLiveAsync(sessionId, token))
+            {
+                return CommonErrors.Unauthenticated;
+            }
+
             var stamp = await passwords.SetAsync(staffId, request.NewPassword, token);
-            await sessions.AdoptStampAsync(current.SessionId!.Value, stamp, token);
-            await sessions.RevokeUserAsync(staffId, current.SessionId, token);
+            await temporary.ClearAsync(staffId, token);
+            await sessions.AdoptStampAsync(sessionId, stamp, token);
+            await sessions.RevokeUserAsync(staffId, sessionId, token);
             await audit.RecordAsync("staff.changePassword", "staff", staffId, cancellationToken: token);
             return Result.Ok;
         }, cancellationToken);
     }
 
-    private async Task<bool> AcceptAsync(
+    private async Task<PanelUser> DescribeAsync(AppUser staff, CancellationToken cancellationToken) =>
+        PanelUser.From(staff, await temporary.IsInUseAsync(staff.Id, cancellationToken));
+
+    /// <summary>
+    /// Says in the log which account was tried and why it stayed closed. Never the address: a mistyped
+    /// one may be a customer's, and people type passwords there.
+    /// </summary>
+    private async Task LogRefusalAsync(string email, CancellationToken cancellationToken)
+    {
+        var normalized = normalizer.NormalizeEmail(email.Trim());
+        var account = await db.Users.AsNoTracking()
+            .Where(user => user.NormalizedEmail == normalized && user.Kind == UserKinds.Staff)
+            .Select(user => new { user.Id, user.Active, user.LockoutEnd })
+            .SingleOrDefaultAsync(cancellationToken);
+        if (account is null)
+        {
+            logger.LogWarning("Panel sign-in refused: no staff account has this address");
+        }
+        else if (!account.Active)
+        {
+            logger.LogWarning("Panel sign-in refused for {StaffId}: the account is switched off", account.Id);
+        }
+        else if (account.LockoutEnd > time.Now())
+        {
+            logger.LogWarning(
+                "Panel sign-in refused for {StaffId}: too many wrong passwords, paused until {PausedUntil:u}", account.Id, account.LockoutEnd);
+        }
+        else
+        {
+            logger.LogWarning("Panel sign-in refused for {StaffId}: wrong password", account.Id);
+        }
+    }
+
+    private async Task<AcceptedCode> AcceptAsync(
         StaffTwoFactor factor, bool enabled, string? code, DateTimeOffset now, CancellationToken cancellationToken)
     {
         if (code is null)
         {
-            return false;
+            return AcceptedCode.None;
         }
 
         if (SignInCode.LooksLikeTotp(code))
@@ -210,22 +272,22 @@ public sealed class StaffSignInService(
             if (box.Open(factor.SealedSecret, factor.UserId) is not { } secret)
             {
                 logger.LogError("The two-factor secret of {StaffId} cannot be read; was Panel:TwoFactorKey changed?", factor.UserId);
-                return false;
+                return AcceptedCode.None;
             }
 
             if (Totp.Match(secret, code, now, factor.LastAcceptedStep) is not { } step)
             {
-                return false;
+                return AcceptedCode.None;
             }
 
             factor.LastAcceptedStep = step;
-            return true;
+            return AcceptedCode.Authenticator;
         }
 
         // The set-up has to prove that the authenticator works.
         if (!enabled || !RecoveryCodes.LooksLikeOne(code))
         {
-            return false;
+            return AcceptedCode.None;
         }
 
         var unused = await db.StaffRecoveryCodes
@@ -235,12 +297,12 @@ public sealed class StaffSignInService(
         if (unused.Count == 0
             || RecoveryCodes.Find(RecoveryCodes.Hash(code, unused[0].Salt), [.. unused.Select(row => row.Hash)]) is not { } index)
         {
-            return false;
+            return AcceptedCode.None;
         }
 
         unused[index].UsedAt = now;
         logger.LogWarning("Staff {StaffId} signed in with a recovery code; {Left} left", factor.UserId, unused.Count - 1);
-        return true;
+        return AcceptedCode.Recovery;
     }
 
     private async Task<IReadOnlyList<string>> NewRecoveryCodesAsync(Guid staffId, DateTimeOffset now, CancellationToken cancellationToken)
@@ -279,6 +341,13 @@ public sealed class StaffSignInService(
         using var data = generator.CreateQrCode(text, QRCodeGenerator.ECCLevel.M);
         using var code = new SvgQRCode(data);
         return code.GetGraphic(4, "#000000", "#ffffff", drawQuietZones: true, SvgQRCode.SizingMode.ViewBoxAttribute);
+    }
+
+    private enum AcceptedCode
+    {
+        None,
+        Authenticator,
+        Recovery,
     }
 
     /// <param name="Verified">Set when the code was accepted.</param>

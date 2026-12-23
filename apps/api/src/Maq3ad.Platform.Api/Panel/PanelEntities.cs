@@ -48,6 +48,18 @@ public sealed class StaffRecoveryCode
 }
 
 /// <summary>
+/// Exists while a staff account has a password that somebody else chose and handed over; choosing an
+/// own one removes the row.
+/// </summary>
+public sealed class StaffTemporaryPassword
+{
+    public required Guid UserId { get; init; }
+
+    /// <summary>From then on the password is refused.</summary>
+    public required DateTimeOffset ExpiresAt { get; init; }
+}
+
+/// <summary>
 /// Proof that housekeeping ran: what, when and how many rows. It identifies nobody.
 /// </summary>
 public sealed class MaintenanceRun

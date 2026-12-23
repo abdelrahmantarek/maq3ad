@@ -46,6 +46,8 @@ public sealed class StaffTests(TestApp app) : IClassFixture<TestApp>
         Assert.Empty(await app.FindTextAsync(created.TemporaryPassword));
         var step = (await app.Visitor(PanelActors.Surface).LoginAsync(email, created.TemporaryPassword)).Read<PanelLoginResponse>().Step;
         Assert.Equal("twoFactorSetup", step);
+        Assert.Equal(
+            created.Staff.Id, await app.DbAsync(db => db.StaffTemporaryPasswords.Where(row => row.UserId == created.Staff.Id).Select(row => row.UserId).SingleAsync()));
         (await admin.PostAsync("staff", new { name = "Again", email, role = "staff" })).ExpectProblem(409, "email_taken");
     }
 

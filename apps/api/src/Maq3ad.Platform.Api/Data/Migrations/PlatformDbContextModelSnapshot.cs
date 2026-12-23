@@ -17,7 +17,7 @@ partial class PlatformDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261223201301_InitialCreate";
+    public override string LastMigrationId => "20261223210041_AddStaffTemporaryPasswords";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -760,6 +760,19 @@ partial class PlatformDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("UserId");
 
                 b.ToTable("StaffRecoveryCodes", "platform");
+            });
+
+        modelBuilder.Entity("Maq3ad.Platform.Api.Panel.StaffTemporaryPassword", b =>
+            {
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTimeOffset>("ExpiresAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.HasKey("UserId");
+
+                b.ToTable("StaffTemporaryPasswords", "platform");
             });
 
         modelBuilder.Entity("Maq3ad.Platform.Api.Panel.StaffTwoFactor", b =>
@@ -1808,6 +1821,15 @@ partial class PlatformDbContextModelSnapshot : ModelSnapshot
                 b.HasOne("Maq3ad.Platform.Api.Auth.AppUser", null)
                     .WithMany()
                     .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Maq3ad.Platform.Api.Panel.StaffTemporaryPassword", b =>
+            {
+                b.HasOne("Maq3ad.Platform.Api.Auth.AppUser", null)
+                    .WithOne()
+                    .HasForeignKey("Maq3ad.Platform.Api.Panel.StaffTemporaryPassword", "UserId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });
