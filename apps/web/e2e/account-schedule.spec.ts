@@ -20,6 +20,8 @@ test.describe("my bookings", () => {
     for (const badge of ["نُقل موعده", "أُلغيت المباراة", "تغيّر الموعد"]) {
       await expect(main.getByText(badge, { exact: true })).toBeVisible();
     }
+    // What happens without an answer, for both changes that wait for one.
+    await expect(main.getByText(/إن لم تختر قبل الموعد الجديد يبقى حجزك عليه\./)).toHaveCount(2);
     await expect(main.getByRole("heading", { name: "حجزك القادم" })).toBeVisible();
     await expect(main.getByText("ثانية").first()).toBeVisible();
     await expect(main.getByText("احفظ حجوزاتك بحساب")).toBeVisible();

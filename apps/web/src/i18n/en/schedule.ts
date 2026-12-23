@@ -68,10 +68,10 @@ const schedule: typeof ar = {
   },
   status: { ongoing: "Happening now" },
   notice: {
-    moved: { badge: "Moved", body: "Our staff moved this booking. Accept the new time, or cancel for a full refund.", action: "Review the change" },
+    moved: { badge: "Moved", body: "Our staff moved this booking. Accept the new time, or cancel for a full refund. If you don't choose before the new time, the booking stays on it.", action: "Review the change" },
     matchRescheduled: {
       badge: "Rescheduled",
-      body: "The match has a new date. Accept it, or cancel for a full refund.",
+      body: "The match has a new time. Accept it, or cancel for a full refund. If you don't choose before the new time, the booking stays on it.",
       action: "Review the change",
     },
     cancelledByStaff: { badge: "Cancelled by staff", body: "Our staff cancelled this booking and refunded it in full.", action: "See why" },
@@ -127,7 +127,7 @@ const schedule: typeof ar = {
   },
   ended: {
     title: "Your session has ended",
-    body: "This browser is no longer signed in to Maq3ad. That happens after the password is changed on another device, or after a long time away. Your bookings are safe in your account.",
+    body: "This browser is no longer signed in to Maq3ad. That happens after the password is changed on another device, or a long time after you last signed in. Your bookings are safe in your account.",
     action: "Sign in again",
   },
   home: { title: "Your next booking", open: "Open booking", all: "All my bookings" },
