@@ -20,7 +20,8 @@ public sealed class CustomersTests(CustomersApp app) : IClassFixture<CustomersAp
     [InlineData("+20 100 777 4321")]
     [InlineData("01007774321")]
     [InlineData("٠١٠٠٧٧٧٤٣٢١")]
-    [InlineData("7774321")]
+    [InlineData("4321")]
+    [InlineData("٤٣٢١")]
     public async Task AD2_search_finds_by_name_address_or_phone_and_masks_the_contact(string typed)
     {
         var admin = await app.StaffAsync();
@@ -32,6 +33,29 @@ public sealed class CustomersTests(CustomersApp app) : IClassFixture<CustomersAp
         Assert.Equal("Nour El-Samahy", row.Name);
         Assert.Equal("n•••@maq3ad.test", row.EmailMasked);
         Assert.Equal("••• ••• 4321", row.PhoneMasked);
+    }
+
+    /// <summary>Otherwise a few guesses would give the whole number away, without the entry that revealing it leaves.</summary>
+    [Theory]
+    [InlineData("0077")]
+    [InlineData("7774")]
+    [InlineData("0100")]
+    [InlineData("321")]
+    [InlineData("74321")]
+    [InlineData("7774321")]
+    [InlineData("1007774321")]
+    [InlineData("+2010077743")]
+    [InlineData("%4321")]
+    public async Task No_other_part_of_a_phone_number_finds_anybody(string typed)
+    {
+        var admin = await app.StaffAsync();
+        // An address without digits, so that only the number could match.
+        var address = string.Concat(Guid.NewGuid().ToString("N").Select(digit => (char)('a' + Convert.ToInt32(digit.ToString(), 16))));
+        var customer = await app.MemberAsync($"{address}@maq3ad.test", name: "Nour El-Samahy", phone: "+201007774321");
+
+        var found = (await admin.PostAsync("customers/search", new { q = typed, pageSize = 100 })).Read<Paged<PanelCustomer>>();
+
+        Assert.DoesNotContain(found.Items, item => item.Id == customer.UserId);
     }
 
     [Fact]
