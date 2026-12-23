@@ -19,6 +19,7 @@ import {
   orders,
   payButton,
   picker,
+  serverTab,
   soonMatch,
   stadiumReady,
   texts,
@@ -33,9 +34,7 @@ const minutes = (n: number) => n * 60_000;
 
 test.describe("choosing seats", () => {
   test("a seat somebody else was faster to get is refused, and another can be had", async ({ page }) => {
-    // The pretend server of bookings is there once a page has asked it something.
-    await page.goto(`/en/checkout/tickets/${openMatch}`);
-    await mock(page, (server) => server.scenario({ takeNextHold: 1 }));
+    await mock(await serverTab(page), (server) => server.scenario({ takeNextHold: 1 }));
     await openStadium(page, "en");
     await picker(page, "[data-action=best-overall]").click();
     const place = await picker(page, "[data-part=card] h2").textContent();
@@ -71,7 +70,8 @@ test.describe("choosing seats", () => {
   test("a ticked seat that somebody else takes is named in the list, and leaves room for another", async ({ page }) => {
     const [first, second] = await tickSeats(page, "en", openMatch, 2);
     await expect(keepButton(page, "en")).toHaveText(tickets.list.hold.two.replace("{n}", "2"));
-    await mock(page, (server, { slug, seat }) => server.take(slug, [seat]), { slug: openMatch, seat: first!.seat });
+    const taken = { slug: openMatch, seat: first!.seat };
+    await mock(await serverTab(page), (server, { slug, seat }) => server.take(slug, [seat]), taken);
     // It is told at the next look at the seats, before anything is pressed.
     const told = main(page).getByRole("alert").filter({ hasText: first!.name });
     await expect(told).toBeVisible({ timeout: 15_000 });
@@ -89,7 +89,7 @@ test.describe("choosing seats", () => {
 
   test("a seat lost at the very moment of keeping it is named too, and nothing smaller is kept", async ({ page }) => {
     const ticked = await tickSeats(page, "en", openMatch, 2);
-    await mock(page, (server) => server.scenario({ takeNextHold: 1 }));
+    await mock(await serverTab(page), (server) => server.scenario({ takeNextHold: 1 }));
     await keepButton(page, "en").click();
     const told = main(page).getByRole("alert").filter({ hasText: like(tickets.list.lost.one) });
     await expect(told).toBeVisible();

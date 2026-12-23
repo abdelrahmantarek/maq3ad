@@ -39,6 +39,17 @@ export async function mock<A>(page: Page, run: (mock: Mock, arg: A) => void, arg
   await page.evaluate(`(${run.toString()})(window.maq3adMock, ${JSON.stringify(arg ?? null)})`);
 }
 
+/**
+ * A tab for the pretend server's side alone. It is there once a page has asked about a
+ * booking, which looking at seats does not do. Both tabs share what it remembers.
+ */
+export async function serverTab(page: Page): Promise<Page> {
+  const tab = await page.context().newPage();
+  await tab.goto("/en/bookings/tickets/none");
+  await tab.waitForFunction(() => "maq3adMock" in window);
+  return tab;
+}
+
 /** The page being shown. Next keeps the one before it in the document, hidden. */
 export const main = (page: Page): Locator => page.getByRole("main");
 export const picker = (page: Page, part: string): Locator => main(page).locator(`.sm ${part}`);
