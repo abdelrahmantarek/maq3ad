@@ -56,19 +56,26 @@ export const allPitches = async (page: Page) =>
 
 export type FreeHours = { pitch: Pitch; day: string; hours: string[]; totalMinor: number };
 
-/** Free hours in a row on one pitch, the first of them at least `minHours` from now. */
-async function freeHoursOf(page: Page, pitch: Pitch, count: number, minHours: number): Promise<FreeHours[]> {
+/** Free hours in a row on one pitch, the first of them between `minHours` and `maxHours` from now. */
+async function freeHoursOf(
+  page: Page,
+  pitch: Pitch,
+  count: number,
+  minHours: number,
+  maxHours = Infinity,
+): Promise<FreeHours[]> {
   const { serverTime } = await call<{ serverTime: string }>(page.request, "GET", "/auth/session");
   const from = new Date(serverTime).toISOString().slice(0, 10);
   const path = `/pitches/${pitch.id}/availability?from=${from}&days=14`;
   const { days } = await call<{ days: { date: string; slots: Slot[] }[] }>(page.request, "GET", path);
   const earliest = Date.parse(serverTime) + minHours * hour;
+  const latest = Date.parse(serverTime) + maxHours * hour;
   return days.flatMap(({ date, slots }) =>
     slots.flatMap((first, i) => {
       const run = slots.slice(i, i + count);
       const start = Date.parse(first.startsAt);
       const joined = run.every((slot, n) => slot.status === "free" && Date.parse(slot.startsAt) === start + n * hour);
-      if (run.length < count || !joined || start < earliest) return [];
+      if (run.length < count || !joined || start < earliest || start > latest) return [];
       const totalMinor = run.reduce((sum, slot) => sum + slot.totalMinor, 0);
       return [{ pitch, day: date, hours: run.map((slot) => slot.startsAt), totalMinor }];
     }),
@@ -78,10 +85,10 @@ async function freeHoursOf(page: Page, pitch: Pitch, count: number, minHours: nu
 const any = <T>(list: T[]): T => list[Math.floor(Math.random() * list.length)]!;
 
 /** Hours at random, because tests that run together must not want the same ones. */
-export async function findFreeHours(page: Page, count: number, minHours = 48): Promise<FreeHours> {
+export async function findFreeHours(page: Page, count: number, minHours = 48, maxHours?: number): Promise<FreeHours> {
   const pitches = await allPitches(page);
   for (let attempt = 0; attempt < 12; attempt++) {
-    const found = await freeHoursOf(page, any(pitches), count, minHours);
+    const found = await freeHoursOf(page, any(pitches), count, minHours, maxHours);
     if (found.length > 0) return any(found);
   }
   throw new Error("No free hours: start the server again with fresh sample data.");
@@ -99,8 +106,8 @@ export const bookingOf = (page: Page, id = bookingId(page)) =>
   call<Booking>(page.request, "GET", `/pitch-bookings/${id}`);
 
 /** From free hours to the checkout page of a held booking. */
-export async function holdHours(page: Page, lang: Lang, count = 1, minHours = 48): Promise<FreeHours> {
-  const wanted = await findFreeHours(page, count, minHours);
+export async function holdHours(page: Page, lang: Lang, count = 1, minHours = 48, maxHours?: number): Promise<FreeHours> {
+  const wanted = await findFreeHours(page, count, minHours, maxHours);
   await chooseHours(page, lang, wanted);
   await bookButton(page, lang).click();
   await page.waitForURL(`**/${lang}/checkout/pitch/*`);
@@ -126,8 +133,8 @@ export async function payDemo(page: Page, lang: Lang): Promise<void> {
   await expect(page.getByRole("heading", { level: 1, name: words[lang].booked })).toBeVisible();
 }
 
-export async function bookHours(page: Page, lang: Lang, count = 1, minHours = 48): Promise<FreeHours> {
-  const wanted = await holdHours(page, lang, count, minHours);
+export async function bookHours(page: Page, lang: Lang, count = 1, minHours = 48, maxHours?: number): Promise<FreeHours> {
+  const wanted = await holdHours(page, lang, count, minHours, maxHours);
   await fillDetails(page, lang);
   await payDemo(page, lang);
   return wanted;
@@ -194,6 +201,13 @@ export class Staff {
     const startsAt = any(free).hours[0]!;
     await this.change(booking.id, "move", { startsAt, reason });
     return startsAt;
+  }
+
+  /** Records that nobody came, which is possible from the start of the booking to a day after its end. */
+  async noShow(page: Page): Promise<void> {
+    const id = bookingId(page);
+    const { version } = await this.send<{ version: number }>("GET", `/pitch-bookings/${id}`);
+    await this.send("POST", `/pitch-bookings/${id}/no-show`, { version });
   }
 
   cancel = (page: Page, reason: string) => this.change(bookingId(page), "cancel", { reason });

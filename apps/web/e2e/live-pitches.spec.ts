@@ -125,10 +125,28 @@ test("a booking moves to another time at the same price, then is cancelled and r
   expect(moved.pricing.totalMinor).toBe(totalMinor);
 
   await page.getByRole("button", { name: words.ar.cancel }).click();
-  await page.getByRole("dialog").getByRole("button", { name: words.ar.cancelConfirm }).click();
+  await expect(dialog).toContainText(words.ar.refund);
+  await dialog.getByRole("button", { name: words.ar.cancelConfirm }).click();
   await expect(page.getByRole("heading", { level: 1, name: "أُلغي هذا الحجز" })).toBeInViewport();
   expect(await bookingOf(page)).toMatchObject({ status: "cancelled", refundedMinor: totalMinor });
   expect(bad).toEqual([]);
+});
+
+test("a booking is given up before paying only after a question, and its hour is free again", async ({ page }) => {
+  const { hours } = await holdHours(page, "ar");
+  const giveUp = page.getByRole("button", { name: "ألغِ هذا الحجز" });
+  const dialog = page.getByRole("dialog");
+  await giveUp.click();
+  await dialog.getByRole("button", { name: words.ar.keep }).click();
+  await expect(dialog).toBeHidden();
+  expect((await bookingOf(page)).status).toBe("held");
+
+  await giveUp.click();
+  await dialog.getByRole("button", { name: words.ar.cancelConfirm }).click();
+  await expect(page.getByRole("heading", { name: "أُلغي هذا الحجز" })).toBeFocused();
+  expect((await bookingOf(page)).status).toBe("cancelled");
+  await page.getByRole("link", { name: "اختر وقتًا من جديد" }).click();
+  await expect(slot(page, hours[0]!)).toHaveAttribute("data-status", "free");
 });
 
 test("a booking is shown to nobody but its owner", async ({ page, browser, baseURL }) => {

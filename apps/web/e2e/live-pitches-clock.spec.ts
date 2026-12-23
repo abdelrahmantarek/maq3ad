@@ -97,4 +97,26 @@ test.describe("staff", () => {
     await expect(page.getByRole("heading", { level: 1, name: "This booking was cancelled" })).toBeVisible();
     expect(await bookingOf(page)).toMatchObject({ status: "cancelled", refundedMinor: totalMinor });
   });
+
+  test("record after the end that nobody came: the visitor reads it on the booking and in the list", async ({ page }) => {
+    // Soon, so that the staff session lasts until then. Signing in with the clock ahead would
+    // use up a code of the future, and lock that account out until the real time gets there.
+    await bookHours(page, "ar", 1, 0, 10);
+    const { endsAt, serverTime, id } = await bookingOf(page);
+    await advanceClock(page, secondsUntil(endsAt, serverTime) + 60);
+    try {
+      await page.reload();
+      await expect(page.getByRole("heading", { level: 1, name: "انتهى موعد هذا الحجز" })).toBeVisible();
+      await staff.noShow(page);
+      await page.reload();
+      await expect(page.getByRole("heading", { level: 1, name: "سُجّل هذا الموعد دون حضور" })).toBeVisible();
+      await expect(page.getByRole("button", { name: words.ar.cancel })).toHaveCount(0);
+      await page.goto(`/en/bookings/pitches/${id}`);
+      await expect(page.getByRole("heading", { level: 1, name: "This booking was recorded as a no-show" })).toBeVisible();
+      await page.goto("/ar/bookings?tab=past");
+      await expect(seen(page, "main").getByText("لم يحضر", { exact: true }).first()).toBeVisible();
+    } finally {
+      await resetClock();
+    }
+  });
 });
