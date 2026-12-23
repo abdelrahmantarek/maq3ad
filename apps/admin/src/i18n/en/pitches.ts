@@ -3,6 +3,7 @@ import type { pitches as ar } from '../ar/pitches'
 export const pitches: typeof ar = {
   title: 'Pitches',
   intro: 'Prices are per hour. A new price does not touch existing bookings.',
+  sport: 'Sport',
   offPeak: 'Normal',
   peak: 'Peak',
   perHour: 'per hour, fee included',
