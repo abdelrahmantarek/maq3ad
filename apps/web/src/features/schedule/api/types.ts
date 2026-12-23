@@ -1,4 +1,5 @@
 /** The customer's schedule, exactly as in docs/api-contract.md section 5. */
+import type { Locale } from "@/i18n/config";
 import type { ChangeNotice, Localized } from "./booking-types";
 
 export type ScheduleKind = "match" | "pitch";
@@ -63,10 +64,10 @@ export interface ScheduleApi {
   list(query: ScheduleQuery, signal?: AbortSignal): Promise<SchedulePage>;
   next(signal?: AbortSignal): Promise<NextItem>;
   pending(signal?: AbortSignal): Promise<PendingItems>;
-  /** Address of the .ics file of one item, or of everything upcoming. Null in mock mode. */
-  fileHref(ref?: ItemRef): string | null;
+  /** Address of the .ics file of one item, or of everything upcoming, in the site's language. Null in mock mode. */
+  fileHref(locale: Locale, ref?: ItemRef): string | null;
   /** The same file as a blob, for when there is no address to link to. */
-  file(ref?: ItemRef): Promise<Blob>;
+  file(locale: Locale, ref?: ItemRef): Promise<Blob>;
   feed(signal?: AbortSignal): Promise<CalendarFeed>;
   /** Creates or rotates the private link; the address is shown once. */
   createFeed(): Promise<{ url: string }>;

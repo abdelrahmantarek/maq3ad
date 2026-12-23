@@ -54,7 +54,10 @@ export const mockSchedule: ScheduleApi = {
     await mockDelay();
     requireUser();
     const now = Date.now();
-    const item = inScope(allItems(now), "upcoming", now).find((entry) => entry.status === "confirmed") ?? null;
+    const item =
+      inScope(allItems(now), "upcoming", now).find(
+        (entry) => entry.status === "confirmed" && Date.parse(entry.startsAt) > now,
+      ) ?? null;
     return { item, serverTime: serverTime(now) };
   },
 
@@ -70,7 +73,7 @@ export const mockSchedule: ScheduleApi = {
 
   fileHref: () => null,
 
-  async file(ref) {
+  async file(locale, ref) {
     await mockDelay();
     requireUser();
     const now = Date.now();
@@ -78,7 +81,6 @@ export const mockSchedule: ScheduleApi = {
       ref ? item.kind === ref.kind && item.id === ref.id : item.status === "confirmed",
     );
     if (ref && items.length === 0) throw problem(404, "not_found", "الحجز غير موجود.", "Booking not found.");
-    const locale = document.documentElement.lang === "en" ? "en" : "ar";
     const note = locale === "en" ? "Demo booking: nothing was sold or charged." : "حجز تجريبي: لم يُبع أو يُخصم أي شيء.";
     const entries = items.map((item) => ({
       uid: uidOf(item),

@@ -70,9 +70,13 @@ describe("schedule items from bookings", () => {
     expect(upcoming.length + past.length).toBe(items.length);
     expect(upcoming.map((item) => item.startsAt)).toEqual([...upcoming.map((item) => item.startsAt)].sort());
     expect(past.map((item) => item.startsAt)).toEqual([...past.map((item) => item.startsAt)].sort().reverse());
-    // Cancelled and expired bookings belong to the past list even when their date is ahead.
-    expect(past.map((item) => item.code)).toContain("MQ-SMPL-AAA6");
+    // An expired booking is past even when its date is ahead...
     expect(past.map((item) => item.code)).toContain("MQ-SMPL-AAA7");
+    // ...but one that staff cancelled stays in front of its owner until its time is over.
+    const cancelled = byCode("MQ-SMPL-AAA6");
+    expect(upcoming).toContain(cancelled);
+    expect(inScope(items, "past", Date.parse(cancelled.endsAt))).toContain(cancelled);
+    expect(splitUpcoming(upcoming, now).rest).not.toContain(cancelled);
   });
 });
 

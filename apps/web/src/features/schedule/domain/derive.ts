@@ -88,7 +88,9 @@ export function fromPitchBooking(booking: PitchBooking, nowMs: number): Schedule
 /** Not over yet and still going to happen (or still payable). */
 export function isUpcoming(item: ScheduleItem, nowMs: number): boolean {
   const live = item.status === "confirmed" || item.status === "held" || item.status === "pendingPayment";
-  return live && Date.parse(item.endsAt) > nowMs;
+  // One that staff cancelled stays in front of its owner until its time has passed.
+  const told = item.status === "cancelled" && (item.notice === "cancelledByStaff" || item.notice === "matchCancelled");
+  return (live || told) && Date.parse(item.endsAt) > nowMs;
 }
 
 export function inScope(items: ScheduleItem[], scope: ScheduleScope, nowMs: number): ScheduleItem[] {

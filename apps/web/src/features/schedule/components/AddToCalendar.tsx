@@ -25,10 +25,11 @@ export function CalendarFileButton({
   size?: ButtonSize;
   block?: boolean;
 }) {
+  const locale = useLocale();
   const t = useMessages("schedule").export;
   const [busy, setBusy] = useState(false);
   const ref = item ? { kind: item.kind, id: item.id } : undefined;
-  const href = scheduleApi.fileHref(ref);
+  const href = scheduleApi.fileHref(locale, ref);
   // A real address lets a phone open the file in its own calendar instead of saving it.
   if (href) {
     return (
@@ -48,7 +49,7 @@ export function CalendarFileButton({
       onClick={async () => {
         setBusy(true);
         try {
-          saveBlob(await scheduleApi.file(ref), fileNameOf(t.fileName, item));
+          saveBlob(await scheduleApi.file(locale, ref), fileNameOf(t.fileName, item));
           toast({ message: t.done, tone: "success" });
         } catch {
           toast({ message: t.failed, tone: "danger" });

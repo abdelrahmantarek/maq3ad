@@ -31,8 +31,8 @@ describe("calls to the real server", () => {
       "/api/app/v1/me/schedule/next",
       "/api/app/v1/me/schedule/pending",
     ]);
-    expect(httpSchedule.fileHref({ kind: "pitch", id: "p1" })).toBe("/api/app/v1/me/schedule/pitch/p1.ics");
-    expect(httpSchedule.fileHref()).toBe("/api/app/v1/me/schedule.ics");
+    expect(httpSchedule.fileHref("en", { kind: "pitch", id: "p1" })).toBe("/api/app/v1/me/schedule/pitch/p1.ics?lang=en");
+    expect(httpSchedule.fileHref("ar")).toBe("/api/app/v1/me/schedule.ics?lang=ar");
   });
 
   it("treats an accepted request without a body as a success", async () => {
