@@ -532,6 +532,11 @@ type PanelBooking = PanelBookingEvent & {
 | `POST /pitch-blocks` | `{ pitchId, startsAt, endsAt, reason, requestId }` | `201 PanelBlock`; `slot_unavailable` (`params.bookings`: codes) when it would cover a live booking |
 | `DELETE /pitch-blocks/{id}` | – | `204` |
 
+`q` finds a booking by its reference or the customer's name, by any part of them. It finds a
+phone number in two cases only: the whole number, written locally or internationally, or
+exactly its last four digits, which the list shows anyway. Any other part of a number finds
+nothing, so that a search cannot reveal what `reveal-phone` records.
+
 Codes, besides the customer ones: `booking_not_movable` 409 (only a confirmed booking that
 has not started moves), `attendance_not_open` 409 (`complete` and `no-show` work from the
 start of a confirmed booking), `already_paid` 409.
@@ -557,8 +562,11 @@ type PitchesOverview = {
 `GET /facilities` → `Facility[]`; `GET /pitches` → `PanelPitch[]`;
 `PATCH /pitches/{id}` `{ priceMinor?, peakPriceMinor?, active?, openingHours?, peakRules?, version }`
 → `PanelPitch` (existing bookings keep their prices); `GET /pitches/overview?days=7|30|90` →
-`PitchesOverview`. Field codes of the timetable in `PATCH /pitches/{id}`: `invalid_weekday`,
-`duplicate_weekday`, `invalid_time`, `overlapping_hours`.
+`PitchesOverview`. `PATCH /pitches/{id}` is for `admin` (`forbidden` 403 for `staff`), who
+decides on prices, hours and what is on sale; bookings, moves, cancellations, blocks and
+attendance are for every member of staff. Field codes of the timetable in
+`PATCH /pitches/{id}`: `invalid_weekday`, `duplicate_weekday`, `invalid_time`,
+`overlapping_hours`.
 
 ### Matches, ticket orders and the gate
 
