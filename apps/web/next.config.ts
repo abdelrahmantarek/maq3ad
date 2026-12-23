@@ -40,6 +40,10 @@ const nextConfig: NextConfig = {
         }),
       },
       {
+        source: "/internal/:path*",
+        headers: [{ key: "X-Robots-Tag", value: "noindex" }],
+      },
+      {
         // Made-up matches and personal pages stay out of search engines, whatever the page says.
         source: `/:locale(ar|en)/:section(${privatePaths.join("|")})/:rest*`,
         headers: [{ key: "X-Robots-Tag", value: "noindex" }],

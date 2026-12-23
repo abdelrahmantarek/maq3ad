@@ -24,6 +24,7 @@ Checked when the site is built (`src/lib/env.ts`); a wrong value stops the build
 | `API_INTERNAL_URL` | Where this server reaches the API. Never sent to the browser |
 | `NEXT_PUBLIC_API_MODE` | `live` or `mock` |
 | `NEXT_PUBLIC_SITE_URL` | Public address: canonical links, sitemap, share pictures. With `https` it also turns on HSTS |
+| `REVALIDATE_SECRET` | Lets the API clear cached pages through `/internal/revalidate`. Same value on both sides, 32 characters or more on a public site. Optional: without it changes appear when the cache runs out |
 | `SITE_OPERATOR_NAME`, `SITE_CONTACT_EMAIL`, `SITE_HOSTING_COUNTRY` | Shown on the privacy and contact pages. Required as soon as the address is a public one |
 
 ## Check

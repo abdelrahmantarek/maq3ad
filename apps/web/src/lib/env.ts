@@ -13,6 +13,7 @@ const schema = z.object({
   API_INTERNAL_URL: z.url({ protocol: /^https?$/ }).default("http://127.0.0.1:5320"),
   NEXT_PUBLIC_API_MODE: z.enum(["live", "mock"]).default("live"),
   NEXT_PUBLIC_SITE_URL: z.url({ protocol: /^https?$/ }).default("http://localhost:5300"),
+  REVALIDATE_SECRET: optionalText,
   SITE_OPERATOR_NAME: optionalText,
   SITE_CONTACT_EMAIL: z.preprocess(
     (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
@@ -32,6 +33,7 @@ export type SiteEnv = z.infer<typeof schema> & {
   isPublic: boolean;
 };
 
+const shortestSecret = 32;
 const localHosts = /^(localhost|127\.0\.0\.1|\[::1\]|.*\.localhost)$/;
 
 export function parseEnv(source: Record<string, string | undefined>): SiteEnv {
@@ -50,6 +52,9 @@ export function parseEnv(source: Record<string, string | undefined>): SiteEnv {
       throw new Error(
         `A public site (${env.NEXT_PUBLIC_SITE_URL}) needs ${missing.join(", ")}: they appear on the privacy and contact pages.`,
       );
+    }
+    if (env.REVALIDATE_SECRET && env.REVALIDATE_SECRET.length < shortestSecret) {
+      throw new Error(`REVALIDATE_SECRET needs at least ${shortestSecret} characters on a public site.`);
     }
   }
   return { ...env, isPublic };

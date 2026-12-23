@@ -15,6 +15,15 @@ describe("parseEnv", () => {
     expect(parseEnv({ NEXT_PUBLIC_SITE_URL: "https://example.com", ...operator }).isPublic).toBe(true);
   });
 
+  it("refuses a short secret on a public site, without repeating it", () => {
+    const build = (secret: string) =>
+      parseEnv({ NEXT_PUBLIC_SITE_URL: "https://example.com", ...operator, REVALIDATE_SECRET: secret });
+    expect(() => build("too-short")).toThrow(/^REVALIDATE_SECRET needs at least 32 characters on a public site\.$/);
+    expect(build("x".repeat(32)).REVALIDATE_SECRET).toHaveLength(32);
+    expect(build("").REVALIDATE_SECRET).toBeUndefined();
+    expect(parseEnv({ REVALIDATE_SECRET: "too-short" }).REVALIDATE_SECRET).toBe("too-short");
+  });
+
   it("refuses values that cannot work", () => {
     expect(() => parseEnv({ NEXT_PUBLIC_API_MODE: "demo" })).toThrow(/NEXT_PUBLIC_API_MODE/);
     expect(() => parseEnv({ API_INTERNAL_URL: "localhost:5320" })).toThrow(/API_INTERNAL_URL/);

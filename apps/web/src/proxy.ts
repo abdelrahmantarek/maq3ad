@@ -29,6 +29,7 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Pages only: the API, Next internals and files with an extension are left alone.
-  matcher: ["/((?!api|_next|.*\\..*).*)"],
+  // Pages only: the API, messages from it (/internal), Next's own files and files with an
+  // extension are left alone.
+  matcher: ["/((?!api|internal/|_next|.*\\..*).*)"],
 };

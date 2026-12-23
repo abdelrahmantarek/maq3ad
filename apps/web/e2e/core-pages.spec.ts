@@ -63,6 +63,18 @@ for (const path of ["", ...legalPages.map((name) => `/${name}`), "/no-such-page"
   });
 }
 
+test("strangers cannot clear the cache, and the address is not a page", async ({ request }) => {
+  const answer = await request.post("/internal/revalidate", {
+    headers: { Authorization: "Bearer a-guess" },
+    data: { tags: ["pitches"] },
+    maxRedirects: 0,
+  });
+  // 404 where the site has no secret, 401 where it has one.
+  expect([401, 404]).toContain(answer.status());
+  expect(answer.headers()["x-robots-tag"]).toBe("noindex");
+  expect(answer.headers()["cache-control"]).toBe("no-store");
+});
+
 test("browsing sets no cookie, stores nothing and asks no other site for anything", async ({ page, context }) => {
   const foreign: string[] = [];
   const problems: string[] = [];
