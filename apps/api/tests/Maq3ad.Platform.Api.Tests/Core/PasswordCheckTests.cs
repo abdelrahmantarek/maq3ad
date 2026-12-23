@@ -1,6 +1,10 @@
+using System.Collections.Concurrent;
 using Maq3ad.Platform.Api.Auth;
+using Maq3ad.Platform.Api.Data;
 using Maq3ad.Platform.Api.Errors;
 using Maq3ad.Platform.Api.Tests.Harness;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Maq3ad.Platform.Api.Tests.Core;
@@ -33,6 +37,45 @@ public sealed class PasswordCheckTests(TestApp app) : IClassFixture<TestApp>
     }
 
     [Fact]
+    public async Task Of_twenty_parallel_guesses_only_five_are_compared_with_the_password()
+    {
+        var hasher = new CountingHasher();
+        await using var own = await TestApp.StartAsync(settings =>
+            settings.Services = services => services.AddSingleton<IPasswordHasher<AppUser>>(hasher));
+        var member = await own.MemberAsync();
+        var hash = await own.DbAsync(db => db.Users.Where(user => user.Id == member.UserId).Select(user => user.PasswordHash!).SingleAsync());
+
+        await TestApp.RaceAsync(20, index => own.UseAsync(services => services.GetRequiredService<PasswordCheck>()
+            .SignInAsync(member.Email, $"wrong-{index}", UserKinds.Member, CancellationToken.None)));
+
+        Assert.Equal(PasswordCheck.MaxFailures, hasher.Compared.Count(compared => compared == hash));
+        // The others took as long as any refusal.
+        Assert.Equal(20, hasher.Compared.Count);
+    }
+
+    [Fact]
+    public async Task The_fifth_attempt_may_still_be_the_right_one()
+    {
+        var member = await app.MemberAsync();
+        for (var failure = 1; failure < PasswordCheck.MaxFailures; failure++)
+        {
+            await SignInAsync(member.Email, "wrong-1");
+        }
+
+        Assert.False((await SignInAsync(member.Email, TestClient.Password)).Failed);
+        Assert.False((await SignInAsync(member.Email, TestClient.Password)).Failed);
+    }
+
+    [Fact]
+    public async Task A_password_is_never_checked_inside_a_transaction_that_could_forget_the_attempt() =>
+        await app.UseAsync(async services =>
+        {
+            var (db, passwords) = (services.GetRequiredService<PlatformDbContext>(), services.GetRequiredService<PasswordCheck>());
+            await Assert.ThrowsAsync<InvalidOperationException>(() => db.InTransactionAsync<bool>(
+                async token => await passwords.ConfirmAsync(Guid.NewGuid(), "wrong-1", token), CancellationToken.None));
+        });
+
+    [Fact]
     public async Task A_success_forgets_earlier_failures()
     {
         var member = await app.MemberAsync();
@@ -58,4 +101,20 @@ public sealed class PasswordCheckTests(TestApp app) : IClassFixture<TestApp>
     private Task<Result<AppUser>> SignInAsync(string? email, string? password, string kind = UserKinds.Member) =>
         app.UseAsync(services => services.GetRequiredService<PasswordCheck>()
             .SignInAsync(email, password, kind, CancellationToken.None));
+
+    /// <summary>Remembers which stored hash each password was compared with.</summary>
+    private sealed class CountingHasher : IPasswordHasher<AppUser>
+    {
+        private readonly PasswordHasher<AppUser> real = new();
+
+        public ConcurrentQueue<string> Compared { get; } = [];
+
+        public string HashPassword(AppUser user, string password) => real.HashPassword(user, password);
+
+        public PasswordVerificationResult VerifyHashedPassword(AppUser user, string hashedPassword, string providedPassword)
+        {
+            Compared.Enqueue(hashedPassword);
+            return real.VerifyHashedPassword(user, hashedPassword, providedPassword);
+        }
+    }
 }

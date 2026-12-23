@@ -62,34 +62,41 @@ public sealed class PasswordCheck(
 
     private async Task<bool> VerifyAsync(AppUser? user, string? password, CancellationToken cancellationToken)
     {
-        var now = time.Now();
+        if (db.Database.CurrentTransaction is not null)
+        {
+            throw new InvalidOperationException("Check passwords before the transaction: a rollback would forget the failed attempt.");
+        }
+
+        var counted = await CountAttemptAsync(user?.Id ?? Guid.Empty, cancellationToken);
         // Hash in every case, also for unknown addresses and paused accounts.
         var candidate = password is { Length: <= MaxLength } ? password : "";
-        var matches = hasher.VerifyHashedPassword(user ?? Nobody, user?.PasswordHash ?? NobodysHash.Value, candidate)
-            != PasswordVerificationResult.Failed;
-        if (user?.PasswordHash is null || user.LockoutEnd > now)
+        var (owner, hash) = counted ? (user!, user!.PasswordHash!) : (Nobody, NobodysHash.Value);
+        var matches = hasher.VerifyHashedPassword(owner, hash, candidate) != PasswordVerificationResult.Failed;
+        if (!counted || !matches)
         {
             return false;
         }
 
-        if (matches)
-        {
-            if (user.AccessFailedCount > 0 || user.LockoutEnd is not null)
-            {
-                await db.Users.Where(row => row.Id == user.Id).ExecuteUpdateAsync(set => set
-                    .SetProperty(row => row.AccessFailedCount, 0)
-                    .SetProperty(row => row.LockoutEnd, (DateTimeOffset?)null), cancellationToken);
-            }
+        await db.Users.Where(row => row.Id == user!.Id).ExecuteUpdateAsync(set => set
+            .SetProperty(row => row.AccessFailedCount, 0)
+            .SetProperty(row => row.LockoutEnd, (DateTimeOffset?)null), cancellationToken);
+        return true;
+    }
 
-            return true;
-        }
-
-        // One statement, so that parallel guesses are all counted.
+    /// <summary>
+    /// Takes one of the five attempts before the password is looked at, and takes it as failed until it turns out
+    /// right. One conditional statement, so that guesses sent all at once cannot get in before the count.
+    /// False when the account is paused or has no password.
+    /// </summary>
+    private async Task<bool> CountAttemptAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        var now = time.Now();
         var pausedUntil = now + Pause;
-        await db.Users.Where(row => row.Id == user.Id).ExecuteUpdateAsync(set => set
-            .SetProperty(row => row.LockoutEnd, row => row.AccessFailedCount + 1 >= MaxFailures ? pausedUntil : row.LockoutEnd)
-            .SetProperty(row => row.AccessFailedCount, row => row.AccessFailedCount + 1 >= MaxFailures ? 0 : row.AccessFailedCount + 1),
-            cancellationToken);
-        return false;
+        return await db.Users
+            .Where(row => row.Id == userId && row.PasswordHash != null && (row.LockoutEnd == null || row.LockoutEnd <= now))
+            .ExecuteUpdateAsync(set => set
+                .SetProperty(row => row.LockoutEnd, row => row.AccessFailedCount + 1 >= MaxFailures ? pausedUntil : null)
+                .SetProperty(row => row.AccessFailedCount, row => row.AccessFailedCount + 1 >= MaxFailures ? 0 : row.AccessFailedCount + 1),
+                cancellationToken) == 1;
     }
 }

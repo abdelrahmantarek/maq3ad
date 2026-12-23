@@ -310,7 +310,9 @@ customers goes through `FreeText`.
 ### Signing staff in
 
 - `PasswordCheck.SignInAsync(email, password, UserKinds.Staff, token)` counts failures, pauses the account
-  and always answers `invalid_credentials`. `PasswordCheck.SetAsync` stores a new password.
+  and always answers `invalid_credentials`. Every attempt is counted before the password is compared, so call it
+  (and `ConfirmAsync`) outside a transaction, whose rollback would forget the attempt; inside one it throws.
+  `PasswordCheck.SetAsync` stores a new password.
 - `ISignIn.StartAsync(user, complete: false, token)` after the password: a ten-minute session that opens
   nothing. The sign-in endpoints are `[AllowAnonymous]` and read `ICurrentUser.PendingStaffId`.
 - `ISignIn.StartAsync(user, complete: true, token)` after the second factor replaces it with the real one.
