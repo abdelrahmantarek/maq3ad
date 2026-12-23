@@ -151,6 +151,21 @@ test.describe("slots of the site's frame", () => {
     await expect(bar).toHaveCount(0);
   });
 
+  test("after a reload the bar has its place before the answer, so nothing moves under a finger", async ({ page }) => {
+    await seed(page, { user: guest, bookings: true });
+    await page.goto("/en/login");
+    const bar = page.locator("[data-pending-bar]");
+    await expect(bar).toContainText("2 unpaid bookings");
+    expect(await page.evaluate(() => sessionStorage.getItem("mq:pending-until"))).toMatch(/^\d+$/);
+
+    const button = page.locator("#main").getByRole("button", { name: "Sign in" });
+    await page.reload();
+    await expect(bar).toBeAttached();
+    const before = await button.boundingBox();
+    await expect(bar).toContainText("2 unpaid bookings");
+    expect(await button.boundingBox()).toEqual(before);
+  });
+
   test("a stranger gets no bar, no card and no session", async ({ page }) => {
     await seed(page, { user: null });
     await page.goto("/ar");

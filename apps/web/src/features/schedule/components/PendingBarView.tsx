@@ -1,18 +1,23 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useEffect, useEffectEvent } from "react";
+import { useEffect, useEffectEvent, useSyncExternalStore } from "react";
 import { LinkButton } from "@/components/ui/button";
 import { Countdown } from "@/components/ui/countdown";
 import { ClockIcon } from "@/components/ui/icons";
 import { pick, type Dictionary } from "@/i18n";
 import { useLocale } from "@/lib/messages";
 import { localePath } from "@/lib/routes";
+import { useSession } from "@/lib/session";
 import { fill, plural } from "@/lib/text";
 import { isPending } from "../domain/agenda";
+import { readPendingHint, writePendingHint } from "../lib/pending-hint";
 import { usePending } from "../lib/queries";
 import { useMinute } from "../lib/use-minute";
 import "./pending-bar.css";
+
+const never = () => () => {};
+const frame = "h-14 border-b border-warn-line bg-surface-2 shadow-raised";
 
 /**
  * Nothing at all for a visitor without a session or without unpaid bookings, and never a
@@ -23,29 +28,39 @@ export function PendingBarView({ t }: { t: Dictionary["schedule"]["pendingBar"] 
   const pathname = usePathname();
   const now = useMinute();
   const pending = usePending();
+  const { status, user } = useSession();
+  const hint = useSyncExternalStore(never, readPendingHint, () => 0);
   const reload = useEffectEvent(() => pending.reload());
 
   // A step of a booking may have created, paid or released one.
   useEffect(() => reload(), [pathname]);
 
-  if (now === null) return null;
-  const items = (pending.data?.items ?? [])
-    .filter((item) => isPending(item, now))
-    .sort((a, b) => Date.parse(a.deadlineAt ?? "") - Date.parse(b.deadlineAt ?? ""));
+  const items =
+    now === null
+      ? []
+      : (pending.data?.items ?? [])
+          .filter((item) => isPending(item, now))
+          .sort((a, b) => Date.parse(a.deadlineAt ?? "") - Date.parse(b.deadlineAt ?? ""));
   const [nearest] = items;
-  if (!nearest?.deadlineAt) return null;
+  const last = items.at(-1)?.deadlineAt ?? null;
+  const answered = now !== null && status === "ready" && (user === null || pending.data !== undefined);
+  useEffect(() => {
+    if (answered) writePendingHint(last === null ? null : Date.parse(last));
+  }, [answered, last]);
+
   // Its own page and the list of bookings already show the deadline and the button.
   const list = localePath(locale, "/bookings");
-  if (pathname === list || items.some((item) => pathname.includes(item.id))) return null;
+  if (now === null || pathname === list || items.some((item) => pathname.includes(item.id))) return null;
+  if (!nearest?.deadlineAt) {
+    const failed = status === "error" || pending.error !== undefined;
+    const expected = !answered && !failed && hint > now && !pathname.startsWith(list);
+    return expected ? <div data-pending-bar aria-hidden="true" className={frame} /> : null;
+  }
 
   const single = items.length === 1;
   return (
-    <aside
-      data-pending-bar
-      aria-label={t.label}
-      className="border-b border-warn-line bg-surface-2 shadow-raised"
-    >
-      <div className="shell flex h-14 items-center gap-3">
+    <aside data-pending-bar aria-label={t.label} className={frame}>
+      <div className="shell flex h-full items-center gap-3">
         <ClockIcon className="hidden text-warn sm:block" />
         <p className="line-clamp-2 min-w-0 flex-1 text-sm leading-snug">
           {single

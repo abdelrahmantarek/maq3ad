@@ -85,6 +85,8 @@ test("the calendar link is shown once, renewed after a warning and turned off", 
 test("a member deletes the account after seeing what it cancels", async ({ page }) => {
   await seed(page, { user: memberOf("ar"), bookings: true });
   await page.goto("/ar/account");
+  // The first answer brings the payment bar, which moves the page down once.
+  await expect(page.locator("[data-pending-bar]")).toBeVisible();
   await page.locator("#main:visible").getByRole("button", { name: "احذف حسابي" }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByText("ستُلغى هذه الحجوزات")).toBeVisible();
@@ -110,6 +112,8 @@ test("a member deletes the account after seeing what it cancels", async ({ page 
 test("a guest erases everything with one confirmation and no password", async ({ page }) => {
   await seed(page, { user: guest, bookings: true });
   await page.goto("/en/account");
+  // The first answer brings the payment bar, which moves the page down once.
+  await expect(page.locator("[data-pending-bar]")).toBeVisible();
   await page.locator("#main:visible").getByRole("button", { name: "Delete my data" }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("listitem").first()).toBeVisible();

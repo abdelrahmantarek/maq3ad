@@ -37,8 +37,8 @@ const statusTone: Record<ScheduleStatus, Tone> = {
   noShow: "neutral",
 };
 
-/** With enlarged text on a small phone a long word pair takes two lines instead of leaving its card. */
-const wrap = "max-sm:whitespace-normal";
+/** In a narrow column or with enlarged text a pair of words takes two lines instead of leaving its card. */
+const wrap = "whitespace-normal!";
 
 /** `now` (server time) turns a confirmed booking that has started into "happening now". */
 export function ItemStatus({ item, now }: { item: ScheduleItem; now: number | null }) {
