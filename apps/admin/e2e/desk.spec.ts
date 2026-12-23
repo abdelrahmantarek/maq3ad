@@ -46,7 +46,7 @@ test('an order is cancelled with its reason and its tickets stop working', async
 })
 
 test('a new price shows with its fee and leaves old bookings alone', async ({ page, panel, t }) => {
-  await panel.signIn('staff', '/pitches')
+  await panel.signIn('admin', '/pitches')
   const { pitches } = await panel.read()
   const pitch = pitches.find((p) => p.active)!
   const name = pitch.name[panel.lang]

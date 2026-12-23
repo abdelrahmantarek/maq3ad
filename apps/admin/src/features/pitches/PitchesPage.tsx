@@ -3,6 +3,7 @@ import { CourtPlan } from '../../components/ui/CourtPlan'
 import { DataTable } from '../../components/ui/DataTable'
 import { Badge, LoadError, Page, SkeletonRows } from '../../components/ui/States'
 import { useText, useTitle } from '../../lib/prefs'
+import { useSession } from '../auth/session'
 import type { PanelPitch } from './api'
 import { EditPitch } from './components/EditPitch'
 import { hoursLines } from './hoursText'
@@ -13,6 +14,8 @@ export default function PitchesPage() {
   const { t, of, join, money, fill } = text
   useTitle(t.pitches.title)
   const query = usePitches()
+  // Prices and hours are the admins' to change; the server refuses anyone else.
+  const canEdit = useSession().user.role === 'admin'
   const [editing, setEditing] = useState<string | null>(null)
   const pitch = query.data?.find((p) => p.id === editing)
 
@@ -33,14 +36,14 @@ export default function PitchesPage() {
   )
 
   return (
-    <Page title={t.pitches.title} intro={t.pitches.intro}>
+    <Page title={t.pitches.title} intro={canEdit ? t.pitches.intro : t.pitches.introReadOnly}>
       {!query.data && query.error !== null && <LoadError error={query.error} onRetry={query.reload} />}
       {!query.data && query.error === null && <SkeletonRows />}
       {query.data && (
         <DataTable
           label={t.pitches.title}
           rows={query.data}
-          open={(p) => setEditing(p.id)}
+          open={canEdit ? (p) => setEditing(p.id) : undefined}
           openLabel={(p) => fill(t.pitches.edit.title, { name: of(p.name) })}
           columns={[
             {
@@ -96,7 +99,7 @@ export default function PitchesPage() {
           )}
         />
       )}
-      {pitch && (
+      {canEdit && pitch && (
         <EditPitch
           key={`${pitch.id}:${pitch.version}`}
           pitch={pitch}

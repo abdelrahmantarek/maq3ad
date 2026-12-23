@@ -20,6 +20,10 @@ test('staff neither see nor open the sections of admins', async ({ page, panel, 
   await expect(page.getByText(t.matches.sales.byCategory)).toBeVisible()
   await expect(panel.button(t.matches.actions.cancel)).toHaveCount(0)
   await expect(panel.button(t.matches.actions.edit)).toHaveCount(0)
+  await panel.go('/pitches')
+  await expect(page.getByText(t.pitches.introReadOnly)).toBeVisible()
+  await expect(page.getByRole('table', { name: t.pitches.title }).locator('tbody tr').first()).toBeVisible()
+  await expect(page.locator('#main table').getByRole('button')).toHaveCount(0)
 })
 
 test('admins reach every section from the menu', async ({ page, panel, t }) => {
@@ -29,6 +33,8 @@ test('admins reach every section from the menu', async ({ page, panel, t }) => {
     await page.getByRole('menuitem', { name: t.nav[section], exact: true }).click()
     await expect(page.getByRole('heading', { level: 1, name: t[section].title })).toBeVisible()
   }
+  await panel.go('/pitches')
+  await expect(page.locator('#main table').getByRole('button').first()).toBeVisible()
   await panel.go('/nowhere')
   await expect(page.getByText(t.notFound.title)).toBeVisible()
 })
