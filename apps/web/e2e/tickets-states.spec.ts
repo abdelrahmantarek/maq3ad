@@ -184,6 +184,7 @@ test.describe("checkout", () => {
     await goToCheckout(page, "en");
     await acceptTerms(page);
     await declineButton(page, "en").click();
+    await expect(main(page).getByText(common.pay.declinedTitle)).toBeVisible();
     await main(page).getByRole("link", { name: tickets.checkout.orderDetails }).click();
     await onBooking(page);
     await main(page).getByRole("link", { name: tickets.order.pay }).click();

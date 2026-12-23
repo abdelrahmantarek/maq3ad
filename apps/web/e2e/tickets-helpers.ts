@@ -91,6 +91,8 @@ export async function goToCheckout(page: Page, lang: Lang): Promise<void> {
 export async function onCheckout(page: Page, lang: Lang): Promise<void> {
   await expect(page).toHaveURL(/\/checkout\/tickets\//);
   await expect(main(page).getByRole("heading", { level: 1 })).toHaveText(texts[lang].tickets.checkout.title);
+  // The title is there while the page still loads; the amount to pay is not.
+  await expect(payButton(page, lang)).toBeVisible();
 }
 
 export const payButton = (page: Page, lang: Lang): Locator =>

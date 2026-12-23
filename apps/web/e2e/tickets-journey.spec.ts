@@ -134,8 +134,11 @@ test("seats are chosen with a finger: closer first, then seat by seat", async ({
   const picks = picker(page, ".sm-picks .sm-pick");
   await expect(picks).toHaveCount(0);
 
-  // Not every chair under a finger is free, so a few places are tried.
-  const spots = [0.5, 0.36, 0.64, 0.24, 0.76].flatMap((x) => [0.4, 0.33, 0.47].map((y) => [x, y] as const));
+  // Most chairs may be taken in the stand that happened to be in front, so many places are tried,
+  // further apart than a chair is wide: a second tap on the same one would let it go again.
+  const spots = [0.42, 0.3, 0.54, 0.36, 0.48, 0.6].flatMap((y) =>
+    [0.5, 0.24, 0.76, 0.37, 0.63, 0.12, 0.88].map((x) => [x, y] as const),
+  );
   for (const [x, y] of spots) {
     if ((await picks.count()) >= 2) break;
     await tap(x, y);
