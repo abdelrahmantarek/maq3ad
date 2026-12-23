@@ -51,17 +51,17 @@ test("a link to a part of a legal page stops below the header", async ({ page })
   expect((await heading.boundingBox())!.y).toBeGreaterThanOrEqual(header!.y + header!.height);
 });
 
-test("no page scrolls sideways on the narrowest phones, even with larger text", async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 568 });
-  for (const path of ["", ...legalPages.map((name) => `/${name}`), "/no-such-page"]) {
+for (const path of ["", ...legalPages.map((name) => `/${name}`), "/no-such-page"]) {
+  test(`${path || "the home page"} never scrolls sideways on the narrowest phones, even with larger text`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
     for (const [locale] of languages) {
       await page.goto(`/${locale}${path}`);
       await page.addStyleTag({ content: "html { font-size: 130% !important }" });
       const extra = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       expect(extra, `/${locale}${path}`).toBeLessThanOrEqual(0);
     }
-  }
-});
+  });
+}
 
 test("browsing sets no cookie, stores nothing and asks no other site for anything", async ({ page, context }) => {
   const foreign: string[] = [];

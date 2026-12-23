@@ -5,22 +5,23 @@ import en from "../src/i18n/en/common";
 const isPhone = (page: Page) => (page.viewportSize()?.width ?? 0) < 768;
 
 test.describe("language", () => {
-  test("a bare address goes to the browser's language, then to the chosen one", async ({ browser }) => {
-    for (const [locale, expected] of [
-      ["en-GB", "/en"],
-      ["ar-EG", "/ar"],
-      ["fr-FR", "/ar"],
-    ] as const) {
-      const context = await browser.newContext({ locale });
-      const page = await context.newPage();
-      await page.goto("/");
-      expect(new URL(page.url()).pathname).toBe(expected);
-      await context.addCookies([{ name: "mq_locale", value: "en", url: page.url() }]);
-      await page.goto("/privacy");
-      expect(new URL(page.url()).pathname).toBe("/en/privacy");
-      await context.close();
-    }
-  });
+  for (const [language, expected] of [
+    ["en-GB", "/en"],
+    ["ar-EG", "/ar"],
+    ["fr-FR", "/ar"],
+  ] as const) {
+    test.describe(`a browser set to ${language}`, () => {
+      test.use({ locale: language });
+
+      test(`goes to ${expected}, then to the chosen language`, async ({ page, context }) => {
+        await page.goto("/");
+        expect(new URL(page.url()).pathname).toBe(expected);
+        await context.addCookies([{ name: "mq_locale", value: "en", url: page.url() }]);
+        await page.goto("/privacy");
+        expect(new URL(page.url()).pathname).toBe("/en/privacy");
+      });
+    });
+  }
 
   test("switching keeps the page and its filters, and is remembered", async ({ page, context }) => {
     await page.goto("/ar/privacy?x=1");
