@@ -75,6 +75,12 @@ The slots `AccountMenu` (header) and `PendingBar` (hangs under the header, over 
 already placed; fill the file in your feature. Both may render `null`. `AccountMenu` should
 keep a fixed size (`size-11`) while the session loads so the header does not shift.
 
+On the home page `HomeNextUp`, `HomeMatches` and `HomePitches` each stand in their own
+`<Suspense>`, in this order, between the hero and "How it works". `HomeMatches` and
+`HomePitches` render a `Section`; the space between sections comes from the page.
+`HomeNextUp` brings its own bottom margin, because most visitors never see it, and holds its
+height while it loads for visitors who have a session.
+
 ## Components
 
 ### Buttons — `ui/button`
@@ -314,6 +320,27 @@ export async function generateMetadata({ params }) {
 `index` is `false` unless given. Everything under the paths in `lib/security-headers.ts`
 (`privatePaths`) also answers with `X-Robots-Tag: noindex`. Never add `Event` or `Offer`
 structured data: the matches are made up.
+
+`robots.txt` closes a copy that runs on localhost and opens a public one. It does not block
+the pages above: a crawler must be able to open them to read `noindex`. The share pictures
+are `public/og/ar.jpg` and `en.jpg` (1200 × 630).
+
+## Legal pages
+
+The texts are in `i18n/*/legal.ts`, one `LegalDocument` per page, drawn by
+`components/legal/legal-page.tsx`. They say what the platform does, so a change in behaviour
+is a change here in the same commit:
+
+- **A rule or a retention period changes on the server:** change `statedRules` in
+  `lib/legal.ts` and read the sentences that use it.
+- **A new cookie or storage key:** add it to the cookies page. `lib/legal.test.ts` lists them.
+- **A new kind of personal data:** add a row to the privacy page, next to `docs/data-map.md`.
+- **The meaning changes:** raise `TERMS_VERSION` and `LEGAL_UPDATED`, and the server's
+  `Legal:TermsVersion` with them. Visitors are then asked to accept again.
+
+The operator's name, address for questions and hosting country come from the environment
+(`SITE_OPERATOR_NAME`, `SITE_CONTACT_EMAIL`, `SITE_HOSTING_COUNTRY`), never from the
+repository. A build for a public address stops when one is missing.
 
 ## Security headers
 
