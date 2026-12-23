@@ -24,6 +24,7 @@ internal static class HttpSetup
             {
                 mvc.Conventions.Add(new SurfaceRoutes());
                 mvc.ModelMetadataDetailsProviders.Add(new ValidationCodes());
+                mvc.Filters.Add(new BrokenTextFilter());
                 // JSON is the only format, for a bare string as well.
                 mvc.OutputFormatters.RemoveType<Microsoft.AspNetCore.Mvc.Formatters.StringOutputFormatter>();
             })
@@ -38,7 +39,11 @@ internal static class HttpSetup
                 behavior.InvalidModelStateResponseFactory = InputValidation.Respond;
                 behavior.SuppressMapClientErrors = true;
             })
-            .AddJsonOptions(json => Json.Configure(json.JsonSerializerOptions));
+            .AddJsonOptions(json =>
+            {
+                Json.Configure(json.JsonSerializerOptions);
+                json.JsonSerializerOptions.Converters.Add(new BrokenTextConverter());
+            });
 
         services.AddRateLimits(configuration);
         services.Configure<ForwardedHeadersOptions>(forwarded =>

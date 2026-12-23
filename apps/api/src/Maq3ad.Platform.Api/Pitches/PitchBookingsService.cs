@@ -104,7 +104,7 @@ public sealed class PitchBookingsService(
         var checks = new InputChecks();
         var contact = PitchRequests.CheckContact(checks, request.Contact, "contact");
         checks.That(request.Players is null or (>= 1 and <= PitchLimits.MaxPlayers), "players", FieldErrors.OutOfRange)
-            .OptionalText(request.Note, "note", PitchLimits.NoteLength)
+            .OptionalText(request.Note, "note", PitchLimits.NoteLength, lines: true)
             .RequestId(request.RequestId);
         if (checks.Failed(out var invalid))
         {
@@ -142,8 +142,14 @@ public sealed class PitchBookingsService(
     }
 
     public Task<Result<PitchBookingView>> CancelAsync(
-        Guid customerId, Guid bookingId, CancelBookingRequest request, CancellationToken cancellationToken) =>
-        ChangeAsync(customerId, bookingId, "pitchBooking.cancel", request.RequestId, RequestIds.Fingerprint(bookingId), async (booking, now, token) =>
+        Guid customerId, Guid bookingId, CancelBookingRequest request, CancellationToken cancellationToken)
+    {
+        if (new InputChecks().OptionalText(request.Reason, "reason", PitchLimits.ReasonLength).Failed(out var invalid))
+        {
+            return Task.FromResult<Result<PitchBookingView>>(invalid);
+        }
+
+        return ChangeAsync(customerId, bookingId, "pitchBooking.cancel", request.RequestId, RequestIds.Fingerprint(bookingId), async (booking, now, token) =>
         {
             var status = booking.StatusAt(now);
             if (!PitchRules.CanTransition(status, PitchBookingStatus.Cancelled))
@@ -161,6 +167,7 @@ public sealed class PitchBookingsService(
             await settlement.EndAsync(booking, PitchBookingStatus.Cancelled, BookingActor.Customer, demo.FreeText(request.Reason), token);
             return Result.Ok;
         }, cancellationToken);
+    }
 
     /// <summary>The customer agrees with a change staff made; from then on the usual cancellation window applies.</summary>
     public Task<Result<PitchBookingView>> AcceptChangeAsync(
