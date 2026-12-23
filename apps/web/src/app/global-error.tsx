@@ -5,6 +5,7 @@ import { useSyncExternalStore } from "react";
 import ar from "@/i18n/ar/common";
 import en from "@/i18n/en/common";
 import { buttonClass } from "@/components/ui/button";
+import { alexandria } from "@/lib/fonts";
 
 const texts = { ar, en };
 
@@ -17,7 +18,7 @@ export default function GlobalError({ retry }: { error: unknown; retry: () => vo
   );
   const t = texts[locale];
   return (
-    <html lang={locale} dir={locale === "ar" ? "rtl" : "ltr"}>
+    <html lang={locale} dir={locale === "ar" ? "rtl" : "ltr"} className={alexandria.variable}>
       <head>
         <title>{t.errors.crashTitle}</title>
       </head>
