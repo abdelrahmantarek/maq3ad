@@ -46,6 +46,9 @@ public enum CancelDecision
 /// <summary>Pure rules of holds, orders and the gate.</summary>
 public static class TicketingRules
 {
+    /// <summary>Longest reason a customer or a member of staff can give for a change.</summary>
+    public const int ReasonMaxLength = 200;
+
     public static DateTimeOffset CancelDeadline(DateTimeOffset kickoffAt, int cancelUntilHoursBefore) =>
         kickoffAt.AddHours(-cancelUntilHoursBefore);
 
@@ -81,6 +84,22 @@ public static class TicketingRules
 
     public static DateTimeOffset GatesOpenAt(DateTimeOffset kickoffAt, int gatesOpenHoursBefore) =>
         kickoffAt.AddHours(-gatesOpenHoursBefore);
+
+    /// <summary>
+    /// What happens when a ticket is shown at the gate. The first reason to refuse wins, so a
+    /// cancelled ticket is reported as cancelled at whichever match it is shown.
+    /// </summary>
+    public static string CheckIn(
+        string ticketStatus, bool sameMatch, DateTimeOffset gatesOpenAt, DateTimeOffset matchEndsAt, DateTimeOffset now) =>
+        ticketStatus switch
+        {
+            TicketStatuses.Cancelled => CheckInResults.Cancelled,
+            _ when !sameMatch => CheckInResults.WrongMatch,
+            TicketStatuses.Used => CheckInResults.AlreadyUsed,
+            _ when now < gatesOpenAt => CheckInResults.NotYetOpen,
+            _ when now >= matchEndsAt => CheckInResults.Invalid,
+            _ => CheckInResults.Admitted,
+        };
 
     /// <summary>Whether a customer may have <paramref name="wanted"/> seats on top of the ones already ordered.</summary>
     public static bool FitsLimit(int wanted, int owned, int max) => wanted + owned <= max;

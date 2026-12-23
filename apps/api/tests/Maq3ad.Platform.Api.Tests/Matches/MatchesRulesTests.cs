@@ -1,3 +1,4 @@
+using Maq3ad.Platform.Api.Common;
 using Maq3ad.Platform.Api.Matches;
 
 namespace Maq3ad.Platform.Api.Tests.Matches;
@@ -43,7 +44,7 @@ public sealed class MatchesRulesTests
     [InlineData(33_333, 2.5, 833)]
     [InlineData(99_999, 0, 0)]
     public void The_fee_is_rounded_per_seat(long price, double rate, long fee) =>
-        Assert.Equal(fee, MatchesRules.Fee(price, (decimal)rate));
+        Assert.Equal(fee, Money.Fee(price, (decimal)rate));
 
     [Theory]
     [InlineData(0, false)]

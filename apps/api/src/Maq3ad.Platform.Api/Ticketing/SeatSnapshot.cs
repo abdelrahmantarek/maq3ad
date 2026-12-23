@@ -27,10 +27,12 @@ public sealed class SeatSnapshot
         IReadOnlySet<int> offeredCategories,
         IEnumerable<int> soldSeats,
         IEnumerable<TemporaryClaim> temporaryClaims,
-        IEnumerable<OwnedSeat> ownedSeats)
+        IEnumerable<OwnedSeat> ownedSeats,
+        long revenueMinor = 0)
     {
         _layout = layout;
         Revision = revision;
+        RevenueMinor = revenueMinor;
         _permanent = new SeatBitmap(layout.SeatCount);
         _openByCategory = layout.SeatsByCategory.Keys.ToDictionary(
             category => category,
@@ -46,6 +48,7 @@ public sealed class SeatSnapshot
 
         foreach (var seat in soldSeats)
         {
+            Sold++;
             if (!_permanent[seat])
             {
                 _permanent[seat] = true;
@@ -61,6 +64,16 @@ public sealed class SeatSnapshot
 
     public long Revision { get; }
 
+    public int SeatCount => _layout.SeatCount;
+
+    public string LayoutVersion => _layout.Version;
+
+    /// <summary>Seats that are sold for good.</summary>
+    public int Sold { get; }
+
+    /// <summary>What the sold seats brought in, fees included.</summary>
+    public long RevenueMinor { get; }
+
     /// <summary>
     /// How many temporary claims have run out by now. Together with the revision it names the
     /// exact state a reader saw.
@@ -75,6 +88,9 @@ public sealed class SeatSnapshot
 
         return expired;
     }
+
+    /// <summary>Seats in baskets and in orders awaiting payment.</summary>
+    public int Held(DateTimeOffset now) => Live(now).Length;
 
     public int SeatsLeft(DateTimeOffset now) => _openByCategory.Values.Sum() - Live(now).Length;
 

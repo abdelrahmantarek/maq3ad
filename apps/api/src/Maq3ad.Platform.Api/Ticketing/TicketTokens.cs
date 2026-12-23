@@ -51,6 +51,13 @@ public sealed class TicketTokens
         return true;
     }
 
+    /// <summary>
+    /// A keyed hash of what a person typed, to recognise it when it is sent again without keeping
+    /// anything that could be guessed back from the database alone.
+    /// </summary>
+    public string Blind(params string?[] texts) =>
+        Convert.ToHexStringLower(HMACSHA256.HashData(_key, Encoding.UTF8.GetBytes(string.Join('\n', texts))));
+
     private static bool TryDecode(string text, int length, out byte[] bytes)
     {
         bytes = new byte[length];

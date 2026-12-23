@@ -1,3 +1,4 @@
+using Maq3ad.Platform.Api.Common;
 using Maq3ad.Platform.Api.Ticketing;
 
 namespace Maq3ad.Platform.Api.Tests.Ticketing;
@@ -82,7 +83,7 @@ public sealed class TicketingRulesTests
         TicketingRules.CustomerCancel("confirmed", Deadline, needsAnswer, used, now);
 }
 
-public sealed class OrderChangeTests
+public sealed class OrderNoticesTests
 {
     private static readonly DateTimeOffset First = new(2027, 1, 22, 18, 0, 0, TimeSpan.Zero);
     private static readonly DateTimeOffset Now = new(2027, 1, 10, 12, 0, 0, TimeSpan.Zero);
@@ -90,17 +91,17 @@ public sealed class OrderChangeTests
     [Fact]
     public void A_move_is_reported_with_the_date_it_replaces()
     {
-        var notice = OrderChange.Rescheduled(null, First, First.AddDays(1), "Pitch works", Now);
+        var notice = OrderNotices.Rescheduled(null, First, First.AddDays(1), "Pitch works", Now);
 
-        Assert.Equal(new OrderChange("matchRescheduled", "Pitch works", Now, First, true), notice);
+        Assert.Equal(new ChangeNotice("matchRescheduled", "Pitch works", Now, First, true), notice);
     }
 
     [Fact]
     public void An_unanswered_move_keeps_the_date_the_customer_agreed_to()
     {
-        var once = OrderChange.Rescheduled(null, First, First.AddDays(1), "one", Now);
-        var twice = OrderChange.Rescheduled(once, First.AddDays(1), First.AddDays(2), "two", Now);
-        var back = OrderChange.Rescheduled(twice, First.AddDays(2), First, "back", Now);
+        var once = OrderNotices.Rescheduled(null, First, First.AddDays(1), "one", Now);
+        var twice = OrderNotices.Rescheduled(once, First.AddDays(1), First.AddDays(2), "two", Now);
+        var back = OrderNotices.Rescheduled(twice, First.AddDays(2), First, "back", Now);
 
         Assert.Equal(First, twice!.PreviousStartsAt);
         Assert.Equal("two", twice.Reason);
@@ -110,8 +111,8 @@ public sealed class OrderChangeTests
     [Fact]
     public void After_an_answer_the_accepted_date_is_the_reference()
     {
-        var accepted = OrderChange.Rescheduled(null, First, First.AddDays(1), "one", Now)! with { NeedsAnswer = false };
-        var next = OrderChange.Rescheduled(accepted, First.AddDays(1), First, "two", Now);
+        var accepted = OrderNotices.Rescheduled(null, First, First.AddDays(1), "one", Now)! with { NeedsAnswer = false };
+        var next = OrderNotices.Rescheduled(accepted, First.AddDays(1), First, "two", Now);
 
         Assert.Equal(First.AddDays(1), next!.PreviousStartsAt);
     }

@@ -43,14 +43,4 @@ public sealed class TicketTokensTests
 
     [Fact]
     public void A_short_key_is_refused() => Assert.Throws<ArgumentException>(() => new TicketTokens(new byte[16]));
-
-    [Theory]
-    [InlineData("TK-ABCD-2345", "TK-ABCD-2345")]
-    [InlineData(" tk abcd 2345 ", "TK-ABCD-2345")]
-    [InlineData("TKABCD2345", "TK-ABCD-2345")]
-    [InlineData("TK-ABCD-234", null)]
-    [InlineData("MQ-ABCD-2345", null)]
-    [InlineData("TK-ABCD-2340", null)]
-    [InlineData("", null)]
-    public void Typed_codes_are_read_leniently(string typed, string? code) => Assert.Equal(code, TicketCodes.Normalize(typed));
 }

@@ -21,14 +21,19 @@ public readonly record struct MatchTimeline(
     bool SalesPaused,
     bool Cancelled);
 
-/// <summary>Pure rules of the match catalogue: the sales window, fees and rescheduling.</summary>
+/// <summary>Pure rules of the match catalogue: the sales window and what staff may enter.</summary>
 public static class MatchesRules
 {
+    /// <summary>The time zone the catalogue's dates are read in; every stadium is in this country.</summary>
+    public const string TimeZone = "Africa/Cairo";
+
     /// <summary>How long a match occupies a calendar, and when it counts as finished.</summary>
     public const int MatchMinutes = 120;
 
     /// <summary>Upper bound for a seat price (100,000.00), to catch a mistyped amount.</summary>
     public const long MaxPriceMinor = 10_000_000;
+
+    private const int MaxDaysAhead = 730;
 
     public static DateTimeOffset EndsAt(DateTimeOffset kickoffAt) => kickoffAt.AddMinutes(MatchMinutes);
 
@@ -62,11 +67,36 @@ public static class MatchesRules
         return window == SalesStatuses.OnSale && seatsLeft <= 0 ? SalesStatuses.SoldOut : window;
     }
 
-    /// <summary>
-    /// The service fee of one seat, rounded per seat so that the totals shown always add up.
-    /// </summary>
-    public static long Fee(long priceMinor, decimal feeRatePercent) =>
-        (long)Math.Round(priceMinor * feeRatePercent / 100m, MidpointRounding.AwayFromZero);
+    /// <summary>Sales end an hour before kick-off unless staff say otherwise.</summary>
+    public static DateTimeOffset DefaultSalesClose(DateTimeOffset kickoffAt, DateTimeOffset salesOpenAt)
+    {
+        var hourBefore = kickoffAt.AddHours(-1);
+        return hourBefore > salesOpenAt ? hourBefore : kickoffAt;
+    }
+
+    /// <summary>Staff change what is still to come; a match that was cancelled or is over stays as it was.</summary>
+    public static bool IsEditable(in MatchTimeline match, DateTimeOffset now) =>
+        Window(match, now) is not (SalesStatuses.Cancelled or SalesStatuses.Finished);
+
+    /// <summary>A kick-off that staff may enter: in the future, and not years away by a slip of the finger.</summary>
+    public static bool IsPlannable(DateTimeOffset kickoffAt, DateTimeOffset now) =>
+        kickoffAt > now && kickoffAt < now.AddDays(MaxDaysAhead);
+
+    /// <summary>Instants of the programme are kept in whole seconds, so that what a client read and sends back compares equal.</summary>
+    public static DateTimeOffset WholeSeconds(DateTimeOffset instant) =>
+        new(instant.UtcTicks - (instant.UtcTicks % TimeSpan.TicksPerSecond), TimeSpan.Zero);
+
+    /// <summary>The address of a match: the two teams, numbered from their second meeting on.</summary>
+    public static string FreeSlug(string slug, IReadOnlySet<string> taken)
+    {
+        var candidate = slug;
+        for (var number = 2; taken.Contains(candidate); number++)
+        {
+            candidate = $"{slug}-{number}";
+        }
+
+        return candidate;
+    }
 
     public static bool IsValidPrice(long priceMinor) => priceMinor is > 0 and <= MaxPriceMinor;
 
