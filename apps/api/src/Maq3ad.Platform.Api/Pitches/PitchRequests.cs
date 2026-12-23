@@ -32,11 +32,14 @@ internal static class PitchRequests
     /// Adds the checks of a contact to the others, so that a form hears about all of its fields at once. Returns the
     /// contact as it may be stored, before demo mode; it is only meaningful when no check failed.
     /// </summary>
-    public static Contact CheckContact(InputChecks checks, Contact? contact, string field)
+    /// <param name="checks">The checks of the whole form.</param>
+    /// <param name="contact">As typed.</param>
+    /// <param name="prefix">Where the contact is in the request, e.g. <c>contact.</c>; empty when it is the request.</param>
+    public static Contact CheckContact(InputChecks checks, Contact? contact, string prefix)
     {
         var phone = Phones.Normalize(contact?.Phone);
-        checks.Text(contact?.Name, $"{field}.name", AppUser.NameLength)
-            .That(phone is not null, $"{field}.phone", FieldErrors.InvalidPhone);
+        checks.Text(contact?.Name, $"{prefix}name", AppUser.NameLength)
+            .That(phone is not null, $"{prefix}phone", FieldErrors.InvalidPhone);
         return new Contact(contact?.Name?.Trim() ?? "", phone ?? "");
     }
 

@@ -517,7 +517,7 @@ type PanelCustomerRef = { id: string | null; name: string; phoneMasked: string }
 type PanelBookingEvent = {
   id: string; code: string; pitchId: string; startsAt: string; endsAt: string; slots: number;
   status: PitchBookingStatus; source: 'online' | 'panel';
-  customer: PanelCustomerRef | null;          // null while only held
+  customer: PanelCustomerRef | null;          // null while only held, and once the contact is erased
   totalMinor: number; paid: boolean; deadlineAt: string | null; note: string | null;
   version: number;
 };
@@ -556,6 +556,8 @@ type PanelBooking = PanelBookingEvent & {
 | `POST /pitch-bookings/{id}/mark-paid` | `{ version }` | `PanelBooking` |
 | `POST /pitch-bookings/{id}/complete`, `…/no-show` | `{ version }` | `PanelBooking` |
 | `POST /pitch-bookings/{id}/reveal-phone` | – | `{ phone: string }` (audited) |
+| `PATCH /pitch-bookings/{id}/contact` | `{ name, phone, version }` | `PanelBooking`; `contact_erased` 409 |
+| `POST /pitch-bookings/{id}/erase-contact` | `{ confirm: "ERASE", reason }` | `PanelBooking`; `admin` only; `booking_has_account` 409 |
 | `POST /pitch-blocks` | `{ pitchId, startsAt, endsAt, reason, requestId }` | `201 PanelBlock`; `slot_unavailable` (`params.bookings`: codes) when it would cover a live booking |
 | `DELETE /pitch-blocks/{id}` | – | `204` |
 
@@ -576,11 +578,24 @@ the only thing a client needs to look at to offer the two. In `history`, a row w
 equals its `to` is a move when both are `confirmed`, and attendance confirmed by staff when
 both are `completed`.
 
+Data rights at the desk, for people who booked without an account or have lost their session.
+`PATCH …/contact` corrects the name and phone of this one booking, whatever its status; the
+customer sees the new ones, and an account keeps its own. The fields are checked like those of
+a new booking. A booking that has no contact, because it was erased or not given yet, answers
+`contact_erased`. `POST …/erase-contact` is for bookings without an account
+(`customer.id` is null): it removes the name, the phone, the note and the reasons, and leaves
+the status, the time and the amounts. Afterwards `customer` is null, `reveal-phone` answers
+`not_found` and a search finds the booking by its reference only; calling it again changes
+nothing. A booking with an account answers `booking_has_account`: erase the customer instead.
+The audit log records `pitchBooking.correctContact` without any values, and
+`pitchBooking.eraseContact` with the reason, stripped of names, phones and addresses.
+
 ### Pitches
 
 ```ts
 type PanelPitch = PitchSummary & {
   active: boolean; openingHours: PitchDetail['openingHours']; peakRules: PitchDetail['peakRules'];
+  maxSlots: number; bookAheadDays: number;    // the limits of a manual booking and of a move
   version: number;
 };
 type PitchesOverview = {

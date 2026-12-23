@@ -106,6 +106,8 @@ internal static class PitchesViews
         Active = pitch.Active,
         OpeningHours = pitch.OpeningHours,
         PeakRules = pitch.PeakRules,
+        MaxSlots = pitch.MaxSlots,
+        BookAheadDays = options.BookAheadDays,
         Version = pitch.Version,
     };
 

@@ -147,6 +147,23 @@ public sealed class PitchPanelCalendarTests(TestApp app) : PitchTest(app), IClas
     }
 
     [Fact]
+    public async Task The_panel_knows_the_limits_of_a_booking()
+    {
+        var pitch = await PitchAsync(maxSlots: 3);
+        var staff = await App.StaffAsync();
+
+        var listed = (await staff.GetAsync("pitches")).Json.EnumerateArray().Single(row => row.At("id").GetGuid() == pitch);
+        var changed = await staff.PatchAsync($"pitches/{pitch}", new { priceMinor = 31_000, version = 0 });
+
+        changed.Expect(200);
+        Assert.Equal((3, 14), (listed.At("maxSlots").GetInt32(), listed.At("bookAheadDays").GetInt32()));
+        Assert.Equal((3L, 14L), (changed.Number("maxSlots"), changed.Number("bookAheadDays")));
+        (await staff.PostAsync("pitch-bookings", ManualBody(pitch, Ten, 4))).ExpectProblem(422, "too_many_slots");
+        (await staff.PostAsync("pitch-bookings", ManualBody(pitch, Ten.AddDays(14)))).ExpectProblem(422, "too_far_ahead");
+        (await staff.PostAsync("pitch-bookings", ManualBody(pitch, Ten.AddDays(13), 3))).Expect(201);
+    }
+
+    [Fact]
     public async Task Prices_change_for_new_bookings_only()
     {
         var pitch = await PitchAsync();

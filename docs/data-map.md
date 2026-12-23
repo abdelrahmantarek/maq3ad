@@ -31,7 +31,7 @@ a law. A lawyer confirms them before real customers are served.
 | Last sign-in, last activity | account | to find idle accounts | `admin` | same as the account | erasure of the account |
 | Consents: kind, version of the text, language, time | `ConsentRecords` (`Auth`), append-only | proof of what was accepted | the customer, in the export | stays; after an erasure the account number it names belongs to nobody | – |
 | Contact on a ticket order: name, phone | order (`Ticketing`) | to reach the buyer about this match; the newest one also finds a guest who asks about their data | the customer; staff, phone masked and revealed one at a time (audited); `admin` also in the customer list, the same way | unpaid: 24 hours after it ended; paid: 30 days after the match or the cancellation | retention job, erasure |
-| Contact, player count, note on a pitch booking | booking (`Pitches`) | to run the booking; name and phone as above | same as above | same as above | retention job, erasure |
+| Contact, player count, note on a pitch booking | booking (`Pitches`) | to run the booking; name and phone as above | same as above | same as above | retention job, erasure; without an account, an `admin` on request |
 | Reasons written when cancelling or moving | booking and order history | to explain the change | the customer; staff | same as the contact | retention job, erasure |
 | What was booked, when, and for how much | orders, tickets, bookings, payments | the booking itself, reports | the customer; staff | stays, without a person after erasure | – |
 | Calendar subscription link | calendar feeds (`Schedule`), as a hash | to serve the customer's calendar app | whoever has the link: times and places, no contact details | until it is rotated or stopped | the customer, a new password, erasure, `access revoke-all` |
@@ -93,9 +93,10 @@ warned first and the platform sends no such message yet.
 | Right | Site | Panel, for someone who asks another way |
 |---|---|---|
 | See and download everything | Account → Download my data (`GET /me/export`) | Customer → Export |
-| Correct | Account (`PATCH /me`) | ask the customer to do it, or erase and start again |
-| Erase | Account → Delete (`DELETE /me`) | Customer → Erase, with a reason |
+| Correct | Account (`PATCH /me`) | the account: ask the customer to do it, or erase and start again; the contact on a pitch booking: `PATCH /pitch-bookings/{id}/contact` |
+| Erase | Account → Delete (`DELETE /me`) | Customer → Erase, with a reason; a pitch booking without an account: `POST /pitch-bookings/{id}/erase-contact`, with a reason |
 | Withdraw marketing consent | Account, one switch | – |
 
-Staff check who is asking before they export or erase for someone: the request must come from
-the e-mail or phone on the account. There is no bulk export of customers.
+Staff check who is asking before they export, correct or erase for someone: the request must
+come from the e-mail or phone on the account or, without one, on the booking. There is no bulk
+export of customers.

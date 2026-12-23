@@ -4,6 +4,7 @@ using Maq3ad.Platform.Api.Common;
 using Maq3ad.Platform.Api.Data;
 using Maq3ad.Platform.Api.Demo;
 using Maq3ad.Platform.Api.Errors;
+using Maq3ad.Platform.Api.Panel;
 using Maq3ad.Platform.Api.Payments;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -24,6 +25,7 @@ public sealed class PitchesPanelBookings(
     PaymentsService payments,
     IRequestLedger requests,
     IDemoMode demo,
+    AccountLifecycle lifecycle,
     IAuditLog audit)
 {
     private const string Subject = "pitchBooking";
@@ -53,7 +55,7 @@ public sealed class PitchesPanelBookings(
             .That(request.StartsAt is not null, "startsAt", FieldErrors.Required)
             .That(request.Slots is not null, "slots", FieldErrors.Required)
             .That(request.Slots is null or >= 1, "slots", FieldErrors.OutOfRange);
-        var contact = PitchRequests.CheckContact(checks, request.Customer, "customer");
+        var contact = PitchRequests.CheckContact(checks, request.Customer, "customer.");
         checks.That(request.Paid is not null, "paid", FieldErrors.Required)
             .That(request.InformedOfPolicies == true, "informedOfPolicies", FieldErrors.MustAccept)
             .OptionalText(request.Note, "note", PitchLimits.NoteLength, lines: true)
@@ -255,6 +257,73 @@ public sealed class PitchesPanelBookings(
     }
 
     /// <summary>
+    /// Corrects who the booking is for, when somebody asks at the desk who has no account or has lost the way into
+    /// it. An account keeps its own details. The audit log says that it was done and by whom, not what was changed.
+    /// </summary>
+    public async Task<Result<PanelBooking>> CorrectContactAsync(
+        Guid bookingId, PanelContactCorrection request, string language, CancellationToken cancellationToken)
+    {
+        var checks = new InputChecks();
+        var contact = PitchRequests.CheckContact(checks, new Contact(request.Name!, request.Phone!), "");
+        checks.That(request.Version is not null, "version", FieldErrors.Required);
+        if (checks.Failed(out var invalid))
+        {
+            return invalid;
+        }
+
+        return await ChangeAsync(bookingId, request.Version, async (booking, _, token) =>
+        {
+            // Nobody is put back on a booking that was made to forget its person.
+            if (booking.ContactName is null)
+            {
+                return PitchesErrors.ContactErased;
+            }
+
+            var stored = demo.Contact(contact, language);
+            booking.ContactName = stored.Name;
+            booking.ContactPhone = stored.Phone;
+            // Also when nothing differs, so that of two corrections at once the second one is told to look again.
+            db.Entry(booking).Property(row => row.ContactName).IsModified = true;
+            lifecycle.Note(DataRequestKinds.Rectification, DataRequestChannels.Staff);
+            await audit.RecordAsync("pitchBooking.correctContact", Subject, booking.Id, booking.Code, null, token);
+            return Result.Ok;
+        }, cancellationToken);
+    }
+
+    /// <summary>
+    /// Forgets the person on a booking that staff entered: it has no account, so there is no customer file to erase.
+    /// The booking keeps its time, status and amounts. Doing it again changes nothing.
+    /// </summary>
+    public async Task<Result<PanelBooking>> EraseContactAsync(
+        Guid bookingId, CustomerEraseRequest request, CancellationToken cancellationToken)
+    {
+        var checks = new InputChecks()
+            .That(request.Confirm == CustomerEraseRequest.Confirmation, "confirm", FieldErrors.Invalid)
+            .Text(request.Reason, "reason", max: PitchLimits.ReasonLength, min: 3, lines: true);
+        if (checks.Failed(out var invalid))
+        {
+            return invalid;
+        }
+
+        return await ChangeAsync(bookingId, null, null, "", null, null, async (booking, _, token) =>
+        {
+            if (booking.CustomerId is not null)
+            {
+                return PitchesErrors.BookingHasAccount;
+            }
+
+            var reason = ReasonText.WithoutPerson(request.Reason, booking.ContactName, booking.ContactPhone);
+            if (await db.ForgetPersonAsync(db.PitchBookings.Where(row => row.Id == bookingId), token) > 0)
+            {
+                lifecycle.Note(DataRequestKinds.Erasure, DataRequestChannels.Staff);
+                await audit.RecordAsync("pitchBooking.eraseContact", Subject, booking.Id, booking.Code, reason, token);
+            }
+
+            return Result.Ok;
+        }, cancellationToken);
+    }
+
+    /// <summary>
     /// Takes time off sale. It never pushes anybody out: with live bookings in the way it is refused and says which
     /// ones, so that staff move or cancel them (with a reason and a refund) first.
     /// </summary>
@@ -394,7 +463,8 @@ public sealed class PitchesPanelBookings(
 
     /// <summary>
     /// The frame of every change to an existing booking: one transaction, the request claimed once where there is
-    /// one, pitches and booking locked in the fixed order, and the version compared under the lock.
+    /// one, pitches and booking locked in the fixed order, and the version compared under the lock. Without a version
+    /// the change is made whatever happened to the booking since the caller looked at it.
     /// </summary>
     private async Task<Result<PanelBooking>> ChangeAsync(
         Guid bookingId,
@@ -431,7 +501,7 @@ public sealed class PitchesPanelBookings(
 
             await timetable.LockPitchesAsync(otherPitchId is null ? [pitchId.Value] : [pitchId.Value, otherPitchId.Value], token);
             var booking = (await timetable.LockBookingAsync(bookingId, token))!;
-            if (booking.Version != version || booking.PitchId != pitchId)
+            if (booking.Version != (version ?? booking.Version) || booking.PitchId != pitchId)
             {
                 return CommonErrors.VersionConflict;
             }
