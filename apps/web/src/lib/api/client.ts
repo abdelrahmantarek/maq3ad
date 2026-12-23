@@ -1,3 +1,4 @@
+import { syncClock } from "@/lib/server-time";
 import { ApiError, networkProblem, type Problem } from "./problem";
 
 export type ApiSurface = "app" | "panel";
@@ -64,11 +65,22 @@ async function send(path: string, init: ApiInit): Promise<Response> {
   throw new ApiError({ ...problem, status: response.status });
 }
 
+/** Reads the body and corrects the site's clock when the answer says what time it is. */
+async function read<T>(response: Response, startedAt: number, endedAt: number): Promise<T> {
+  const body = (await response.json()) as T;
+  if (!isServer && typeof body === "object" && body !== null && "serverTime" in body) {
+    if (typeof body.serverTime === "string") syncClock(body.serverTime, startedAt, endedAt);
+  }
+  return body;
+}
+
 /** Calls the customer API. `path` is relative to /api/app/v1. Throws `ApiError`. */
 export async function api<T>(path: string, init: ApiInit = {}): Promise<T> {
+  // Only the browser keeps a clock; reading it during a prerender would be an error.
+  const startedAt = isServer ? 0 : Date.now();
   const response = await send(path, init);
   if (response.status === 204) return undefined as T;
-  return (await response.json()) as T;
+  return read<T>(response, startedAt, isServer ? 0 : Date.now());
 }
 
 /** Like `api`, for endpoints that support ETags: `null` means "unchanged". */
@@ -76,9 +88,11 @@ export async function apiConditional<T>(
   path: string,
   init: ApiInit = {},
 ): Promise<{ data: T; etag: string | null } | null> {
+  const startedAt = isServer ? 0 : Date.now();
   const response = await send(path, init);
   if (response.status === 304) return null;
-  return { data: (await response.json()) as T, etag: response.headers.get("ETag") };
+  const data = await read<T>(response, startedAt, isServer ? 0 : Date.now());
+  return { data, etag: response.headers.get("ETag") };
 }
 
 /**
