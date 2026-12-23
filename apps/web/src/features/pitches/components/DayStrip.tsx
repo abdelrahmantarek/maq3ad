@@ -49,7 +49,8 @@ export function DayStrip({
           const state = dayState(day);
           const current = day.date === selected;
           const words = [
-            formatDay(day.date, locale, "dateLong"),
+            day.date === today && t.today,
+          formatDay(day.date, locale, "dateLong"),
             state === "full" && t.dayFull,
             state === "closed" && t.dayClosed,
           ];
@@ -81,7 +82,7 @@ export function DayStrip({
                 value={day.date}
                 checked={current}
                 onChange={() => onSelect(day.date)}
-                aria-label={words.filter(Boolean).join(", ")}
+                aria-label={words.filter(Boolean).join(t.separator)}
                 className="sr-only"
               />
               <span className="text-xs text-muted">

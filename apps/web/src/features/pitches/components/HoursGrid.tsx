@@ -4,7 +4,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
 import { Price } from "@/components/ui/price";
 import { cx } from "@/lib/cx";
-import { formatDay, formatMoney, localDateOf } from "@/lib/format";
+import { formatDay, localDateOf } from "@/lib/format";
 import { useLocale, useMessages } from "@/lib/messages";
 import { fill } from "@/lib/text";
 import type { AvailabilityDay, Slot, SlotStatus } from "../api";
@@ -104,12 +104,6 @@ function SlotButton({
       data-status={look}
       aria-pressed={free ? selected : undefined}
       aria-disabled={free ? undefined : true}
-      aria-label={fill(slot.peak ? t.slotLabelPeak : t.slotLabel, {
-        from: labels.time(slot.startsAt),
-        to: labels.time(slot.endsAt),
-        price: formatMoney(slot.totalMinor, currency, locale),
-        status: t.status[look],
-      })}
       onClick={() => {
         if (free) onTap(slot);
         else toast({ message: t.reasons[status] });
@@ -126,6 +120,13 @@ function SlotButton({
       <span className="leading-tight font-bold whitespace-nowrap tabular-nums">{labels.time(slot.startsAt)}</span>
       <span className="text-xs">
         {free ? <Price minor={slot.totalMinor} currency={currency} locale={locale} /> : t.status[status]}
+      </span>
+      {/* Part of the content, not a label: the button's name then starts with what is on it. */}
+      <span className="sr-only">
+        {fill(!free ? t.slotUntil : slot.peak ? t.slotPeak : t.slotFree, {
+          to: labels.time(slot.endsAt),
+          status: t.status[look],
+        })}
       </span>
     </button>
   );
