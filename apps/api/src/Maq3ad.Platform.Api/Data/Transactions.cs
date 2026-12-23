@@ -29,6 +29,7 @@ public static class Transactions
             if (!result.Failed)
             {
                 await transaction.CommitAsync(cancellationToken);
+                db.RunAfterCommit();
                 return result;
             }
 
@@ -49,6 +50,7 @@ public static class Transactions
         async Task UndoAsync()
         {
             db.ChangeTracker.Clear();
+            db.ForgetAfterCommit();
             await transaction.RollbackAsync(CancellationToken.None);
         }
     }

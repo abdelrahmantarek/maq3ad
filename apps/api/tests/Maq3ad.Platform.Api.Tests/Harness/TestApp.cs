@@ -250,7 +250,7 @@ public class TestApp : IAsyncLifetime, IAsyncDisposable
             {
                 await using var scope = creator.Services.CreateAsyncScope();
                 var initializer = scope.ServiceProvider.GetRequiredService<DatabaseInitializer>();
-                await initializer.InitializeAsync(CancellationToken.None);
+                await initializer.MigrateAsync(CancellationToken.None);
                 Templates[seeded] = name;
                 if (seeded)
                 {

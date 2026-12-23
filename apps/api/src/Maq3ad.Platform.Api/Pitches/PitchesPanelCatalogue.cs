@@ -2,6 +2,7 @@ using Maq3ad.Platform.Api.Audit;
 using Maq3ad.Platform.Api.Common;
 using Maq3ad.Platform.Api.Data;
 using Maq3ad.Platform.Api.Errors;
+using Maq3ad.Platform.Api.Site;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
@@ -9,7 +10,7 @@ namespace Maq3ad.Platform.Api.Pitches;
 
 /// <summary>Prices, opening hours and whether a pitch is on sale. Bookings that exist keep their price and their time.</summary>
 public sealed class PitchesPanelCatalogue(
-    PlatformDbContext db, IOptions<PitchesOptions> options, PitchTimetable timetable, IAuditLog audit)
+    PlatformDbContext db, IOptions<PitchesOptions> options, PitchTimetable timetable, IAuditLog audit, ISiteCache site)
 {
     /// <summary>Catches a price typed with too many zeros and keeps every total far from overflowing.</summary>
     private const long MaxPriceMinor = 100_000_00;
@@ -74,6 +75,7 @@ public sealed class PitchesPanelCatalogue(
             {
                 await db.SaveChangesAsync(token);
                 await audit.RecordAsync("pitch.update", "pitch", pitch.Id, null, $"{pitch.Slug}: {string.Join(", ", changed)}", token);
+                site.Invalidate(SiteCacheTags.Pitches);
             }
 
             return pitch.ToPanelView(options.Value);

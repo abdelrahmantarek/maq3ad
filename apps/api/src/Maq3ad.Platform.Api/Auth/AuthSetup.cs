@@ -36,7 +36,6 @@ internal static class AuthSetup
         services.AddScoped<ISignIn, SignIn>();
         services.AddSingleton<LegalTerms>();
         services.AddScoped<IConsentLog, ConsentLog>();
-        services.AddSingleton<ISchemaExtras, ConsentLogProtection>();
 
         services.AddScoped<PasswordCheck>();
         services.AddScoped<AccountLinks>();

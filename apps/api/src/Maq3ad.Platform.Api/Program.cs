@@ -11,6 +11,7 @@ using Maq3ad.Platform.Api.Panel;
 using Maq3ad.Platform.Api.Payments;
 using Maq3ad.Platform.Api.Pitches;
 using Maq3ad.Platform.Api.Schedule;
+using Maq3ad.Platform.Api.Site;
 using Maq3ad.Platform.Api.Ticketing;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -25,6 +26,7 @@ services.AddHttp(configuration);
 services.AddData(configuration);
 services.AddDemo(configuration);
 services.AddMail(builder.Environment);
+services.AddSiteCache(configuration);
 services.AddWorkers(configuration);
 services.AddOpenApiDocuments(builder.Environment);
 

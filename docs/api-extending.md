@@ -28,9 +28,23 @@ public sealed partial class PlatformDbContext
 An entity that implements `IVersioned` gets its `Version` checked and raised with every tracked
 save. `ExecuteUpdate` bypasses that: set `Version + 1` yourself.
 
-There are no migrations while the domains are built in parallel. After changing the model run
-`dotnet run --project src/Maq3ad.Platform.Api -- db reset`; the application refuses to use tables
-that were created from another model.
+### Migrations
+
+Every change of the model needs a migration. In `apps/api`, once `dotnet tool restore` has run:
+
+```bash
+dotnet ef migrations add AddPitchPhotos --project src/Maq3ad.Platform.Api --output-dir Data/Migrations
+```
+
+- Name it after the change and read what was generated: a renamed column comes out as a dropped and
+  an added one, which loses its data. No database is needed for this step.
+- `dotnet run --project src/Maq3ad.Platform.Api -- db migrate` applies it, `db reset` starts over.
+- What the model cannot say (exclusion constraints, triggers) goes into the same migration with
+  `migrationBuilder.Sql(…)`; `Data/Migrations/Protections.cs` has the existing ones. Add the name of a new one
+  to the test `The_migrations_contain_the_protections`. Quote and qualify tables: `platform."PitchBookings"`.
+- A migration that has reached another machine is never edited; correct it with the next one.
+- During a rollout the old version still runs on the new tables: add a column first, use it, and
+  drop the old one in a later release.
 
 ## Endpoints
 
@@ -157,15 +171,6 @@ rolled back with it, so the customer can try again with the same id. Put everyth
 
 Register implementations as **scoped** in your `Add<Domain>`.
 
-### `ISchemaExtras`: SQL that EF cannot express
-
-```csharp
-IEnumerable<string> Statements { get; }      // idempotent; runs with every initialisation
-```
-
-Example: `ALTER TABLE … DROP CONSTRAINT IF EXISTS …; ALTER TABLE … ADD CONSTRAINT … EXCLUDE USING gist (…)`.
-``btree_gist` is installed.
-
 ### `IDevelopmentSeeder`: sample data
 
 ```csharp
@@ -175,6 +180,23 @@ Task SeedAsync(CancellationToken cancellationToken);
 
 Must do nothing when its data exists. Runs with `db seed` and `db reset`. Passwords come from
 `SeedPasswords.Resolve(configuration, "Seed:StaffPassword", email)`.
+
+### `ISiteCache`: the site's cached pages
+
+```csharp
+site.Invalidate(SiteCacheTags.Matches, SiteCacheTags.Match(match.Slug));
+```
+
+The public pages of the site are prerendered. Call this next to every write that changes what a visitor without a
+session can read there, and only when something really changed. Holds, bookings and sales are not such writes: the
+site reads availability in the browser.
+
+- Inside `InTransactionAsync` the message waits for the outermost commit and is dropped with a rollback. The same is
+  open to anything else through `db.AfterCommit(…)`, for quick work in memory that cannot fail.
+- It is sent in the background: the request does not wait and does not fail. Three attempts, then one warning in the
+  log; the page's own lifetime on the site is the fallback.
+- A new tag has to be added on the site as well (`lib/revalidation.ts`), which refuses the ones it does not know.
+- Tests: `SiteCacheApp` records what the site receives.
 
 ### `IPaymentSubject`: something that can be paid
 
@@ -288,7 +310,9 @@ customers goes through `FreeText`.
 ### Signing staff in
 
 - `PasswordCheck.SignInAsync(email, password, UserKinds.Staff, token)` counts failures, pauses the account
-  and always answers `invalid_credentials`. `PasswordCheck.SetAsync` stores a new password.
+  and always answers `invalid_credentials`. Every attempt is counted before the password is compared, so call it
+  (and `ConfirmAsync`) outside a transaction, whose rollback would forget the attempt; inside one it throws.
+  `PasswordCheck.SetAsync` stores a new password.
 - `ISignIn.StartAsync(user, complete: false, token)` after the password: a ten-minute session that opens
   nothing. The sign-in endpoints are `[AllowAnonymous]` and read `ICurrentUser.PendingStaffId`.
 - `ISignIn.StartAsync(user, complete: true, token)` after the second factor replaces it with the real one.

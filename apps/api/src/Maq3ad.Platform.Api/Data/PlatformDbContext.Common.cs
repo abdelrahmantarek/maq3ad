@@ -5,9 +5,34 @@ namespace Maq3ad.Platform.Api.Data;
 
 public sealed partial class PlatformDbContext
 {
+    private readonly List<Action> afterCommit = [];
+
     public DbSet<ClaimedRequest> ClaimedRequests => Set<ClaimedRequest>();
 
-    public DbSet<SchemaState> SchemaStates => Set<SchemaState>();
+    /// <summary>
+    /// Runs the action once the outermost <see cref="Transactions.InTransactionAsync{T}"/> has committed, never when
+    /// it is rolled back, and at once without a transaction. For quick work in memory that cannot fail.
+    /// </summary>
+    public void AfterCommit(Action action)
+    {
+        if (Database.CurrentTransaction is null)
+        {
+            action();
+        }
+        else
+        {
+            afterCommit.Add(action);
+        }
+    }
+
+    internal void RunAfterCommit()
+    {
+        var actions = afterCommit.ToList();
+        afterCommit.Clear();
+        actions.ForEach(action => action());
+    }
+
+    internal void ForgetAfterCommit() => afterCommit.Clear();
 
     partial void ConfigureCommon(ModelBuilder builder)
     {
@@ -18,13 +43,6 @@ public sealed partial class PlatformDbContext
             request.Property(row => row.RequestId).HasMaxLength(RequestIds.MaxLength);
             request.Property(row => row.Fingerprint).HasMaxLength(64);
             request.HasIndex(row => row.ClaimedAt);
-        });
-
-        builder.Entity<SchemaState>(state =>
-        {
-            state.HasKey(row => row.Id);
-            state.Property(row => row.Id).ValueGeneratedNever();
-            state.Property(row => row.ModelHash).HasMaxLength(64);
         });
     }
 }
@@ -43,12 +61,4 @@ public sealed class ClaimedRequest
     public required Guid SubjectId { get; init; }
 
     public required DateTimeOffset ClaimedAt { get; init; }
-}
-
-/// <summary>Remembers which model the tables were created from, to tell when they are out of date.</summary>
-public sealed class SchemaState
-{
-    public int Id { get; init; } = 1;
-
-    public required string ModelHash { get; set; }
 }

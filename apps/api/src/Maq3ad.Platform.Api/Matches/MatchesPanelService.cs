@@ -4,6 +4,7 @@ using Maq3ad.Platform.Api.Auth;
 using Maq3ad.Platform.Api.Common;
 using Maq3ad.Platform.Api.Data;
 using Maq3ad.Platform.Api.Errors;
+using Maq3ad.Platform.Api.Site;
 using Maq3ad.Platform.Api.Ticketing;
 using Microsoft.EntityFrameworkCore;
 
@@ -18,6 +19,7 @@ public sealed class MatchesPanelService(
     OrderLifecycle orders,
     IRequestLedger requests,
     IAuditLog audit,
+    ISiteCache site,
     ICurrentUser current,
     TimeProvider time)
 {
@@ -142,6 +144,7 @@ public sealed class MatchesPanelService(
             await ledger.ReleaseMatchAsync(matchId, token);
             await audit.RecordAsync(
                 "match.cancel", Subject, matchId, summary: $"{count} orders, {refunded} {Money.Currency} minor refunded", cancellationToken: token);
+            RefreshSite(match);
             await ledger.TouchAsync(matchId, token);
             return true;
         }, cancellationToken);
@@ -202,6 +205,7 @@ public sealed class MatchesPanelService(
         db.SeatRevisions.Add(new SeatRevision { MatchId = matchId });
         await db.SaveChangesAsync(cancellationToken);
         await audit.RecordAsync("match.create", Subject, matchId, summary: Text(kickoffAt), cancellationToken: cancellationToken);
+        RefreshSite(match);
         return Result.Ok;
     }
 
@@ -285,6 +289,7 @@ public sealed class MatchesPanelService(
                 : pauseChanged ? paused ? "match.pauseSales" : "match.resumeSales"
                 : "match.update";
             await audit.RecordAsync(action, Subject, matchId, summary: Shorten(string.Join("; ", facts)), cancellationToken: cancellationToken);
+            RefreshSite(match);
         }
 
         if (repriced.Count > 0)
@@ -295,6 +300,8 @@ public sealed class MatchesPanelService(
 
         return null;
     }
+
+    private void RefreshSite(Match match) => site.Invalidate(SiteCacheTags.Matches, SiteCacheTags.Match(match.Slug));
 
     /// <summary>
     /// Only one member of staff plans or moves a match at a time, so that two of them cannot give
