@@ -31,7 +31,8 @@ session.close();
 - `StadiumLayout` (see `layouts/`) is rebuilt in the browser and compared with
   what was sent. Seats are sold by index, so a mismatch is refused, not shown.
 - `@maq3ad/seatmap/core` has the session without the picture, for a list of
-  seats. Three.js is only downloaded once a picker is mounted.
+  seats. Three.js is only downloaded once a picker is mounted, or a little
+  earlier with `preloadStadium()`, while the data is still on its way.
 - The picker never adds prices up: totals come from the hold.
 
 ## Features
