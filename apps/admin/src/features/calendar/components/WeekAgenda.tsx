@@ -73,7 +73,9 @@ export function WeekAgenda({
                       <Icon name={lookIcon[lookOf(item.booking)]} />
                       <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3">
                         <span className="min-w-0 flex-[1_1_8.5rem]">
-                          <span className="block truncate font-semibold">{item.booking.customer?.name ?? t.calendar.heldName}</span>
+                          <span className="block truncate font-semibold">
+                            <bdi>{item.booking.customer?.name ?? t.calendar.heldName}</bdi>
+                          </span>
                           <span className="text-sm">{range(item.booking.startsAt, item.booking.endsAt, zone)}</span>
                         </span>
                         <span className="text-sm">{stateText(item.booking, t)}</span>

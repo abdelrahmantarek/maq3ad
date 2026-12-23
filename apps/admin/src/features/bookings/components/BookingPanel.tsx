@@ -152,7 +152,7 @@ export function BookingPanel({
                 )}
               </div>
               <p className="text-xl font-semibold">
-                {booking.customer?.name ?? (booking.status === 'held' ? t.calendar.heldName : t.customer.anonymous)}
+                <bdi>{booking.customer?.name ?? (booking.status === 'held' ? t.calendar.heldName : t.customer.anonymous)}</bdi>
               </p>
               <p>
                 {instant(booking.startsAt, booking.timeZone, 'dateMedium')}

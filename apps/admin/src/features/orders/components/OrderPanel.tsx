@@ -44,7 +44,9 @@ export function OrderPanel({ id, onClose, onChanged }: { id: string; onClose: ()
           <div className="grid gap-6">
             <div className="grid justify-items-start gap-2">
               <Badge tone={orderTone[order.status]}>{t.orders.statuses[order.status]}</Badge>
-              <p className="text-xl font-semibold">{order.customer?.name ?? t.customer.anonymous}</p>
+              <p className="text-xl font-semibold">
+                <bdi>{order.customer?.name ?? t.customer.anonymous}</bdi>
+              </p>
               <p>
                 {of(order.match.title)}
                 <br />
@@ -170,7 +172,7 @@ function CancelOrder({
     >
       <div className="grid gap-4">
         <p>
-          <span className="font-semibold">{order.customer?.name}</span> <span className="code text-ink-2">{order.code}</span>
+          <bdi className="font-semibold">{order.customer?.name}</bdi> <span className="code text-ink-2">{order.code}</span>
         </p>
         <Note tone={refund ? 'warn' : 'plain'} icon="coin">
           {refund ? fill(t.orders.cancel.refund, { amount }) : t.orders.cancel.noRefund}

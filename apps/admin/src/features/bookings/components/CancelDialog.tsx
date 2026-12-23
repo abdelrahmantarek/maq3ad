@@ -53,7 +53,7 @@ export function CancelDialog({
     >
       <div className="grid gap-4">
         <p>
-          <span className="font-semibold">{booking.customer?.name}</span> <span className="code text-ink-2">{booking.code}</span>
+          <bdi className="font-semibold">{booking.customer?.name}</bdi> <span className="code text-ink-2">{booking.code}</span>
         </p>
         <Note tone={refund ? 'warn' : 'plain'} icon="coin">
           {refund ? fill(t.bookings.cancel.refund, { amount }) : t.bookings.cancel.noRefund}

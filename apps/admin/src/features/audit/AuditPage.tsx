@@ -4,6 +4,7 @@ import { SelectField, TextField } from '../../components/ui/Field'
 import { OwnText } from '../../components/ui/OwnText'
 import { Results } from '../../components/ui/Results'
 import { Page } from '../../components/ui/States'
+import { isolate } from '../../lib/format'
 import { useText, useTitle } from '../../lib/prefs'
 import { DEFAULT_ZONE, isDateKey } from '../../lib/time'
 import { useFilters } from '../../lib/useFilters'
@@ -115,7 +116,7 @@ export default function AuditPage() {
                     {summary(e)}
                   </p>
                 )}
-                <p className="text-sm text-ink-2">{join(e.actor.name, instant(e.at, DEFAULT_ZONE, 'dateTime'))}</p>
+                <p className="text-sm text-ink-2">{join(isolate(e.actor.name), instant(e.at, DEFAULT_ZONE, 'dateTime'))}</p>
               </div>
             )}
           />

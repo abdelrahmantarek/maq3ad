@@ -337,7 +337,7 @@ export function Board({
                   style={ghost.problem ? undefined : { ...lookStyle(lookOf(ghost.booking)), borderColor: 'var(--accent)' }}
                 >
                   <span className="truncate text-sm font-semibold">
-                    {ghost.problem ? t.calendar.drag[ghost.problem] : (ghost.booking.customer?.name ?? ghost.booking.code)}
+                    <bdi>{ghost.problem ? t.calendar.drag[ghost.problem] : (ghost.booking.customer?.name ?? ghost.booking.code)}</bdi>
                   </span>
                   <span className="text-xs">{instant(ghost.target.at, zone, 'time')}</span>
                 </div>
