@@ -52,10 +52,14 @@ General codes: `validation_failed` 400, `client_header_required` 400, `unauthent
 - The session is an `HttpOnly`, `SameSite=Lax` cookie (`Secure` outside development):
   `mq_session` for customers, `mq_panel` for staff. Nothing is kept in `localStorage`.
   Opening a page never creates a session; `POST /auth/guest` does, right before the first
-  action that needs one.
+  action that needs one. A customer session lasts 30 days from its last use; members sign in
+  again 180 days after they signed in, however often they come back.
 - Every `POST`, `PUT`, `PATCH`, `DELETE` must carry the header `X-Maq3ad-Client` (any
   non-empty value such as `web/1`) and must not come from another site (`Origin` /
   `Sec-Fetch-Site` are checked). Otherwise `client_header_required` / `cross_site_blocked`.
+- Texts are one line without control characters or characters that override the reading
+  direction; notes and the reasons staff write may contain `\n`. Anything else is
+  `validation_failed` with the code `invalid` for that field.
 - Idempotency: calls that create, pay or cancel take `requestId` (8–64 chars of
   `[A-Za-z0-9_-]`, generated once per user intent). Repeating a call with the same
   `requestId` returns the first result. Double clicks and retries after a lost response are
@@ -120,11 +124,11 @@ type Contact = { name: string; phone: string };
 | `POST /auth/login` | `{ email, password }` | `{ user: User }`; bookings of the current guest session move to the member |
 | `POST /auth/logout` | – | `204` |
 | `POST /auth/password/forgot` | `{ email }` | `202` always |
-| `POST /auth/password/reset` | `{ userId, token, newPassword }` | `204` |
+| `POST /auth/password/reset` | `{ userId, token, newPassword }` | `204`; every session and the calendar link are revoked |
 | `POST /auth/email/verify` | `{ userId, token }` | `204` |
 | `POST /auth/email/resend` | – | `202` |
 | `PATCH /me` | `{ name?, phone?, locale?, marketingConsent? }` | `{ user: User }` |
-| `POST /me/password` | `{ currentPassword, newPassword }` | `204`; other sessions are revoked |
+| `POST /me/password` | `{ currentPassword, newPassword }` | `204` with a new session cookie; other sessions and the calendar link are revoked |
 | `GET /me/export` | – | a JSON download with everything stored about the user, consents included |
 | `GET /me/deletion-preview` | – | `{ items: { kind: 'match' \| 'pitch'; id; code; title: Localized; startsAt; refundMinor: number }[]; totalRefundMinor: number; currency: 'EGP' }` |
 | `DELETE /me` | `{ confirm: "DELETE", password?: string }` | `204` |
@@ -143,7 +147,9 @@ an e-mail and a password; the phone is optional; nothing else is collected.
 Links in e-mails carry their secret after `#`, which a browser never sends to a server:
 `/{locale}/verify-email#userId=…&token=…` and `/{locale}/reset-password#userId=…&token=…`.
 The page reads the two values and posts them. A reset link works for an hour and a
-verification link for 24 hours; only the newest link of each kind works.
+verification link for 24 hours; only the newest link of each kind works. `password/forgot` and
+`email/resend` send nothing when a link of the same kind went to that account within the last
+minute, and answer `202` all the same: wait a minute before offering to send another one.
 
 ## 3. Customers: matches and tickets
 
@@ -403,8 +409,11 @@ type PitchBooking = {
 
 State machine: `held → pendingPayment → confirmed`; `held | pendingPayment → expired`
 (deadline) `| cancelled`; `confirmed → cancelled | completed | noShow` (the last two by
-staff, or automatically `completed` after the end). A customer may cancel a confirmed booking
-until `cancelDeadlineAt` and while `changeNotice.needsAnswer` is true; staff at any time.
+staff, or automatically `completed` after the end); `completed → noShow` when staff record
+within 24 hours after the end that nobody came to a booking that was completed
+automatically. A customer may cancel a confirmed booking until `cancelDeadlineAt` and while
+`changeNotice.needsAnswer` is true; staff until its end. The payment of a booking that
+expired is `cancelled`, never `pending`.
 Cancelling a paid booking refunds the whole total. Creating a hold releases the customer's
 earlier `held` booking of the same pitch. Two live bookings of one pitch can never overlap:
 the database refuses the second one.
@@ -472,7 +481,8 @@ recorded in the audit log with the actor. Phone numbers and e-mails are masked i
 ### Session
 
 ```ts
-type PanelUser = { id: string; name: string; email: string; role: 'admin' | 'staff' };
+type PanelUser = { id: string; name: string; email: string; role: 'admin' | 'staff';
+                   mustChangePassword: boolean };   // true while the password is a temporary one
 ```
 
 | Method and path | Body | Result |
@@ -481,12 +491,26 @@ type PanelUser = { id: string; name: string; email: string; role: 'admin' | 'sta
 | `POST /auth/2fa/setup` | – | `{ sharedKey: string; otpauthUri: string; qrSvg: string }` (only in step `twoFactorSetup`) |
 | `POST /auth/2fa/verify` | `{ code }` (a TOTP code or a recovery code) | `{ user: PanelUser; recoveryCodes: string[] \| null }` (codes only right after setup) |
 | `GET /auth/session` | – | `{ user: PanelUser \| null; demo: boolean; serverTime: string }` |
-| `POST /auth/password` | `{ currentPassword, newPassword }` | `204`; how staff replace the temporary password they were given |
+| `POST /auth/password` | `{ currentPassword, newPassword }` | `204`; this browser stays signed in with a new cookie, the account's other sessions end, and `mustChangePassword` becomes `false` |
 | `POST /auth/logout` | – | `204` |
 
-Codes: `invalid_credentials` 401, `invalid_code` 401, `two_factor_required` 401. A code is
-accepted once: the same code from a second browser answers `invalid_code`. Five wrong
-passwords, or five wrong codes, pause the account for 15 minutes.
+Codes: `invalid_credentials` 401, `invalid_code` 401, `two_factor_required` 401,
+`password_change_required` 403. A code is accepted once: the same code from a second browser
+answers `invalid_code`. Five wrong passwords, or five wrong codes, pause the account for 15
+minutes.
+
+**Temporary passwords.** `POST /staff` and the server's `staff create-admin` and `staff reset`
+give an account a password that its owner has to replace:
+
+- It can be used to sign in for 72 hours (`Panel:TemporaryPasswordHours`). After that
+  `POST /auth/login` answers `invalid_credentials`, exactly as for a wrong password.
+- The sign-in goes on as always, second factor included. While `user.mustChangePassword` is
+  `true`, in the answers of `POST /auth/2fa/verify` and `GET /auth/session`, every panel path
+  outside `auth/*` answers `password_change_required`. (What the role may never do stays
+  `forbidden`.)
+- `POST /auth/password` ends that state at once; the session goes on, without a new sign-in. A
+  new password that equals the current one is refused with `validation_failed`, field
+  `newPassword`, code `same_password`; one that is too weak with `weak_password`.
 
 ### Pitch calendar and bookings
 
@@ -495,7 +519,7 @@ type PanelCustomerRef = { id: string | null; name: string; phoneMasked: string }
 type PanelBookingEvent = {
   id: string; code: string; pitchId: string; startsAt: string; endsAt: string; slots: number;
   status: PitchBookingStatus; source: 'online' | 'panel';
-  customer: PanelCustomerRef | null;          // null while only held
+  customer: PanelCustomerRef | null;          // null while only held, and once the contact is erased
   totalMinor: number; paid: boolean; deadlineAt: string | null; note: string | null;
   version: number;
 };
@@ -517,6 +541,7 @@ type PanelBooking = PanelBookingEvent & {
   pricing: Pricing; players: number | null; payment: PaymentInfo | null;
   refundableMinor: number; refundedMinor: number | null;
   createdAt: string; confirmedAt: string | null; cancelledAt: string | null;
+  attendanceOpenUntil: string | null;         // set only while attendance can be recorded: when that ends
   history: BookingHistory;
 };
 ```
@@ -533,6 +558,8 @@ type PanelBooking = PanelBookingEvent & {
 | `POST /pitch-bookings/{id}/mark-paid` | `{ version }` | `PanelBooking` |
 | `POST /pitch-bookings/{id}/complete`, `…/no-show` | `{ version }` | `PanelBooking` |
 | `POST /pitch-bookings/{id}/reveal-phone` | – | `{ phone: string }` (audited) |
+| `PATCH /pitch-bookings/{id}/contact` | `{ name, phone, version }` | `PanelBooking`; `contact_erased` 409 |
+| `POST /pitch-bookings/{id}/erase-contact` | `{ confirm: "ERASE", reason }` | `PanelBooking`; `admin` only; `booking_has_account` 409 |
 | `POST /pitch-blocks` | `{ pitchId, startsAt, endsAt, reason, requestId }` | `201 PanelBlock`; `slot_unavailable` (`params.bookings`: codes) when it would cover a live booking |
 | `DELETE /pitch-blocks/{id}` | – | `204` |
 
@@ -542,14 +569,35 @@ exactly its last four digits, which the list shows anyway. Any other part of a n
 nothing, so that a search cannot reveal what `reveal-phone` records.
 
 Codes, besides the customer ones: `booking_not_movable` 409 (only a confirmed booking that
-has not started moves), `attendance_not_open` 409 (`complete` and `no-show` work from the
-start of a confirmed booking), `already_paid` 409.
+has not started moves), `attendance_not_open` 409 (`attendanceOpenUntil` is null),
+`already_paid` 409.
+
+Attendance (`complete`, `no-show`) is recorded once by a member of staff, from the start of a
+confirmed booking until 24 hours after its end, and never touches the payment. A booking that
+became `completed` by itself at its end still counts as not recorded: `no-show` turns it into
+`noShow`, `complete` keeps it `completed` as the decision of staff. `attendanceOpenUntil` is
+the only thing a client needs to look at to offer the two. In `history`, a row whose `from`
+equals its `to` is a move when both are `confirmed`, and attendance confirmed by staff when
+both are `completed`.
+
+Data rights at the desk, for people who booked without an account or have lost their session.
+`PATCH …/contact` corrects the name and phone of this one booking, whatever its status; the
+customer sees the new ones, and an account keeps its own. The fields are checked like those of
+a new booking. A booking that has no contact, because it was erased or not given yet, answers
+`contact_erased`. `POST …/erase-contact` is for bookings without an account
+(`customer.id` is null): it removes the name, the phone, the note and the reasons, and leaves
+the status, the time and the amounts. Afterwards `customer` is null, `reveal-phone` answers
+`not_found` and a search finds the booking by its reference only; calling it again changes
+nothing. A booking with an account answers `booking_has_account`: erase the customer instead.
+The audit log records `pitchBooking.correctContact` without any values, and
+`pitchBooking.eraseContact` with the reason, stripped of names, phones and addresses.
 
 ### Pitches
 
 ```ts
 type PanelPitch = PitchSummary & {
   active: boolean; openingHours: PitchDetail['openingHours']; peakRules: PitchDetail['peakRules'];
+  maxSlots: number; bookAheadDays: number;    // the limits of a manual booking and of a move
   version: number;
 };
 type PitchesOverview = {
@@ -625,6 +673,7 @@ type CheckInResult = {
 | `POST /ticket-orders/search` | `{ q?, status?: OrderStatus[], matchId?, page?, pageSize? }` | `Paged<PanelTicketOrder>` |
 | `GET /ticket-orders/{id}` | – | `PanelTicketOrderDetail` |
 | `POST /ticket-orders/{id}/cancel` | `{ reason, version, requestId }` | `PanelTicketOrderDetail`; full refund, `changeNotice` |
+| `PATCH /ticket-orders/{id}/contact` | `{ name, phone, version }` | `PanelTicketOrderDetail`; corrects the contact at the customer's request (audited, without the values) |
 | `POST /ticket-orders/{id}/reveal-phone` | – | `{ phone: string }` (audited) |
 | `POST /check-in` | `{ code: string; matchId?: string }` (a ticket code or the scanned token) | `CheckInResult`, always `200` |
 | `GET /check-in/stats` | `matchId=` | `{ admitted: number; total: number }` |
@@ -633,6 +682,13 @@ type CheckInResult = {
 either the whole number (local or international) or exactly its last four digits, the ones
 `phoneMasked` shows. No other part of a number matches, so a search never tells more about it
 than the list does; the rest takes `reveal-phone`.
+
+A contact is corrected for a customer who cannot do it: someone who bought as a guest, or lost
+the session. Staff make sure of who is asking first. The rules are those of `Contact` at
+purchase, with the fields `name` and `phone`; demo mode replaces the values as everywhere. The
+order may be in any state. Its tickets and their codes stay the same, the customer sees the new
+values on the order, and the account of a member is not touched. `contact_erased` 409: the
+personal data of the order was erased, and it is never linked to a person again.
 
 Codes: `stadium_busy` 409 (two matches in one stadium need 120 minutes between their
 kick-offs), `match_not_editable` 409 (finished or cancelled). Writing matches is for
@@ -669,8 +725,21 @@ type PanelStaff = { id: string; name: string; email: string; role: 'admin' | 'st
 | `POST /customers/{id}/erase` | `{ confirm: "ERASE", reason }` | `204`; the same erasure as `DELETE /me` |
 | `GET /audit` | `actorId=&action=&from=&to=&page=&pageSize=` | `Paged<AuditEntry>` (read-only) |
 | `GET /staff` | – | `PanelStaff[]` |
-| `POST /staff` | `{ name, email, role }` | `{ staff: PanelStaff; temporaryPassword: string }` |
+| `POST /staff` | `{ name, email, role }` | `{ staff: PanelStaff; temporaryPassword: string }`; the password is shown once, see "Temporary passwords" |
 | `PATCH /staff/{id}` | `{ role?, active?, resetTwoFactor?: true }` | `PanelStaff`; `last_admin` 409 when it would leave no active admin |
+
+`POST /customers/search` finds `q` anywhere in a name. An e-mail matches only as the whole address,
+in upper or lower case. A phone number matches in two cases only: the whole number, written locally
+or internationally, or exactly its last four digits, which the list shows anyway. Any other part of
+an address or a number finds nothing, so that a search cannot reveal what `reveal` records.
+
+A guest types a name and a phone for each booking and has neither on the account. Where the account
+lacks one of the two, the list, `GET /customers/{id}`, `reveal` and the search use the one on the
+customer's newest ticket order or pitch booking that still has a contact; older ones do not count.
+Both are null again once retention or an erasure has removed them from the bookings.
+
+Signing in is audited as `staff.signIn`, and as `staff.signInRecovery` when a recovery code took
+the place of the authenticator.
 
 There is no bulk export of customers.
 

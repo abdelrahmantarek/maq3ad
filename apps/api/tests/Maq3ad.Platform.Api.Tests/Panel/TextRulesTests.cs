@@ -17,11 +17,18 @@ public sealed class TextRulesTests
 
     [Theory]
     [InlineData("01007774321", "+201007774321")]
-    [InlineData("0100777", "%100777%")]
-    [InlineData("77", null)]
+    [InlineData("+20 100-777-4321", "+201007774321")]
+    [InlineData("00201007774321", "+201007774321")]
+    [InlineData(" 4321 ", "%4321")]
+    [InlineData("٠٣٢١", "%0321")]
+    [InlineData("74321", null)]
+    [InlineData("321", null)]
+    [InlineData("0100777", null)]
+    [InlineData("1007774321", null)]
+    [InlineData("+4321", null)]
     [InlineData("nour", null)]
-    [InlineData("room 123", null)]
-    public void Phones_are_searched_whole_or_in_part(string typed, string? pattern) =>
+    [InlineData("room 1234", null)]
+    public void Phones_are_searched_whole_or_by_the_last_four_digits(string typed, string? pattern) =>
         Assert.Equal(pattern, CustomerSearch.PhonePattern(typed));
 
     [Fact]

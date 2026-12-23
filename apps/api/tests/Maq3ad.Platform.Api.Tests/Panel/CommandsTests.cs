@@ -45,6 +45,7 @@ public sealed class CommandsTests(TestApp app) : IClassFixture<TestApp>
         var created = await app.DbAsync(db => db.Users.AsNoTracking().SingleAsync(user => user.Email == email));
         Assert.Equal(("First Admin", UserKinds.Staff, StaffRoles.Admin), (created.Name, created.Kind, created.StaffRole));
         Assert.False(created.TwoFactorEnabled);
+        Assert.True(await app.DbAsync(db => db.StaffTemporaryPasswords.AnyAsync(row => row.UserId == created.Id)));
     }
 
     [Fact]
@@ -59,6 +60,13 @@ public sealed class CommandsTests(TestApp app) : IClassFixture<TestApp>
         (await app.Visitor(PanelActors.Surface).LoginAsync(staff.Email!)).ExpectProblem(401, "invalid_credentials");
         Assert.False(await app.DbAsync(db => db.StaffTwoFactors.AnyAsync(factor => factor.UserId == staff.Id)));
         Assert.False(await app.DbAsync(db => db.StaffRecoveryCodes.AnyAsync(code => code.UserId == staff.Id)));
+
+        var first = await app.DbAsync(db => db.StaffTemporaryPasswords.AsNoTracking().SingleAsync(row => row.UserId == staff.Id));
+        Assert.InRange(first.ExpiresAt, app.Now.AddHours(71.9), app.Now.AddHours(72));
+        app.Clock.Advance(TimeSpan.FromHours(80));
+        Assert.Equal(0, await RunAsync(app, "staff", "reset", staff.Email!));
+        var second = await app.DbAsync(db => db.StaffTemporaryPasswords.AsNoTracking().SingleAsync(row => row.UserId == staff.Id));
+        Assert.True(second.ExpiresAt > app.Now);
     }
 
     [Fact]

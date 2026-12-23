@@ -25,18 +25,25 @@ public sealed class InputChecks
         return this;
     }
 
-    /// <summary>A required text of at most <paramref name="max"/> characters.</summary>
-    public InputChecks Text(string? value, string field, int max, int min = 1)
+    /// <summary>
+    /// A required text of at most <paramref name="max"/> characters, without control characters
+    /// (<see cref="Common.PlainText"/>). Set <paramref name="lines"/> for what people type into a text area.
+    /// </summary>
+    public InputChecks Text(string? value, string field, int max, int min = 1, bool lines = false)
     {
         var length = value?.Trim().Length ?? 0;
         return That(length > 0, field, FieldErrors.Required)
             .That(length >= min, field, FieldErrors.TooShort)
-            .That(length <= max, field, FieldErrors.TooLong);
+            .OptionalText(value, field, max, lines);
     }
 
-    /// <summary>An optional text of at most <paramref name="max"/> characters.</summary>
-    public InputChecks OptionalText(string? value, string field, int max) =>
-        That((value?.Trim().Length ?? 0) <= max, field, FieldErrors.TooLong);
+    /// <summary>An optional text of at most <paramref name="max"/> characters, checked like <see cref="Text"/>.</summary>
+    public InputChecks OptionalText(string? value, string field, int max, bool lines = false)
+    {
+        var text = value?.Trim();
+        return That((text?.Length ?? 0) <= max, field, FieldErrors.TooLong)
+            .That(lines ? Common.PlainText.IsLines(text) : Common.PlainText.IsLine(text), field, FieldErrors.Invalid);
+    }
 
     public InputChecks RequestId(string? value, string field = "requestId") =>
         That(Common.RequestIds.IsValid(value), field, FieldErrors.InvalidRequestId);

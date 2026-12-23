@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace Maq3ad.Platform.Api.Http;
 
@@ -24,6 +25,7 @@ internal static class HttpSetup
             {
                 mvc.Conventions.Add(new SurfaceRoutes());
                 mvc.ModelMetadataDetailsProviders.Add(new ValidationCodes());
+                mvc.Filters.Add(new BrokenTextFilter());
                 // JSON is the only format, for a bare string as well.
                 mvc.OutputFormatters.RemoveType<Microsoft.AspNetCore.Mvc.Formatters.StringOutputFormatter>();
             })
@@ -38,12 +40,32 @@ internal static class HttpSetup
                 behavior.InvalidModelStateResponseFactory = InputValidation.Respond;
                 behavior.SuppressMapClientErrors = true;
             })
-            .AddJsonOptions(json => Json.Configure(json.JsonSerializerOptions));
+            .AddJsonOptions(json =>
+            {
+                Json.Configure(json.JsonSerializerOptions);
+                json.JsonSerializerOptions.Converters.Add(new BrokenTextConverter());
+            });
 
         services.AddRateLimits(configuration);
+        services.AddSingleton<Readiness>();
+        services.AddStartupWarning(provider =>
+            provider.GetRequiredService<IHostEnvironment>().IsDevelopment()
+            || provider.GetRequiredService<IOptions<ApiOptions>>().Value.TrustedProxies.Length > 0
+                ? null
+                : "Api:TrustedProxies is empty. Behind a proxy every visitor then has the proxy's address and shares one "
+                    + "rate limit: ten wrong passwords a minute lock everybody out of signing in. List the proxies' addresses, "
+                    + "see 'Proxies and addresses' in docs/architecture.md.");
         services.Configure<ForwardedHeadersOptions>(forwarded =>
         {
             forwarded.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+            // The header is read from the right, the end written by the proxy nearest to us, and only past proxies we
+            // know: the first other address is the visitor, and whatever a visitor made up stands to its left. Without
+            // a known proxy as the sender nothing is read. Said in full so that no default can loosen it.
+            forwarded.ForwardLimit = null;
+            forwarded.KnownProxies.Clear();
+            forwarded.KnownIPNetworks.Clear();
+            forwarded.KnownProxies.Add(IPAddress.IPv6Loopback);
+            forwarded.KnownIPNetworks.Add(new System.Net.IPNetwork(IPAddress.Parse("127.0.0.0"), 8));
             foreach (var proxy in api.TrustedProxies)
             {
                 if (System.Net.IPNetwork.TryParse(proxy, out var network))

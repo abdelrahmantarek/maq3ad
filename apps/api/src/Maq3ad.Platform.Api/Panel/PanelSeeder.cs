@@ -8,7 +8,8 @@ namespace Maq3ad.Platform.Api.Panel;
 
 /// <summary>
 /// One admin and one staff member with two-factor already on, so that the panel can be tried and
-/// tested. Their codes come from <c>/api/dev/totp</c>. The password is <c>Seed:StaffPassword</c>, or
+/// tested. Their codes come from <c>/api/dev/totp</c>, which exists in development only: elsewhere nobody can sign in
+/// with them until <c>staff reset</c> lets the owner set up a phone. The password is <c>Seed:StaffPassword</c>, or
 /// a random one that is printed once.
 /// </summary>
 internal sealed class PanelSeeder(

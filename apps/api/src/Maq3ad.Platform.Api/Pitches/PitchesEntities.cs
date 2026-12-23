@@ -99,7 +99,7 @@ public sealed class PitchBooking : IVersioned
 
     public Pitch? Pitch { get; init; }
 
-    /// <summary>The account it belongs to; null for a walk-in entered by staff and after erasure.</summary>
+    /// <summary>The account it belongs to, which an erasure empties but keeps; null for a walk-in entered by staff.</summary>
     public Guid? CustomerId { get; set; }
 
     public required string Source { get; init; }
@@ -239,6 +239,9 @@ public sealed class PitchBookingHistory
 
     [PersonalData]
     public string? Reason { get; set; }
+
+    /// <summary>True for a decision of staff on whether the customer came. The clock's own completion is none.</summary>
+    public bool DecidesAttendance => Actor == Actors.Staff && To is PitchBookingStatus.Completed or PitchBookingStatus.NoShow;
 }
 
 /// <summary>Time staff took off sale, for maintenance for instance.</summary>

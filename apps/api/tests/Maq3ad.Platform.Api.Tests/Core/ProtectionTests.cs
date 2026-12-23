@@ -1,8 +1,10 @@
 using System.Collections.Concurrent;
+using System.Net;
 using Maq3ad.Platform.Api.Auth;
 using Maq3ad.Platform.Api.Common;
 using Maq3ad.Platform.Api.Data;
 using Maq3ad.Platform.Api.Dev;
+using Maq3ad.Platform.Api.Http;
 using Maq3ad.Platform.Api.Tests.Harness;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -33,6 +35,33 @@ public sealed class ProtectionTests(TestApp app) : IClassFixture<TestApp>
         (await visitor.PostAsync("auth/password/forgot", new { email = "a@maq3ad.test" })).Expect(202);
         (await visitor.GetAsync("auth/session")).Expect(200);
     }
+
+    [Fact]
+    public async Task Changing_the_address_within_one_IPv6_network_does_not_help()
+    {
+        await using var limited = await LimitedAsync(writes: 20);
+        Task<ApiResponse> TryAsync(string address) => limited.Visitor().SendAsync(
+            HttpMethod.Post, "auth/login", new { email = "a@maq3ad.test", password = "wrong-1" }, ("X-Forwarded-For", address));
+
+        for (var host = 1; host <= 3; host++)
+        {
+            (await TryAsync($"2001:db8:1:2::{host}")).ExpectProblem(401, "invalid_credentials");
+        }
+
+        (await TryAsync("2001:db8:1:2:ffff:ffff:ffff:ffff")).ExpectProblem(429, "rate_limited");
+        (await TryAsync("2001:db8:1:3::1")).ExpectProblem(401, "invalid_credentials");
+    }
+
+    [Theory]
+    [InlineData("198.51.100.7", "198.51.100.7")]
+    [InlineData("::ffff:198.51.100.7", "198.51.100.7")]
+    [InlineData("2001:db8:1:2:3:4:5:6", "2001:db8:1:2::/64")]
+    [InlineData("2001:db8:1:2::", "2001:db8:1:2::/64")]
+    [InlineData("fe80::1%4", "fe80::/64")]
+    [InlineData("::1", "::/64")]
+    [InlineData(null, "unknown")]
+    public void Limits_count_an_IPv6_network_as_one_caller(string? address, string caller) =>
+        Assert.Equal(caller, RateLimits.Caller(address is null ? null : IPAddress.Parse(address)));
 
     [Fact]
     public async Task Writes_are_limited_per_session_and_reads_are_not()

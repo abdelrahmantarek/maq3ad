@@ -8,10 +8,11 @@ public static class CustomerSearch
 {
     public const string Escape = "\\";
 
-    private const int FewestPhoneDigits = 3;
+    /// <summary>As many digits as lists show of every number.</summary>
+    private const int ShownPhoneDigits = 4;
 
     /// <summary>
-    /// Matches anywhere in a name or an address. Letters that Arabic names are commonly typed with
+    /// Matches anywhere in a name. Letters that Arabic names are commonly typed with
     /// in more than one way (أ/ا, ة/ه, ى/ي) match any single character.
     /// </summary>
     public static string TextPattern(string typed)
@@ -30,7 +31,11 @@ public static class CustomerSearch
         return pattern.Append('%').ToString();
     }
 
-    /// <summary>Matches a stored E.164 number by all or some of its digits; null when nobody typed a number.</summary>
+    /// <summary>
+    /// Matches a stored E.164 number in two cases only: the whole number, or exactly the last four
+    /// digits, which the list shows anyway. A search by any other part would confirm guesses, and so
+    /// give away digit by digit what only an audited call may reveal. Null when neither was typed.
+    /// </summary>
     public static string? PhonePattern(string typed)
     {
         if (Phones.Normalize(typed) is { } whole)
@@ -38,21 +43,9 @@ public static class CustomerSearch
             return whole;
         }
 
-        var digits = new StringBuilder();
-        foreach (var character in typed)
-        {
-            if (char.IsDigit(character))
-            {
-                digits.Append((char)('0' + (int)char.GetNumericValue(character)));
-            }
-            else if (!char.IsWhiteSpace(character) && character is not ('+' or '-' or '(' or ')' or '.'))
-            {
-                return null;
-            }
-        }
-
-        // The local form starts with a zero that the stored number does not have.
-        var number = digits.ToString().TrimStart('0');
-        return number.Length < FewestPhoneDigits ? null : $"%{number}%";
+        var ending = typed.Trim();
+        return ending.Length == ShownPhoneDigits && ending.All(char.IsDigit)
+            ? $"%{string.Concat(ending.Select(digit => (char)('0' + (int)char.GetNumericValue(digit))))}"
+            : null;
     }
 }

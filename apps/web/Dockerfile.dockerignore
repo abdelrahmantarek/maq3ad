@@ -1,0 +1,14 @@
+**
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!apps/web
+!apps/admin/package.json
+!packages/seatmap
+**/node_modules
+**/.next
+**/dist
+**/.env*
+**/*.tsbuildinfo
+**/test-results
+**/playwright-report

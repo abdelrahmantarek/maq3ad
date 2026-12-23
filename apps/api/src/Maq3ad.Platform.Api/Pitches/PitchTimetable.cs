@@ -102,6 +102,8 @@ public sealed class PitchTimetable(PlatformDbContext db, TimeProvider time)
         var now = time.Now();
         Record(booking, booking.Status, to, actor, reason);
         booking.Status = to;
+        // Also when it stays the same: whoever read the booking before this step has to read it again.
+        db.Entry(booking).Property(row => row.Status).IsModified = true;
         switch (to)
         {
             case PitchBookingStatus.Confirmed:

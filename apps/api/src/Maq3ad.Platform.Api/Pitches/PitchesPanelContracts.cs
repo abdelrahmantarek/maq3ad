@@ -72,6 +72,9 @@ public sealed record PanelBooking : PanelBookingEvent
 
     public required DateTimeOffset? CancelledAt { get; init; }
 
+    /// <summary>When recording attendance closes; null while it cannot be recorded.</summary>
+    public required DateTimeOffset? AttendanceOpenUntil { get; init; }
+
     public required IReadOnlyList<BookingHistoryEntry> History { get; init; }
 }
 
@@ -108,6 +111,8 @@ public sealed record VersionedRequest(int? Version = null);
 
 public sealed record RevealedPhone(string Phone);
 
+public sealed record PanelContactCorrection(string? Name = null, string? Phone = null, int? Version = null);
+
 public sealed record PanelBlockRequest(
     Guid? PitchId = null,
     DateTimeOffset? StartsAt = null,
@@ -127,6 +132,12 @@ public sealed record PanelPitch : PitchSummary
     public required IReadOnlyList<OpeningHours> OpeningHours { get; init; }
 
     public required IReadOnlyList<PeakRule> PeakRules { get; init; }
+
+    /// <summary>The longest booking, in slots.</summary>
+    public required int MaxSlots { get; init; }
+
+    /// <summary>How far ahead bookings are taken, by staff as well.</summary>
+    public required int BookAheadDays { get; init; }
 
     public required int Version { get; init; }
 }

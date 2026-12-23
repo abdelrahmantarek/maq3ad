@@ -1,3 +1,6 @@
+using System.Globalization;
+using Maq3ad.Platform.Api.Common;
+
 namespace Maq3ad.Platform.Api.Ticketing;
 
 public static class OrderStatuses
@@ -100,6 +103,10 @@ public static class TicketingRules
             _ when now >= matchEndsAt => CheckInResults.Invalid,
             _ => CheckInResults.Admitted,
         };
+
+    /// <summary>An amount for staff to read in the audit log: <c>3150.00 EGP</c>.</summary>
+    public static string AmountText(long minor) =>
+        string.Create(CultureInfo.InvariantCulture, $"{minor / 100m:0.00} {Money.Currency}");
 
     /// <summary>Whether a customer may have <paramref name="wanted"/> seats on top of the ones already ordered.</summary>
     public static bool FitsLimit(int wanted, int owned, int max) => wanted + owned <= max;

@@ -102,6 +102,10 @@ var checks = new InputChecks()
 if (checks.Failed(out var error)) return error;
 ```
 
+`Text` and `OptionalText` also refuse control characters, line breaks and characters that override the reading
+direction. Add `lines: true` when the client shows a text area. What no field accepts, such as `\0`, is refused
+before your code runs, in bodies, queries and paths.
+
 `Contact.Clean(body.Contact)` validates a contact and puts the phone in E.164; `Emails.Clean` does the same
 for an address. In a `PATCH` body declare a property as `Optional<string?> Note = default`: `IsSent` tells an
 explicit `null`, which clears the value, from a property that was left out.
@@ -178,7 +182,8 @@ int Order { get; }                            // staff 15, catalogues 20-29, boo
 Task SeedAsync(CancellationToken cancellationToken);
 ```
 
-Must do nothing when its data exists. Runs with `db seed` and `db reset`. Passwords come from
+Must do nothing when its data exists. Runs with `db seed` and `db reset`, on a server only for a public demo and with
+the application's own database user, so it cannot change tables. All seeders share one transaction. Passwords come from
 `SeedPasswords.Resolve(configuration, "Seed:StaffPassword", email)`.
 
 ### `ISiteCache`: the site's cached pages

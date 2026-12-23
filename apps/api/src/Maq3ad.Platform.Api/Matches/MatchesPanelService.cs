@@ -80,7 +80,7 @@ public sealed class MatchesPanelService(
     {
         var checks = new InputChecks()
             .That(changes.Version is not null, "version", FieldErrors.Required)
-            .OptionalText(changes.Reason, "reason", TicketingRules.ReasonMaxLength);
+            .OptionalText(changes.Reason, "reason", TicketingRules.ReasonMaxLength, lines: true);
         if (CheckPrices(checks, changes.Prices).Failed(out var invalid))
         {
             return invalid;
@@ -98,7 +98,7 @@ public sealed class MatchesPanelService(
         var checks = new InputChecks()
             .RequestId(request.RequestId)
             .That(request.Version is not null, "version", FieldErrors.Required)
-            .Text(request.Reason, "reason", TicketingRules.ReasonMaxLength);
+            .Text(request.Reason, "reason", TicketingRules.ReasonMaxLength, lines: true);
         if (checks.Failed(out var invalid))
         {
             return invalid;
@@ -143,7 +143,7 @@ public sealed class MatchesPanelService(
             await db.SeatHolds.Where(hold => hold.MatchId == matchId).ExecuteDeleteAsync(token);
             await ledger.ReleaseMatchAsync(matchId, token);
             await audit.RecordAsync(
-                "match.cancel", Subject, matchId, summary: $"{count} orders, {refunded} {Money.Currency} minor refunded", cancellationToken: token);
+                "match.cancel", Subject, matchId, summary: $"{count} orders, {TicketingRules.AmountText(refunded)} refunded", cancellationToken: token);
             RefreshSite(match);
             await ledger.TouchAsync(matchId, token);
             return true;
@@ -429,7 +429,7 @@ public sealed class MatchesPanelService(
                 continue;
             }
 
-            changed.Add($"category {categoryId}: {price?.PriceMinor.ToString(CultureInfo.InvariantCulture) ?? "none"} to {priceMinor}");
+            changed.Add($"category {categoryId}: {(price is null ? "none" : TicketingRules.AmountText(price.PriceMinor))} to {TicketingRules.AmountText(priceMinor)}");
             if (price is null)
             {
                 match.Prices.Add(new MatchPrice { CategoryId = categoryId, PriceMinor = priceMinor });

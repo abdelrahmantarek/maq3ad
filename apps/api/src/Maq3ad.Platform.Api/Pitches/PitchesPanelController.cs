@@ -3,6 +3,7 @@ using System.Text.Json;
 using Maq3ad.Platform.Api.Auth;
 using Maq3ad.Platform.Api.Common;
 using Maq3ad.Platform.Api.Http;
+using Maq3ad.Platform.Api.Panel;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -71,6 +72,17 @@ public sealed class PitchesPanelController(PitchesPanelCalendar calendar, Pitche
     [HttpPost("pitch-bookings/{id:guid}/reveal-phone")]
     public async Task<ActionResult<RevealedPhone>> RevealPhone(Guid id, CancellationToken cancellationToken) =>
         Respond(await bookings.RevealPhoneAsync(id, cancellationToken));
+
+    [HttpPatch("pitch-bookings/{id:guid}/contact")]
+    public async Task<ActionResult<PanelBooking>> CorrectContact(
+        Guid id, PanelContactCorrection request, CancellationToken cancellationToken) =>
+        Respond(await bookings.CorrectContactAsync(id, request, HttpContext.Language(), cancellationToken));
+
+    [HttpPost("pitch-bookings/{id:guid}/erase-contact")]
+    [Authorize(Policy = Policies.Admin)]
+    public async Task<ActionResult<PanelBooking>> EraseContact(
+        Guid id, CustomerEraseRequest request, CancellationToken cancellationToken) =>
+        Respond(await bookings.EraseContactAsync(id, request, cancellationToken));
 
     [HttpPost("pitch-blocks")]
     public async Task<ActionResult<PanelBlock>> Block(PanelBlockRequest request, CancellationToken cancellationToken) =>

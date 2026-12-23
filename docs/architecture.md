@@ -67,7 +67,7 @@ request rules, rate limits, security headers), `Audit/`, `Demo/`, `Dev/`, `Data/
 | Register a domain's services | `Program.cs` already calls `Add<Domain>()`; fill your `<Domain>Setup.cs` |
 | Map a domain's tables | `partial void Configure<Domain>(ModelBuilder)` declared in `PlatformDbContext`, implemented in your partial file |
 | SQL that EF cannot express | `migrationBuilder.Sql(…)` in the migration that needs it |
-| Development data | implement `IDevelopmentSeeder` |
+| Sample data for development and public demos | implement `IDevelopmentSeeder` |
 | Items of "my schedule" | implement `IScheduleSource` |
 | Something that can be paid | implement `IPaymentSubject` |
 | A change visitors see on prerendered pages | `ISiteCache.Invalidate(tags)` next to the write; it is sent after the commit |
@@ -85,12 +85,53 @@ those include the exclusion constraint and the triggers, so that no way of apply
 the protections out. Nothing migrates by itself when the application starts: `db migrate` does it, and
 `/api/health/ready` answers `503` until it has run.
 
+### Proxies and addresses
+
+The limits on signing in, registering and new guests count the visitor's address, so nobody may
+be able to choose it. A request passes these hops, and each has one duty:
+
+| Hop | Duty |
+|---|---|
+| Proxy that faces the internet | **replaces** `X-Forwarded-For` with the address it sees; it never appends to what the visitor sent |
+| Site (`apps/web`) | forwards the header as it arrived; it does not add or remove an address, so it must not be reachable from the internet directly |
+| API | reads the header from the right, past the proxies listed in `Api:TrustedProxies`; the first other address is the visitor |
+
+- The API ignores the header completely when the sender itself is not in the list (loopback always is).
+- List every hop between the internet and the API, the site's own address included. While the list is
+  empty outside development, the API warns when it starts: all visitors would share the site's address and
+  one limit, and ten wrong passwords a minute would keep everybody from signing in.
+- An IPv6 address counts as its `/64` network, because a single connection usually comes with all of it. An
+  IPv4 address counts as itself, also when it arrives in IPv6 notation.
+- List only addresses that nobody else can send from. A range that also contains visitors lets them
+  choose their address.
+- **Before each launch, try to cheat on the deployed system:** eleven wrong sign-ins with a different
+  invented `X-Forwarded-For` each must end in `429`, and a second device on another network must still be
+  able to sign in.
+
 ### Database
 
 PostgreSQL 17, schema `platform`, EF Core default (PascalCase, quoted) names, plural tables,
 `HasMaxLength` on every string, statuses stored as text from constants. Extensions:
 `btree_gist` (exclusion constraints). Local development uses the `maq3ad-dev-db` container on
-`127.0.0.1:54339`; tests create and drop throw-away databases.
+`127.0.0.1:54339`; tests create and drop throw-away databases. A deployment uses two users: one owns
+the tables and migrates, the other one runs the application (`apps/api/README.md`).
+
+### Known limits
+
+**Seats and hours can be held without paying, over and over.** A hold is free, lasts minutes and is
+limited per session: seats per order, unpaid bookings per customer. A guest session needs no proof of a person,
+and one address may open several every minute. A script that keeps opening sessions can therefore keep a
+large part of a match or of a day's hours off sale for as long as it runs. No money or data is at
+risk, and everything is free again minutes after it stops. Nothing is built against it yet, because each
+answer costs real customers something and that is the owner's choice:
+
+| Option | Stops | Costs |
+|---|---|---|
+| A challenge before the first hold (proof of work or a bot check) | scripts, at any number of addresses | a third party or extra waiting; accessibility and privacy have to be checked |
+| Signing in to hold, only while demand is high | sessions without an account | guests cannot book in those minutes; accounts need a confirmed e-mail to be worth something, and no provider is connected yet |
+| A limit of holds per address | one machine | many customers share one address on mobile networks, and they would block each other |
+
+Until then, watch the number of holds that expire unpaid.
 
 ## Customer site (`apps/web`)
 

@@ -15,6 +15,7 @@ public sealed class StaffService(
     PlatformDbContext db,
     TimeProvider time,
     SessionStore sessions,
+    TemporaryPasswords temporary,
     IPasswordHasher<AppUser> hasher,
     ILookupNormalizer normalizer,
     IDemoMode demo,
@@ -35,15 +36,15 @@ public sealed class StaffService(
     public Task<Result<StaffCreated>> CreateAsync(StaffCreateRequest request, CancellationToken cancellationToken) =>
         db.InTransactionAsync<StaffCreated>(async token =>
         {
-            var password = StaffPasswords.Temporary();
-            var created = await AddAsync(request.Name, request.Email, request.Role, password, token);
+            var created = await AddWithTemporaryPasswordAsync(request.Name, request.Email, request.Role, token);
             if (created.Failed)
             {
                 return created.Error;
             }
 
-            await audit.RecordAsync("staff.create", "staff", created.Value.Id, summary: request.Role, cancellationToken: token);
-            return new StaffCreated(PanelStaff.From(created.Value), password);
+            var (staff, password) = created.Value;
+            await audit.RecordAsync("staff.create", "staff", staff.Id, summary: request.Role, cancellationToken: token);
+            return new StaffCreated(PanelStaff.From(staff), password);
         }, cancellationToken);
 
     /// <summary>
@@ -110,7 +111,26 @@ public sealed class StaffService(
         }, cancellationToken);
     }
 
-    /// <summary>Adds the account; the caller records who did it. Also used by the command line and the seeder.</summary>
+    /// <summary>
+    /// Adds the account with a password its owner has to replace, for the panel and the command line.
+    /// The caller records who did it.
+    /// </summary>
+    internal Task<Result<(AppUser Staff, string Password)>> AddWithTemporaryPasswordAsync(
+        string name, string email, string role, CancellationToken cancellationToken) =>
+        db.InTransactionAsync<(AppUser, string)>(async token =>
+        {
+            var password = StaffPasswords.Temporary();
+            var created = await AddAsync(name, email, role, password, token);
+            if (created.Failed)
+            {
+                return created.Error;
+            }
+
+            await temporary.MarkAsync(created.Value.Id, token);
+            return (created.Value, password);
+        }, cancellationToken);
+
+    /// <summary>Adds the account with a password that is its own from the start, as the sample accounts have.</summary>
     internal async Task<Result<AppUser>> AddAsync(
         string name, string email, string role, string password, CancellationToken cancellationToken)
     {

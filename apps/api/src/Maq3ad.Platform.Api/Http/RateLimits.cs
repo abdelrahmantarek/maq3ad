@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Net;
+using System.Net.Sockets;
 using System.Threading.RateLimiting;
 using Maq3ad.Platform.Api.Auth;
 using Maq3ad.Platform.Api.Errors;
@@ -12,7 +14,7 @@ public sealed class RateLimitOptions
 
     public bool Enabled { get; set; } = true;
 
-    /// <summary>Attempts per minute and address on a <see cref="RateLimits.Sensitive"/> endpoint.</summary>
+    /// <summary>Attempts per minute and address (of IPv6 the /64) on a <see cref="RateLimits.Sensitive"/> endpoint.</summary>
     public int SensitivePerMinute { get; set; } = 10;
 
     /// <summary>New guest sessions per minute and address (many people can share one address).</summary>
@@ -95,7 +97,28 @@ public static class RateLimits
 
     private static bool IsWrite(string method) => !HttpMethods.IsGet(method) && !HttpMethods.IsHead(method);
 
-    private static string Address(HttpContext context) => context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+    private static string Address(HttpContext context) => Caller(context.Connection.RemoteIpAddress);
+
+    /// <summary>
+    /// Whom an address stands for. An IPv6 connection comes with a /64 of its own, so whoever sits behind it could take a
+    /// new address for every attempt: the whole network counts as one. IPv4 addresses are the same in either notation.
+    /// </summary>
+    internal static string Caller(IPAddress? address)
+    {
+        if (address is null)
+        {
+            return "unknown";
+        }
+
+        if (address.AddressFamily != AddressFamily.InterNetworkV6 || address.IsIPv4MappedToIPv6)
+        {
+            return address.MapToIPv4().ToString();
+        }
+
+        var bytes = address.GetAddressBytes();
+        Array.Clear(bytes, 8, 8);
+        return $"{new IPAddress(bytes)}/64";
+    }
 
     /// <summary>
     /// The cookie as sent: the limiter runs before authentication so that a flood never reaches the

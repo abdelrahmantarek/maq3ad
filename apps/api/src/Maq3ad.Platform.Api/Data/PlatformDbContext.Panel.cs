@@ -10,6 +10,8 @@ public sealed partial class PlatformDbContext
 
     public DbSet<StaffRecoveryCode> StaffRecoveryCodes => Set<StaffRecoveryCode>();
 
+    public DbSet<StaffTemporaryPassword> StaffTemporaryPasswords => Set<StaffTemporaryPassword>();
+
     public DbSet<MaintenanceRun> MaintenanceRuns => Set<MaintenanceRun>();
 
     partial void ConfigurePanel(ModelBuilder builder)
@@ -28,6 +30,13 @@ public sealed partial class PlatformDbContext
             code.Property(row => row.Hash).HasMaxLength(RecoveryCodes.HashBytes);
             code.HasIndex(row => row.UserId);
             code.HasOne<AppUser>().WithMany().HasForeignKey(row => row.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<StaffTemporaryPassword>(password =>
+        {
+            password.HasKey(row => row.UserId);
+            password.Property(row => row.UserId).ValueGeneratedNever();
+            password.HasOne<AppUser>().WithOne().HasForeignKey<StaffTemporaryPassword>(row => row.UserId).OnDelete(DeleteBehavior.Cascade);
         });
 
         builder.Entity<MaintenanceRun>(run =>

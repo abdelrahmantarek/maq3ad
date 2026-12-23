@@ -4,6 +4,7 @@ using Maq3ad.Platform.Api.Data;
 using Maq3ad.Platform.Api.Schedule;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace Maq3ad.Platform.Api.Panel;
 
@@ -67,8 +68,13 @@ internal sealed class AccessCommand(PlatformDbContext db, SessionStore sessions,
 /// The way in when the panel cannot help: the first admin of a new installation, and an admin who
 /// lost both the phone and the recovery codes.
 /// </summary>
-internal sealed class StaffCommand(PlatformDbContext db, StaffService staff, PasswordCheck passwords, ILookupNormalizer normalizer)
-    : IConsoleCommand
+internal sealed class StaffCommand(
+    PlatformDbContext db,
+    StaffService staff,
+    PasswordCheck passwords,
+    TemporaryPasswords temporary,
+    ILookupNormalizer normalizer,
+    IOptions<PanelOptions> options) : IConsoleCommand
 {
     public string Name => "staff";
 
@@ -87,15 +93,14 @@ internal sealed class StaffCommand(PlatformDbContext db, StaffService staff, Pas
 
     private async Task<int> CreateAsync(string email, string name, CancellationToken cancellationToken)
     {
-        var password = StaffPasswords.Temporary();
-        var created = await staff.AddAsync(name, email, StaffRoles.Admin, password, cancellationToken);
+        var created = await staff.AddWithTemporaryPasswordAsync(name, email, StaffRoles.Admin, cancellationToken);
         if (created.Failed)
         {
             Console.Error.WriteLine(created.Error.Def.En);
             return 1;
         }
 
-        Console.WriteLine($"Temporary password (shown once): {password}");
+        Print(created.Value.Password);
         return 0;
     }
 
@@ -105,8 +110,14 @@ internal sealed class StaffCommand(PlatformDbContext db, StaffService staff, Pas
         var password = StaffPasswords.Temporary();
         var found = await db.InTransactionAsync<bool>(async token =>
         {
-            var user = await db.Users.SingleOrDefaultAsync(
-                row => row.NormalizedEmail == normalized && row.Kind == UserKinds.Staff, token);
+            // Locked, so that a password change that is under way ends before the reset or is refused after it.
+            var user = await db.Users
+                .FromSql(
+                    $"""
+                    SELECT * FROM platform."Users"
+                    WHERE "NormalizedEmail" = {normalized} AND "Kind" = {UserKinds.Staff} FOR UPDATE
+                    """)
+                .SingleOrDefaultAsync(token);
             if (user is null)
             {
                 return false;
@@ -115,6 +126,7 @@ internal sealed class StaffCommand(PlatformDbContext db, StaffService staff, Pas
             await staff.ResetTwoFactorAsync(user, token);
             await db.SaveChangesAsync(token);
             await passwords.SetAsync(user.Id, password, token);
+            await temporary.MarkAsync(user.Id, token);
             return true;
         }, cancellationToken);
         if (found.Failed || !found.Value)
@@ -123,7 +135,13 @@ internal sealed class StaffCommand(PlatformDbContext db, StaffService staff, Pas
             return 1;
         }
 
-        Console.WriteLine($"Temporary password (shown once): {password}");
+        Print(password);
         return 0;
+    }
+
+    private void Print(string password)
+    {
+        Console.WriteLine($"Temporary password (shown once): {password}");
+        Console.WriteLine($"It works for {options.Value.TemporaryPasswordHours} hours and has to be replaced at the first sign-in.");
     }
 }

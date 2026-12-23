@@ -30,6 +30,11 @@ phone numbers outside this repository, somewhere that works when the server does
 
 When in doubt, take the higher level and lower it later.
 
+Attempts to get into accounts are in the log of the API under two fixed names, with the id of the
+account and never its address: `PasswordRefused` (every password that was not accepted, and why) and
+`AccountPaused` (five wrong ones in a row). Many accounts in a short time means that somebody is
+trying one password on all of them.
+
 ## Steps
 
 ### 1. Write down the time
@@ -44,7 +49,7 @@ Pick what applies; the order is from the narrowest to the widest.
 | Situation | Action |
 |---|---|
 | One staff account | Panel → Staff → deactivate the account. Its sessions stop at the next request. Before it is enabled again, reset its password and two-factor from the server: `staff reset <e-mail>`. |
-| One customer account | The customer changes the password (other sessions stop), or staff erase the account when the customer asks. |
+| One customer account | The customer changes the password, or resets it by e-mail when they cannot sign in. Either one ends the account's other sessions and stops its calendar subscription link; the customer makes a new link afterwards. Staff erase the account when the customer asks. |
 | Unclear who is inside, or session or signing keys leaked | Revoke everything (below). |
 | The database password leaked | Change it in PostgreSQL and in the server's settings, restart, then revoke everything. |
 | The hole is still open | Take the API offline. A closed site is better than an open leak. |
@@ -71,8 +76,9 @@ dotnet Maq3ad.Platform.Api.dll staff create-admin <e-mail> <name>
 ```
 
 Both print a temporary password once. The first also ends the account's sessions and makes it set
-up two-factor again. Hand the password over in person or by phone, and have it changed after the
-first sign-in.
+up two-factor again. Hand the password over in person or by phone. It works for 72 hours
+(`Panel:TemporaryPasswordHours`), and the panel shows nothing until its owner has replaced it. When it
+ran out unused, run `staff reset` again.
 
 ### 3. Call the lawyer
 
@@ -96,9 +102,17 @@ limit who can open them: they contain personal data too.
 
 - Which rows, which columns, how many people. `docs/data-map.md` says where each kind of
   personal data lives and who can see it.
-- For a staff account: filter the audit log by its id. `customer.view`, `customer.reveal` and
-  `customer.export` are the entries that mean personal data was shown; `customer.erase` means it
-  was removed. `staff.signIn` gives the times.
+- For a staff account: filter the audit log by its id. These entries mean that personal data was
+  shown: `customer.view`, `customer.reveal`, `customer.export`, `ticketOrder.revealPhone` and
+  `pitchBooking.revealPhone`. `customer.erase` means it was removed. Lists of bookings, orders and
+  customers show names next to masked phones and leave no entry.
+- When that account signed in: `staff.signIn`, and `staff.signInRecovery` for a sign-in with a
+  recovery code instead of the authenticator. Ask the person about every one of the latter.
+- Attempts that failed are in the API log, not in the audit log, one line each. For the password:
+  `PasswordRefused … staff <id>`, and `AccountPaused` for the fifth in a row; without an id the address
+  belongs to no staff account, or to one that is switched off. For what comes after a right password:
+  `Panel sign-in refused for <id>`, with the reason: a wrong code, paused codes, or a temporary
+  password that has expired.
 - For a customer account: its own bookings and contact details only.
 - What was **not** touched, and how that is known. "No evidence" and "evidence of nothing" are
   different answers; write down which one it is.
@@ -128,6 +142,8 @@ most three changes with an owner and a date. Delete the evidence copies when the
 they are no longer needed.
 
 ## What to prepare before launch
+
+The settings and promises to check are in `apps/api/README.md`, "Before the first public launch". For this procedure:
 
 - The names and phone numbers of the three roles.
 - A tested restore of a backup.

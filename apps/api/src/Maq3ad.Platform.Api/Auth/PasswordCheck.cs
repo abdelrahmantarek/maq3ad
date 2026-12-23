@@ -12,7 +12,8 @@ namespace Maq3ad.Platform.Api.Auth;
 /// time, so an answer never tells whether an address has an account.
 /// </summary>
 public sealed class PasswordCheck(
-    PlatformDbContext db, UserManager<AppUser> users, IPasswordHasher<AppUser> hasher, TimeProvider time)
+    PlatformDbContext db, UserManager<AppUser> users, IPasswordHasher<AppUser> hasher, TimeProvider time,
+    ILogger<PasswordCheck> logger)
 {
     public const int MaxFailures = 5;
     public const int MinLength = 8;
@@ -32,16 +33,19 @@ public sealed class PasswordCheck(
     /// <summary>The open account of this kind (<see cref="UserKinds"/>) with this e-mail and password.</summary>
     public async Task<Result<AppUser>> SignInAsync(string? email, string? password, string kind, CancellationToken cancellationToken)
     {
-        var normalized = users.NormalizeEmail(email?.Trim());
-        var user = await db.Users.AsNoTracking().SingleOrDefaultAsync(row =>
+        var address = email?.Trim();
+        var normalized = string.IsNullOrEmpty(address) || !PlainText.IsLine(address) ? null : users.NormalizeEmail(address);
+        var user = normalized is null ? null : await db.Users.AsNoTracking().SingleOrDefaultAsync(row =>
             row.NormalizedEmail == normalized && row.Kind == kind && row.Active && row.ErasedAt == null, cancellationToken);
-        return await VerifyAsync(user, password, cancellationToken) ? user! : AuthErrors.InvalidCredentials;
+        return await VerifyAsync(user, password, "sign-in", kind, cancellationToken) ? user! : AuthErrors.InvalidCredentials;
     }
 
     /// <summary>Whether the signed-in user knows the password; counts failures like a sign-in.</summary>
-    public async Task<bool> ConfirmAsync(Guid userId, string? password, CancellationToken cancellationToken) =>
-        await VerifyAsync(
-            await db.Users.AsNoTracking().SingleOrDefaultAsync(row => row.Id == userId, cancellationToken), password, cancellationToken);
+    public async Task<bool> ConfirmAsync(Guid userId, string? password, CancellationToken cancellationToken)
+    {
+        var user = await db.Users.AsNoTracking().SingleOrDefaultAsync(row => row.Id == userId, cancellationToken);
+        return await VerifyAsync(user, password, "confirmation", user?.Kind ?? "unknown", cancellationToken);
+    }
 
     /// <summary>
     /// Stores a new password and signs the user out everywhere, by changing the security stamp.
@@ -60,20 +64,33 @@ public sealed class PasswordCheck(
         return stamp;
     }
 
-    private async Task<bool> VerifyAsync(AppUser? user, string? password, CancellationToken cancellationToken)
+    private async Task<bool> VerifyAsync(
+        AppUser? user, string? password, string purpose, string kind, CancellationToken cancellationToken)
     {
         if (db.Database.CurrentTransaction is not null)
         {
             throw new InvalidOperationException("Check passwords before the transaction: a rollback would forget the failed attempt.");
         }
 
-        var counted = await CountAttemptAsync(user?.Id ?? Guid.Empty, cancellationToken);
+        var failures = await CountAttemptAsync(user?.Id ?? Guid.Empty, cancellationToken);
+        var counted = failures is not null;
         // Hash in every case, also for unknown addresses and paused accounts.
         var candidate = password is { Length: <= MaxLength } ? password : "";
         var (owner, hash) = counted ? (user!, user!.PasswordHash!) : (Nobody, NobodysHash.Value);
         var matches = hasher.VerifyHashedPassword(owner, hash, candidate) != PasswordVerificationResult.Failed;
         if (!counted || !matches)
         {
+            // By id and never by address: people mistype it, and sometimes type their password there.
+            logger.LogWarning(
+                SecurityEvents.PasswordRefused, "PasswordRefused at {Purpose}: {Reason}, {Kind} {UserId}",
+                purpose, user?.PasswordHash is null ? "no such account" : counted ? "wrong password" : "account paused", kind, user?.Id);
+            if (failures == MaxFailures)
+            {
+                logger.LogWarning(
+                    SecurityEvents.AccountPaused, "AccountPaused for {Minutes} minutes after {Failures} wrong passwords: {Kind} {UserId}",
+                    (int)Pause.TotalMinutes, MaxFailures, kind, user!.Id);
+            }
+
             return false;
         }
 
@@ -86,17 +103,20 @@ public sealed class PasswordCheck(
     /// <summary>
     /// Takes one of the five attempts before the password is looked at, and takes it as failed until it turns out
     /// right. One conditional statement, so that guesses sent all at once cannot get in before the count.
-    /// False when the account is paused or has no password.
+    /// Returns which attempt in a row this is, the fifth pauses the account; null when it is already paused or has no
+    /// password.
     /// </summary>
-    private async Task<bool> CountAttemptAsync(Guid userId, CancellationToken cancellationToken)
+    private async Task<int?> CountAttemptAsync(Guid userId, CancellationToken cancellationToken)
     {
         var now = time.Now();
-        var pausedUntil = now + Pause;
-        return await db.Users
-            .Where(row => row.Id == userId && row.PasswordHash != null && (row.LockoutEnd == null || row.LockoutEnd <= now))
-            .ExecuteUpdateAsync(set => set
-                .SetProperty(row => row.LockoutEnd, row => row.AccessFailedCount + 1 >= MaxFailures ? pausedUntil : null)
-                .SetProperty(row => row.AccessFailedCount, row => row.AccessFailedCount + 1 >= MaxFailures ? 0 : row.AccessFailedCount + 1),
-                cancellationToken) == 1;
+        var counted = await db.Database.SqlQuery<int>(
+            $"""
+            UPDATE platform."Users" SET
+              "LockoutEnd" = CASE WHEN "AccessFailedCount" + 1 >= {MaxFailures} THEN {now + Pause} END,
+              "AccessFailedCount" = CASE WHEN "AccessFailedCount" + 1 >= {MaxFailures} THEN 0 ELSE "AccessFailedCount" + 1 END
+            WHERE "Id" = {userId} AND "PasswordHash" IS NOT NULL AND ("LockoutEnd" IS NULL OR "LockoutEnd" <= {now})
+            RETURNING CASE WHEN "AccessFailedCount" = 0 THEN {MaxFailures} ELSE "AccessFailedCount" END AS "Value"
+            """).ToListAsync(cancellationToken);
+        return counted.Count == 0 ? null : counted[0];
     }
 }

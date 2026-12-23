@@ -215,7 +215,10 @@ public sealed class PitchSeamTests(TestApp app) : PitchTest(app), IClassFixture<
             });
 
             walkIn.Expect(201);
-            foreach (var typed in new[] { "Realname", "1001234567", "1007654321", "doorbell", "knee" })
+            var corrected = await staff.PatchAsync($"pitch-bookings/{walkIn.Text("id")}/contact",
+                new { name = "Realname Corrected", phone = "+201007654322", version = walkIn.Number("version") });
+            corrected.Expect(200);
+            foreach (var typed in new[] { "Realname", "1001234567", "1007654321", "1007654322", "doorbell", "knee" })
             {
                 Assert.Empty(await App.FindTextAsync(typed));
             }
