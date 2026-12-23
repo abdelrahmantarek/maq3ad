@@ -10,6 +10,12 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   reactCompiler: true,
   poweredByHeader: false,
+  images: {
+    formats: ["image/avif", "image/webp"],
+    qualities: [70, 75],
+    // Our own pictures only: nothing is fetched from another address.
+    remotePatterns: [],
+  },
   transpilePackages: ["@maq3ad/seatmap"],
   turbopack: {
     rules: {

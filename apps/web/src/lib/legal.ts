@@ -10,6 +10,52 @@ export const TERMS_VERSION = "2026-12";
 /** "Last updated" on the legal pages (a calendar date). */
 export const LEGAL_UPDATED = "2026-12-23";
 
+/**
+ * The rules the legal pages and the home page state in words. They repeat the server's
+ * defaults (`Ticketing`, `Pitches`, `Sessions` and `Retention` settings): a deployment that
+ * changes one of those changes it here too, checks the sentence around it (Arabic nouns
+ * follow the number) and publishes a new version. Screens that book something never read
+ * this; they show the `policy` the server sends.
+ */
+export const statedRules = {
+  minAge: 18,
+  maxSeats: 6,
+  holdMinutes: 10,
+  paymentMinutes: 5,
+  ticketCancelHours: 48,
+  pitchCancelHours: 6,
+  pitchMaxHours: 4,
+  pitchAheadDays: 14,
+  sessionDays: 30,
+  unpaidContactHours: 24,
+  finishedContactDays: 30,
+  idleGuestDays: 30,
+  inactiveAccountDays: 90,
+  serverLogDays: 14,
+  staffLogMonths: 12,
+  backupDays: 30,
+  replyDays: 6,
+} as const;
+
+/** A part of a legal page. Texts may hold {placeholders}: see components/legal/values.tsx. */
+export type LegalSection = {
+  /** Its anchor, the same in both languages. */
+  id: string;
+  title: string;
+  text?: string[];
+  list?: string[];
+  table?: { head: string[]; rows: string[][] };
+  after?: string[];
+};
+
+export type LegalDocument = {
+  title: string;
+  /** For search engines and shared links. */
+  description: string;
+  intro: string;
+  sections: LegalSection[];
+};
+
 /** Stand-in visitor used while the site runs in demo mode; none of it belongs to anyone. */
 export const sampleContact: Record<Locale, { name: string; phone: string }> = {
   ar: { name: "زائر تجريبي", phone: "+201000000000" },

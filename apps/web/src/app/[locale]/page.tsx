@@ -1,30 +1,43 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { LinkButton } from "@/components/ui/button";
+import { Suspense } from "react";
+import { Hero } from "@/components/home/hero";
+import { HowItWorks } from "@/components/home/how-it-works";
 import { Page } from "@/components/ui/page";
 import HomeMatches from "@/features/matches/components/HomeMatches";
 import HomePitches from "@/features/pitches/components/HomePitches";
 import HomeNextUp from "@/features/schedule/components/HomeNextUp";
 import { getDictionary, isLocale } from "@/i18n";
-import { localePath } from "@/lib/routes";
+import { pageMetadata } from "@/lib/seo";
+
+export async function generateMetadata({ params }: PageProps<"/[locale]">): Promise<Metadata> {
+  const { locale } = await params;
+  if (!isLocale(locale)) return {};
+  return pageMetadata({ locale, path: "/", index: true });
+}
 
 export default async function HomePage({ params }: PageProps<"/[locale]">) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
-  const { common: t } = await getDictionary(locale);
+  const { common, home } = await getDictionary(locale);
   return (
-    <Page>
-      <h1 className="text-4xl">{t.tagline}</h1>
-      <div className="mt-6 mb-12 flex flex-wrap gap-3">
-        <LinkButton size="lg" href={localePath(locale, "/matches")}>
-          {t.nav.matches}
-        </LinkButton>
-        <LinkButton size="lg" variant="secondary" href={localePath(locale, "/pitches")}>
-          {t.nav.pitches}
-        </LinkButton>
+    <Page width="bleed">
+      <Hero locale={locale} title={common.tagline} t={home.hero} />
+      <div className="shell pt-6 pb-16 md:pt-10 md:pb-24">
+        {/* Each slot reads its own data; a slow one never holds the page back. */}
+        <Suspense>
+          <HomeNextUp locale={locale} />
+        </Suspense>
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-14 md:gap-20">
+          <Suspense>
+            <HomeMatches locale={locale} />
+          </Suspense>
+          <Suspense>
+            <HomePitches locale={locale} />
+          </Suspense>
+          <HowItWorks locale={locale} t={home.how} />
+        </div>
       </div>
-      <HomeNextUp locale={locale} />
-      <HomeMatches locale={locale} />
-      <HomePitches locale={locale} />
     </Page>
   );
 }
