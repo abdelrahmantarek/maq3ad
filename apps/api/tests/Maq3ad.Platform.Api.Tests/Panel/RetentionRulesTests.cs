@@ -18,7 +18,6 @@ public sealed class RetentionRulesTests
         Assert.Equal(Now.AddDays(-30), Demo.IdleGuest);
         Assert.Equal(Now.AddDays(-90), Demo.InactiveMember);
         Assert.Equal(new DateTimeOffset(2026, 3, 31, 1, 0, 0, TimeSpan.Zero), Demo.Audit);
-        Assert.Null(Options.Problem());
     }
 
     [Theory]
@@ -63,17 +62,20 @@ public sealed class RetentionRulesTests
     }
 
     [Theory]
-    [InlineData("2027-03-31T00:59:00Z", "2027-03-31T01:00:00Z")]
-    [InlineData("2027-03-31T01:00:00Z", "2027-04-01T01:00:00Z")]
-    [InlineData("2027-03-31T23:30:00Z", "2027-04-01T01:00:00Z")]
-    public void The_daily_run_is_always_ahead(string now, string next) =>
-        Assert.Equal(DateTimeOffset.Parse(next), RetentionRules.NextRunAfter(DateTimeOffset.Parse(now), hour: 1));
+    [InlineData("2027-03-31T00:59:00Z", "2027-03-30T01:00:00Z")]
+    [InlineData("2027-03-31T01:00:00Z", "2027-03-31T01:00:00Z")]
+    [InlineData("2027-03-31T23:30:00Z", "2027-03-31T01:00:00Z")]
+    public void The_daily_slot_is_the_last_one_that_passed(string now, string slot) =>
+        Assert.Equal(DateTimeOffset.Parse(slot), RetentionRules.LatestSlot(DateTimeOffset.Parse(now), hour: 1));
 
     [Fact]
     public void Periods_that_would_erase_live_data_are_refused()
     {
-        Assert.Contains("UnpaidContactHours", new RetentionOptions { UnpaidContactHours = 0 }.Problem());
-        Assert.Contains("AuditMonths", new RetentionOptions { AuditMonths = -1 }.Problem());
-        Assert.Contains("RunAtHour", new RetentionOptions { RunAtHour = 24 }.Problem());
+        Assert.Contains("UnpaidContactHours", Assert.Single(Check(new RetentionOptions { UnpaidContactHours = 0 })));
+        Assert.Contains("AuditMonths", Assert.Single(Check(new RetentionOptions { AuditMonths = -1 })));
+        Assert.Contains("RunAtHour", Assert.Single(Check(new RetentionOptions { RunAtHour = 24 })));
+        Assert.Empty(Check(new RetentionOptions()));
     }
+
+    private static IEnumerable<string> Check(RetentionOptions options) => RetentionOptions.Check(options, null!);
 }

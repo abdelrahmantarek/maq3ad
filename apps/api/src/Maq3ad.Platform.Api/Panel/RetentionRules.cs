@@ -6,49 +6,45 @@ public sealed class RetentionOptions
     public const string Section = "Retention";
 
     /// <summary>Turns the daily job off; the command line still works.</summary>
-    public bool Enabled { get; init; } = true;
+    public bool Enabled { get; set; } = true;
 
     /// <summary>The UTC hour the daily job runs at.</summary>
-    public int RunAtHour { get; init; } = 1;
+    public int RunAtHour { get; set; } = 1;
 
     /// <summary>Contact details of a booking or an order that was never paid.</summary>
-    public int UnpaidContactHours { get; init; } = 24;
+    public int UnpaidContactHours { get; set; } = 24;
 
     /// <summary>Contact details of a paid booking, counted from the end of the match or slot.</summary>
-    public int FinishedContactDays { get; init; } = 30;
+    public int FinishedContactDays { get; set; } = 30;
 
     /// <summary>A guest who never booked anything, counted from the last activity.</summary>
-    public int IdleGuestDays { get; init; } = 30;
+    public int IdleGuestDays { get; set; } = 30;
 
     /// <summary>Guests with old bookings always, and members in demo mode only.</summary>
-    public int InactiveAccountDays { get; init; } = 90;
+    public int InactiveAccountDays { get; set; } = 90;
 
-    public int AuditMonths { get; init; } = 12;
+    public int AuditMonths { get; set; } = 12;
 
-    /// <summary>The reason the settings cannot be used, or null.</summary>
-    public string? Problem()
+    internal static IEnumerable<string> Check(RetentionOptions options, IHostEnvironment environment)
     {
-        if (RunAtHour is < 0 or > 23)
+        if (options.RunAtHour is < 0 or > 23)
         {
-            return $"{Section}:{nameof(RunAtHour)} must be between 0 and 23.";
+            yield return $"{Section}:{nameof(RunAtHour)} must be between 0 and 23.";
         }
+
         // Zero would erase live data on the first run, so every period is at least one unit.
         (string Name, int Value)[] periods =
         [
-            (nameof(UnpaidContactHours), UnpaidContactHours),
-            (nameof(FinishedContactDays), FinishedContactDays),
-            (nameof(IdleGuestDays), IdleGuestDays),
-            (nameof(InactiveAccountDays), InactiveAccountDays),
-            (nameof(AuditMonths), AuditMonths),
+            (nameof(UnpaidContactHours), options.UnpaidContactHours),
+            (nameof(FinishedContactDays), options.FinishedContactDays),
+            (nameof(IdleGuestDays), options.IdleGuestDays),
+            (nameof(InactiveAccountDays), options.InactiveAccountDays),
+            (nameof(AuditMonths), options.AuditMonths),
         ];
-        foreach (var (name, value) in periods)
+        foreach (var (name, _) in periods.Where(period => period.Value < 1))
         {
-            if (value < 1)
-            {
-                return $"{Section}:{name} must be at least 1.";
-            }
+            yield return $"{Section}:{name} must be at least 1.";
         }
-        return null;
     }
 }
 
@@ -91,11 +87,11 @@ public static class RetentionRules
         return cutoff is { } limit && account.LastActivityAt < limit;
     }
 
-    /// <summary>The next time the daily job is due, always in the future.</summary>
-    public static DateTimeOffset NextRunAfter(DateTimeOffset now, int hour)
+    /// <summary>The scheduled moment the daily job should have run at by now.</summary>
+    public static DateTimeOffset LatestSlot(DateTimeOffset now, int hour)
     {
         var utc = now.ToUniversalTime();
         var today = new DateTimeOffset(utc.Year, utc.Month, utc.Day, hour, 0, 0, TimeSpan.Zero);
-        return today > utc ? today : today.AddDays(1);
+        return today <= utc ? today : today.AddDays(-1);
     }
 }

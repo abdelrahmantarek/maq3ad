@@ -25,6 +25,8 @@ public static class Totp
 
     public static long StepAt(DateTimeOffset at) => at.ToUnixTimeSeconds() / StepSeconds;
 
+    public static DateTimeOffset StartOf(long step) => DateTimeOffset.FromUnixTimeSeconds(step * StepSeconds);
+
     public static string CodeAt(byte[] secret, DateTimeOffset at) => CodeForStep(secret, StepAt(at));
 
     public static string CodeForStep(byte[] secret, long step)

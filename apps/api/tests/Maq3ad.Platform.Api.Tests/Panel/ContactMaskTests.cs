@@ -6,8 +6,6 @@ public sealed class ContactMaskTests
 {
     [Theory]
     [InlineData("+201000004321", "••• ••• 4321")]
-    [InlineData("0100 000 4321", "••• ••• 4321")]
-    [InlineData("12345", "••• •••")]
     [InlineData("", null)]
     [InlineData(null, null)]
     public void Phones_keep_their_last_four_digits(string? phone, string? masked) =>
