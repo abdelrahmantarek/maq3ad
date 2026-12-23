@@ -38,6 +38,7 @@ export function PitchList({ pitches, areas }: { pitches: PitchSummary[]; areas: 
 
   const filters: PitchFilters = { ...inAddress, q: typed ?? inAddress.q };
   const shown = filterPitches(pitches, filters);
+  const sportFilter = useRef<HTMLDivElement>(null);
   const offered = sports.filter((sport) => pitches.some((pitch) => pitch.sport === sport));
 
   function apply(change: Partial<PitchFilters>) {
@@ -56,6 +57,15 @@ export function PitchList({ pitches, areas }: { pitches: PitchSummary[]; areas: 
     apply(noFilters);
   }
 
+  // On a phone the sports scroll sideways: the chosen one must be in sight, also from a link.
+  useEffect(() => {
+    const track = sportFilter.current?.querySelector("[role=radiogroup]");
+    const current = track?.querySelector("input:checked")?.closest("label");
+    if (!track || !current) return;
+    const [around, inside] = [track.getBoundingClientRect(), current.getBoundingClientRect()];
+    track.scrollBy({ left: inside.left + inside.width / 2 - (around.left + around.width / 2) });
+  }, [filters.sport]);
+
   useEffect(
     () => () => {
       // A pause that ends after leaving must not touch the next page's address.
@@ -68,15 +78,17 @@ export function PitchList({ pitches, areas }: { pitches: PitchSummary[]; areas: 
   return (
     <div className="grid grid-cols-1 gap-5 md:gap-6">
       <section aria-label={t.list.filters} className="grid grid-cols-1 gap-3">
-        <Segmented<Sport | "all">
-          label={t.list.sport}
-          value={filters.sport ?? "all"}
-          onChange={(sport) => apply({ sport: sport === "all" ? null : sport })}
-          options={[
-            { value: "all", label: t.list.allSports },
-            ...offered.map((sport) => ({ value: sport, label: t.sports[sport] })),
-          ]}
-        />
+        <div ref={sportFilter}>
+          <Segmented<Sport | "all">
+            label={t.list.sport}
+            value={filters.sport ?? "all"}
+            onChange={(sport) => apply({ sport: sport === "all" ? null : sport })}
+            options={[
+              { value: "all", label: t.list.allSports },
+              ...offered.map((sport) => ({ value: sport, label: t.sports[sport] })),
+            ]}
+          />
+        </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_14rem_auto] lg:items-center">
           <Input
             type="search"

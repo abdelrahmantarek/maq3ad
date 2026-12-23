@@ -35,6 +35,15 @@ test("filters narrow the list, live in the address and survive a reload", async 
   await expect(seen(page, cards)).toHaveCount(8);
 });
 
+test("a link to a filtered list shows which sport is chosen", async ({ page }) => {
+  for (const lang of ["ar", "en"]) {
+    await page.goto(`/${lang}/pitches?sport=basketball`);
+    await expect(seen(page, cards)).toHaveCount(1);
+    const chosen = page.locator("input[value=basketball]").locator("xpath=..");
+    await expect(chosen).toBeInViewport({ ratio: 0.9 });
+  }
+});
+
 test("a filtered list is still there after opening a pitch and going back", async ({ page }) => {
   await page.goto("/ar/pitches");
   await page.getByLabel("المنطقة").selectOption({ index: 1 });

@@ -116,7 +116,7 @@ function OpenMoveDialog({ booking, state, onClose }: Props) {
                     <label
                       key={slot.startsAt}
                       className={cx(
-                        "grid min-h-12 content-center rounded-control border px-3 py-2 text-center text-sm font-bold transition-colors",
+                        "grid min-h-12 content-center rounded-control border px-3 py-2 text-center text-sm font-bold text-balance transition-colors",
                         "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent-text",
                         on ? "border-accent bg-accent text-accent-ink" : "border-pitch bg-pitch-soft hover:border-pitch-text",
                       )}
