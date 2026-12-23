@@ -278,6 +278,10 @@ For work on a timer derive from `PeriodicWorker` (`Workers:Enabled` switches all
 | `IAuditLog` | `RecordAsync("pitchBooking.move", "pitchBooking", id, code, summary)` in the same transaction as the change, or before returning personal data. Ids and references only, never a name |
 | `IMailer` | `SendAsync(new MailMessage(to, kind, subject, text), token)`; never rely on delivery |
 
+A link in an e-mail that carries a secret puts it behind the `#`, where neither a server log nor a
+`Referer` header sees it: `{SiteUrl}/{locale}/reset-password#userId={id}&token={token}`, and the same for
+`verify-email`. The page reads the secret and posts it.
+
 Text that staff write (a reason, a note) is stored as written, also in demo mode; text from
 customers goes through `FreeText`.
 
