@@ -114,6 +114,27 @@ export async function toPayment(page: Page, lang: Lang): Promise<void> {
 
 export const payButton = (page: Page, lang: Lang) => page.getByRole("button", { name: words[lang].pay });
 
+/** A phone in Safari with its bars, where a script's focus() does not scroll the page. */
+export async function likeSafariOnPhone(page: Page): Promise<void> {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await page.addInitScript(() => {
+    const focus = HTMLElement.prototype.focus;
+    HTMLElement.prototype.focus = function (options) {
+      focus.call(this, { ...options, preventScroll: true });
+    };
+  });
+}
+
+/** On screen and not under the header or the bottom bar: a tap on its middle reaches it. */
+export async function expectWithinReach(target: Locator): Promise<void> {
+  const reached = () =>
+    target.evaluate((node) => {
+      const { x, y, width, height } = node.getBoundingClientRect();
+      return node.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+    });
+  await expect.poll(reached).toBe(true);
+}
+
 /** The whole journey, up to the confirmed booking's own page. */
 export async function bookPitch(page: Page, lang: Lang, count = 1): Promise<void> {
   await hold(page, lang, count);

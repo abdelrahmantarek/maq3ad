@@ -21,6 +21,7 @@ import { fill, plural } from "@/lib/text";
 import { pitchesApi, type PitchDetail, type Slot } from "../api";
 import { checkoutPath } from "../domain/booking";
 import { chooseDay, dayState, nextOpenDay } from "../domain/days";
+import { focusOnScreen } from "../domain/focus";
 import { isBookable, longestRun, selectedSlots, selectionTotal, tapSlot, type Selection } from "../domain/selection";
 import { useAvailability } from "../hooks/use-availability";
 import { rememberBooking, rememberQuote } from "../hooks/use-booking";
@@ -122,13 +123,13 @@ export function BookingArea({ pitch, children }: { pitch: PitchDetail; children:
         await reload();
         setSelection(null);
         setRefused({ text: problemText(error) });
-        heading.current?.focus();
+        focusOnScreen(heading.current);
       } else if (code === "pitch_inactive") {
         await reload();
-        heading.current?.focus();
+        focusOnScreen(heading.current);
       } else if (code === "too_many_holds") {
         setRefused({ text: problemText(error), toBookings: true });
-        heading.current?.focus();
+        focusOnScreen(heading.current);
       } else {
         toast({ message: problemText(error), tone: "danger" });
       }

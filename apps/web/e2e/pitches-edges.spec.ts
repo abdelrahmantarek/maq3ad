@@ -4,8 +4,10 @@ import {
   choose,
   editBooking,
   expect,
+  expectWithinReach,
   freeRun,
   hold,
+  likeSafariOnPhone,
   live,
   openPitch,
   payButton,
@@ -166,6 +168,34 @@ test.describe("checkout", () => {
     await expect(page.getByRole("heading", { name: "انتهت المهلة" })).toBeVisible();
     await expect(payButton(page, "ar")).toHaveCount(0);
     await expect(page.getByText("لم يُخصم أي مبلغ").filter({ visible: true })).toBeVisible();
+  });
+
+  test("a new step starts on screen, with the focus on its title", async ({ page }) => {
+    await likeSafariOnPhone(page);
+    await openPitch(page, "ar");
+    await hold(page, "ar");
+    await toPayment(page, "ar");
+    await expect(page.getByRole("heading", { name: "الدفع التجريبي" })).toBeFocused();
+    await expectWithinReach(payButton(page, "ar"));
+
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await page.clock.fastForward(5 * 60_000 + 1000);
+    const ended = page.getByRole("heading", { name: "انتهت المهلة" });
+    await expect(ended).toBeFocused();
+    await expectWithinReach(ended);
+    await expectWithinReach(page.getByRole("link", { name: "اختر وقتًا من جديد" }));
+  });
+
+  test("opening an unfinished booking leaves the focus and the scroll alone", async ({ page }) => {
+    await openPitch(page, "en");
+    await hold(page, "en");
+    await toPayment(page, "en");
+    const checkout = page.url();
+    await page.goto("/en/pitches");
+    await page.goto(checkout);
+    await expect(payButton(page, "en")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Demo payment" })).not.toBeFocused();
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
   });
 
   test("a declined payment can be tried again, and a double press pays once", async ({ page }) => {

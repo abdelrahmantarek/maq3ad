@@ -22,6 +22,7 @@ import { outdatedQuote, rememberBooking, useBooking } from "../hooks/use-booking
 import { useIntent, withSession } from "../hooks/use-intent";
 import { useLabels } from "../hooks/use-labels";
 import { useProblemText } from "../hooks/use-problem-text";
+import { useStepStart } from "../hooks/use-step-start";
 import { BookingFallback } from "./BookingFallback";
 import { BookingPrice, BookingTime, Fact } from "./BookingFacts";
 import { CheckoutDetails } from "./CheckoutDetails";
@@ -38,8 +39,10 @@ export function PitchCheckout({ bookingId }: { bookingId: string }) {
   const state = useBooking(bookingId);
   const { booking } = state;
   const step = booking ? checkoutStep(booking.status) : null;
-  /** The step changed under the visitor's hands, so the new one takes the focus. */
-  const [advanced, setAdvanced] = useState(false);
+  /** The step this page opened on. Any other one came later, and has to be brought on screen. */
+  const [opened, setOpened] = useState(step);
+  if (opened === null && step !== null) setOpened(step);
+  const replaced = opened !== null && step !== opened;
 
   // An already paid booking has nothing to finish: its own page replaces this one.
   const target = step === "done" ? localePath(locale, bookingPath(bookingId)) : null;
@@ -48,7 +51,7 @@ export function PitchCheckout({ bookingId }: { bookingId: string }) {
   }, [target, router]);
 
   if (!booking || step === null || step === "done") return <BookingFallback state={state} label={t.loading} />;
-  if (step === "ended") return <EndedBooking booking={booking} />;
+  if (step === "ended") return <EndedBooking booking={booking} replaced={replaced} />;
 
   /** The paid booking is read first, so its page never opens on the unpaid one. */
   async function openPaid() {
@@ -73,16 +76,13 @@ export function PitchCheckout({ bookingId }: { bookingId: string }) {
           <CheckoutDetails
             key={booking.id}
             booking={booking}
-            onSaved={(next) => {
-              setAdvanced(true);
-              state.show(next);
-            }}
+            onSaved={state.show}
             onStale={() => void state.reload()}
           />
         ) : (
           <CheckoutPayment
             booking={booking}
-            takeFocus={advanced}
+            replaced={replaced}
             onPaid={openPaid}
             onStale={() => void state.reload()}
           />
@@ -200,15 +200,16 @@ function Summary({ booking, onChange }: { booking: PitchBooking; onChange: Retur
   );
 }
 
-function EndedBooking({ booking }: { booking: PitchBooking }) {
+function EndedBooking({ booking, replaced }: { booking: PitchBooking; replaced: boolean }) {
   const locale = useLocale();
   const all = useMessages("pitches");
   const t = all.checkout;
   const labels = useLabels(booking.timeZone);
   const expired = booking.status === "expired";
   const refunded = booking.refundedMinor !== null;
+  const start = useStepStart(replaced);
   return (
-    <div role="status">
+    <div ref={start} className="scroll-mt-20 [&_h2]:outline-none">
       <EmptyState
         icon={<ClockIcon />}
         title={expired ? t.expiredTitle : t.cancelledTitle}
