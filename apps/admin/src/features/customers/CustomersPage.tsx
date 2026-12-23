@@ -76,7 +76,7 @@ export default function CustomersPage() {
               },
             ]}
             phone={(c) => (
-              <div className="grid gap-1.5">
+              <div className="grid grid-cols-1 gap-1.5">
                 <div className="flex items-start justify-between gap-3">
                   <OwnText className="min-w-0 font-semibold">{name(c)}</OwnText>
                   {kind(c)}

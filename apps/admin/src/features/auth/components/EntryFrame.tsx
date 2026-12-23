@@ -20,11 +20,11 @@ export function EntryFrame({ title, intro, children }: { title: string; intro?: 
           <path d="M235 180a80 80 0 0 0 130 0M235 720a80 80 0 0 1 130 0" />
         </g>
       </svg>
-      <header className="flex items-center gap-3 px-4 py-3 md:px-6">
+      <header className="flex flex-wrap items-center gap-x-3 px-4 py-3 md:px-6">
         <Mark />
         <p className="leading-tight">
           <span className="block font-semibold">{t.app.name}</span>
-          <span className="text-sm text-ink-2">{t.app.panel}</span>
+          <span className="text-sm whitespace-nowrap text-ink-2">{t.app.panel}</span>
         </p>
         <DemoBadge />
         <span className="ms-auto flex items-center">

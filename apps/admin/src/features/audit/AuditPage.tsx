@@ -42,7 +42,7 @@ export default function AuditPage() {
     const path = paths[e.subject.kind]
     const reference = <span className="code">{code}</span>
     return (
-      <span className="whitespace-nowrap">
+      <span className="sm:whitespace-nowrap">
         <span className="text-ink-2">{kind}</span>{' '}
         {path ? (
           <Link
@@ -107,7 +107,7 @@ export default function AuditPage() {
               },
             ]}
             phone={(e) => (
-              <div className="grid gap-1">
+              <div className="grid grid-cols-1 gap-1">
                 <p className="font-medium">{actionOf(e)}</p>
                 <p className="text-sm">{subject(e)}</p>
                 {e.summary && (

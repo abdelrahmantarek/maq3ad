@@ -118,7 +118,7 @@ export default function StaffPage() {
           ]}
           phone={(p) => (
             <div className="flex items-start gap-2">
-              <div className="grid min-w-0 flex-1 gap-2">
+              <div className="grid min-w-0 flex-1 grid-cols-1 gap-2">
                 {person(p)}
                 <span className="flex flex-wrap gap-1.5">
                   {role(p)}

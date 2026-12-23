@@ -41,7 +41,7 @@ export default function MatchesPage() {
 
   const badge = (m: PanelMatch) => <Badge tone={salesTone[m.salesStatus]}>{t.matches.statuses[m.salesStatus]}</Badge>
   const sold = (m: PanelMatch) => (
-    <span className="block min-w-36">
+    <span className="block min-w-[min(9rem,100%)]">
       <span className="mb-1.5 block text-sm tabular">
         {fill(t.matches.sold, { sold: number(m.sold), total: number(seatCountOf(m)) })}
       </span>
@@ -112,14 +112,14 @@ export default function MatchesPage() {
               },
             ]}
             phone={(m) => (
-              <div className="grid gap-2">
-                <div className="flex items-start justify-between gap-3">
+              <div className="grid grid-cols-1 gap-2">
+                <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1.5">
                   <Teams match={m} />
                   {badge(m)}
                 </div>
                 <p className="text-sm text-ink-2">{join(instant(m.kickoffAt, m.stadium.timeZone, 'dateTime'), competition(m))}</p>
-                <div className="flex items-end justify-between gap-4">
-                  <span className="flex-1">{sold(m)}</span>
+                <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1.5">
+                  <span className="min-w-0 flex-[1_1_9rem]">{sold(m)}</span>
                   <span className="font-medium whitespace-nowrap">{money(m.revenueMinor)}</span>
                 </div>
               </div>
