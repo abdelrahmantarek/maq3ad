@@ -236,6 +236,29 @@ body:has([data-immersive]) {
   }
 }
 
+/* --------------------------------------------- the phone's bar and typing */
+
+/*
+ * An open keyboard lifts the bottom bar into the middle of the form (Safari on iPhone), so
+ * the bar is gone while a field is being typed in. `:read-write` is exactly those fields:
+ * no checkbox, no select, no locked field. A page that was left stays in the document,
+ * hidden, and a field in it does not count. The room kept for the bar does not change.
+ *
+ * It comes back a moment after the field is left: at once, it would slide under the finger
+ * that is pressing the button there, and take the press.
+ */
+[data-shell="bottom-nav"] {
+  transition:
+    opacity var(--mq-fast) linear 250ms,
+    visibility 0s 250ms;
+}
+
+body:has(:read-write:focus:not([style*="display: none"] *)) [data-shell="bottom-nav"] {
+  visibility: hidden;
+  opacity: 0;
+  transition: none;
+}
+
 /* ------------------------------------------------ bar for unpaid bookings */
 
 /*
