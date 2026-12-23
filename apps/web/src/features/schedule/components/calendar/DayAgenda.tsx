@@ -1,0 +1,75 @@
+"use client";
+
+import { Fragment } from "react";
+import { cx } from "@/lib/cx";
+import { useLocale, useMessages } from "@/lib/messages";
+import { plural } from "@/lib/text";
+import type { ScheduleItem } from "../../api";
+import { nowIndex, summarize } from "../../domain/agenda";
+import { PLACE_TIME_ZONE } from "../../domain/dates";
+import { dayHeading } from "../../domain/labels";
+import { AgendaItem, NowLine } from "./AgendaItem";
+import type { Calendar } from "./use-calendar";
+
+/** The bookings of one day in order, with the "now" line when the day is today. */
+export function DayAgenda({
+  date,
+  items,
+  now,
+  calendar,
+  nextId,
+  highlight = false,
+}: {
+  date: string;
+  items: readonly ScheduleItem[];
+  now: number;
+  calendar: Calendar;
+  /** The visitor's nearest booking gets its time left. */
+  nextId?: string;
+  highlight?: boolean;
+}) {
+  const locale = useLocale();
+  const t = useMessages("schedule");
+  const isToday = date === calendar.today;
+  const line = isToday ? nowIndex(items, now) : -1;
+  const count = summarize(items).total;
+  const heading = dayHeading(date, calendar.today, t.item.relative, locale);
+  return (
+    <section
+      data-day={date}
+      aria-label={heading}
+      className={cx("grid content-start gap-3", highlight && "rounded-card border border-line bg-surface p-3 sm:p-4")}
+    >
+      <header className="flex flex-wrap items-baseline justify-between gap-x-3">
+        <h3 className={cx("text-lg", isToday && "text-accent-text")}>{heading}</h3>
+        {count > 0 ? <p className="text-xs text-muted">{plural(locale, count, t.calendar.count)}</p> : null}
+      </header>
+      {items.length === 0 ? (
+        <div className="grid gap-3">
+          {isToday ? <NowLine now={now} timeZone={PLACE_TIME_ZONE} /> : null}
+          <p className="text-sm text-muted">{t.calendar.dayEmpty}</p>
+        </div>
+      ) : (
+        <ol className="grid gap-2.5">
+          {items.map((item, index) => (
+            <Fragment key={item.id}>
+              {index === line ? (
+                <li>
+                  <NowLine now={now} timeZone={item.timeZone} />
+                </li>
+              ) : null}
+              <li>
+                <AgendaItem item={item} now={now} calendar={calendar} countdown={item.id === nextId} />
+              </li>
+            </Fragment>
+          ))}
+          {line === items.length ? (
+            <li>
+              <NowLine now={now} timeZone={PLACE_TIME_ZONE} />
+            </li>
+          ) : null}
+        </ol>
+      )}
+    </section>
+  );
+}

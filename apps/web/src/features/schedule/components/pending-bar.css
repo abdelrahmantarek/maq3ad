@@ -1,0 +1,13 @@
+/* The bar hangs from the sticky header; the page moves down by its height instead of under it. */
+body:has([data-pending-bar]) #main {
+  margin-block-start: 3.5rem;
+}
+
+/* The seat picker fills the screen and shows a timer of its own. */
+body:has([data-immersive]) [data-pending-bar] {
+  display: none;
+}
+
+body:has([data-immersive]) #main {
+  margin-block-start: 0;
+}
