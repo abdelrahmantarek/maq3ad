@@ -1,0 +1,136 @@
+import stored from "@maq3ad/seatmap/layouts/grand-oasis.json";
+import { describe, expect, it } from "vitest";
+import type { MatchSummary, StadiumLayout } from "../api/types";
+import { applyFilters, filterSearch, monthsOf, noFilters, parseFilters } from "./filters";
+import { addMonths, monthWeeks } from "./month";
+import { statusAt } from "./sale";
+import { countFree, placeOf } from "./stadium";
+import { addDays, instantOf } from "./zoned";
+
+const layout = stored as unknown as StadiumLayout;
+
+describe("times of the stadium", () => {
+  it("turns a wall clock into an instant, in winter and in summer", () => {
+    expect(instantOf("2027-01-22", "20:00", "Africa/Cairo")).toBe("2027-01-22T18:00:00Z");
+    expect(instantOf("2027-07-22", "20:00", "Africa/Cairo")).toBe("2027-07-22T17:00:00Z");
+  });
+
+  it("keeps to the clock on the days it changes", () => {
+    // Cairo moves ahead at midnight on 30 April 2027 and back on 29 October.
+    expect(instantOf("2027-04-29", "20:00", "Africa/Cairo")).toBe("2027-04-29T18:00:00Z");
+    expect(instantOf("2027-04-30", "20:00", "Africa/Cairo")).toBe("2027-04-30T17:00:00Z");
+    expect(instantOf("2027-10-29", "20:00", "Africa/Cairo")).toBe("2027-10-29T18:00:00Z");
+  });
+
+  it("adds days over the end of a month and a year", () => {
+    expect(addDays("2026-12-30", 3)).toBe("2027-01-02");
+  });
+});
+
+describe("a month on the calendar", () => {
+  it("has whole weeks from Saturday to Friday", () => {
+    const weeks = monthWeeks("2027-01");
+    // 1 January 2027 is a Friday, so the first week is almost all December.
+    expect(weeks[0]![0]).toEqual({ date: "2026-12-26", inMonth: false });
+    expect(weeks[0]![6]).toEqual({ date: "2027-01-01", inMonth: true });
+    expect(weeks.at(-1)!.some((day) => day.date === "2027-01-31")).toBe(true);
+    expect(weeks.every((week) => week.length === 7)).toBe(true);
+  });
+
+  it("shows every day of any month once", () => {
+    for (let month = "2026-01"; month < "2028-01"; month = addMonths(month, 1)) {
+      const days = monthWeeks(month)
+        .flat()
+        .filter((day) => day.inMonth);
+      const [year, number] = month.split("-").map(Number) as [number, number];
+      expect(days.length).toBe(new Date(Date.UTC(year, number, 0)).getUTCDate());
+    }
+  });
+});
+
+describe("places of seats", () => {
+  it("finds the block, the row and the number", () => {
+    expect(placeOf(layout, 0)).toMatchObject({ block: { label: "101" }, row: 1, number: 1 });
+    expect(placeOf(layout, 24)).toMatchObject({ row: 1, number: 25 });
+    expect(placeOf(layout, 25)).toMatchObject({ row: 2, number: 1 });
+    const last = placeOf(layout, layout.seatCount - 1)!;
+    expect(last.block).toBe(layout.blocks.at(-1));
+    expect(last.number).toBe(last.block.rows.at(-1)![2]);
+  });
+
+  it("agrees with the ranges of the layout for every seat", () => {
+    let wrong = 0;
+    for (const block of layout.blocks) {
+      for (const [row, start, count] of block.rows) {
+        for (const seat of [start, start + count - 1]) {
+          const place = placeOf(layout, seat);
+          if (place?.block !== block || place.row !== row || place.number !== seat - start + 1) wrong++;
+        }
+      }
+    }
+    expect(wrong).toBe(0);
+  });
+
+  it("knows no seats outside the stadium", () => {
+    for (const seat of [-1, layout.seatCount, 1.5, Number.NaN]) expect(placeOf(layout, seat)).toBeNull();
+  });
+
+  it("counts what is free", () => {
+    expect(countFree(Uint8Array.from([0, 1, 0, 0, 2]), 1, 3)).toBe(2);
+  });
+});
+
+const match = (home: string, away: string, competition: string, kickoffAt: string) =>
+  ({
+    home: { slug: home },
+    away: { slug: away },
+    competition: { slug: competition },
+    kickoffAt,
+    stadium: { timeZone: "Africa/Cairo" },
+  }) as MatchSummary;
+
+describe("filters", () => {
+  const matches = [
+    match("a", "b", "cup", "2027-01-31T18:00:00Z"),
+    // Already February on the stadium's calendar.
+    match("c", "a", "league", "2027-01-31T22:30:00Z"),
+    match("c", "d", "league", "2027-02-10T18:00:00Z"),
+  ];
+
+  it("come from the address and go back to it", () => {
+    const filters = parseFilters(new URLSearchParams("team=a&month=2027-02&view=x"));
+    expect(filters).toEqual({ ...noFilters, team: "a", month: "2027-02" });
+    expect(filterSearch(filters)).toBe("?team=a&month=2027-02");
+    expect(filterSearch(noFilters)).toBe("");
+  });
+
+  it("ignore what cannot be a filter", () => {
+    expect(parseFilters(new URLSearchParams("team=<b>&month=2027-13&day=yesterday&competition="))).toEqual(noFilters);
+  });
+
+  it("find a team at home and away, and go by the stadium's calendar", () => {
+    expect(applyFilters(matches, { ...noFilters, team: "a" })).toHaveLength(2);
+    expect(applyFilters(matches, { ...noFilters, month: "2027-02" })).toHaveLength(2);
+    expect(applyFilters(matches, { ...noFilters, team: "a", month: "2027-02" })).toEqual([matches[1]]);
+    expect(applyFilters(matches, { ...noFilters, day: "2027-02-01" })).toEqual([matches[1]]);
+    expect(applyFilters(matches, { ...noFilters, team: "a", month: "2027-02" }, ["month"])).toHaveLength(2);
+    expect(monthsOf(matches)).toEqual(["2027-01", "2027-02"]);
+  });
+});
+
+describe("the state of a sale", () => {
+  const sale = {
+    salesStatus: "onSale",
+    kickoffAt: "2027-01-22T18:00:00Z",
+    salesCloseAt: "2027-01-22T17:00:00Z",
+  } as const;
+  const at = (time: string) => Date.parse(`2027-01-22T${time}:00Z`);
+
+  it("closes and ends with time, whatever an older answer says", () => {
+    expect(statusAt(sale, null)).toBe("onSale");
+    expect(statusAt(sale, at("16:59"))).toBe("onSale");
+    expect(statusAt(sale, at("17:00"))).toBe("closed");
+    expect(statusAt(sale, at("20:00"))).toBe("finished");
+    expect(statusAt({ ...sale, salesStatus: "cancelled" }, at("20:00"))).toBe("cancelled");
+  });
+});
