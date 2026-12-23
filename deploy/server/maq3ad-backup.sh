@@ -1,13 +1,14 @@
 #!/bin/sh
 # Daily from cron: one dump of the database, and what the privacy page promises about time.
-#   backup.sh <installation directory>
+# Installed as /usr/local/sbin/maq3ad-backup (deploy/README.md):
+#   maq3ad-backup <installation directory>
 #
 # - Dumps are kept 30 days at most (backupDays in apps/web/src/lib/legal.ts).
 # - Server logs are kept 14 days at most (serverLogDays): the containers' logs are emptied
 #   once a week.
 set -eu
 
-directory=${1:?usage: backup.sh <installation directory>}
+directory=${1:?usage: maq3ad-backup <installation directory>}
 backups=$directory/backups
 mkdir -p "$backups"
 chmod 700 "$backups"

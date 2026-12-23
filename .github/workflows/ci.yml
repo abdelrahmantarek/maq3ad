@@ -1,0 +1,180 @@
+# Checks every push and pull request; a push to the branch below also puts the result into service.
+#
+# The deploy job builds the three images here, not on the server, and sends them over SSH to a key
+# that can only run /usr/local/sbin/maq3ad-deploy (deploy/server/maq3ad-deploy.sh). That script loads
+# them, saves the database, migrates, restarts and goes back when a container does not become
+# healthy. deploy/README.md describes the server's side.
+#
+# Environment "production":
+#   secrets    DEPLOY_HOST          public address of the server
+#              DEPLOY_SSH_KEY       private key of the deploy key
+#              DEPLOY_KNOWN_HOSTS   the server's host key line (ssh-keyscan output, checked by hand)
+#              SITE_OPERATOR_NAME   who runs the site, on the privacy and contact pages
+#              SITE_CONTACT_EMAIL   the address that answers there
+#   variables  SITE_HOST            public name of the site, without https://
+#              PANEL_HOST           public name of the staff panel
+#              SITE_HOSTING_COUNTRY two-letter country of the server
+#              API_ADDRESS          optional: API_ADDRESS of the installation, when it is not the
+#              APP_SUBNET           default of deploy/.env.example (and the range around it)
+name: CI and deploy
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/platform' }}
+
+permissions:
+  contents: read
+
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: ci_only
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready --username postgres" --health-interval 5s --health-timeout 5s --health-retries 20
+    defaults:
+      run:
+        working-directory: apps/api
+    env:
+      # A throw-away server that exists for this job only.
+      ConnectionStrings__Platform: Host=127.0.0.1;Port=5432;Database=maq3ad_ci;Username=postgres;Password=ci_only
+      DOTNET_NOLOGO: "1"
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: apps/api/global.json
+      - run: dotnet restore --locked-mode
+      - run: dotnet build --no-restore -warnaserror
+      - run: dotnet test --no-build
+
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      # Built without a server: every feature brings its own sample data.
+      - run: pnpm build
+        env:
+          NEXT_PUBLIC_API_MODE: mock
+
+  deploy:
+    needs: [api, web]
+    if: >-
+      github.ref == 'refs/heads/platform' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: production
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    env:
+      SITE_HOST: ${{ vars.SITE_HOST }}
+      PANEL_HOST: ${{ vars.PANEL_HOST }}
+      SITE_HOSTING_COUNTRY: ${{ vars.SITE_HOSTING_COUNTRY }}
+      API_ADDRESS: ${{ vars.API_ADDRESS || '10.207.34.10' }}
+      APP_SUBNET: ${{ vars.APP_SUBNET || '10.207.34.0/28' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Build the API and the panel
+        run: |
+          set -eu
+          docker build --file apps/api/Dockerfile --tag "maq3ad-api:$GITHUB_SHA" .
+          docker build --file apps/admin/Dockerfile --tag "maq3ad-admin:$GITHUB_SHA" .
+
+      # The site's build prerenders its public pages from a running API, and the address of the API
+      # becomes part of the built site. So the API just built runs here with sample data, at the
+      # address it has on the server; the server renews every cached page after it has started.
+      - name: Start the API with sample data
+        run: |
+          set -eu
+          docker network create --subnet "$APP_SUBNET" build
+          docker run --detach --name build-db --network build --env POSTGRES_PASSWORD=ci_only postgres:17
+          until docker exec build-db pg_isready --username postgres > /dev/null 2>&1; do sleep 2; done
+          cat > "$RUNNER_TEMP/api.env" <<SETTINGS
+          ConnectionStrings__Platform=Host=build-db;Database=maq3ad;Username=postgres;Password=ci_only
+          Platform__SiteUrl=https://$SITE_HOST
+          Api__AllowedOrigins__0=https://$SITE_HOST
+          Legal__DataRegion=$SITE_HOSTING_COUNTRY
+          Panel__TwoFactorKey=$(openssl rand -hex 32)
+          Ticketing__SigningKey=$(openssl rand -hex 32)
+          SETTINGS
+          docker run --rm --network build --env-file "$RUNNER_TEMP/api.env" \
+            --env ASPNETCORE_ENVIRONMENT=Development --env Demo__Enabled=true "maq3ad-api:$GITHUB_SHA" db seed \
+            > "$RUNNER_TEMP/seed.log" 2>&1 || { tail -n 30 "$RUNNER_TEMP/seed.log"; exit 1; }
+          docker run --detach --name build-api --network build --ip "$API_ADDRESS" \
+            --env-file "$RUNNER_TEMP/api.env" "maq3ad-api:$GITHUB_SHA"
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent --output /dev/null "http://$API_ADDRESS:8080/api/health/ready"; then exit 0; fi
+            sleep 2
+          done
+          docker logs build-api
+          exit 1
+
+      - name: Build the site
+        env:
+          SITE_OPERATOR_NAME: ${{ secrets.SITE_OPERATOR_NAME }}
+          SITE_CONTACT_EMAIL: ${{ secrets.SITE_CONTACT_EMAIL }}
+        run: |
+          set -eu
+          docker build --file apps/web/Dockerfile --network host \
+            --build-arg "NEXT_PUBLIC_SITE_URL=https://$SITE_HOST" \
+            --build-arg "API_INTERNAL_URL=http://$API_ADDRESS:8080" \
+            --build-arg SITE_OPERATOR_NAME --build-arg SITE_CONTACT_EMAIL --build-arg SITE_HOSTING_COUNTRY \
+            --tag "maq3ad-web:$GITHUB_SHA" .
+
+      - name: Save the images
+        run: |
+          set -eu
+          mkdir "$RUNNER_TEMP/bundle"
+          for part in api web admin; do
+            docker save "maq3ad-$part:$GITHUB_SHA" | gzip -1 > "$RUNNER_TEMP/bundle/$part.tar.gz"
+          done
+          ls -l "$RUNNER_TEMP/bundle"
+
+      - name: Deploy to the server
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          set -eu
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          tar --directory "$RUNNER_TEMP/bundle" --create --file - api.tar.gz web.tar.gz admin.tar.gz \
+            | ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+                -o ServerAliveInterval=30 "root@$HOST" "$GITHUB_SHA"
+
+      - name: Check the public addresses
+        run: |
+          set -eu
+          for page in "https://$SITE_HOST/ar" "https://$SITE_HOST/en" "https://$PANEL_HOST/"; do
+            curl --fail --silent --show-error --output /dev/null --retry 12 --retry-delay 10 --retry-all-errors "$page"
+          done

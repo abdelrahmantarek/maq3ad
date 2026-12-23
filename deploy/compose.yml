@@ -1,6 +1,8 @@
 # Maq3ad on one machine, behind a Traefik proxy that owns ports 80 and 443 and the certificates.
-# README.md next to this file says how to use it. Names and addresses come from ".env" in the
-# installation directory (.env.example lists them), secrets from the four *.env files there.
+# README.md next to this file says how to use it. The three images are built by the "deploy" job of
+# .github/workflows/ci.yml and loaded by server/maq3ad-deploy.sh; nothing is built here.
+# Names and addresses come from ".env" in the installation directory (.env.example lists them),
+# secrets from the four *.env files there.
 #
 # This file describes a demo: every page of the site is kept out of search engines. A site that
 # sells for real takes the "maq3ad-noindex" middleware off the site's router first.
@@ -43,9 +45,6 @@ services:
   api:
     <<: *service
     image: maq3ad-api:${RELEASE}
-    build:
-      context: ./src
-      dockerfile: apps/api/Dockerfile
     container_name: maq3ad-api
     env_file: [api.env]
     environment: *api-settings
@@ -71,7 +70,7 @@ services:
 
   # One-off commands, as the owner of the tables:
   #   docker compose run --rm tools db migrate
-  #   docker compose run --rm tools staff create-admin <email> <name>
+  #   docker compose run --rm tools staff reset <email>
   tools:
     image: maq3ad-api:${RELEASE}
     profiles: [tools]
@@ -87,19 +86,9 @@ services:
   web:
     <<: *service
     image: maq3ad-web:${RELEASE}
-    build:
-      context: ./src
-      dockerfile: apps/web/Dockerfile
-      # The build asks the running API for the pages it prerenders.
-      network: host
-      args:
-        NEXT_PUBLIC_SITE_URL: https://${SITE_HOST}
-        API_INTERNAL_URL: http://${API_ADDRESS}:8080
-        SITE_OPERATOR_NAME: ${OPERATOR_NAME}
-        SITE_CONTACT_EMAIL: ${CONTACT_EMAIL}
-        SITE_HOSTING_COUNTRY: ${HOSTING_COUNTRY}
     container_name: maq3ad-web
     env_file: [web.env]
+    # The same values the image was built with: the address of the API is part of the built site.
     environment:
       NEXT_PUBLIC_SITE_URL: https://${SITE_HOST}
       NEXT_PUBLIC_API_MODE: live
@@ -153,9 +142,6 @@ services:
   admin:
     <<: *service
     image: maq3ad-admin:${RELEASE}
-    build:
-      context: ./src
-      dockerfile: apps/admin/Dockerfile
     container_name: maq3ad-admin
     environment:
       API_UPSTREAM: ${API_ADDRESS}:8080

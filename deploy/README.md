@@ -11,6 +11,12 @@ visitor ── proxy ──┬── site (Next.js) ───────┐
 staff ──── proxy ──┴── panel (nginx) ─────────┘
 ```
 
+A push to the deploy branch does the rest: the `deploy` job of
+[`.github/workflows/ci.yml`](../.github/workflows/ci.yml) builds the three images on GitHub's
+machines and sends them over SSH to [`server/maq3ad-deploy.sh`](server/maq3ad-deploy.sh), which loads
+them, saves the database, migrates, restarts and goes back when a container does not become healthy.
+The server builds nothing.
+
 ## What the proxy has to do
 
 - Replace `X-Forwarded-For` with the address it sees and never append to what a visitor sent
@@ -25,13 +31,14 @@ Everything of one installation lives in one directory, for example `/opt/maq3ad`
 
 | Path | What it is |
 |---|---|
-| `src/` | the repository at the deployed commit (`git archive`) |
-| `.env` | names and addresses, from [`.env.example`](.env.example); no secrets |
+| `compose.yml` | a copy of [`compose.yml`](compose.yml), put there by hand |
+| `.env` | names and addresses, from [`.env.example`](.env.example); the deploy script writes `RELEASE` |
 | `db.env` | `POSTGRES_PASSWORD` of the database's administrator |
 | `owner.env` | `ConnectionStrings__Platform` of the user that owns the tables; only `tools` reads it |
 | `api.env` | the secrets of the API: see below |
 | `web.env` | `REVALIDATE_SECRET`, the same value as `SiteCache__Secret` |
-| `backups/` | the daily dumps |
+| `backups/` | the dumps: one a day and one before every release |
+| `deploy.log` | what every deployment said |
 
 The four `*.env` files hold secrets: mode `0600`, never copied, never printed. Create each value
 with `openssl rand -hex 32`.
@@ -41,85 +48,90 @@ with `openssl rand -hex 32`.
 [`apps/api/.env.example`](../apps/api/.env.example) says what each one does. Inside the containers the
 database is `Host=db;Database=maq3ad`.
 
-Every command below runs in the installation directory, with this short form:
+The compose file and the two scripts are copied to the server by hand, and again by hand when they
+change. A release cannot replace them: whoever may push decides what runs inside the three containers
+and nothing else on the machine.
+
+| File here | On the server |
+|---|---|
+| `compose.yml` | the installation directory |
+| `server/maq3ad-deploy.sh` | `/usr/local/sbin/maq3ad-deploy` |
+| `server/maq3ad-backup.sh` | `/usr/local/sbin/maq3ad-backup` |
+
+Commands below run in the installation directory, with this short form:
 
 ```bash
-dc() { docker compose --project-directory . --file src/deploy/compose.yml "$@"; }
+dc() { docker compose --project-directory . --file compose.yml "$@"; }
 ```
 
-## The first time
+## Setting it up once
 
-1. Copy the repository to `src/`, fill in `.env` and the four secret files.
-2. Start the database and create the two users, as "Two database users" in
+1. Fill in `.env` and the four secret files, copy the three files of the table above, then start the
+   database and create its two users as "Two database users" in
    [`apps/api/README.md`](../apps/api/README.md) describes:
 
    ```bash
    dc up --detach db
    ```
 
-3. Build the API, create the tables, then give the application's user its rights (step 3 of the same
-   section):
+2. Create a key pair for the deployments and allow its public half to run the deploy script, and
+   nothing else, in `authorized_keys` of the user that may use Docker:
 
-   ```bash
-   dc build api
+   ```
+   restrict,command="/usr/local/sbin/maq3ad-deploy" ssh-ed25519 AAAA… deploy
    ```
 
-   ```bash
-   dc run --rm tools db migrate
-   ```
+3. In the repository, create the environment `production`, limit it to the deploy branch and give it
+   the secrets and variables listed at the top of the workflow. The addresses in `API_ADDRESS` and
+   `APP_SUBNET` have to be the ones of `.env`: the address of the API becomes part of the built site.
 
-4. A demo gets its sample data now, and the first member of staff is created:
+4. Push. The first release creates the tables; give the application's user its rights afterwards
+   (step 3 of "Two database users") and start the release again from the Actions page.
+
+5. A demo gets its sample data, and somebody has to be able to sign in to the panel:
 
    ```bash
    dc run --rm tools db seed
    ```
 
    ```bash
-   dc run --rm tools staff create-admin <email> <name>
+   dc run --rm tools staff reset <email>
    ```
 
-5. Start the API, then build the site: its build asks the running API for the pages it prerenders.
+   An installation without sample data creates its first member of staff with
+   `staff create-admin <email> <name>` instead. Both print a temporary password that works for three
+   days; the first sign-in asks for a new one and sets up the second factor.
 
-   ```bash
-   dc up --detach api
-   ```
-
-   ```bash
-   dc build web admin
-   ```
-
-   ```bash
-   dc up --detach
-   ```
-
-6. Open the home page once in each language (the first request converts the hero picture), then run
-   the check of "Proxies and addresses": eleven wrong sign-ins with a different invented
+6. Run the check of "Proxies and addresses": eleven wrong sign-ins with a different invented
    `X-Forwarded-For` each must end in `429`.
 
-## A new version
+## A release
 
-1. Take a dump: `sh src/deploy/backup.sh .`
-2. Replace `src/` with the new commit and set `RELEASE` in `.env`.
-3. `dc build api`, then `dc run --rm tools db migrate`, then `dc up --detach api`.
-4. `dc build web admin`, then `dc up --detach`.
+Push to the deploy branch. The job tests, builds and sends; the server keeps the images of this
+release and of the one before it.
 
-Going back: set `RELEASE` to the previous commit and run `dc up --detach`; the images of earlier
-versions stay on the machine until they are removed. A migration is not undone by that: restore the
-dump taken in step 1 if the older version cannot read the newer tables.
+- The site's build prerenders its public pages from an API with sample data that runs inside the job.
+  After the containers have started, the deploy script tells the site to renew every cached page from
+  the installation's own API and asks for the main pages once.
+- When a container does not become healthy, the script starts the previous release again. A migration
+  is not undone by that: `backups/` holds the dump taken just before it.
+- Going back by hand: set `RELEASE` in `.env` to the commit of the previous release, then
+  `dc up --detach`.
 
 ## What the privacy page promises
 
-- **Backups are kept 30 days at most**, and **server logs 14 days at most**. `backup.sh` does both
-  when cron runs it once a day:
+- **Backups are kept 30 days at most**, and **server logs 14 days at most**. `maq3ad-backup` does
+  both when cron runs it once a day:
 
   ```
-  17 3 * * * root sh /opt/maq3ad/src/deploy/backup.sh /opt/maq3ad
+  17 3 * * * root /usr/local/sbin/maq3ad-backup /opt/maq3ad
   ```
 
-- **Where the data is stored.** `HOSTING_COUNTRY` in `.env` reaches the privacy page and the API
-  (`Legal__DataRegion`) from one place, so the two cannot differ.
-- **Who runs the site.** `OPERATOR_NAME` and `CONTACT_EMAIL` appear on the privacy and contact pages;
-  somebody has to read that mailbox.
+- **Where the data is stored.** `HOSTING_COUNTRY` in `.env` reaches the API (`Legal__DataRegion`) and
+  the variable `SITE_HOSTING_COUNTRY` the privacy page: set both to the same country.
+- **Who runs the site.** `OPERATOR_NAME` and `CONTACT_EMAIL` in `.env`, and the secrets
+  `SITE_OPERATOR_NAME` and `SITE_CONTACT_EMAIL` the site is built with, hold the same two values. They
+  appear on the privacy and contact pages; somebody has to read that mailbox.
 
 ## What is not connected yet
 
