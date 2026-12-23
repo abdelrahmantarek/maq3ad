@@ -97,7 +97,7 @@ export class Customer {
     return new Customer(server, user.id, { terms: true, termsVersion: legal.termsVersion, dataTransfer: true })
   }
 
-  private readonly contact = { name: 'Sample Visitor', phone: '+201000004321' }
+  readonly contact = { name: 'Sample Visitor', phone: `+2010000${String(Math.floor(Math.random() * 1e5)).padStart(5, '0')}` }
 
   private async pay({ payment }: Payment) {
     await this.server.post(`/payments/${payment!.id}/demo`, { outcome: 'succeed', requestId: requestId() })

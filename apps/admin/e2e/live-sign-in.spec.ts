@@ -1,3 +1,4 @@
+import type { APIResponse } from '@playwright/test'
 import { currentCode, expect, NEEDS_SERVER, requestId, test } from './live'
 
 test.skip(...NEEDS_SERVER)
@@ -54,21 +55,40 @@ test('a new member of staff sets up the second factor, replaces the password and
   expect(recovery.length).toBeGreaterThan(4)
   await page.getByLabel(t.auth.recovery.acknowledge).check()
   await panel.button(t.auth.recovery.done).click()
+
+  // Fully signed in, and still nothing opens with a password that somebody else has seen.
+  const headers = { 'X-Maq3ad-Client': 'e2e/1' }
+  const refusal = async (answer: Promise<APIResponse>) => {
+    const response = await answer
+    return `${response.status()} ${((await response.json()) as { code: string }).code}`
+  }
+  const replace = page.getByRole('heading', { name: t.auth.replace.title })
+  await expect(replace).toBeVisible()
+  expect(await refusal(page.request.get('/api/panel/v1/pitches', { headers }))).toBe('403 password_change_required')
+  await page.reload()
+  await expect(replace).toBeVisible()
+  await expect(page.locator('#main')).toHaveCount(0)
+  const password = `e2e-${requestId()}`
+  const current = page.getByLabel(t.auth.replace.current, { exact: true })
+  const next = page.getByLabel(t.auth.change.next, { exact: true })
+  await current.fill('not-the-password-1')
+  await next.fill(password)
+  await panel.button(t.auth.replace.submit).click()
+  await expect(page.getByText(t.auth.change.wrong)).toBeVisible()
+  await current.fill(temporaryPassword)
+  await panel.button(t.auth.replace.submit).click()
   await expect(page.getByRole('heading', { level: 1, name: t.bookings.title })).toBeVisible()
   await expect(page).toHaveURL(/\/bookings\?status=confirmed$/)
 
-  await panel.button(new RegExp(t.nav.account)).click()
-  await page.getByRole('menuitem', { name: t.auth.change.action }).click()
-  const dialog = panel.dialog(t.auth.change.title)
-  const password = `e2e-${requestId()}`
-  await dialog.getByLabel(t.auth.change.current, { exact: true }).fill('not-the-password-1')
-  await dialog.getByLabel(t.auth.change.next, { exact: true }).fill(password)
-  await panel.button(t.auth.change.submit, dialog).click()
-  await expect(dialog.getByText(t.auth.change.wrong)).toBeVisible()
-  await dialog.getByLabel(t.auth.change.current, { exact: true }).fill(temporaryPassword)
-  await panel.button(t.auth.change.submit, dialog).click()
-  await panel.toast(t.auth.change.done)
-  await expect(page.locator('#main')).toBeVisible()
+  // Prices and hours are read only for staff, on the screen and on the server.
+  await panel.go('/pitches')
+  await expect(page.getByText(t.pitches.introReadOnly)).toBeVisible()
+  const pitches = page.locator(`#main [aria-label="${t.pitches.title}"]`)
+  await expect(pitches).toBeVisible()
+  await expect(pitches.getByRole('button')).toHaveCount(0)
+  const [pitch] = await desk.get<{ id: string; version: number }[]>('/pitches')
+  const change = page.request.patch(`/api/panel/v1/pitches/${pitch.id}`, { headers, data: { active: true, version: pitch.version } })
+  expect(await refusal(change)).toBe('403 forbidden')
 
   // Staff neither see nor open what only admins may.
   for (const section of ['customers', 'audit', 'staff'] as const) {

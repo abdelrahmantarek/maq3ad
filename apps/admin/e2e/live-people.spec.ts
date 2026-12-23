@@ -23,6 +23,8 @@ test("a customer's request for their data and for its erasure is carried out", a
   await expect(page.getByText(t.customers.rightsText)).toBeVisible()
   await expect(page.getByRole('heading', { level: 1 })).not.toHaveText(t.customers.unnamed)
   await expect(page.locator('a[href^="tel:"]')).toHaveCount(0)
+  await panel.button(t.customers.reveal).click()
+  await expect(page.locator('a[href^="tel:"]')).toHaveAttribute('href', `tel:${customer.contact.phone}`)
   const download = page.waitForEvent('download')
   await panel.button(t.customers.export).click()
   const file = await download
@@ -46,6 +48,36 @@ test("a customer's request for their data and for its erasure is carried out", a
 
   await panel.go('/audit?action=customer.erase')
   await expect(page.getByText(t.audit.actions['customer.erase']).last()).toBeVisible()
+})
+
+test('a guest is found by the whole phone number or its last four digits, and by no other part', async ({ page, panel, t }) => {
+  const customer = await Customer.arrive()
+  const { pitchId, slots } = await freeHours(1)
+  const booking = await customer.takeHour(pitchId, slots[0].startsAt, true)
+  const { phone } = customer.contact
+  const search = page.getByRole('searchbox')
+  const main = page.locator('#main')
+  await page.goto('/customers')
+  await expect(search).toHaveAccessibleDescription(t.customer.phoneSearch)
+  await search.fill(phone.replace('+2', ''))
+  const found = main.getByRole('button', { name: new RegExp(customer.contact.name) })
+  await expect(found).toHaveCount(1)
+  await expect(main).toContainText(phone.slice(-4))
+  const show = async (section: 'bookings' | 'customers' | 'orders') => {
+    await panel.go(`/${section}`)
+    // Until the section is there, the search field on screen is the one of the last section.
+    await expect(page.getByRole('heading', { level: 1, name: t[section].title })).toBeVisible()
+  }
+  await show('bookings')
+  for (const typed of [phone, phone.slice(-4)]) {
+    await search.fill(typed)
+    await expect(main.getByText(booking.code)).toBeVisible()
+  }
+  for (const section of ['orders', 'customers', 'bookings'] as const) {
+    await show(section)
+    await search.fill(phone.slice(-5))
+    await expect(page.getByText(t.states.empty, { exact: true })).toBeVisible()
+  }
 })
 
 test('the last active admin cannot be shut out', async ({ page, panel, t, desk, refusals }) => {

@@ -31,7 +31,7 @@ export type PanelBooking = PanelBookingEvent & {
   confirmedAt: string | null
   cancelledAt: string | null
   /** Set only while staff can record whether the customer came: when that ends. */
-  attendanceOpenUntil?: string | null
+  attendanceOpenUntil: string | null
   history: HistoryEntry<PitchBookingStatus>[]
 }
 

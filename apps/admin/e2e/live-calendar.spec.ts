@@ -1,4 +1,5 @@
 import type { Locator } from '@playwright/test'
+import { localDate } from '../src/lib/time'
 import { Customer, expect, freeHours, NEEDS_SERVER, requestId, test } from './live'
 
 test.skip(...NEEDS_SERVER)
@@ -122,4 +123,28 @@ test('time is blocked and freed, but never over a booking', async ({ page, panel
   await panel.toast(t.calendar.block.removed)
   await expect(slot(0)).toBeVisible()
   await expect(slot(1)).toBeVisible()
+})
+
+test('attendance of a booking that completed by itself is recorded once', async ({ page, panel, t, desk }) => {
+  type Row = { id: string; status: string; startsAt: string; attendanceOpenUntil: string | null }
+  const { items } = await desk.post<{ items: Row[] }>('/pitch-bookings/search', { status: ['completed'], pageSize: 50 })
+  let open: Row | undefined
+  for (const { id } of items) {
+    const booking = await desk.get<Row>(`/pitch-bookings/${id}`)
+    if (booking.attendanceOpenUntil) open = booking
+    if (open) break
+  }
+  // The sample data has some of these; each run of this journey uses one up.
+  test.skip(!open, 'no booking ended within the last day')
+  const { id, startsAt, attendanceOpenUntil } = open!
+  await page.goto(`/calendar?date=${localDate(Date.parse(startsAt), 'Africa/Cairo')}&booking=${id}`)
+  const details = panel.dialog(t.bookings.panel.title)
+  await expect(details).toContainText(panel.fill(t.bookings.panel.attendBy, { time: panel.time(Date.parse(attendanceOpenUntil!), 'dateTime') }))
+  await panel.button(t.bookings.actions.noShow, details).click()
+  await panel.button(t.bookings.noShowConfirm.submit).click()
+  await panel.toast(t.bookings.attended.noShow)
+  await expect(details).toContainText(t.bookings.statuses.noShow)
+  await expect(panel.button(t.bookings.actions.complete, details)).toHaveCount(0)
+  const after = await desk.get<Row>(`/pitch-bookings/${id}`)
+  expect([after.status, after.attendanceOpenUntil]).toEqual(['noShow', null])
 })

@@ -10,8 +10,9 @@ test('a phone number is found whole or by its last four digits, in every search'
   await panel.button(t.customers.reveal).click()
   const phone = (await page.locator('a[href^="tel:"]').getAttribute('href'))!.replace('tel:', '')
   const rows = page.locator('#main tbody tr')
-  for (const path of ['/customers', '/bookings', '/orders']) {
-    await panel.go(path)
+  for (const section of ['customers', 'bookings', 'orders'] as const) {
+    await panel.go(`/${section}`)
+    await expect(page.getByRole('heading', { level: 1, name: t[section].title })).toBeVisible()
     await search.fill(phone.slice(-4))
     await expect(rows.first()).toBeVisible()
     await search.fill(phone.slice(-6))
