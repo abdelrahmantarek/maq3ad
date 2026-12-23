@@ -34,9 +34,9 @@ export default function OrdersPage() {
 
   return (
     <Page title={t.orders.title}>
-      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1.5fr)]">
+      <div className="mb-4 grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))] gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1.5fr)]">
         <SearchBox
-          className="col-span-2 lg:col-span-1"
+          className="col-span-full lg:col-span-1"
           label={t.orders.searchLabel}
           value={text}
           onChange={(value) => {

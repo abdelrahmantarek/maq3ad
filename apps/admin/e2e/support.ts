@@ -76,8 +76,8 @@ export class Panel {
 export const test = base.extend<Fixtures & PanelOptions>({
   lang: ['ar', { option: true }],
   theme: ['dark', { option: true }],
-  t: async ({ lang }, use) => use(dictionaries[lang]),
-  page: async ({ page, lang, theme }, use) => {
+  t: async ({ lang }, provide) => provide(dictionaries[lang]),
+  page: async ({ page, lang, theme }, provide) => {
     const problems: string[] = []
     page.on('pageerror', (error) => problems.push(error.message))
     page.on('console', (message) => {
@@ -91,10 +91,10 @@ export const test = base.extend<Fixtures & PanelOptions>({
       },
       [lang, theme],
     )
-    await use(page)
+    await provide(page)
     expect(problems, 'errors in the console').toEqual([])
   },
-  panel: async ({ page, t, lang }, use) => use(new Panel(page, t, lang)),
+  panel: async ({ page, t, lang }, provide) => provide(new Panel(page, t, lang)),
 })
 
 export { expect }

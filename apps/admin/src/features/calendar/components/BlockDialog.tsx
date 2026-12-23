@@ -79,7 +79,7 @@ export function BlockDialog({
           </p>
           <p className="mt-1 text-ink-2">{t.calendar.block.intro}</p>
         </div>
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))] gap-4">
           <SelectField label={t.calendar.block.from} value={from} onChange={(e) => setFrom(Number(e.target.value))}>
             {starts.map((s) => (
               <option key={s} value={s}>

@@ -89,7 +89,7 @@ export function SelectField({
           id={id}
           aria-invalid={error ? true : undefined}
           aria-describedby={describe(id, hint, error)}
-          className={`${control} appearance-none border-line-strong/70 pe-9`}
+          className={`${control} appearance-none truncate border-line-strong/70 pe-9`}
         >
           {children}
         </select>

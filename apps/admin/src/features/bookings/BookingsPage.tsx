@@ -52,9 +52,9 @@ export default function BookingsPage() {
         </Button>
       }
     >
-      <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-[minmax(0,2fr)_repeat(4,minmax(0,1fr))]">
+      <div className="mb-4 grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))] gap-3 md:grid-cols-4 lg:grid-cols-[minmax(0,2fr)_repeat(4,minmax(0,1fr))]">
         <SearchBox
-          className="col-span-2 md:col-span-4 lg:col-span-1"
+          className="col-span-full lg:col-span-1"
           label={t.bookings.searchLabel}
           value={text}
           onChange={(value) => {

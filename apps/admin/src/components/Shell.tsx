@@ -1,4 +1,4 @@
-import { Suspense, useState } from 'react'
+import { Suspense, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { ChangePassword } from '../features/auth/components/ChangePassword'
 import { useSession } from '../features/auth/session'
@@ -40,6 +40,7 @@ export function Shell() {
   const navigate = useNavigate()
   const [popup, setPopup] = useState<Popup | null>(null)
   const [changing, setChanging] = useState(false)
+  const prefs = useRef<HTMLSpanElement>(null)
 
   const admin = user.role === 'admin' ? adminOnly : []
   const isIn = (sections: Section[]) => sections.some((s) => pathname.startsWith(`/${s}`))
@@ -78,7 +79,7 @@ export function Shell() {
       active ? 'bg-accent-soft font-semibold text-accent-text' : 'font-medium text-ink-2 hover:bg-raised hover:text-ink'
     }`
   const bottom = (active: boolean) =>
-    `flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 text-xs ${active ? 'font-semibold text-accent-text' : 'text-ink-2'}`
+    `flex min-h-14 flex-col items-center justify-center gap-0.5 px-0.5 text-[min(0.75rem,3.5vw)] ${active ? 'font-semibold text-accent-text' : 'text-ink-2'}`
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -89,58 +90,61 @@ export function Shell() {
         {t.nav.skip}
       </a>
 
-      <header className="sticky top-0 z-20 flex h-14 items-center gap-1 border-b border-line bg-surface px-3 md:px-4">
-        <span className="me-1 flex items-center gap-2.5 lg:me-3">
-          <Mark className="size-8" />
-          <span className="font-semibold md:max-lg:sr-only">{t.app.name}</span>
-          <DemoBadge />
-        </span>
-        <nav aria-label={t.nav.main} className="hidden items-center gap-0.5 md:flex">
-          {daily.map((section) => (
-            <NavLink
-              key={section}
-              to={`/${section}`}
-              className={({ isActive }) => `${top(isActive)} ${onTablet.has(section) ? '' : 'max-lg:hidden'}`}
-            >
-              {t.nav[section]}
-            </NavLink>
-          ))}
-          <button
-            type="button"
-            aria-haspopup="menu"
-            onClick={(e) => open(t.nav.more, rest, e.currentTarget)}
-            className={`${top(isIn(rest))} lg:hidden`}
-          >
-            {t.nav.more}
-            <Icon name="down" className="size-4" />
-          </button>
-          {admin.length > 0 && (
+      {/* What fits depends on the size of the text as much as on the screen, so the bar measures itself in rem. */}
+      <header className="@container/top sticky top-0 z-20 border-b border-line bg-surface">
+        <div className="flex h-14 items-center gap-1 px-3 md:px-4">
+          <span className="me-1 flex items-center gap-2.5 @min-[62rem]/top:me-3">
+            <Mark className="size-8" />
+            <span className="font-semibold md:@max-[62rem]/top:sr-only">{t.app.name}</span>
+            <DemoBadge />
+          </span>
+          <nav aria-label={t.nav.main} className="hidden items-center gap-0.5 md:flex">
+            {daily.map((section) => (
+              <NavLink
+                key={section}
+                to={`/${section}`}
+                className={({ isActive }) => `${top(isActive)} ${onTablet.has(section) ? '' : '@max-[62rem]/top:hidden'}`}
+              >
+                {t.nav[section]}
+              </NavLink>
+            ))}
             <button
               type="button"
               aria-haspopup="menu"
-              onClick={(e) => open(t.nav.manage, admin, e.currentTarget)}
-              className={`${top(isIn(admin))} max-lg:hidden`}
+              onClick={(e) => open(t.nav.more, rest, e.currentTarget)}
+              className={`${top(isIn(rest))} @min-[62rem]/top:hidden`}
             >
-              {t.nav.manage}
+              {t.nav.more}
               <Icon name="down" className="size-4" />
             </button>
-          )}
-        </nav>
-        <span className="ms-auto flex items-center">
-          <span className="hidden items-center md:flex">
-            <PrefButtons />
+            {admin.length > 0 && (
+              <button
+                type="button"
+                aria-haspopup="menu"
+                onClick={(e) => open(t.nav.manage, admin, e.currentTarget)}
+                className={`${top(isIn(admin))} @max-[62rem]/top:hidden`}
+              >
+                {t.nav.manage}
+                <Icon name="down" className="size-4" />
+              </button>
+            )}
+          </nav>
+          <span className="ms-auto flex items-center">
+            <span ref={prefs} className="hidden items-center md:@min-[44rem]/top:flex">
+              <PrefButtons />
+            </span>
+            <button
+              type="button"
+              aria-haspopup="menu"
+              aria-label={`${t.nav.account}: ${user.name}`}
+              onClick={(e) => account(e.currentTarget, prefs.current?.offsetParent === null)}
+              className="flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-medium hover:bg-raised"
+            >
+              <Icon name="user" className="size-5 text-ink-2" />
+              <span className="max-w-32 truncate @max-[78rem]/top:sr-only">{user.name}</span>
+            </button>
           </span>
-          <button
-            type="button"
-            aria-haspopup="menu"
-            aria-label={`${t.nav.account}: ${user.name}`}
-            onClick={(e) => account(e.currentTarget, window.innerWidth < 768)}
-            className="flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-medium hover:bg-raised"
-          >
-            <Icon name="user" className="size-5 text-ink-2" />
-            <span className="max-w-32 truncate max-xl:sr-only">{user.name}</span>
-          </button>
-        </span>
+        </div>
       </header>
 
       <main id="main" tabIndex={-1} className="flex min-w-0 flex-1 flex-col pb-14 outline-none md:pb-0">

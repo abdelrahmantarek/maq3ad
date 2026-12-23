@@ -92,7 +92,7 @@ export function Pager({ page, pageSize, total, onPage }: { page: number; pageSiz
     <nav className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm text-ink-2" aria-label={fill(t.states.page, { page: number(page), pages: number(pages) })}>
       <span role="status">{count(total, t.states.results)}</span>
       {pages > 1 && (
-        <span className="flex items-center gap-2">
+        <span className="flex flex-wrap items-center gap-2">
           <Button small icon="back" disabled={page <= 1} onClick={() => onPage(page - 1)}>
             {t.actions.previous}
           </Button>

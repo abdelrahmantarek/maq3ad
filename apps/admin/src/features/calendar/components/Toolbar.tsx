@@ -29,7 +29,7 @@ type Props = {
 
 export function Toolbar(props: Props) {
   const { place, today, facilities, pitches, wide, onGo, onNew } = props
-  const { t, of, day } = useText()
+  const { t, of, day, days } = useText()
   const [filters, setFilters] = useState(false)
   const { view, date } = place
 
@@ -40,7 +40,7 @@ export function Toolbar(props: Props) {
     view === 'month'
       ? day(`${monthOf(date)}-01`, 'month')
       : view === 'week'
-        ? `${day(start, 'dayMonth')} – ${day(addDays(start, 6), 'dayMonth')}`
+        ? days(start, addDays(start, 6))
         : day(date, wide ? 'dateMedium' : 'dayMonth')
   const isNow = view === 'day' ? date === today : view === 'week' ? weekStart(today) === start : monthOf(today) === monthOf(date)
 
@@ -53,12 +53,12 @@ export function Toolbar(props: Props) {
     />
   )
   const dates = (
-    <div className="flex min-w-0 items-center">
+    <div className="flex min-w-0 items-center max-md:-ms-2">
       <IconButton icon="back" label={t.calendar.previous[view]} onClick={() => step(-1)} />
       <DateTitle title={title} hint={view === 'day' && !wide ? day(date, 'weekday') : null} value={date} onPick={(next) => onGo({ date: next })} />
       <IconButton icon="forward" label={t.calendar.next[view]} onClick={() => step(1)} />
       {!isNow && (
-        <Button small className="ms-1" onClick={() => onGo({ date: today })}>
+        <Button small className="ms-1 max-md:ms-auto max-md:px-2.5" onClick={() => onGo({ date: today })}>
           {t.calendar.today}
         </Button>
       )}
@@ -90,18 +90,16 @@ export function Toolbar(props: Props) {
     const active = Number(!!place.facility) + Number(place.ended)
     return (
       <div className="grid gap-2 border-b border-line bg-surface px-3 py-2">
-        <div className="flex items-center justify-between gap-2">
-          {dates}
-          <Button variant="primary" className="min-w-11 px-0" aria-label={t.calendar.newBooking} onClick={onNew}>
-            <Icon name="plus" />
-          </Button>
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="flex min-w-0 flex-1 [&>div]:w-full">{views}</span>
+        {dates}
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <span className="flex flex-1 [&>div]:w-full">{views}</span>
           <span className="relative">
             <IconButton icon="filter" label={t.calendar.filters} onClick={() => setFilters(true)} />
             {active > 0 && <span className="absolute end-1.5 top-1.5 size-2 rounded-full bg-accent" aria-hidden="true" />}
           </span>
+          <Button variant="primary" className="min-w-11 px-0" aria-label={t.calendar.newBooking} onClick={onNew}>
+            <Icon name="plus" />
+          </Button>
         </div>
         {filters && (
           <Dialog title={t.calendar.filters} onClose={() => setFilters(false)}>
@@ -188,7 +186,7 @@ function DateTitle({ title, hint, value, onPick }: { title: string; hint: string
         }}
         className="min-h-11 rounded-lg px-1.5 text-start leading-tight hover:bg-raised"
       >
-        <span className="block font-semibold whitespace-nowrap md:text-lg">{title}</span>
+        <span className="block font-semibold md:text-lg md:whitespace-nowrap">{title}</span>
         {hint && <span className="block text-xs text-ink-2">{hint}</span>}
       </button>
       <input

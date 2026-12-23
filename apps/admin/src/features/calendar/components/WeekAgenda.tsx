@@ -40,7 +40,7 @@ export function WeekAgenda({
             <Icon name="forward" className="size-4 text-muted" />
           </button>
           {column.items.length > 0 && (
-            <ul className="grid gap-2 px-4 py-3">
+            <ul className="grid grid-cols-1 gap-2 px-4 py-3">
               {column.items.map((item) =>
                 item.kind === 'block' ? (
                   <li key={item.id}>
@@ -71,11 +71,13 @@ export function WeekAgenda({
                       style={lookStyle(lookOf(item.booking))}
                     >
                       <Icon name={lookIcon[lookOf(item.booking)]} />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate font-semibold">{item.booking.customer?.name ?? t.calendar.heldName}</span>
-                        <span className="text-sm">{range(item.booking.startsAt, item.booking.endsAt, zone)}</span>
+                      <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3">
+                        <span className="min-w-0 flex-[1_1_8.5rem]">
+                          <span className="block truncate font-semibold">{item.booking.customer?.name ?? t.calendar.heldName}</span>
+                          <span className="text-sm">{range(item.booking.startsAt, item.booking.endsAt, zone)}</span>
+                        </span>
+                        <span className="text-sm">{stateText(item.booking, t)}</span>
                       </span>
-                      <span className="text-sm">{stateText(item.booking, t)}</span>
                     </button>
                   </li>
                 ),

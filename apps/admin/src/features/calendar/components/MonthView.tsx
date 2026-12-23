@@ -54,9 +54,9 @@ export function MonthView({
         aria-busy={query.loading}
         className="overflow-hidden rounded-xl border border-line bg-surface"
       >
-        <div role="row" className="grid grid-cols-7 border-b border-line text-center text-sm text-ink-2">
+        <div role="row" className="grid grid-cols-7 border-b border-line text-center text-[min(0.875rem,3.4vw)] text-ink-2">
           {weeks[0].map((date) => (
-            <span key={date} role="columnheader" className="truncate px-1 py-2">
+            <span key={date} role="columnheader" className="truncate px-0.5 py-2 md:px-1">
               {day(date, wide ? 'weekday' : 'weekdayShort')}
             </span>
           ))}

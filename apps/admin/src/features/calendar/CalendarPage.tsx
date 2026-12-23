@@ -36,7 +36,7 @@ type Open =
   | { kind: 'unblock'; block: PanelBlock }
 
 export default function CalendarPage() {
-  const { t, of, fill, join, day, instant, range, count } = useText()
+  const { t, of, fill, join, day, days, instant, range, count } = useText()
   useTitle(t.calendar.title)
   const wide = useWide()
   const now = useNow(20_000)
@@ -104,7 +104,7 @@ export default function CalendarPage() {
 
   const label =
     place.view === 'week'
-      ? fill(t.calendar.grid, { date: `${day(start, 'dayMonth')} – ${day(addDays(start, 6), 'dayMonth')}` })
+      ? fill(t.calendar.grid, { date: days(start, addDays(start, 6)) })
       : fill(t.calendar.grid, { date: day(place.date, 'dateMedium') })
   const nameOf = (id: string) => {
     const pitch = pitches.data?.find((p) => p.id === id)

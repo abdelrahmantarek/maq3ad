@@ -142,7 +142,7 @@ export function EditPitch({
                     {nameOf(weekday)}
                   </Switch>
                   {hours ? (
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))] gap-2">
                       <CompactSelect
                         label={`${nameOf(weekday)}: ${t.pitches.edit.opens}`}
                         value={hours.opens}

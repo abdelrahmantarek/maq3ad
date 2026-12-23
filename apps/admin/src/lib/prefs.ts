@@ -3,7 +3,7 @@ import type { Dictionary } from '../i18n'
 import type { Localized } from './contract'
 import * as format from './format'
 import type { DateStyle, Lang, PluralForms } from './format'
-import { DAY_MINUTES, MINUTE } from './time'
+import { DAY_MINUTES, MINUTE, monthOf } from './time'
 
 export type Theme = 'light' | 'dark'
 
@@ -42,6 +42,9 @@ export function useText() {
       count: (value: number, forms: PluralForms) => format.formatCount(value, forms, lang),
       countdown: (ms: number) => format.formatCountdown(ms, lang),
       day: (date: string, style: DateStyle) => format.formatDay(date, lang, style),
+      /** `19 – 25 December`: the month is said once when it is the same. */
+      days: (from: string, to: string) =>
+        `${format.formatDay(from, lang, monthOf(from) === monthOf(to) ? 'day' : 'dayMonth')} – ${format.formatDay(to, lang, 'dayMonth')}`,
       instant: (at: string | number, zone: string, style: DateStyle) => format.formatInstant(at, zone, lang, style),
       /** A time of day given as minutes since midnight. */
       clock: (minutes: number, style: 'time' | 'hour' = 'time') =>
