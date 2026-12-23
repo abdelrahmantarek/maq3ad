@@ -55,6 +55,26 @@ test.describe("navigation", () => {
     expect(last!.y + last!.height).toBeLessThanOrEqual(bar!.y);
   });
 
+  test("the site's frame comes back after an immersive page", async ({ page }) => {
+    await page.goto("/en/ui-kit");
+    const footer = page.getByRole("contentinfo");
+    const nav = page.getByRole("navigation", { name: en.nav.main });
+    await page.getByRole("link", { name: "Immersive page" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Immersive page" })).toBeVisible();
+    await expect(footer).toBeHidden();
+    if (isPhone(page)) await expect(nav).toBeHidden();
+
+    // Next keeps the page that was left in the document, hidden, mark and all.
+    await page.getByRole("link", { name: "Back to the kit" }).click();
+    await expect(page).toHaveURL(/\/ui-kit$/);
+    await expect(footer).toBeVisible();
+    await expect(nav).toBeVisible();
+
+    await page.goBack();
+    await expect(page.getByRole("heading", { level: 1, name: "Immersive page" })).toBeVisible();
+    await expect(footer).toBeHidden();
+  });
+
   test("the first Tab offers to skip to the content", async ({ page }) => {
     await page.goto("/en/terms");
     await page.keyboard.press("Tab");

@@ -87,6 +87,8 @@ export type InputProps = ComponentProps<"input"> &
   FieldProps & {
     /** Icon or short text inside the start of the field. */
     start?: ReactNode;
+    /** A button inside the end of the field: one <IconButton />, for example to show a password. */
+    end?: ReactNode;
     /** Shows a small lock: the value is given and cannot be edited (use with readOnly). */
     locked?: boolean;
   };
@@ -99,6 +101,7 @@ export function Input({
   optional,
   hideLabel,
   start,
+  end,
   locked,
   id: givenId,
   className,
@@ -124,12 +127,13 @@ export function Input({
             readOnly,
             controlBorder(Boolean(error)),
             Boolean(start) && besideStart,
-            locked && besideEnd,
+            (locked || Boolean(end)) && besideEnd,
             dir === "ltr" && "rtl:text-right",
             className,
           )}
         />
-        {locked ? (
+        {end ? <span className="absolute inset-y-0 end-0 grid w-11 place-items-center">{end}</span> : null}
+        {locked && !end ? (
           <span className="pointer-events-none absolute inset-y-0 end-0 grid w-11 place-items-center text-subtle">
             <LockIcon className="size-4" />
           </span>

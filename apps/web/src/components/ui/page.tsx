@@ -1,5 +1,6 @@
 import { ViewTransition, type ReactNode } from "react";
 import { cx } from "@/lib/cx";
+import { ImmersiveMark } from "./immersive-mark";
 
 /**
  * Every route renders exactly one <Page>: it is the <main> landmark the skip link jumps to,
@@ -33,6 +34,7 @@ export function Page({
         )}
       >
         {children}
+        {immersive ? <ImmersiveMark /> : null}
       </main>
     </ViewTransition>
   );

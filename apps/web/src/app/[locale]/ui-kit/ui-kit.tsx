@@ -40,6 +40,7 @@ export function UiKit({ s }: { s: Samples }) {
   const locale = useLocale();
   const t = useMessages("common");
   const [failing, setFailing] = useState(true);
+  const [shown, setShown] = useState(false);
   const [view, setView] = useState<"month" | "list">("month");
   const [slot, setSlot] = useState<"evening" | "morning">("evening");
   const [dialog, setDialog] = useState<"center" | "side" | null>(null);
@@ -92,6 +93,9 @@ export function UiKit({ s }: { s: Samples }) {
           <LinkButton href="#buttons" variant="secondary">
             {s.link}
           </LinkButton>
+          <LinkButton href={localePath(locale, "/ui-kit/immersive")} variant="secondary">
+            {s.immersive.open}
+          </LinkButton>
           <IconButton label={t.actions.close} icon={<icons.CloseIcon />} />
           <IconButton label={t.ui.next} icon={<icons.ChevronEndIcon />} variant="secondary" />
           <Spinner />
@@ -109,6 +113,21 @@ export function UiKit({ s }: { s: Samples }) {
           </Select>
           <Input label={s.search} hideLabel placeholder={s.search} start={<icons.SearchIcon />} type="search" optional />
           <Input label={s.locked} value="+20 100 000 0000" dir="ltr" readOnly locked />
+          <Input
+            label={s.password}
+            type={shown ? "text" : "password"}
+            defaultValue="maq3ad-demo"
+            autoComplete="off"
+            dir="ltr"
+            end={
+              <IconButton
+                label={s.showPassword}
+                aria-pressed={shown}
+                icon={shown ? <icons.EyeOffIcon /> : <icons.EyeIcon />}
+                onClick={() => setShown(!shown)}
+              />
+            }
+          />
           <Textarea label={s.notes} optional />
         </div>
       </Section>
