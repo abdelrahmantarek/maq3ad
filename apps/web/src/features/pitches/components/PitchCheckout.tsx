@@ -1,0 +1,211 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { HoldTimer } from "@/components/booking/hold-timer";
+import { Button, LinkButton } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { CheckIcon, ClockIcon } from "@/components/ui/icons";
+import { toast } from "@/components/ui/toast";
+import { cx } from "@/lib/cx";
+import { useLocale, useMessages } from "@/lib/messages";
+import { formatPhone } from "@/lib/phone";
+import { localePath } from "@/lib/routes";
+import { pitchesApi, type PitchBooking } from "../api";
+import { bookingPath, checkoutStep, pitchPath, unpaidDeadline } from "../domain/booking";
+import { writeDraft } from "../domain/draft";
+import { rememberBooking, useBooking } from "../hooks/use-booking";
+import { useIntent, withSession } from "../hooks/use-intent";
+import { useLabels } from "../hooks/use-labels";
+import { useProblemText } from "../hooks/use-problem-text";
+import { BookingFallback } from "./BookingFallback";
+import { BookingPrice, BookingTime, Fact } from "./BookingFacts";
+import { CheckoutDetails } from "./CheckoutDetails";
+import { CheckoutPayment } from "./CheckoutPayment";
+
+/**
+ * Finishing a held booking. The step on screen is always the state of the booking on the
+ * server, so reloading, going back or a second tab can neither lose nor repeat anything.
+ */
+export function PitchCheckout({ bookingId }: { bookingId: string }) {
+  const locale = useLocale();
+  const t = useMessages("pitches").checkout;
+  const router = useRouter();
+  const state = useBooking(bookingId);
+  const { booking } = state;
+  const step = booking ? checkoutStep(booking.status) : null;
+  /** The step changed under the visitor's hands, so the new one takes the focus. */
+  const [advanced, setAdvanced] = useState(false);
+
+  // An already paid booking has nothing to finish: its own page replaces this one.
+  const target = step === "done" ? localePath(locale, bookingPath(bookingId)) : null;
+  useEffect(() => {
+    if (target) router.replace(target);
+  }, [target, router]);
+
+  if (!booking || step === null || step === "done") return <BookingFallback state={state} label={t.loading} />;
+  if (step === "ended") return <EndedBooking booking={booking} />;
+
+  /** The paid booking is read first, so its page never opens on the unpaid one. */
+  async function openPaid() {
+    if (await state.reload()) return;
+    rememberBooking(null);
+    router.replace(localePath(locale, bookingPath(bookingId)));
+  }
+
+  const deadline = unpaidDeadline(booking);
+  return (
+    <div className="grid gap-6">
+      <Steps current={step} />
+      {deadline ? (
+        <HoldTimer kind={step === "details" ? "hold" : "payment"} expiresAt={deadline} onExpire={state.settle} />
+      ) : null}
+      <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_20rem] md:gap-8">
+        <aside aria-label={t.summary} className="md:order-last">
+          <Summary booking={booking} onChange={state} />
+        </aside>
+        {step === "details" ? (
+          <CheckoutDetails
+            key={booking.id}
+            booking={booking}
+            onSaved={(next) => {
+              setAdvanced(true);
+              state.show(next);
+            }}
+            onStale={() => void state.reload()}
+          />
+        ) : (
+          <CheckoutPayment
+            booking={booking}
+            takeFocus={advanced}
+            onPaid={openPaid}
+            onStale={() => void state.reload()}
+          />
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Steps({ current }: { current: "details" | "payment" }) {
+  const t = useMessages("pitches").checkout;
+  const at = current === "details" ? 0 : 1;
+  return (
+    <ol aria-label={t.steps} className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+      {[t.stepDetails, t.stepPayment, t.stepDone].map((label, index) => (
+        <li
+          key={label}
+          aria-current={index === at ? "step" : undefined}
+          className={cx("flex items-center gap-2", index === at ? "font-bold text-text" : "text-muted")}
+        >
+          <span
+            aria-hidden="true"
+            className={cx(
+              "grid size-6 place-items-center rounded-seat text-xs",
+              index < at && "bg-accent-soft text-accent-text",
+              index === at && "bg-accent text-accent-ink",
+              index > at && "border border-line",
+            )}
+          >
+            {index < at ? <CheckIcon className="size-3.5" /> : <span className="size-1.5 rounded-full bg-current" />}
+          </span>
+          {label}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function Summary({ booking, onChange }: { booking: PitchBooking; onChange: ReturnType<typeof useBooking> }) {
+  const locale = useLocale();
+  const all = useMessages("pitches");
+  const t = all.checkout;
+  const labels = useLabels(booking.timeZone);
+  const problemText = useProblemText();
+  const { busy, run } = useIntent();
+  const { contact } = booking;
+
+  async function giveUp() {
+    try {
+      const next = await run("cancel", booking.id, (requestId) =>
+        withSession(() => pitchesApi.cancelBooking(booking.id, { requestId })),
+      );
+      if (!next) return;
+      writeDraft(booking.id, null);
+      onChange.show(next);
+    } catch (error) {
+      toast({ message: problemText(error), tone: "danger" });
+      void onChange.reload();
+    }
+  }
+
+  return (
+    <Card className="grid gap-4">
+      <div className="grid gap-1">
+        <h2 className="text-lg">{booking.pitch.name[locale]}</h2>
+        <p>
+          <BookingTime booking={booking} />
+        </p>
+      </div>
+      {contact ? (
+        <dl>
+          <Fact label={t.bookingFor}>
+            {contact.name}{" "}
+            <bdi dir="ltr" className="text-sm text-muted">
+              {formatPhone(contact.phone)}
+            </bdi>
+          </Fact>
+        </dl>
+      ) : null}
+      <div className="border-t border-line-soft pt-4">
+        <BookingPrice booking={booking} title={t.lines} />
+      </div>
+      <div className="flex flex-wrap gap-2 border-t border-line-soft pt-3">
+        {booking.status === "held" ? (
+          <LinkButton
+            variant="secondary"
+            size="sm"
+            href={localePath(locale, pitchPath(booking.pitch.slug, labels.dayOf(booking.startsAt)))}
+          >
+            {t.changeTime}
+          </LinkButton>
+        ) : null}
+        <Button variant="ghost" size="sm" className="text-muted!" busy={busy !== null} onClick={giveUp}>
+          {busy ? all.open.releasing : t.giveUp}
+        </Button>
+      </div>
+    </Card>
+  );
+}
+
+function EndedBooking({ booking }: { booking: PitchBooking }) {
+  const locale = useLocale();
+  const all = useMessages("pitches");
+  const t = all.checkout;
+  const labels = useLabels(booking.timeZone);
+  const expired = booking.status === "expired";
+  const refunded = booking.refundedMinor !== null;
+  return (
+    <div role="status">
+      <EmptyState
+        icon={<ClockIcon />}
+        title={expired ? t.expiredTitle : t.cancelledTitle}
+        action={
+          <>
+            <LinkButton href={localePath(locale, pitchPath(booking.pitch.slug, labels.dayOf(booking.startsAt)))}>
+              {t.chooseAgain}
+            </LinkButton>
+            {refunded ? (
+              <LinkButton variant="secondary" href={localePath(locale, bookingPath(booking.id))}>
+                {all.booking.metaTitle}
+              </LinkButton>
+            ) : null}
+          </>
+        }
+      >
+        {expired ? all.booking.expiredText : refunded ? null : t.cancelledText}
+      </EmptyState>
+    </div>
+  );
+}
