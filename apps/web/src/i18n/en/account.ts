@@ -9,8 +9,8 @@ const account: typeof ar = {
     body: "Your bookings are kept in this browser. Create an account to open them on any device.",
   },
   none: {
-    title: "We hold nothing about you",
-    body: "You haven't booked anything or signed in yet. Your details and the controls over them appear here once you do.",
+    title: "You're not signed in",
+    body: "Sign in to see your details and the controls over them. If you book without an account in this browser, they appear here too.",
     login: "Sign in",
     register: "Create account",
   },

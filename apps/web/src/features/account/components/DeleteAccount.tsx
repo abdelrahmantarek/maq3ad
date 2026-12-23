@@ -97,6 +97,7 @@ function DeleteDialog({
       clearResources();
       return "stay";
     },
+    blame: (error) => (isApiError(error, "invalid_credentials") ? "password" : null),
   });
   const wrong = isApiError(form.failure?.error, "invalid_credentials");
   const password = form.field("password");

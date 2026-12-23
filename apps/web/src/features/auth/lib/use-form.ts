@@ -38,11 +38,14 @@ export function useForm<F extends string>({
   initial,
   checks,
   submit,
+  blame,
 }: {
   initial: Record<F, string>;
   checks: Checks<F>;
   /** Resolve with `"stay"` to keep the button busy because the page is changing. */
   submit: (values: Record<F, string>) => Promise<"stay" | void>;
+  /** The field a refusal of the whole form is about, such as a wrong password. */
+  blame?: (error: unknown) => F | null;
 }): Form<F> {
   const id = useId();
   const t = useMessages("auth").problems;
@@ -68,7 +71,12 @@ export function useForm<F extends string>({
     const problem = checks[name](from);
     return problem ? t[problem] : null;
   };
-  const focus = (name: F) => document.getElementById(`${id}-${name}`)?.focus();
+  function focus(name: F): void {
+    const input = document.getElementById(`${id}-${name}`);
+    input?.focus({ preventScroll: true });
+    // Once the message is there: it stands under the field and must be seen with it.
+    requestAnimationFrame(() => input?.scrollIntoView({ block: "center" }));
+  }
 
   async function run() {
     setBusy(true);
@@ -90,6 +98,8 @@ export function useForm<F extends string>({
         focus(first);
       } else {
         setFailure({ error, text: errorText(error) });
+        const blamed = blame?.(error);
+        if (blamed) focus(blamed);
       }
     }
     setBusy(false);

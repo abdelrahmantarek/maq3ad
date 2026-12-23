@@ -125,6 +125,11 @@ const schedule: typeof ar = {
     complete: "Complete",
     show: "View",
   },
+  ended: {
+    title: "Your session has ended",
+    body: "This browser is no longer signed in to Maq3ad. That happens after the password is changed on another device, or after a long time away. Your bookings are safe in your account.",
+    action: "Sign in again",
+  },
   home: { title: "Your next booking", open: "Open booking", all: "All my bookings" },
 };
 

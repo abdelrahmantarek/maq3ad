@@ -24,6 +24,7 @@ export function PasswordForm({ email }: { email: string }) {
       form.fill({ currentPassword: "", newPassword: "" });
       toast({ message: t.done, tone: "success" });
     },
+    blame: (error) => (isApiError(error, "invalid_credentials") ? "currentPassword" : null),
   });
   const wrong = isApiError(form.failure?.error, "invalid_credentials");
   const current = form.field("currentPassword");
