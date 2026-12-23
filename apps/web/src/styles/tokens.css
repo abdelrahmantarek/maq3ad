@@ -1,10 +1,191 @@
-/* Design tokens: the only place for raw colour, type and motion values. */
+/*
+ * Design tokens, "stadium night": the only place for raw colour, type, shape and motion
+ * values. Everything else uses the Tailwind classes generated from the @theme block below
+ * (bg-surface, text-muted, rounded-card…) or, in plain CSS, the --mq-* variables.
+ */
 :root {
-  --bg: #05080f;
-  --text: #f1f5f9;
+  color-scheme: dark;
+
+  /* Night sky and stands */
+  --mq-bg: #05080f;
+  --mq-bg-raised: #090e18;
+  --mq-surface: #0e1522;
+  --mq-surface-2: #151e2e;
+  --mq-surface-3: #1f2a3d;
+  --mq-line: rgb(255 255 255 / 0.12);
+  --mq-line-soft: rgb(255 255 255 / 0.07);
+  /* Borders that alone tell where a control is: 3:1 against every surface. */
+  --mq-line-control: #64748b;
+  --mq-overlay: rgb(2 4 9 / 0.72);
+
+  /* Text */
+  --mq-text: #f1f5f9;
+  --mq-muted: #a4b0c2;
+  --mq-subtle: #8b99ae;
+
+  /* The lit seat */
+  --mq-accent: #14b8a6;
+  --mq-accent-hover: #2dd4bf;
+  --mq-accent-text: #5eead4;
+  --mq-accent-ink: #04201c;
+  --mq-accent-soft: rgb(20 184 166 / 0.14);
+  --mq-accent-line: rgb(45 212 191 / 0.42);
+
+  /* Grass, used only for what is about a pitch */
+  --mq-pitch: #2a9148;
+  --mq-pitch-text: #86efac;
+  --mq-pitch-soft: rgb(42 145 72 / 0.2);
+
+  /* States */
+  --mq-warn: #facc15;
+  --mq-warn-soft: rgb(250 204 21 / 0.12);
+  --mq-warn-line: rgb(250 204 21 / 0.38);
+  --mq-danger: #fda4af;
+  --mq-danger-solid: #be123c;
+  --mq-danger-hover: #9f1239;
+  --mq-danger-soft: rgb(244 63 94 / 0.14);
+  --mq-danger-line: rgb(251 113 133 / 0.45);
+  --mq-success: #86efac;
+  --mq-success-soft: rgb(34 197 94 / 0.14);
+  --mq-info: #7dd3fc;
+  --mq-info-soft: rgb(56 189 248 / 0.13);
+
+  /* Shape. A seat back is rounder at the top than at the base; so are our buttons. */
+  --mq-radius-control: 0.625rem;
+  --mq-radius-card: 1rem;
+  --mq-radius-panel: 1.375rem;
+  --mq-radius-seat: 0.95rem 0.95rem 0.4rem 0.4rem;
+
+  --mq-shadow-raised: 0 1px 0 rgb(255 255 255 / 0.05) inset, 0 12px 32px -12px rgb(0 0 0 / 0.7);
+  --mq-shadow-overlay: 0 1px 0 rgb(255 255 255 / 0.06) inset, 0 32px 80px -16px rgb(0 0 0 / 0.85);
+  --mq-shadow-lit: 0 0 0 1px rgb(45 212 191 / 0.35), 0 8px 36px -6px rgb(20 184 166 / 0.45);
+
+  /* Layout */
+  --mq-gutter: clamp(1rem, 0.5rem + 2.2vw, 2.5rem);
+  --mq-header-h: 3.5rem;
+  --mq-nav-h: 3.75rem;
+  /* Space the phone's bottom bar takes; sticky things sit on top of it. */
+  --mq-bottom-inset: calc(var(--mq-nav-h) + env(safe-area-inset-bottom));
+
+  /* Motion */
+  --mq-fast: 140ms;
+  --mq-base: 220ms;
+  --mq-slow: 380ms;
+  --mq-ease: cubic-bezier(0.22, 0.8, 0.3, 1);
+  --mq-spin: 900ms;
+  --mq-pulse: 1.6s;
 }
 
-body {
-  background: var(--bg);
-  color: var(--text);
+@media (width >= 48rem) {
+  :root {
+    --mq-header-h: 4.25rem;
+    --mq-nav-h: 0rem;
+    --mq-bottom-inset: 0rem;
+  }
+}
+
+/* Exactly 0s, not "almost nothing": a tiny duration still runs every transition. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --mq-fast: 0s;
+    --mq-base: 0s;
+    --mq-slow: 0s;
+    --mq-spin: 0s;
+    --mq-pulse: 0s;
+  }
+}
+
+@theme inline {
+  /* Only the project's palette exists: text-red-500 and friends do not compile. */
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-bg: var(--mq-bg);
+  --color-bg-raised: var(--mq-bg-raised);
+  --color-surface: var(--mq-surface);
+  --color-surface-2: var(--mq-surface-2);
+  --color-surface-3: var(--mq-surface-3);
+  --color-line: var(--mq-line);
+  --color-line-soft: var(--mq-line-soft);
+  --color-line-control: var(--mq-line-control);
+  --color-overlay: var(--mq-overlay);
+  --color-text: var(--mq-text);
+  --color-muted: var(--mq-muted);
+  --color-subtle: var(--mq-subtle);
+  --color-accent: var(--mq-accent);
+  --color-accent-hover: var(--mq-accent-hover);
+  --color-accent-text: var(--mq-accent-text);
+  --color-accent-ink: var(--mq-accent-ink);
+  --color-accent-soft: var(--mq-accent-soft);
+  --color-accent-line: var(--mq-accent-line);
+  --color-pitch: var(--mq-pitch);
+  --color-pitch-text: var(--mq-pitch-text);
+  --color-pitch-soft: var(--mq-pitch-soft);
+  --color-warn: var(--mq-warn);
+  --color-warn-soft: var(--mq-warn-soft);
+  --color-warn-line: var(--mq-warn-line);
+  --color-danger: var(--mq-danger);
+  --color-danger-solid: var(--mq-danger-solid);
+  --color-danger-hover: var(--mq-danger-hover);
+  --color-danger-soft: var(--mq-danger-soft);
+  --color-danger-line: var(--mq-danger-line);
+  --color-success: var(--mq-success);
+  --color-success-soft: var(--mq-success-soft);
+  --color-info: var(--mq-info);
+  --color-info-soft: var(--mq-info-soft);
+
+  --font-*: initial;
+  --font-sans: var(--font-alexandria), "Noto Sans Arabic", "Geeza Pro", "Segoe UI", Tahoma, sans-serif;
+  --font-weight-*: initial;
+  --font-weight-normal: 400;
+  --font-weight-bold: 700;
+
+  /* Arabic needs more leading than Latin; headings tighten as they grow. */
+  --text-*: initial;
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.6;
+  --text-sm: 0.9063rem;
+  --text-sm--line-height: 1.65;
+  --text-base: 1rem;
+  --text-base--line-height: 1.75;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.6;
+  --text-xl: clamp(1.1875rem, 1.1rem + 0.4vw, 1.375rem);
+  --text-xl--line-height: 1.5;
+  --text-2xl: clamp(1.375rem, 1.2rem + 0.85vw, 1.875rem);
+  --text-2xl--line-height: 1.4;
+  --text-3xl: clamp(1.625rem, 1.3rem + 1.6vw, 2.5rem);
+  --text-3xl--line-height: 1.32;
+  --text-4xl: clamp(2rem, 1.35rem + 3.1vw, 3.875rem);
+  --text-4xl--line-height: 1.22;
+
+  --radius-*: initial;
+  --radius-xs: 0.375rem;
+  --radius-control: var(--mq-radius-control);
+  --radius-card: var(--mq-radius-card);
+  --radius-panel: var(--mq-radius-panel);
+  --radius-seat: var(--mq-radius-seat);
+  --radius-full: 999px;
+
+  --shadow-*: initial;
+  --shadow-raised: var(--mq-shadow-raised);
+  --shadow-overlay: var(--mq-shadow-overlay);
+  --shadow-lit: var(--mq-shadow-lit);
+
+  --ease-*: initial;
+  --ease-out: var(--mq-ease);
+  --default-transition-duration: var(--mq-fast);
+  --default-transition-timing-function: var(--mq-ease);
+
+  /* sm: large phones, md: tablets (the header takes over from the bottom bar), lg/xl: desktops. */
+  --breakpoint-*: initial;
+  --breakpoint-sm: 30rem;
+  --breakpoint-md: 48rem;
+  --breakpoint-lg: 64rem;
+  --breakpoint-xl: 80rem;
+
+  --container-*: initial;
+  --container-prose: 44rem;
+  --container-narrow: 34rem;
+  --container-shell: 77rem;
 }
