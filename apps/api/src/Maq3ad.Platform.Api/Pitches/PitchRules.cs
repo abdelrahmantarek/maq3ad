@@ -66,7 +66,8 @@ public static class PitchRules
         [PitchBookingStatus.Confirmed] = [PitchBookingStatus.Cancelled, PitchBookingStatus.Completed, PitchBookingStatus.NoShow],
         [PitchBookingStatus.Cancelled] = [],
         [PitchBookingStatus.Expired] = [],
-        [PitchBookingStatus.Completed] = [],
+        // By staff only: the clock takes everybody for present, and staff confirm or correct that afterwards.
+        [PitchBookingStatus.Completed] = [PitchBookingStatus.Completed, PitchBookingStatus.NoShow],
         [PitchBookingStatus.NoShow] = [],
     };
 
@@ -191,9 +192,18 @@ public static class PitchRules
         && now < startsAt
         && CustomerCanCancel(status, now, cancelDeadline, changeNeedsAnswer);
 
-    /// <summary>Attendance is only known once the booking has started.</summary>
-    public static bool CanRecordAttendance(string status, DateTimeOffset now, DateTimeOffset startsAt) =>
-        status == PitchBookingStatus.Confirmed && now >= startsAt;
+    /// <summary>
+    /// When recording attendance closes, or null while it is not open: it is from the start of a confirmed booking
+    /// until some hours after its end, for as long as no member of staff has decided. A booking that was completed by
+    /// the clock alone is still undecided.
+    /// </summary>
+    public static DateTimeOffset? AttendanceOpenUntil(
+        string status, bool decided, DateTimeOffset now, DateTimeOffset startsAt, DateTimeOffset endsAt, int hoursAfterEnd)
+    {
+        var closesAt = endsAt.AddHours(hoursAfterEnd);
+        var happened = status is PitchBookingStatus.Confirmed or PitchBookingStatus.Completed;
+        return happened && !decided && startsAt <= now && now < closesAt ? closesAt : null;
+    }
 
     /// <summary>Booked time over open time as a whole percentage.</summary>
     public static int OccupancyPercent(double bookedMinutes, double openMinutes) =>

@@ -254,6 +254,119 @@ public sealed class PitchPanelBookingTests(TestApp app) : PitchTest(app), IClass
         Assert.Equal("succeeded", (await ReadAsync(guest, missing.Id)).Payment!.Status);
     }
 
+    private static async Task<DateTimeOffset?> OpenUntilAsync(TestClient staff, Guid bookingId)
+    {
+        var until = (await staff.GetAsync($"pitch-bookings/{bookingId}")).At("attendanceOpenUntil");
+        return until.ValueKind == JsonValueKind.Null ? null : until.GetDateTimeOffset();
+    }
+
+    private static Task<ApiResponse> DecideAsync(TestClient staff, Guid bookingId, string decision, long version) =>
+        staff.PostAsync($"pitch-bookings/{bookingId}/{decision}", new { version });
+
+    private static List<string> Steps(ApiResponse booking) => [.. booking.At("history").EnumerateArray()
+        .Select(row => $"{row.At("from").GetString()} > {row.At("to").GetString()} by {row.At("actor").GetString()}")];
+
+    /// <summary>Whether or not the worker has already written the end of the booking down.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_no_show_is_recorded_after_the_end(bool settled)
+    {
+        var guest = await App.GuestAsync();
+        var booking = await ConfirmAsync(guest, await PitchAsync(), Ten);
+        App.Clock.SetUtcNow(booking.EndsAt.AddMinutes(1));
+        if (settled)
+        {
+            await App.ExpireAsync();
+        }
+
+        var staff = await App.StaffAsync(StaffRoles.Staff);
+        var over = await staff.GetAsync($"pitch-bookings/{booking.Id}");
+        Assert.Equal("completed", over.Text("status"));
+        Assert.Equal(booking.EndsAt.AddHours(24), over.At("attendanceOpenUntil").GetDateTimeOffset());
+        Assert.Equal("completed", (await ReadAsync(guest, booking.Id)).Status);
+
+        var absent = await DecideAsync(staff, booking.Id, "no-show", over.Number("version"));
+
+        absent.Expect(200);
+        Assert.Equal(("noShow", JsonValueKind.Null), (absent.Text("status"), absent.At("attendanceOpenUntil").ValueKind));
+        Assert.Equal(settled ? ["confirmed > completed by system", "completed > noShow by staff"] : ["confirmed > noShow by staff"], Steps(absent).Skip(3));
+        // Nothing about the money changes, and the worker leaves the decision alone.
+        Assert.Equal(("succeeded", 0L, JsonValueKind.Null), (absent.Text("payment.status"), absent.Number("refundableMinor"), absent.At("refundedMinor").ValueKind));
+        await App.ExpireAsync();
+        var seen = await ReadAsync(guest, booking.Id);
+        Assert.Equal(("noShow", "succeeded", false, 0L), (seen.Status, seen.Payment!.Status, seen.CanCancel, seen.RefundableMinor));
+        // It was the one decision there is.
+        foreach (var decision in new[] { "complete", "no-show" })
+        {
+            (await DecideAsync(staff, booking.Id, decision, seen.Version)).ExpectProblem(409, "attendance_not_open");
+        }
+
+        Assert.Equal([$"pitchBooking.noShow {booking.Code} "], await AuditAsync(staff));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Staff_confirm_after_the_end_that_the_customer_came(bool settled)
+    {
+        var booking = await ConfirmAsync(await App.GuestAsync(), await PitchAsync(), Ten);
+        App.Clock.SetUtcNow(booking.EndsAt.AddHours(24).AddMinutes(-1));
+        if (settled)
+        {
+            await App.ExpireAsync();
+        }
+
+        var staff = await App.StaffAsync();
+        var version = (await staff.GetAsync($"pitch-bookings/{booking.Id}")).Number("version");
+
+        var came = await DecideAsync(staff, booking.Id, "complete", version);
+
+        came.Expect(200);
+        Assert.Equal(("completed", JsonValueKind.Null, version + 1), (came.Text("status"), came.At("attendanceOpenUntil").ValueKind, came.Number("version")));
+        Assert.Equal(settled ? ["confirmed > completed by system", "completed > completed by staff"] : ["confirmed > completed by staff"], Steps(came).Skip(3));
+        (await DecideAsync(staff, booking.Id, "no-show", version)).ExpectProblem(409, "version_conflict");
+        (await DecideAsync(staff, booking.Id, "no-show", version + 1)).ExpectProblem(409, "attendance_not_open");
+        Assert.Equal([$"pitchBooking.complete {booking.Code} "], await AuditAsync(staff));
+    }
+
+    [Fact]
+    public async Task Attendance_is_closed_before_the_start_and_a_day_after_the_end()
+    {
+        var pitch = await PitchAsync();
+        var guest = await App.GuestAsync();
+        var (booking, early, cancelled) = (await ConfirmAsync(guest, pitch, Ten), await ConfirmAsync(guest, pitch, Ten.AddHours(1)), await ConfirmAsync(guest, pitch, Ten.AddHours(2)));
+        (await CancelAsync(guest, cancelled.Id)).Expect(200);
+        async Task RefusedAsync(TestClient staff, Guid id)
+        {
+            Assert.Null(await OpenUntilAsync(staff, id));
+            var version = (await staff.GetAsync($"pitch-bookings/{id}")).Number("version");
+            (await DecideAsync(staff, id, "complete", version)).ExpectProblem(409, "attendance_not_open");
+            (await DecideAsync(staff, id, "no-show", version)).ExpectProblem(409, "attendance_not_open");
+        }
+
+        App.Clock.SetUtcNow(Ten.AddMinutes(-1));
+        await RefusedAsync(await App.StaffAsync(), booking.Id);
+
+        App.Clock.SetUtcNow(Ten);
+        Assert.Equal(booking.EndsAt.AddHours(24), await OpenUntilAsync(await App.StaffAsync(), booking.Id));
+
+        // Decided while they are still playing: that is final after the end as well.
+        App.Clock.SetUtcNow(early.StartsAt.AddMinutes(5));
+        var staff = await App.StaffAsync();
+        (await DecideAsync(staff, early.Id, "complete", early.Version)).Expect(200);
+        await RefusedAsync(staff, early.Id);
+        App.Clock.SetUtcNow(early.EndsAt.AddMinutes(1));
+        await RefusedAsync(staff, early.Id);
+        await RefusedAsync(staff, cancelled.Id);
+
+        App.Clock.SetUtcNow(booking.EndsAt.AddHours(24).AddMinutes(1));
+        await RefusedAsync(await App.StaffAsync(), booking.Id);
+        await App.ExpireAsync();
+        await RefusedAsync(await App.StaffAsync(), booking.Id);
+        Assert.Equal("completed", (await ReadAsync(guest, booking.Id)).Status);
+    }
+
     [Fact]
     public async Task Revealing_a_phone_leaves_a_trace()
     {

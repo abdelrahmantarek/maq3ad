@@ -72,6 +72,9 @@ public sealed record PanelBooking : PanelBookingEvent
 
     public required DateTimeOffset? CancelledAt { get; init; }
 
+    /// <summary>When recording attendance closes; null while it cannot be recorded.</summary>
+    public required DateTimeOffset? AttendanceOpenUntil { get; init; }
+
     public required IReadOnlyList<BookingHistoryEntry> History { get; init; }
 }
 

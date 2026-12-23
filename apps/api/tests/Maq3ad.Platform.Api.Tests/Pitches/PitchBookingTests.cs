@@ -284,6 +284,28 @@ public sealed class PitchBookingTests(TestApp app) : PitchTest(app), IClassFixtu
     }
 
     [Fact]
+    public async Task The_payment_of_an_expired_booking_is_cancelled_for_everybody_at_once()
+    {
+        var guest = await App.GuestAsync();
+        var pending = await CheckoutAsync(guest, (await HoldAsync(guest, await PitchAsync(), Tomorrow16)).Id);
+        var staff = await App.StaffAsync();
+        async Task<(string, string)[]> SeenAsync()
+        {
+            var (mine, desk) = (await ReadAsync(guest, pending.Id), await staff.GetAsync($"pitch-bookings/{pending.Id}"));
+            return [(mine.Status, mine.Payment!.Status), (desk.Text("status")!, desk.Text("payment.status")!)];
+        }
+
+        App.Clock.SetUtcNow(pending.PaymentDueAt!.Value.AddSeconds(-1));
+        Assert.All(await SeenAsync(), seen => Assert.Equal(("pendingPayment", "pending"), seen));
+
+        // The worker has not been here yet, and what it writes down later changes nothing on the screen.
+        App.Clock.SetUtcNow(pending.PaymentDueAt.Value.AddMilliseconds(1));
+        Assert.All(await SeenAsync(), seen => Assert.Equal(("expired", "cancelled"), seen));
+        await App.ExpireAsync();
+        Assert.All(await SeenAsync(), seen => Assert.Equal(("expired", "cancelled"), seen));
+    }
+
+    [Fact]
     public async Task Cancelling_in_time_gives_everything_back()
     {
         var pitch = await PitchAsync();
