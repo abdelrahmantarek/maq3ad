@@ -48,9 +48,9 @@ export function PendingBarView({ t }: { t: Dictionary["schedule"]["pendingBar"] 
     if (answered) writePendingHint(last === null ? null : Date.parse(last));
   }, [answered, last]);
 
-  // Its own page and the list of bookings already show the deadline and the button.
+  // Its own page, a checkout and the list of bookings already show the deadline and the button.
   const list = localePath(locale, "/bookings");
-  if (now === null || pathname === list || items.some((item) => pathname.includes(item.id))) return null;
+  if (now === null || pathname === list || pathname.startsWith(localePath(locale, "/checkout/")) || items.some((item) => pathname.includes(item.id))) return null;
   if (!nearest?.deadlineAt) {
     const failed = status === "error" || pending.error !== undefined;
     const expected = !answered && !failed && hint > now && !pathname.startsWith(list);
