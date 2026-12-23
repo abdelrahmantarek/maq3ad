@@ -91,7 +91,7 @@ export const mock: OverviewApi = {
       const byDay = dates.map((date, i) => ({
         date,
         tickets: Math.round((sold * share * weights[i]) / whole),
-        revenueMinor: Math.round((revenue * share * weights[i]) / whole),
+        revenueMinor: Math.round((revenue * share * weights[i]) / whole / 5000) * 5000,
       }))
       return {
         upcoming: live.filter((m) => m.kickoff > now).length,

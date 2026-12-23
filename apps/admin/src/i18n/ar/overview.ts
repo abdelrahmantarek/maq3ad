@@ -1,7 +1,7 @@
 export const overview = {
   title: 'النظرة العامة',
   tabs: { label: 'القسم', pitches: 'الملاعب', matches: 'المباريات' },
-  range: { label: 'الفترة', 7: '7 أيام', 30: '30 يومًا', 90: '90 يومًا' },
+  range: { label: 'الفترة', 7: '٧ أيام', 30: '٣٠ يومًا', 90: '٩٠ يومًا' },
   rangeText: 'من {from} إلى {to}',
   date: 'اليوم',
   pitches: {
