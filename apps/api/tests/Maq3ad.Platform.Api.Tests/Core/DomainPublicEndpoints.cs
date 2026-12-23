@@ -12,9 +12,10 @@ namespace Maq3ad.Platform.Api.Tests.Core;
 /// </summary>
 public static partial class DomainPublicEndpoints
 {
-    public static IReadOnlyList<string> App { get; } =
+    // Computed on use: the fields of other files may be initialised after this one.
+    public static IReadOnlyList<string> App =>
         [.. typeof(DomainPublicEndpoints)
             .GetFields(System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)
-            .Where(field => field.Name.EndsWith("Endpoints", StringComparison.Ordinal))
-            .SelectMany(field => (string[])field.GetValue(null)!)];
+            .Where(list => list.Name.EndsWith("Endpoints", StringComparison.Ordinal))
+            .SelectMany(list => (string[])list.GetValue(null)!)];
 }

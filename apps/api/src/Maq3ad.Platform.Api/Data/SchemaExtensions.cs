@@ -11,8 +11,8 @@ public interface ISchemaExtras
 }
 
 /// <summary>
-/// Fictional development data. Must be safe to run again on a seeded database. Core accounts use
-/// order 10; catalogues 20 to 29; bookings 30 to 39; the panel 40 to 49.
+/// Fictional development data, registered scoped. Must be safe to run again on a seeded database.
+/// Customer accounts use order 10, staff accounts 15, catalogues 20 to 29, bookings 30 to 39.
 /// </summary>
 public interface IDevelopmentSeeder
 {

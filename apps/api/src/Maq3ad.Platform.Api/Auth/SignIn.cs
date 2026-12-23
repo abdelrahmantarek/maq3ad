@@ -1,4 +1,6 @@
+using Maq3ad.Platform.Api.Data;
 using Maq3ad.Platform.Api.Http;
+using Microsoft.EntityFrameworkCore;
 
 namespace Maq3ad.Platform.Api.Auth;
 
@@ -47,7 +49,8 @@ internal static class SessionCookies
 }
 
 internal sealed class SignIn(
-    IHttpContextAccessor accessor, SessionStore sessions, ICurrentUser current, IHostEnvironment environment) : ISignIn
+    IHttpContextAccessor accessor, PlatformDbContext db, SessionStore sessions, ICurrentUser current, IHostEnvironment environment)
+    : ISignIn
 {
     private HttpContext Context => accessor.HttpContext ?? throw new InvalidOperationException("There is no current request.");
 
@@ -61,6 +64,12 @@ internal sealed class SignIn(
         var realm = user.Kind == UserKinds.Staff ? SessionRealms.Panel : SessionRealms.Customer;
         var (token, session) = await sessions.CreateAsync(user, realm, complete, cancellationToken);
         Send(realm, token, sessions.Lifetime(realm, complete));
+        if (complete && user.Kind != UserKinds.Guest)
+        {
+            await db.Users.Where(row => row.Id == user.Id).ExecuteUpdateAsync(
+                set => set.SetProperty(row => row.LastLoginAt, session.CreatedAt), cancellationToken);
+        }
+
         // The rest of this request already runs as the new user.
         Context.User = SessionClaims.Principal(user, session);
         return session;

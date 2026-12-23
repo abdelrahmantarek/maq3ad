@@ -75,6 +75,13 @@ public sealed class CommonTests
         Assert.Equal(expected, Phones.Normalize(input));
 
     [Theory]
+    [InlineData("+201001234321", "••• ••• 4321")]
+    [InlineData("12", "••• ••• 12")]
+    [InlineData(null, "")]
+    public void AD1_masked_phones_show_the_last_digits_only(string? phone, string expected) =>
+        Assert.Equal(expected, Phones.Mask(phone));
+
+    [Theory]
     [InlineData(25000, 5, 1250)]
     [InlineData(1010, 5, 51)]
     [InlineData(1009, 5, 50)]

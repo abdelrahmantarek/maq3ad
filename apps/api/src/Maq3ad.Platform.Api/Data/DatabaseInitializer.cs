@@ -37,9 +37,20 @@ public sealed class DatabaseInitializer(
                 "The database was created from an older model. In development run 'dotnet run -- db reset'.");
         }
 
-        foreach (var statement in extras.SelectMany(extra => extra.Statements))
+        // Plain commands: EF would read the braces of a JSON or array literal as placeholders.
+        await db.Database.OpenConnectionAsync(cancellationToken);
+        try
         {
-            await db.Database.ExecuteSqlRawAsync(statement, cancellationToken);
+            foreach (var statement in extras.SelectMany(extra => extra.Statements))
+            {
+                await using var command = db.Database.GetDbConnection().CreateCommand();
+                command.CommandText = statement;
+                await command.ExecuteNonQueryAsync(cancellationToken);
+            }
+        }
+        finally
+        {
+            await db.Database.CloseConnectionAsync();
         }
     }
 

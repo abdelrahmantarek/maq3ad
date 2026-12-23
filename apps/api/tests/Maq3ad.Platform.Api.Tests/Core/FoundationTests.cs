@@ -36,6 +36,7 @@ public sealed class FoundationTests(ProbeApp app) : IClassFixture<ProbeApp>
 
         var arabic = await visitor.SendAsync(HttpMethod.Get, "probe/error", null, ("Accept-Language", "fr, ar-EG;q=0.9"));
         Assert.Equal("الحد 6 مقاعد.", arabic.ExpectProblem(422, "probe_too_many").Message);
+        Assert.Contains("الحد 6 مقاعد.", arabic.Body);
 
         var unspecified = await visitor.SendAsync(HttpMethod.Get, "probe/error", null, ("Accept-Language", "fr"));
         Assert.Equal("الحد 6 مقاعد.", unspecified.ExpectProblem(422, "probe_too_many").Message);
@@ -107,6 +108,19 @@ public sealed class FoundationTests(ProbeApp app) : IClassFixture<ProbeApp>
         Assert.Matches(
             new Regex("^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d(\\.\\d{1,3})?Z$"),
             (await app.Visitor().GetAsync("auth/session")).Json.GetProperty("serverTime").GetString()!);
+    }
+
+    [Fact]
+    public async Task A_client_that_has_the_revision_gets_304()
+    {
+        var first = await app.Visitor().GetAsync("probe/polled");
+        first.Expect(200);
+        var tag = first.Message.Headers.ETag!.ToString();
+
+        var again = await app.Visitor().SendAsync(HttpMethod.Get, "probe/polled", null, ("If-None-Match", tag));
+        again.Expect(304);
+        Assert.Empty(again.Bytes);
+        (await app.Visitor().SendAsync(HttpMethod.Get, "probe/polled", null, ("If-None-Match", "\"rev-6\""))).Expect(200);
     }
 
     [Fact]

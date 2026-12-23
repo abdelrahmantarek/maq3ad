@@ -50,6 +50,10 @@ public static partial class Phones
         return International().IsMatch(number) ? number : null;
     }
 
+    /// <summary>What lists in the panel show: <c>••• ••• 4321</c> (AD-1). Empty stays empty.</summary>
+    public static string Mask(string? phone) =>
+        string.IsNullOrEmpty(phone) ? "" : $"••• ••• {phone[^Math.Min(4, phone.Length)..]}";
+
     [GeneratedRegex("^\\+[1-9][0-9]{7,14}$")]
     private static partial Regex International();
 

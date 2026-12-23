@@ -22,9 +22,6 @@ internal static class AuthSetup
                 identity.Password.RequireUppercase = false;
                 identity.Password.RequireNonAlphanumeric = false;
                 identity.User.RequireUniqueEmail = false;
-                identity.Lockout.AllowedForNewUsers = true;
-                identity.Lockout.MaxFailedAccessAttempts = 5;
-                identity.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
             })
             .AddEntityFrameworkStores<PlatformDbContext>();
 
@@ -41,10 +38,12 @@ internal static class AuthSetup
         services.AddScoped<IConsentLog, ConsentLog>();
         services.AddSingleton<ISchemaExtras, ConsentLogProtection>();
 
+        services.AddScoped<PasswordCheck>();
         services.AddScoped<AccountsService>();
         services.AddScoped<AccountLifecycle>();
         services.AddScoped<IAccountDataSource, AccountRecords>();
         services.AddScoped<IAccountDataSource, PaymentRecords>();
+        services.AddScoped<IDevelopmentSeeder, AccountSeeder>();
         return services;
     }
 }

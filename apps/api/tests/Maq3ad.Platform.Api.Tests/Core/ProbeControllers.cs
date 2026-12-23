@@ -29,6 +29,10 @@ public sealed class AppProbeController(ICurrentUser current) : AppApiController
     [AllowAnonymous]
     public ActionResult<string> Error() => Respond<string>(ProbeErrors.TooMany.With(("max", 6)));
 
+    [HttpGet("polled")]
+    [AllowAnonymous]
+    public ActionResult<int> Polled() => ClientHas("rev-7") ? StatusCode(304) : 7;
+
     [HttpGet("crash")]
     [AllowAnonymous]
     public ActionResult<string> Crash() => throw new InvalidOperationException("secret detail");

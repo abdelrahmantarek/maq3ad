@@ -53,4 +53,14 @@ public sealed partial class AccountsService(
             LastSeenAt = now,
         };
     }
+
+    internal static AppUser NewMember(DateTimeOffset now, string email, string name, string language)
+    {
+        var member = NewGuest(now, language);
+        member.Kind = UserKinds.Member;
+        member.UserName = email;
+        member.Email = email;
+        member.Name = name;
+        return member;
+    }
 }

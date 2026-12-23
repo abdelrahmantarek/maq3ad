@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ApplicationModels;
 using Microsoft.AspNetCore.Mvc.Controllers;
+using Microsoft.Net.Http.Headers;
 
 namespace Maq3ad.Platform.Api.Http;
 
@@ -48,6 +49,18 @@ public abstract class ApiController : ControllerBase
     /// <summary>201 with the value, or the problem.</summary>
     protected ActionResult<T> RespondCreated<T>(Result<T> result) =>
         result.Failed ? Fail(result.Error) : StatusCode(StatusCodes.Status201Created, result.Value);
+
+    /// <summary>
+    /// For answers that clients poll. Sends the revision as <c>ETag</c> and returns true when the
+    /// client already has it: answer <c>StatusCode(304)</c> then, without computing the body.
+    /// </summary>
+    protected bool ClientHas(string revision)
+    {
+        var tag = new EntityTagHeaderValue($"\"{revision}\"");
+        Response.Headers.ETag = tag.ToString();
+        Response.Headers.CacheControl = "private, no-cache";
+        return Request.GetTypedHeaders().IfNoneMatch.Any(known => known.Compare(tag, useStrongComparison: false));
+    }
 
     /// <summary>The problem response of an error.</summary>
     protected ObjectResult Fail(Error error) => ProblemWriter.Result(HttpContext, error);

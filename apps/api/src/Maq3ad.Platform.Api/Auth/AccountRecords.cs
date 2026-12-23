@@ -1,5 +1,6 @@
 using Maq3ad.Platform.Api.Data;
 using Maq3ad.Platform.Api.Mail;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 namespace Maq3ad.Platform.Api.Auth;
@@ -9,7 +10,7 @@ internal sealed class AccountRecords(PlatformDbContext db, SessionStore sessions
 {
     public string Section => "account";
 
-    public IReadOnlyCollection<Type> Covers { get; } = [typeof(AppUser)];
+    public IReadOnlyCollection<Type> Covers { get; } = [typeof(AppUser), typeof(IdentityUserToken<Guid>)];
 
     public async Task<object?> ExportAsync(Guid userId, CancellationToken cancellationToken)
     {
