@@ -28,9 +28,23 @@ public sealed partial class PlatformDbContext
 An entity that implements `IVersioned` gets its `Version` checked and raised with every tracked
 save. `ExecuteUpdate` bypasses that: set `Version + 1` yourself.
 
-There are no migrations while the domains are built in parallel. After changing the model run
-`dotnet run --project src/Maq3ad.Platform.Api -- db reset`; the application refuses to use tables
-that were created from another model.
+### Migrations
+
+Every change of the model needs a migration. In `apps/api`, once `dotnet tool restore` has run:
+
+```bash
+dotnet ef migrations add AddPitchPhotos --project src/Maq3ad.Platform.Api --output-dir Data/Migrations
+```
+
+- Name it after the change and read what was generated: a renamed column comes out as a dropped and
+  an added one, which loses its data. No database is needed for this step.
+- `dotnet run --project src/Maq3ad.Platform.Api -- db migrate` applies it, `db reset` starts over.
+- What the model cannot say (exclusion constraints, triggers) goes into the same migration with
+  `migrationBuilder.Sql(…)`; `Data/Migrations/Protections.cs` has the existing ones. Add the name of a new one
+  to the test `The_migrations_contain_the_protections`. Quote and qualify tables: `platform."PitchBookings"`.
+- A migration that has reached another machine is never edited; correct it with the next one.
+- During a rollout the old version still runs on the new tables: add a column first, use it, and
+  drop the old one in a later release.
 
 ## Endpoints
 
@@ -156,15 +170,6 @@ rolled back with it, so the customer can try again with the same id. Put everyth
 ## Seams
 
 Register implementations as **scoped** in your `Add<Domain>`.
-
-### `ISchemaExtras`: SQL that EF cannot express
-
-```csharp
-IEnumerable<string> Statements { get; }      // idempotent; runs with every initialisation
-```
-
-Example: `ALTER TABLE … DROP CONSTRAINT IF EXISTS …; ALTER TABLE … ADD CONSTRAINT … EXCLUDE USING gist (…)`.
-``btree_gist` is installed.
 
 ### `IDevelopmentSeeder`: sample data
 

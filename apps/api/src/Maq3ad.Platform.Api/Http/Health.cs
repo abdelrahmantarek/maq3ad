@@ -15,13 +15,14 @@ internal static class Health
             {
                 using var patience = CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted);
                 patience.CancelAfter(TimeSpan.FromSeconds(3));
-                if (await database.IsCurrentAsync(patience.Token))
+                var problem = await database.FindProblemAsync(patience.Token);
+                if (problem is null)
                 {
                     await context.Response.WriteAsJsonAsync(new { status = "ready" }, context.RequestAborted);
                     return;
                 }
 
-                loggers.CreateLogger("Health").LogWarning("The database does not match the application's model");
+                loggers.CreateLogger("Health").LogWarning("Not ready: {Problem}", problem);
             }
             catch (Exception exception) when (!context.RequestAborted.IsCancellationRequested)
             {

@@ -1,67 +1,60 @@
-using System.Security.Cryptography;
-using System.Text;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage;
 
 namespace Maq3ad.Platform.Api.Data;
 
-/// <summary>Creates the database from the model, then applies every <see cref="ISchemaExtras"/>.</summary>
+/// <summary>Brings the database up to date with the migrations, and fills it in development.</summary>
 public sealed class DatabaseInitializer(
     PlatformDbContext db,
-    IEnumerable<ISchemaExtras> extras,
     IEnumerable<IDevelopmentSeeder> seeders,
     IHostEnvironment environment,
     ILogger<DatabaseInitializer> logger)
 {
-    /// <summary>Creates what is missing. Existing tables are left alone; the extras run again.</summary>
-    public async Task InitializeAsync(CancellationToken cancellationToken)
+    private const string AddMigration =
+        "The model has changes without a migration. In apps/api run 'dotnet ef migrations add <WhatChanged> "
+        + "--project src/Maq3ad.Platform.Api --output-dir Data/Migrations', then 'db migrate'.";
+
+    /// <summary>Creates the database if there is none and applies the migrations it lacks.</summary>
+    public async Task MigrateAsync(CancellationToken cancellationToken)
     {
-        var creator = db.GetService<IRelationalDatabaseCreator>();
-        if (!await creator.ExistsAsync(cancellationToken))
+        if (db.Database.HasPendingModelChanges())
         {
-            await creator.CreateAsync(cancellationToken);
+            throw new InvalidOperationException(AddMigration);
         }
 
-        var hash = ModelHash();
-        if (!await HasTablesAsync(cancellationToken))
+        var pending = (await db.Database.GetPendingMigrationsAsync(cancellationToken)).ToList();
+        if (pending.Count == 0)
         {
-            await creator.CreateTablesAsync(cancellationToken);
-            await db.SchemaStates.AddAsync(new SchemaState { ModelHash = hash }, cancellationToken);
-            await db.SaveChangesAsync(cancellationToken);
-            logger.LogInformation("Created the tables of schema {Schema}", PlatformDbContext.Schema);
+            logger.LogInformation("The database is up to date");
+            return;
         }
-        else if (!await IsCurrentAsync(cancellationToken))
+
+        if (!(await db.Database.GetAppliedMigrationsAsync(cancellationToken)).Any() && await HasTablesAsync(cancellationToken))
         {
             throw new InvalidOperationException(
-                "The database was created from an older model. In development run 'dotnet run -- db reset'.");
+                "The tables were created before there were migrations. In development run 'db reset'.");
         }
 
-        // Plain commands: EF would read the braces of a JSON or array literal as placeholders.
-        await db.Database.OpenConnectionAsync(cancellationToken);
-        try
-        {
-            foreach (var statement in extras.SelectMany(extra => extra.Statements))
-            {
-                await using var command = db.Database.GetDbConnection().CreateCommand();
-                command.CommandText = statement;
-                await command.ExecuteNonQueryAsync(cancellationToken);
-            }
-        }
-        finally
-        {
-            await db.Database.CloseConnectionAsync();
-        }
+        await db.Database.MigrateAsync(cancellationToken);
+        logger.LogInformation("Applied {Count} migration(s), up to {Migration}", pending.Count, pending[^1]);
     }
 
-    /// <summary>True when the tables exist and match the current model.</summary>
-    public async Task<bool> IsCurrentAsync(CancellationToken cancellationToken)
+    /// <summary>Why the application cannot work with this database, or null when it can.</summary>
+    public async Task<string?> FindProblemAsync(CancellationToken cancellationToken)
     {
-        var state = await db.SchemaStates.AsNoTracking().SingleOrDefaultAsync(cancellationToken);
-        return state?.ModelHash == ModelHash();
+        // A test keeps this from being released; during development it is worth saying at once.
+        if (environment.IsDevelopment() && db.Database.HasPendingModelChanges())
+        {
+            return AddMigration;
+        }
+
+        // Migrations this version does not know are fine: a newer one is being rolled out.
+        var pending = (await db.Database.GetPendingMigrationsAsync(cancellationToken)).Count();
+        return pending == 0 ? null : $"The database lacks {pending} migration(s); run 'db migrate'.";
     }
 
-    /// <summary>Drops the platform's schema with everything in it. Development only.</summary>
+    /// <summary>Drops the platform's schema with everything in it and creates it again. Development only.</summary>
     public async Task ResetAsync(CancellationToken cancellationToken)
     {
         RequireDevelopment("reset");
@@ -70,7 +63,7 @@ public sealed class DatabaseInitializer(
             await db.Database.ExecuteSqlRawAsync($"DROP SCHEMA IF EXISTS {PlatformDbContext.Schema} CASCADE", cancellationToken);
         }
 
-        await InitializeAsync(cancellationToken);
+        await MigrateAsync(cancellationToken);
     }
 
     /// <summary>Runs every <see cref="IDevelopmentSeeder"/> in order. Development only.</summary>
@@ -86,12 +79,10 @@ public sealed class DatabaseInitializer(
     }
 
     private async Task<bool> HasTablesAsync(CancellationToken cancellationToken) =>
-        await db.Database.SqlQuery<int>(
+        await db.GetService<IRelationalDatabaseCreator>().ExistsAsync(cancellationToken)
+        && await db.Database.SqlQuery<int>(
             $"""SELECT count(*)::int AS "Value" FROM information_schema.tables WHERE table_schema = {PlatformDbContext.Schema}""")
             .SingleAsync(cancellationToken) > 0;
-
-    private string ModelHash() =>
-        Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(db.Database.GenerateCreateScript())));
 
     private void RequireDevelopment(string command)
     {

@@ -26,7 +26,6 @@ internal static class PitchesSetup
         services.AddScoped<IExpiring, PitchesExpiry>();
         services.AddScoped<IAccountDataSource, PitchesAccountData>();
         services.AddScoped<ICustomerFileSource, PitchesCustomerFile>();
-        services.AddSingleton<ISchemaExtras, PitchesSchema>();
         services.AddScoped<IDevelopmentSeeder, PitchesCatalogueSeeder>();
         services.AddScoped<IDevelopmentSeeder, PitchBookingsSeeder>();
         return services;

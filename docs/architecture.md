@@ -66,7 +66,7 @@ request rules, rate limits, security headers), `Audit/`, `Demo/`, `Dev/`, `Data/
 |---|---|
 | Register a domain's services | `Program.cs` already calls `Add<Domain>()`; fill your `<Domain>Setup.cs` |
 | Map a domain's tables | `partial void Configure<Domain>(ModelBuilder)` declared in `PlatformDbContext`, implemented in your partial file |
-| SQL that EF cannot express | implement `ISchemaExtras` (idempotent statements run after the schema exists) |
+| SQL that EF cannot express | `migrationBuilder.Sql(…)` in the migration that needs it |
 | Development data | implement `IDevelopmentSeeder` |
 | Items of "my schedule" | implement `IScheduleSource` |
 | Something that can be paid | implement `IPaymentSubject` |
@@ -78,9 +78,11 @@ request rules, rate limits, security headers), `Audit/`, `Demo/`, `Dev/`, `Data/
 
 The exact signatures, with an example for each, are in `docs/api-extending.md`.
 
-While the domains are built in parallel **no EF migrations are added**: development and test
-databases are created from the model plus `ISchemaExtras`. One initial migration is generated
-when the branches are merged, and from then on every model change needs a migration.
+**Every change of the model needs a migration** (`docs/api-extending.md` has the command); a test fails
+without one. Development, test and deployed databases are all built by the same migrations, and
+those include the exclusion constraint and the triggers, so that no way of applying them can leave
+the protections out. Nothing migrates by itself when the application starts: `db migrate` does it, and
+`/api/health/ready` answers `503` until it has run.
 
 ### Database
 

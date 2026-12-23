@@ -10,7 +10,7 @@ internal sealed class AccountRecords(PlatformDbContext db, SessionStore sessions
 {
     public string Section => "account";
 
-    public IReadOnlyCollection<Type> Covers { get; } = [typeof(AppUser), typeof(IdentityUserToken<Guid>)];
+    public IReadOnlyCollection<Type> Covers { get; } = [typeof(AppUser)];
 
     public async Task<object?> ExportAsync(Guid userId, CancellationToken cancellationToken)
     {
@@ -53,9 +53,6 @@ internal sealed class AccountRecords(PlatformDbContext db, SessionStore sessions
         }
 
         await db.AccountTokens.Where(token => token.UserId == id).ExecuteDeleteAsync(cancellationToken);
-        await db.UserTokens.Where(token => token.UserId == id).ExecuteDeleteAsync(cancellationToken);
-        await db.UserLogins.Where(login => login.UserId == id).ExecuteDeleteAsync(cancellationToken);
-        await db.UserClaims.Where(claim => claim.UserId == id).ExecuteDeleteAsync(cancellationToken);
         await sessions.RevokeUserAsync(id, null, cancellationToken);
         await EmptyAsync(id, set => set.SetProperty(user => user.ErasedAt, erasure.At), cancellationToken);
     }

@@ -73,30 +73,11 @@ internal sealed class AuditLog(PlatformDbContext db, ICurrentUser current, TimeP
     }
 }
 
-/// <summary>Entries cannot be edited; only the retention job may delete old ones.</summary>
-internal sealed class AuditLogProtection : ISchemaExtras
-{
-    public IEnumerable<string> Statements =>
-    [
-        """
-        CREATE OR REPLACE FUNCTION platform.refuse_edit() RETURNS trigger LANGUAGE plpgsql AS $$
-        BEGIN
-          RAISE EXCEPTION '% rows are never edited', TG_TABLE_NAME USING ERRCODE = 'integrity_constraint_violation';
-        END $$
-        """,
-        """
-        CREATE OR REPLACE TRIGGER audit_no_edit BEFORE UPDATE ON platform."AuditEntries"
-        FOR EACH ROW EXECUTE FUNCTION platform.refuse_edit()
-        """,
-    ];
-}
-
 internal static class AuditSetup
 {
     public static IServiceCollection AddAudit(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddScoped<IAuditLog, AuditLog>();
-        services.AddSingleton<ISchemaExtras, AuditLogProtection>();
         return services;
     }
 }

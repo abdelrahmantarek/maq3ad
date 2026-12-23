@@ -3,6 +3,8 @@ using Maq3ad.Platform.Api.Data;
 using Maq3ad.Platform.Api.Http;
 using Maq3ad.Platform.Api.Tests.Harness;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting;
@@ -49,14 +51,14 @@ public sealed class DeploymentTests(SeededTestApp app) : IClassFixture<SeededTes
     }
 
     [Fact]
-    public async Task Initialising_and_seeding_twice_changes_nothing()
+    public async Task Migrating_and_seeding_twice_changes_nothing()
     {
         var before = await app.DbAsync(db => db.Users.CountAsync());
 
         await app.UseAsync(async services =>
         {
             var initializer = services.GetRequiredService<DatabaseInitializer>();
-            await initializer.InitializeAsync(CancellationToken.None);
+            await initializer.MigrateAsync(CancellationToken.None);
             await initializer.SeedAsync(CancellationToken.None);
         });
 
@@ -77,15 +79,62 @@ public sealed class DeploymentTests(SeededTestApp app) : IClassFixture<SeededTes
         });
     }
 
+    /// <summary>
+    /// When this fails, the model was changed without a migration:
+    /// <c>dotnet ef migrations add WhatChanged --project src/Maq3ad.Platform.Api --output-dir Data/Migrations</c>.
+    /// </summary>
     [Fact]
-    public async Task A_database_from_an_older_model_is_reported()
-    {
-        await using var old = await TestApp.StartAsync(_ => { });
-        await old.DbAsync(db => db.SchemaStates.ExecuteUpdateAsync(set => set.SetProperty(state => state.ModelHash, "old")));
+    public async Task Every_change_of_the_model_has_a_migration() =>
+        Assert.False(
+            await app.DbAsync(db => Task.FromResult(db.Database.HasPendingModelChanges())),
+            "The model has changes without a migration, see the comment of this test.");
 
-        (await old.Visitor().GetAsync("/api/health/ready")).ExpectProblem(503, "unavailable");
-        await Assert.ThrowsAsync<InvalidOperationException>(() => old.UseAsync(services =>
-            services.GetRequiredService<DatabaseInitializer>().InitializeAsync(CancellationToken.None)));
+    [Fact]
+    public async Task A_database_that_lacks_a_migration_is_not_ready()
+    {
+        await using var live = await TestApp.StartAsync(settings => settings.Environment = "Production");
+        (await live.Visitor().GetAsync("/api/health/ready")).Expect(200);
+
+        // A newer version has already migrated the database: the old one keeps working during the rollout.
+        await live.DbAsync(db => db.Database.ExecuteSqlRawAsync(
+            """INSERT INTO platform."__EFMigrationsHistory" ("MigrationId", "ProductVersion") VALUES ('99990101000000_Later', '11')"""));
+        (await live.Visitor().GetAsync("/api/health/ready")).Expect(200);
+
+        await live.DbAsync(db => db.Database.ExecuteSqlRawAsync("""DELETE FROM platform."__EFMigrationsHistory" """));
+        (await live.Visitor().GetAsync("/api/health/ready")).ExpectProblem(503, "unavailable");
+        // Tables without a history are never migrated over.
+        var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => live.UseAsync(services =>
+            services.GetRequiredService<DatabaseInitializer>().MigrateAsync(CancellationToken.None)));
+        Assert.Contains("before there were migrations", refused.Message);
+    }
+
+    [Fact]
+    public async Task The_first_migration_can_be_undone_and_applied_again()
+    {
+        await using var own = await TestApp.StartAsync(_ => { });
+
+        await own.DbAsync(async db =>
+        {
+            var migrator = db.GetService<IMigrator>();
+            await migrator.MigrateAsync(Migration.InitialDatabase);
+            Assert.Empty(await db.Database.GetAppliedMigrationsAsync());
+            await migrator.MigrateAsync();
+            Assert.Empty(await db.Database.GetPendingMigrationsAsync());
+        });
+    }
+
+    /// <summary>What the model cannot say, and no generated migration would bring back.</summary>
+    [Fact]
+    public async Task The_migrations_contain_the_protections()
+    {
+        var rules = await app.DbAsync(db => db.Database.SqlQuery<string>(
+            $"""
+            SELECT conname::text AS "Value" FROM pg_constraint WHERE contype = 'x' AND connamespace = 'platform'::regnamespace
+            UNION ALL
+            SELECT tgname::text FROM pg_trigger WHERE NOT tgisinternal AND tgrelid::regclass::text LIKE 'platform.%'
+            """).ToListAsync());
+
+        Assert.Equal(["EX_PitchOccupancies_NoOverlap", "audit_no_edit", "consents_append_only"], rules.Order(StringComparer.Ordinal));
     }
 
     [Fact]

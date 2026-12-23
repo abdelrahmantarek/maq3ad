@@ -34,9 +34,10 @@ public sealed partial class PlatformDbContext
             user.HasIndex(row => row.MergedIntoId);
             user.HasOne<AppUser>().WithMany().HasForeignKey(row => row.MergedIntoId).OnDelete(DeleteBehavior.Restrict);
         });
-        builder.Entity<IdentityUserClaim<Guid>>().ToTable("UserClaims");
-        builder.Entity<IdentityUserLogin<Guid>>().ToTable("UserLogins");
-        builder.Entity<IdentityUserToken<Guid>>().ToTable("UserTokens");
+        // Identity brings tables for claims, external logins and its own tokens; nothing here uses them.
+        builder.Ignore<IdentityUserClaim<Guid>>();
+        builder.Ignore<IdentityUserLogin<Guid>>();
+        builder.Ignore<IdentityUserToken<Guid>>();
 
         builder.Entity<UserSession>(session =>
         {

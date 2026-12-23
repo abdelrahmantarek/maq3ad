@@ -108,21 +108,3 @@ internal sealed class ConsentLog(PlatformDbContext db, LegalTerms legal, TimePro
         });
     }
 }
-
-/// <summary>The database itself refuses to rewrite the history of consents.</summary>
-internal sealed class ConsentLogProtection : ISchemaExtras
-{
-    public IEnumerable<string> Statements =>
-    [
-        """
-        CREATE OR REPLACE FUNCTION platform.refuse_change() RETURNS trigger LANGUAGE plpgsql AS $$
-        BEGIN
-          RAISE EXCEPTION '% rows are never changed', TG_TABLE_NAME USING ERRCODE = 'integrity_constraint_violation';
-        END $$
-        """,
-        """
-        CREATE OR REPLACE TRIGGER consents_append_only BEFORE UPDATE OR DELETE ON platform."ConsentRecords"
-        FOR EACH ROW EXECUTE FUNCTION platform.refuse_change()
-        """,
-    ];
-}
