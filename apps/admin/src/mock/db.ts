@@ -221,8 +221,26 @@ function wait(ms: number, signal?: AbortSignal): Promise<void> {
 
 const LATENCY = 160
 
+let calls = 0
+
+/** How many answers are still on their way; tests measure a page only when there are none. */
+export const callsInFlight = () => calls
+
 /** Answers like the server would: after a moment, only to a complete session, with a copy of the data. */
 export async function mockCall<T>(
+  access: 'public' | Role,
+  run: (db: MockDb, actor: StoredStaff) => T | Promise<T>,
+  signal?: AbortSignal,
+): Promise<T> {
+  calls++
+  try {
+    return await answer(access, run, signal)
+  } finally {
+    calls--
+  }
+}
+
+async function answer<T>(
   access: 'public' | Role,
   run: (db: MockDb, actor: StoredStaff) => T | Promise<T>,
   signal?: AbortSignal,

@@ -1,7 +1,7 @@
 import { newRequestId } from '../lib/api/client'
 import type { PitchBookingStatus } from '../features/bookings/api/types'
 import { HOUR } from '../lib/time'
-import { database, failNextWrite, resetDatabase } from './db'
+import { callsInFlight, database, failNextWrite, resetDatabase } from './db'
 import { reference } from './hash'
 import { priceOf } from './rules'
 import type { StoredBooking } from './state'
@@ -61,6 +61,7 @@ const hook = {
     if (booking) db.bookings.put({ ...booking, note: 'Changed elsewhere', version: booking.version + 1 })
   },
   failNext: failNextWrite,
+  callsInFlight,
   setDemo(on: boolean): void {
     const db = database()
     db.demo = on

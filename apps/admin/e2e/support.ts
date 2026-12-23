@@ -52,6 +52,16 @@ export class Panel {
     }, path)
   }
 
+  /** Waits until the section on screen has asked for its data and drawn all of it. */
+  async settled() {
+    await expect(this.page.locator('#main h1').first()).toBeAttached()
+    await this.page.evaluate(async () => {
+      const frame = () => new Promise(requestAnimationFrame)
+      for (let quiet = 0; quiet < 4; quiet = window.__mqMock!.callsInFlight() ? 0 : quiet + 1) await frame()
+    })
+    await expect(this.page.locator('#main [aria-busy="true"]')).toHaveCount(0)
+  }
+
   read() {
     return this.page.evaluate(() => window.__mqMock!.read())
   }
