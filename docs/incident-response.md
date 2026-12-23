@@ -43,7 +43,7 @@ Pick what applies; the order is from the narrowest to the widest.
 
 | Situation | Action |
 |---|---|
-| One staff account | Panel → Staff → deactivate the account. Its sessions stop at the next request. Before it is enabled again: reset its two-factor and its password. |
+| One staff account | Panel → Staff → deactivate the account. Its sessions stop at the next request. Before it is enabled again, reset its password and two-factor from the server: `staff reset <e-mail>`. |
 | One customer account | The customer changes the password (other sessions stop), or staff erase the account when the customer asks. |
 | Unclear who is inside, or session or signing keys leaked | Revoke everything (below). |
 | The database password leaked | Change it in PostgreSQL and in the server's settings, restart, then revoke everything. |
@@ -52,14 +52,27 @@ Pick what applies; the order is from the narrowest to the widest.
 **Revoke every session and calendar link at once**, customers and staff, from the server:
 
 ```
-dotnet Maq3ad.Platform.Api.dll -- access revoke-all --confirm
+dotnet Maq3ad.Platform.Api.dll access revoke-all confirm
 ```
 
-It prints how many of each kind it revoked and leaves one entry in the audit log. Everyone has
-to sign in again; guests who never made an account lose access to their bookings on the site
+It prints how many of each kind it revoked and leaves one row for each in the `MaintenanceRuns`
+table (the audit log is about staff accounts, and nobody is signed in here). Everyone has to
+sign in again; guests who never made an account lose access to their bookings on the site
 (the bookings themselves stay, and staff can find them by code), so use it when it is needed
 and not as a precaution. Subscribed calendars stop updating until the customer makes a new
 link.
+
+**Nobody can sign in to the panel any more**, because the only admin lost the phone and the
+recovery codes, or the account was taken over. From the server:
+
+```
+dotnet Maq3ad.Platform.Api.dll staff reset <e-mail>
+dotnet Maq3ad.Platform.Api.dll staff create-admin <e-mail> <name>
+```
+
+Both print a temporary password once. The first also ends the account's sessions and makes it set
+up two-factor again. Hand the password over in person or by phone, and have it changed after the
+first sign-in.
 
 ### 3. Call the lawyer
 
@@ -84,7 +97,8 @@ limit who can open them: they contain personal data too.
 - Which rows, which columns, how many people. `docs/data-map.md` says where each kind of
   personal data lives and who can see it.
 - For a staff account: filter the audit log by its id. `customer.view`, `customer.reveal` and
-  `customer.export` are the entries that mean personal data was shown.
+  `customer.export` are the entries that mean personal data was shown; `customer.erase` means it
+  was removed. `staff.signIn` gives the times.
 - For a customer account: its own bookings and contact details only.
 - What was **not** touched, and how that is known. "No evidence" and "evidence of nothing" are
   different answers; write down which one it is.
@@ -93,11 +107,12 @@ limit who can open them: they contain personal data too.
 
 1. Close the hole, with a test that fails without the fix.
 2. Replace every secret that may have been seen, at its source: database password, ticket
-   signing key, the key ring that protects cookies and two-factor secrets, mail and payment
-   credentials. Removing a secret from a file is not enough. Losing the key ring means every
-   staff member sets up two-factor again.
+   signing key, `Panel:TwoFactorKey`, mail and payment credentials. Removing a secret from a file
+   is not enough. After `Panel:TwoFactorKey` changes, the stored two-factor secrets cannot be read:
+   sign in with a recovery code and reset two-factor in the panel, or run `staff reset` for each
+   account.
 3. Restore data from the backup if it was changed.
-4. Reset two-factor for every staff account that may have been exposed.
+4. Reset the password and two-factor of every staff account that may have been exposed.
 5. Bring the site back and watch sign-ins and the audit log closely for some days.
 
 ### 7. Tell people
