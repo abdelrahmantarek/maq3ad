@@ -403,7 +403,7 @@ export function mountSeatPicker(container: HTMLElement, options: SeatPickerOptio
     const booked = bookedBefore();
     return booked > 0
       ? t('basketFullBooked', { n: i18n.number(maxSeats), booked: i18n.number(booked) })
-      : t('basketFull', { n: i18n.number(maxSeats) });
+      : t(session.perCustomer ? 'matchFull' : 'basketFull', { n: i18n.number(maxSeats) });
   }
 
   /** Adds the seats that are missing, or removes them all if none is. */
@@ -711,7 +711,7 @@ export function mountSeatPicker(container: HTMLElement, options: SeatPickerOptio
             `<div class="sm-strong"><dt>${t('total')}</dt><dd data-part="total">${i18n.money(hold.pricing.totalMinor)}</dd></div>` +
             `</dl>` +
             `<button type="button" class="sm-btn sm-primary sm-block" data-action="checkout">${t('checkout')}</button>`) +
-        `<p class="sm-note">${bookedBefore() > 0 ? fullText() : t('basketLimit', { n: i18n.number(maxSeats) })}</p>`,
+        `<p class="sm-note">${bookedBefore() > 0 ? fullText() : t(session.perCustomer ? 'matchLimit' : 'basketLimit', { n: i18n.number(maxSeats) })}</p>`,
     );
   }
 
