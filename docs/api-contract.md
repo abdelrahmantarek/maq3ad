@@ -401,6 +401,7 @@ State machine: `held → pendingPayment → confirmed`; `held | pendingPayment �
 (deadline) `| cancelled`; `confirmed → cancelled | completed | noShow` (the last two by
 staff, or automatically `completed` after the end). A customer may cancel a confirmed booking
 until `cancelDeadlineAt` and while `changeNotice.needsAnswer` is true; staff at any time.
+The payment of a booking that expired is `cancelled`, never `pending`.
 Cancelling a paid booking refunds the whole total. Creating a hold releases the customer's
 earlier `held` booking of the same pitch. Two live bookings of one pitch can never overlap:
 the database refuses the second one.

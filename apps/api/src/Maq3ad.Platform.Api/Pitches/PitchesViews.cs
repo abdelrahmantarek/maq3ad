@@ -48,6 +48,15 @@ internal static class PitchesViews
         : new ChangeNotice(
             booking.NoticeKind, booking.NoticeReason ?? "", booking.NoticeAt!.Value, booking.NoticePreviousStartsAt, booking.AwaitsAnswerAt(now));
 
+    /// <summary>
+    /// The payment to show: one that waited for a booking that has expired can no longer be paid, whether or not the
+    /// worker has written that down yet.
+    /// </summary>
+    private static PaymentInfo? Shown(PaymentInfo? payment, string status) =>
+        payment is { Status: PaymentStatuses.Pending } && status == PitchBookingStatus.Expired
+            ? payment with { Status = PaymentStatuses.Cancelled }
+            : payment;
+
     /// <summary>A booking as its customer sees it, with everything that depends on the time worked out.</summary>
     public static PitchBookingView ToView(this PitchBooking booking, PaymentInfo? payment, PitchesOptions options, DateTimeOffset now)
     {
@@ -70,7 +79,7 @@ internal static class PitchesViews
             booking.Note,
             status == PitchBookingStatus.Held ? booking.HoldExpiresAt : null,
             status == PitchBookingStatus.PendingPayment ? booking.PaymentDueAt : null,
-            payment,
+            Shown(payment, status),
             booking.CancelDeadlineAt,
             now <= booking.CancelDeadlineAt,
             canCancel,
@@ -129,7 +138,7 @@ internal static class PitchesViews
             TimeZone = booking.Pitch.Facility.TimeZone,
             Pricing = Pricing.Of(booking.SubtotalMinor, booking.FeesMinor),
             Players = booking.Players,
-            Payment = payment,
+            Payment = Shown(payment, summary.Status),
             RefundableMinor = PitchRules.CanTransition(summary.Status, PitchBookingStatus.Cancelled) ? booking.PaidMinor : 0,
             RefundedMinor = booking.RefundedMinor,
             CreatedAt = booking.CreatedAt,
