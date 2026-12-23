@@ -336,8 +336,8 @@ const cookies: LegalDocument = {
           ],
           [
             "mq:pitch-draft",
-            "The number of players and the note of a pitch booking you have not finished",
-            "Until you confirm the booking or close the tab",
+            "The number of players and the note of a pitch booking you have not finished, with that booking's number",
+            "Until you confirm the booking, give it up or close the tab",
           ],
           [
             "mq:ticket-order-request",
