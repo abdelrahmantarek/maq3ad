@@ -12,7 +12,7 @@ pnpm dev --port 5300
 ```
 
 With `NEXT_PUBLIC_API_MODE=mock` every feature serves its built-in mock data and no server is
-needed. With `live` the browser still talks to this origin only: `/api/*` is forwarded to the
+needed. With `live` the browser still talks to this origin only: `/api/app/*` is forwarded to the
 API server.
 
 ## Environment

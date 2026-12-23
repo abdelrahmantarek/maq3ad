@@ -75,6 +75,17 @@ test("strangers cannot clear the cache, and the address is not a page", async ({
   expect(answer.headers()["cache-control"]).toBe("no-store");
 });
 
+test("the staff panel and the development tools have no address on this site", async ({ request }) => {
+  const closed = ["/api/dev/mailbox", "/api/dev/totp", "/api/panel/v1/auth/session", "/api/health/ready"];
+  for (const path of [...closed, "/api/app/%2e%2e/dev/mailbox", "/api/app/v1/../../panel/v1/auth/session"]) {
+    const answer = await request.get(path);
+    expect(answer.status(), path).toBe(404);
+    // The site's own answer, not one that the API gave.
+    expect(answer.headers()["content-security-policy"], path).toContain("script-src 'self'");
+  }
+  expect((await request.post("/api/panel/v1/auth/login", { data: {} })).status()).toBe(404);
+});
+
 test("browsing sets no cookie, stores nothing and asks no other site for anything", async ({ page, context }) => {
   const foreign: string[] = [];
   const problems: string[] = [];
