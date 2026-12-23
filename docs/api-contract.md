@@ -489,7 +489,7 @@ type PanelUser = { id: string; name: string; email: string; role: 'admin' | 'sta
 | `POST /auth/2fa/setup` | – | `{ sharedKey: string; otpauthUri: string; qrSvg: string }` (only in step `twoFactorSetup`) |
 | `POST /auth/2fa/verify` | `{ code }` (a TOTP code or a recovery code) | `{ user: PanelUser; recoveryCodes: string[] \| null }` (codes only right after setup) |
 | `GET /auth/session` | – | `{ user: PanelUser \| null; demo: boolean; serverTime: string }` |
-| `POST /auth/password` | `{ currentPassword, newPassword }` | `204`; this session stays, the account's other ones end, and `mustChangePassword` becomes `false` |
+| `POST /auth/password` | `{ currentPassword, newPassword }` | `204`; this browser stays signed in with a new cookie, the account's other sessions end, and `mustChangePassword` becomes `false` |
 | `POST /auth/logout` | – | `204` |
 
 Codes: `invalid_credentials` 401, `invalid_code` 401, `two_factor_required` 401,
@@ -718,10 +718,10 @@ type PanelStaff = { id: string; name: string; email: string; role: 'admin' | 'st
 | `POST /staff` | `{ name, email, role }` | `{ staff: PanelStaff; temporaryPassword: string }`; the password is shown once, see "Temporary passwords" |
 | `PATCH /staff/{id}` | `{ role?, active?, resetTwoFactor?: true }` | `PanelStaff`; `last_admin` 409 when it would leave no active admin |
 
-`POST /customers/search` finds `q` anywhere in a name or an e-mail. A phone number matches in
-two cases only: the whole number, written locally or internationally, or exactly its last four
-digits, which the list shows anyway. Any other part of a number finds nothing, so that a search
-cannot reveal what `reveal` records.
+`POST /customers/search` finds `q` anywhere in a name. An e-mail matches only as the whole address,
+in upper or lower case. A phone number matches in two cases only: the whole number, written locally
+or internationally, or exactly its last four digits, which the list shows anyway. Any other part of
+an address or a number finds nothing, so that a search cannot reveal what `reveal` records.
 
 A guest types a name and a phone for each booking and has neither on the account. Where the account
 lacks one of the two, the list, `GET /customers/{id}`, `reveal` and the search use the one on the

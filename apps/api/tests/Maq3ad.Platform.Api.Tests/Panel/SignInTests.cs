@@ -300,7 +300,7 @@ public sealed class SignInTests(TestApp app) : IClassFixture<TestApp>
     public async Task Signing_out_ends_the_session_on_the_server()
     {
         var staff = await app.StaffAsync();
-        var cookie = $"mq_panel={staff.Cookies.GetAllCookies()["mq_panel"]!.Value}";
+        var cookie = Cookie(staff);
 
         (await staff.PostAsync("auth/logout")).Expect(204);
 
@@ -317,14 +317,19 @@ public sealed class SignInTests(TestApp app) : IClassFixture<TestApp>
         var elsewhere = app.Visitor(PanelActors.Surface);
         (await elsewhere.LoginAsync(staff.Email!)).Expect(200);
         (await elsewhere.VerifyAsync(app.NextCode(secret))).Expect(200);
+        var before = Cookie(here);
 
         (await here.PostAsync("auth/password", new { currentPassword = "wrong-password-1", newPassword = "brand-new-pass-1" }))
             .ExpectProblem(401, "invalid_credentials");
         (await here.PostAsync("auth/password", new { currentPassword = PanelActors.Password, newPassword = "short1" }))
             .ExpectInvalid("newPassword", "weak_password");
+        Assert.Equal(before, Cookie(here));
         (await here.PostAsync("auth/password", new { currentPassword = PanelActors.Password, newPassword = "brand-new-pass-1" })).Expect(204);
 
         (await here.GetAsync("staff")).Expect(200);
+        Assert.NotEqual(before, Cookie(here));
+        (await app.Visitor(PanelActors.Surface).SendAsync(HttpMethod.Get, "staff", null, ("Cookie", before)))
+            .ExpectProblem(401, "unauthenticated");
         (await elsewhere.GetAsync("staff")).ExpectProblem(401, "unauthenticated");
         (await elsewhere.LoginAsync(staff.Email!)).ExpectProblem(401, "invalid_credentials");
         (await elsewhere.LoginAsync(staff.Email!, "brand-new-pass-1")).Expect(200);
@@ -341,7 +346,7 @@ public sealed class SignInTests(TestApp app) : IClassFixture<TestApp>
     }
 
     [Fact]
-    public async Task Refused_sign_ins_are_logged_with_the_account_and_never_with_the_address()
+    public async Task Refused_sign_ins_leave_one_line_each_with_the_account_and_never_with_the_address()
     {
         var log = new LogCollector();
         await using var own = await TestApp.StartAsync(settings => settings.Services = services => services.AddSingleton<ILoggerProvider>(log));
@@ -351,19 +356,22 @@ public sealed class SignInTests(TestApp app) : IClassFixture<TestApp>
 
         (await client.LoginAsync("someone.private@maq3ad.test", "typed-secret-1")).ExpectProblem(401, "invalid_credentials");
         (await client.LoginAsync(staff.Email!, "typed-secret-1")).ExpectProblem(401, "invalid_credentials");
-        Assert.Single(Lines("no staff account has this address"));
-        Assert.Single(Lines($"{staff.Id}: wrong password"));
+        Assert.Single(Lines("PasswordRefused at sign-in: no such account, staff"));
+        Assert.Single(Lines($"PasswordRefused at sign-in: wrong password, staff {staff.Id}"));
+        Assert.Equal(2, Lines("efused").Count);
 
         (await enrolled.PostAsync("auth/password", new { currentPassword = "typed-secret-1", newPassword = "brand-new-pass-1" }))
             .ExpectProblem(401, "invalid_credentials");
-        Assert.Single(Lines($"{staff.Id}: wrong current password"));
+        Assert.Single(Lines($"PasswordRefused at confirmation: wrong password, staff {staff.Id}"));
+        Assert.Equal(3, Lines("efused").Count);
 
         for (var attempt = 0; attempt < 3; attempt++)
         {
             (await client.LoginAsync(staff.Email!, "typed-secret-1")).ExpectProblem(401, "invalid_credentials");
         }
 
-        Assert.Single(Lines($"{staff.Id}: too many wrong passwords, paused until"));
+        Assert.Single(Lines($"AccountPaused for 15 minutes after 5 wrong passwords: staff {staff.Id}"));
+        Assert.Equal(6, Lines("efused").Count);
         own.Clock.Advance(TimeSpan.FromMinutes(16));
 
         (await client.LoginAsync(staff.Email!)).Expect(200);
@@ -377,10 +385,17 @@ public sealed class SignInTests(TestApp app) : IClassFixture<TestApp>
         Assert.Single(Lines($"codes of {staff.Id} are paused until"));
         Assert.Single(Lines($"{staff.Id}: codes are paused until"));
 
+        await own.UseAsync(services => services.GetRequiredService<TemporaryPasswords>().MarkAsync(staff.Id, CancellationToken.None));
+        own.Clock.Advance(TimeSpan.FromHours(73));
+        (await client.LoginAsync(staff.Email!)).ExpectProblem(401, "invalid_credentials");
+        Assert.Single(Lines($"{staff.Id}: the temporary password has expired"));
+        Assert.Equal(13, Lines("efused").Count);
+
         await own.DbAsync(db => db.Users.Where(user => user.Id == staff.Id)
             .ExecuteUpdateAsync(set => set.SetProperty(user => user.Active, false)));
         (await client.LoginAsync(staff.Email!)).ExpectProblem(401, "invalid_credentials");
-        Assert.Single(Lines($"{staff.Id}: the account is switched off"));
+        Assert.Equal(2, Lines("PasswordRefused at sign-in: no such account, staff").Count);
+        Assert.Equal(14, Lines("efused").Count);
 
         Assert.DoesNotContain(log.Lines, line => line.Contains('@') || line.Contains("typed-secret-1") || line.Contains(PanelActors.Password));
 
@@ -394,4 +409,6 @@ public sealed class SignInTests(TestApp app) : IClassFixture<TestApp>
 
         (await client.PostAsync("auth/login", new { email = "", password = "" })).ExpectInvalid("email", "required");
     }
+
+    private static string Cookie(TestClient staff) => $"mq_panel={staff.Cookies.GetAllCookies()["mq_panel"]!.Value}";
 }

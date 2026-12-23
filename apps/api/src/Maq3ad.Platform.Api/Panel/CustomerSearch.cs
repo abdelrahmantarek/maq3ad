@@ -12,7 +12,7 @@ public static class CustomerSearch
     private const int ShownPhoneDigits = 4;
 
     /// <summary>
-    /// Matches anywhere in a name or an address. Letters that Arabic names are commonly typed with
+    /// Matches anywhere in a name. Letters that Arabic names are commonly typed with
     /// in more than one way (أ/ا, ة/ه, ى/ي) match any single character.
     /// </summary>
     public static string TextPattern(string typed)

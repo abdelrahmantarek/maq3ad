@@ -3,6 +3,7 @@ using Maq3ad.Platform.Api.Auth;
 using Maq3ad.Platform.Api.Common;
 using Maq3ad.Platform.Api.Data;
 using Maq3ad.Platform.Api.Errors;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 namespace Maq3ad.Platform.Api.Panel;
@@ -13,7 +14,12 @@ namespace Maq3ad.Platform.Api.Panel;
 /// A name or phone that the account does not have comes from the customer's newest booking.
 /// </summary>
 public sealed class CustomersService(
-    PlatformDbContext db, AccountLifecycle lifecycle, IEnumerable<ICustomerFileSource> files, BookedContacts contacts, IAuditLog audit)
+    PlatformDbContext db,
+    AccountLifecycle lifecycle,
+    IEnumerable<ICustomerFileSource> files,
+    BookedContacts contacts,
+    ILookupNormalizer normalizer,
+    IAuditLog audit)
 {
     private const string Subject = "customer";
     private const string TicketOrders = "ticketOrders";
@@ -26,11 +32,13 @@ public sealed class CustomersService(
         {
             var text = CustomerSearch.TextPattern(request.Q);
             var phone = CustomerSearch.PhonePattern(request.Q);
+            // The whole address or nothing, for the same reason as the phone: the list shows it masked.
+            var email = normalizer.NormalizeEmail(request.Q.Trim());
             var bookedByName = contacts.UsersWhere(contact => EF.Functions.ILike(contact.Name!, text, CustomerSearch.Escape));
             var bookedByPhone = contacts.UsersWhere(contact => phone != null && EF.Functions.Like(contact.Phone!, phone));
             customers = customers.Where(user =>
                 EF.Functions.ILike(user.Name!, text, CustomerSearch.Escape)
-                || EF.Functions.ILike(user.Email!, text, CustomerSearch.Escape)
+                || user.NormalizedEmail == email
                 || (phone != null && EF.Functions.Like(user.PhoneNumber!, phone))
                 || (string.IsNullOrEmpty(user.Name) && bookedByName.Contains(user.Id))
                 || (string.IsNullOrEmpty(user.PhoneNumber) && bookedByPhone.Contains(user.Id)));

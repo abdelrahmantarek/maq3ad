@@ -90,6 +90,9 @@ warned first and the platform sends no such message yet.
 
 ## What a customer can do, and where
 
+Before staff do any of this for somebody else, they follow [`data-requests.md`](data-requests.md):
+how to check who is asking, what not to say until then, and which button does it.
+
 | Right | Site | Panel, for someone who asks another way |
 |---|---|---|
 | See and download everything | Account → Download my data (`GET /me/export`) | Customer → Export |
