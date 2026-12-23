@@ -24,6 +24,27 @@ internal sealed class PitchesCatalogueSeeder(PlatformDbContext db) : IDevelopmen
     }
 }
 
+/// <summary>When the steps of a sample booking were taken, all of them in the past.</summary>
+internal sealed record SampleTimes(DateTimeOffset Created)
+{
+    public DateTimeOffset CheckedOut => Created.AddMinutes(2);
+
+    public DateTimeOffset Paid => Created.AddMinutes(3);
+
+    /// <summary>The last step that follows from the first one; attendance follows from the slot.</summary>
+    public DateTimeOffset Cancelled => Created.AddMinutes(20);
+
+    /// <summary>
+    /// One to five days before the slot. Where that would leave a step for later, the booking was made within the
+    /// last hours instead, long enough ago for every step.
+    /// </summary>
+    public static SampleTimes For(DateTimeOffset startsAt, double share, DateTimeOffset now)
+    {
+        var usual = new SampleTimes(startsAt.AddHours(-24 - (96 * share)));
+        return usual.Cancelled <= now ? usual : new SampleTimes(now.AddMinutes(-30 - (600 * share)));
+    }
+}
+
 /// <summary>
 /// A month of past bookings and two weeks of coming ones, so that the calendar and the overview have something to
 /// show. Every person in it is made up and every number is from the range reserved for fiction.
@@ -140,9 +161,7 @@ internal sealed class PitchBookingsSeeder(
             : !over ? PitchBookingStatus.Confirmed
             : fate < 0.11 ? PitchBookingStatus.NoShow
             : PitchBookingStatus.Completed;
-        // Made one to five days before, but never in the future.
-        var created = slots[0].Time.StartsAt.AddHours(-24 - (96 * Hash($"{key}|created")));
-        created = created < now ? created : now.AddMinutes(-30 - (600 * Hash($"{key}|created")));
+        var created = SampleTimes.For(slots[0].Time.StartsAt, Hash($"{key}|created"), now).Created;
         var booking = Booking(pitch, slots, online ? BookingSources.Online : BookingSources.Panel, status, created);
         booking.CustomerId = online ? guests[person].Id : null;
         booking.ContactName = SampleNames[person];
@@ -195,9 +214,10 @@ internal sealed class PitchBookingsSeeder(
     {
         var online = booking.Source == BookingSources.Online;
         var cancelled = booking.Status == PitchBookingStatus.Cancelled;
-        var confirmed = online ? booking.CreatedAt.AddMinutes(3) : booking.CreatedAt;
+        var times = new SampleTimes(booking.CreatedAt);
+        var confirmed = online ? times.Paid : times.Created;
         booking.ConfirmedAt = confirmed;
-        booking.CancelledAt = cancelled ? booking.CreatedAt.AddMinutes(20) : null;
+        booking.CancelledAt = cancelled ? times.Cancelled : null;
         booking.Paid = paid && !cancelled;
         booking.RefundedMinor = paid && cancelled ? booking.TotalMinor : null;
         db.PitchBookings.Add(booking);
@@ -224,8 +244,8 @@ internal sealed class PitchBookingsSeeder(
         var customer = online ? Actors.Customer : Actors.Staff;
         if (online)
         {
-            Step(booking, booking.CreatedAt, null, PitchBookingStatus.Held, customer);
-            Step(booking, booking.CreatedAt.AddMinutes(2), PitchBookingStatus.Held, PitchBookingStatus.PendingPayment, customer);
+            Step(booking, times.Created, null, PitchBookingStatus.Held, customer);
+            Step(booking, times.CheckedOut, PitchBookingStatus.Held, PitchBookingStatus.PendingPayment, customer);
             Step(booking, confirmed, PitchBookingStatus.PendingPayment, PitchBookingStatus.Confirmed, customer);
         }
         else

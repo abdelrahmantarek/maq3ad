@@ -1,6 +1,7 @@
 using Maq3ad.Platform.Api.Auth;
 using Maq3ad.Platform.Api.Common;
 using Maq3ad.Platform.Api.Data;
+using Maq3ad.Platform.Api.Payments;
 using Maq3ad.Platform.Api.Pitches;
 using Maq3ad.Platform.Api.Tests.Harness;
 using Microsoft.EntityFrameworkCore;
@@ -63,12 +64,47 @@ public sealed class PitchSeedTests(SeededTestApp app) : IClassFixture<SeededTest
             Assert.Equal((booking.StartsAt, booking.EndsAt), (booking.Lines.Min(line => line.StartsAt), booking.StartsAt.AddHours(booking.Slots)));
             Assert.Equal(booking.Status != PitchBookingStatus.Cancelled, occupied.ContainsKey(booking.Id));
             Assert.Equal(booking.Paid, payments.TryGetValue(booking.Id, out var payment) && payment.Status == "succeeded");
-            Assert.True(booking.CreatedAt <= app.Now && booking.ConfirmedAt <= app.Now, booking.Code);
             // Ofcom keeps these numbers free for fiction.
             Assert.StartsWith("+447700900", booking.ContactPhone);
         });
+        var history = await app.DbAsync(db => db.PitchBookingHistory.AsNoTracking().ToListAsync());
+        AssertNothingFromTheFuture(bookings, history, payments.Values, app.Now);
         Assert.Contains(bookings, booking => booking.StartsAt < app.Now.AddDays(-28));
         Assert.Contains(bookings, booking => booking.StartsAt > app.Now.AddDays(10));
+    }
+
+    /// <summary>
+    /// The samples depend on the time of day, and a mistake may show for a few minutes only. So every minute of a week
+    /// is tried here instead of leaving it to the moment at which the tests run.
+    /// </summary>
+    [Fact]
+    public void No_sample_booking_has_a_step_still_to_come()
+    {
+        var slot = new DateTimeOffset(2027, 1, 19, 16, 0, 0, TimeSpan.Zero);
+        foreach (var share in new[] { 0, 0.013, 0.25, 0.5, 0.77, 0.999 })
+        {
+            for (var minute = -6 * 24 * 60; minute <= 24 * 60; minute++)
+            {
+                var now = slot.AddMinutes(minute);
+                var times = SampleTimes.For(slot, share, now);
+
+                DateTimeOffset[] steps = [times.Created, times.CheckedOut, times.Paid, times.Cancelled];
+                Assert.True(steps.All(step => step <= now), $"{share}: seeded {minute} minutes from the slot, a step is late.");
+                Assert.True(steps.All(step => step < slot), $"{share}: seeded {minute} minutes from the slot, a step comes after it.");
+            }
+        }
+    }
+
+    private static void AssertNothingFromTheFuture(
+        IEnumerable<PitchBooking> bookings, IEnumerable<PitchBookingHistory> history, IEnumerable<Payment> payments, DateTimeOffset now)
+    {
+        var late = bookings.SelectMany(row => new[] { ("created", row.CreatedAt), ("confirmed", row.ConfirmedAt), ("cancelled", row.CancelledAt) })
+            .Concat(history.Select(row => ($"history: {row.To}", (DateTimeOffset?)row.At)))
+            .Concat(payments.SelectMany(row => new[] { ("payment created", row.CreatedAt), ("paid", row.SucceededAt), ("refunded", row.RefundedAt) }))
+            .Where(step => step.Item2 > now)
+            .Select(step => $"{step.Item1} {(step.Item2!.Value - now).TotalMinutes:0.0} min late")
+            .ToList();
+        Assert.True(late.Count == 0, $"Seeded at {now:O}: {string.Join(", ", late)}");
     }
 
     [Fact]
