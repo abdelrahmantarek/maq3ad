@@ -89,7 +89,8 @@ function anchor(): string {
   if (typeof window === "undefined") return today;
   const known = mockRead<string>(keys.anchor, "");
   if (known && known <= today && today < addDays(known, seasonDays)) return known;
-  mockWrite(keys.anchor, today);
+  // Only a visitor with something to come back to needs it: looking around stores nothing.
+  if (signedIn()) mockWrite(keys.anchor, today);
   return today;
 }
 
