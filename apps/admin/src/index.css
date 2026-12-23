@@ -1,1 +1,318 @@
-@import "tailwindcss";
+@import 'tailwindcss';
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/* Design tokens: the only place for raw colour, type and motion values. */
+:root {
+  color-scheme: light;
+  --page: #e9eff0;
+  --surface: #ffffff;
+  --raised: #f4f8f8;
+  --sunken: #e1e9ea;
+  --ink: #0b1a21;
+  --ink-2: #3c4d57;
+  --muted: #586a75;
+  --line: #d3dee0;
+  --line-strong: #9fb2b8;
+  --accent: #0f766e;
+  --accent-hover: #0b5f59;
+  --accent-ink: #ffffff;
+  --accent-soft: #d6efec;
+  --accent-text: #0b5f59;
+  --good: #146c37;
+  --good-soft: #d9f2e1;
+  --warn: #7a4d00;
+  --warn-soft: #fdeec8;
+  --bad: #b01c2e;
+  --bad-soft: #fde5e8;
+  --info: #3f49a8;
+  --info-soft: #e8eafc;
+  --danger: #b4202f;
+  --danger-ink: #ffffff;
+  --shadow: 0 1px 2px rgb(11 26 33 / 0.08), 0 12px 32px rgb(11 26 33 / 0.14);
+  --scrim: rgb(11 26 33 / 0.45);
+  --side-panel: 25rem;
+  --hour: 3.5rem;
+
+  /* Calendar states: background, edge and ink of each. */
+  --paid-bg: #cfeeea;
+  --paid-edge: #0d9488;
+  --paid-ink: #063b36;
+  --unpaid-bg: #fdebbd;
+  --unpaid-edge: #b97a00;
+  --unpaid-ink: #4a3000;
+  --held-bg: #edf0ff;
+  --held-edge: #5b67cf;
+  --held-ink: #2a3380;
+  --pending-bg: #f4e9fd;
+  --pending-edge: #8b4fd0;
+  --pending-ink: #4b1f7c;
+  --done-bg: #e3e9ec;
+  --done-edge: #748994;
+  --done-ink: #33434c;
+  --absent-bg: #fcdfe3;
+  --absent-edge: #c92740;
+  --absent-ink: #76101f;
+  --ended-bg: #ffffff;
+  --ended-edge: #9fb2b8;
+  --ended-ink: #586a75;
+  --hatch: rgb(11 26 33 / 0.055);
+  --stripe: rgb(60 77 87 / 0.22);
+  --now: #d12c3e;
+
+  --chart: #0d9488;
+  --chart-soft: #0d94881f;
+  --grid-line: #dfe7e9;
+
+  /* Court plans, seen from above. */
+  --court-grass: #2f8f5b;
+  --court-blue: #2f6fb0;
+  --court-clay: #bf6238;
+  --court-wood: #b98647;
+  --court-line: #ffffff;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --page: #070c15;
+  --surface: #0e1623;
+  --raised: #162132;
+  --sunken: #0a111c;
+  --ink: #eef3f7;
+  --ink-2: #b9c5d2;
+  --muted: #8d9cae;
+  --line: #223045;
+  --line-strong: #46586f;
+  --accent: #14b8a6;
+  --accent-hover: #2dd4bf;
+  --accent-ink: #04201c;
+  --accent-soft: #0e3338;
+  --accent-text: #5fe0d1;
+  --good: #6ee7a0;
+  --good-soft: #0f3324;
+  --warn: #ffd166;
+  --warn-soft: #382c0d;
+  --bad: #ff9aa6;
+  --bad-soft: #3d1620;
+  --info: #b3bcff;
+  --info-soft: #1d2547;
+  --danger: #e5485b;
+  --danger-ink: #1c0307;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 16px 40px rgb(0 0 0 / 0.55);
+  --scrim: rgb(2 5 10 / 0.68);
+
+  --paid-bg: #0d3c3c;
+  --paid-edge: #17b9a8;
+  --paid-ink: #d3faf4;
+  --unpaid-bg: #3f2f0b;
+  --unpaid-edge: #f0b429;
+  --unpaid-ink: #ffebbf;
+  --held-bg: #18213f;
+  --held-edge: #8d9bf5;
+  --held-ink: #dbe0ff;
+  --pending-bg: #2a1c44;
+  --pending-edge: #b98cf0;
+  --pending-ink: #ecdfff;
+  --done-bg: #1b2738;
+  --done-edge: #64768c;
+  --done-ink: #c2cedb;
+  --absent-bg: #3d1521;
+  --absent-edge: #f2627a;
+  --absent-ink: #ffd6dc;
+  --ended-bg: #0e1623;
+  --ended-edge: #46586f;
+  --ended-ink: #8d9cae;
+  --hatch: rgb(238 243 247 / 0.04);
+  --stripe: rgb(141 156 174 / 0.26);
+  --now: #ff6b7a;
+
+  --chart: #12a595;
+  --chart-soft: #12a59526;
+  --grid-line: #1d2a3d;
+
+  --court-grass: #1f6e45;
+  --court-blue: #25588f;
+  --court-clay: #9c4d2a;
+  --court-wood: #8f6432;
+  --court-line: #e8f3f0;
+}
+
+@theme inline {
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-sunken: var(--sunken);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-text: var(--accent-text);
+  --color-good: var(--good);
+  --color-good-soft: var(--good-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-danger: var(--danger);
+  --color-danger-ink: var(--danger-ink);
+  --shadow-float: var(--shadow);
+  --font-sans: system-ui, -apple-system, 'Segoe UI', 'Noto Sans Arabic', 'Geeza Pro', Tahoma, sans-serif;
+  --breakpoint-xs: 26rem;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    min-height: 100%;
+  }
+
+  body {
+    background: var(--page);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
+    line-height: 1.55;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button,
+  [role='button'],
+  summary,
+  select,
+  label:has(input) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  select:disabled {
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  dialog {
+    color: inherit;
+  }
+
+  dialog::backdrop {
+    background: var(--scrim);
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-strong) transparent;
+  }
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* References, phones and codes read left to right in both languages. */
+@utility code {
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+@utility hatch {
+  background-image: repeating-linear-gradient(-45deg, var(--hatch) 0 6px, transparent 6px 12px);
+}
+
+@utility stripes {
+  background-image: repeating-linear-gradient(45deg, var(--stripe) 0 5px, transparent 5px 11px);
+}
+
+.sheet[open] {
+  animation: sheet-in 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.panel-side[open] {
+  animation: side-in 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.pop {
+  animation: pop-in 120ms ease-out;
+}
+
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes side-in {
+  from {
+    opacity: 0;
+    transform: translateX(calc(24px * var(--inline, 1)));
+  }
+}
+
+[dir='rtl'] {
+  --inline: -1;
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}
+
+.shimmer {
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes shimmer {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.progress-line::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  width: 35%;
+  background: var(--accent);
+  animation: progress-line 1s ease-in-out infinite;
+}
+
+@keyframes progress-line {
+  from {
+    left: -35%;
+  }
+  to {
+    left: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

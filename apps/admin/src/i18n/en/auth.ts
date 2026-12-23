@@ -1,0 +1,42 @@
+import type { auth as ar } from '../ar/auth'
+
+export const auth: typeof ar = {
+  title: 'Staff sign-in',
+  intro: 'Only for people who work on the platform. Every sign-in needs your password and a code from an authenticator app.',
+  email: 'E-mail',
+  password: 'Password',
+  submit: 'Continue',
+  lockHint: 'The account locks for a while after several wrong attempts in a row.',
+  waitHint: 'You can try again in {time}.',
+  code: {
+    title: 'Verification code',
+    intro: 'Enter the 6-digit code from your authenticator app.',
+    label: 'Code',
+    submit: 'Sign in',
+    useRecovery: "I can't open the app, use a recovery code",
+    recoveryIntro: 'Enter one of the recovery codes you saved. Each one works once.',
+    recoveryLabel: 'Recovery code',
+    useApp: 'Back to the app code',
+    restart: 'Sign in with another account',
+    development: 'Fetch the code (development only)',
+  },
+  setup: {
+    title: 'Turn on the second factor',
+    intro: 'This is your first sign-in. Link the account to an authenticator app on your phone; you will need it every time.',
+    scan: 'Scan this with the authenticator app',
+    qrAlt: 'QR code that links the account to an authenticator app',
+    manual: 'Or type this key into the app yourself',
+    confirm: 'Then enter the code the app shows',
+    submit: 'Turn on and sign in',
+  },
+  recovery: {
+    title: 'Save your recovery codes',
+    intro: 'One of these lets you in if you lose your phone. They are shown only now, so keep them somewhere safe and away from the phone.',
+    copy: 'Copy the codes',
+    acknowledge: 'I saved the codes somewhere safe',
+    done: 'Open the panel',
+  },
+  checking: 'Checking the session…',
+  unavailable: 'The server cannot be reached',
+  signedOut: 'The session has ended. Sign in to continue where you stopped.',
+}
