@@ -1,10 +1,11 @@
 import { newRequestId } from '../../../lib/api/client'
 import { ApiError } from '../../../lib/api/problem'
 import { latinDigits } from '../../../lib/format'
-import { fail, isoOf, mockCall, type MockDb } from '../../../mock/db'
+import { fail, isoOf, mockCall, writeAudit, type MockDb } from '../../../mock/db'
 import { hashOf } from '../../../mock/hash'
 import type { StoredStaff } from '../../../mock/state'
 import { randomSecret, totp } from '../../../mock/totp'
+import { isStrong } from '../password'
 import type { AuthApi, PanelUser } from './types'
 
 const asUser = (s: StoredStaff): PanelUser => ({ id: s.id, name: s.name, email: s.email, role: s.role })
@@ -93,6 +94,15 @@ export const mock: AuthApi = {
     mockCall('public', (db) => {
       db.session = null
       db.save()
+    }),
+
+  changePassword: (currentPassword, newPassword) =>
+    mockCall('staff', (db, actor) => {
+      if (currentPassword.includes('wrong')) fail(401, 'invalid_credentials')
+      if (!isStrong(newPassword)) {
+        fail(400, 'validation_failed', undefined, [{ field: 'newPassword', code: 'weak_password', message: '' }])
+      }
+      writeAudit(db, actor, 'staff.changePassword', { kind: 'staff', id: actor.id, code: null })
     }),
 
   developmentCode: (email) =>

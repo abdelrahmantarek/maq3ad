@@ -12,6 +12,8 @@ export interface AuthApi {
   setupTwoFactor(): Promise<TwoFactorSetup>
   verify(code: string): Promise<Verified>
   logout(): Promise<void>
+  /** Ends the other sessions of the account and keeps this one. */
+  changePassword(currentPassword: string, newPassword: string): Promise<void>
   /** Development servers only: the current code of a seeded account. */
   developmentCode(email: string): Promise<string>
 }

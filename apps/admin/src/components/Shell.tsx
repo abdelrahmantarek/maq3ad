@@ -1,5 +1,6 @@
 import { Suspense, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import { ChangePassword } from '../features/auth/components/ChangePassword'
 import { useSession } from '../features/auth/session'
 import { usePrefs, useText } from '../lib/prefs'
 import { DemoBadge, Mark } from './Brand'
@@ -38,6 +39,7 @@ export function Shell() {
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const [popup, setPopup] = useState<Popup | null>(null)
+  const [changing, setChanging] = useState(false)
 
   const admin = user.role === 'admin' ? adminOnly : []
   const isIn = (sections: Section[]) => sections.some((s) => pathname.startsWith(`/${s}`))
@@ -64,6 +66,7 @@ export function Shell() {
               },
             ]
           : []),
+        { label: t.auth.change.action, icon: 'key', onSelect: () => setChanging(true) },
         { label: t.prefs.signOut, icon: 'leave', onSelect: () => void signOut() },
       ],
     })
@@ -173,6 +176,7 @@ export function Shell() {
         </button>
       </nav>
 
+      {changing && <ChangePassword onClose={() => setChanging(false)} />}
       {popup && (
         <Menu
           anchor={popup.anchor}
