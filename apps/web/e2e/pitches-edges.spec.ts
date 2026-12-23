@@ -7,6 +7,7 @@ import {
   expectWithinReach,
   freeRun,
   hold,
+  latinPunctuation,
   likeSafariOnPhone,
   live,
   openPitch,
@@ -100,7 +101,17 @@ test.describe("holding a time", () => {
     expect(await stored(page)).toHaveLength(1);
 
     await page.goBack();
-    await page.getByRole("button", { name: "Give up this time" }).click();
+    const giveUp = page.getByRole("button", { name: "Give up this time" });
+    const dialog = page.getByRole("dialog");
+    await giveUp.click();
+    await expect(dialog).toContainText("its time becomes available to others");
+    await dialog.getByRole("button", { name: words.en.keep }).click();
+    await expect(dialog).toBeHidden();
+    await expect(notice).toBeVisible();
+    expect(await live(page)).toHaveLength(1);
+
+    await giveUp.click();
+    await dialog.getByRole("button", { name: words.en.cancelConfirm }).click();
     await expect(notice).toHaveCount(0);
     await expect(slot(page, hour!)).toHaveAttribute("data-status", "free");
     expect(await live(page)).toHaveLength(0);
@@ -224,12 +235,34 @@ test.describe("checkout", () => {
     expect((await stored(page))[0]?.status).toBe("held");
   });
 
-  test("the booking can be given up before paying", async ({ page }) => {
+  test("the booking can be given up before paying, after one question", async ({ page }) => {
     await openPitch(page, "ar");
     await hold(page, "ar");
-    await page.getByRole("button", { name: "ألغِ هذا الحجز" }).click();
-    await expect(page.getByRole("heading", { name: "أُلغي هذا الحجز" })).toBeVisible();
+    const giveUp = page.getByRole("button", { name: "ألغِ هذا الحجز" });
+    const dialog = page.getByRole("dialog");
+    await giveUp.click();
+    await expect(dialog).toContainText("يعود الوقت متاحًا للآخرين");
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(giveUp).toBeFocused();
+    expect((await stored(page))[0]?.status).toBe("held");
+
+    await giveUp.click();
+    await dialog.getByRole("button", { name: words.ar.cancelConfirm }).click();
+    const ended = page.getByRole("heading", { name: "أُلغي هذا الحجز" });
+    await expect(ended).toBeFocused();
+    await expect(ended).toBeInViewport();
     expect(await live(page)).toHaveLength(0);
+  });
+
+  test("the time runs out behind the open question: the question goes with it", async ({ page }) => {
+    await openPitch(page, "en");
+    await hold(page, "en");
+    await page.getByRole("button", { name: "Cancel this booking" }).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.clock.fastForward(10 * 60_000 + 1000);
+    await expect(page.getByRole("heading", { name: "Time ran out" })).toBeFocused();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
   });
 
   test("an unpaid booking's own page counts down and leads back to finishing it", async ({ page }) => {
@@ -281,7 +314,8 @@ test.describe("a confirmed booking", () => {
     await page.getByRole("button", { name: words.en.cancel }).click();
     const dialog = page.getByRole("dialog");
     await expect(dialog).toContainText(total);
-    await dialog.getByRole("button", { name: "Keep the booking" }).click();
+    await expect(dialog).toContainText(words.en.refund);
+    await dialog.getByRole("button", { name: words.en.keep }).click();
     await expect(dialog).toBeHidden();
     expect((await stored(page))[0]?.status).toBe("confirmed");
 
@@ -366,6 +400,53 @@ test.describe("a confirmed booking", () => {
     await expect(page.getByRole("heading", { level: 1, name: "This booking has taken place" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Book this pitch again" })).toBeVisible();
   });
+
+  test("one that staff recorded as a no-show afterwards says so in both languages", async ({ page }) => {
+    await openPitch(page, "ar");
+    await bookPitch(page, "ar");
+    const { id } = (await stored(page))[0]!;
+    await editBooking(page, { startsAt: "2027-01-19T10:00:00Z", endsAt: "2027-01-19T11:00:00Z", status: "completed" });
+    await page.reload();
+    await expect(page.getByRole("heading", { level: 1, name: "انتهى موعد هذا الحجز" })).toBeVisible();
+
+    await editBooking(page, { status: "noShow" });
+    for (const [lang, title, pill] of [
+      ["ar", "سُجّل هذا الموعد دون حضور", "لم يحضر"],
+      ["en", "This booking was recorded as a no-show", "No-show"],
+    ] as const) {
+      await page.goto(`/${lang}/bookings/pitches/${id}`);
+      await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+      await expect(seen(page, "main").getByText(pill, { exact: true })).toBeVisible();
+      await expect(page.getByRole("button", { name: words[lang].cancel })).toHaveCount(0);
+    }
+  });
+});
+
+test("nothing in Arabic is written with Latin punctuation, nor said to a screen reader", async ({ page }) => {
+  await page.goto("/ar/pitches");
+  await expect(seen(page, "main").getByRole("link").first()).toBeVisible();
+  expect(await latinPunctuation(page)).toEqual([]);
+
+  await openPitch(page, "ar");
+  await choose(page, await freeRun(page, 2));
+  expect(await latinPunctuation(page)).toEqual([]);
+  await bookButton(page, "ar").click();
+  await page.waitForURL("**/checkout/pitch/*");
+  await page.getByRole("button", { name: "ألغِ هذا الحجز" }).click();
+  expect(await latinPunctuation(page)).toEqual([]);
+  await page.keyboard.press("Escape");
+  await toPayment(page, "ar");
+  expect(await latinPunctuation(page)).toEqual([]);
+
+  await payButton(page, "ar").click();
+  await page.waitForURL("**/bookings/pitches/*");
+  await page.getByRole("button", { name: words.ar.cancel }).click();
+  await expect(page.getByRole("dialog")).toContainText(words.ar.refund);
+  expect(await latinPunctuation(page)).toEqual([]);
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "تغيير الموعد" }).click();
+  await expect(page.getByRole("dialog").getByRole("radio").first()).toBeAttached();
+  expect(await latinPunctuation(page)).toEqual([]);
 });
 
 /** The mock keys taken hours by the pitch's id, which its own catalogue call returns. */

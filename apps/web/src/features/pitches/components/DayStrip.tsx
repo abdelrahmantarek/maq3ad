@@ -30,7 +30,7 @@ export function DayStrip({
 }) {
   const locale = useLocale();
   const tag = formatLocale[locale];
-  const t = useMessages("pitches").schedule;
+  const { schedule: t, separator } = useMessages("pitches");
   const name = useId();
   const box = useRef<HTMLDivElement>(null);
   const today = days[0]?.date;
@@ -82,7 +82,7 @@ export function DayStrip({
                 value={day.date}
                 checked={current}
                 onChange={() => onSelect(day.date)}
-                aria-label={words.filter(Boolean).join(t.separator)}
+                aria-label={words.filter(Boolean).join(separator)}
                 className="sr-only"
               />
               <span className="text-xs text-muted">

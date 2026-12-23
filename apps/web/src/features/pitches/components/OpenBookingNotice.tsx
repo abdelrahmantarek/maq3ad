@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { HoldTimer } from "@/components/booking/hold-timer";
 import { Button, LinkButton } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -7,34 +8,18 @@ import { toast } from "@/components/ui/toast";
 import { formatDay } from "@/lib/format";
 import { useLocale, useMessages } from "@/lib/messages";
 import { localePath } from "@/lib/routes";
-import { pitchesApi, type PitchBooking } from "../api";
+import type { PitchBooking } from "../api";
 import { checkoutPath, unpaidDeadline } from "../domain/booking";
-import { useIntent, withSession } from "../hooks/use-intent";
 import { useLabels } from "../hooks/use-labels";
-import { useProblemText } from "../hooks/use-problem-text";
+import { ReleaseDialog } from "./ReleaseDialog";
 
 /** Shown over the hours when the visitor came back without finishing a booking here. */
 export function OpenBookingNotice({ booking, onReleased }: { booking: PitchBooking; onReleased: () => void }) {
   const locale = useLocale();
   const t = useMessages("pitches");
   const labels = useLabels(booking.timeZone);
-  const problemText = useProblemText();
-  const { busy, run } = useIntent();
+  const [releasing, setReleasing] = useState(false);
   const deadline = unpaidDeadline(booking);
-
-  async function release() {
-    try {
-      const done = await run("release", booking.id, (requestId) =>
-        withSession(() => pitchesApi.cancelBooking(booking.id, { requestId })),
-      );
-      if (!done) return;
-      toast({ message: t.open.released, tone: "success" });
-      onReleased();
-    } catch (error) {
-      toast({ message: problemText(error), tone: "danger" });
-      onReleased();
-    }
-  }
 
   return (
     <Card as="section" className="grid gap-3 border-accent-line">
@@ -55,10 +40,20 @@ export function OpenBookingNotice({ booking, onReleased }: { booking: PitchBooki
       ) : null}
       <div className="flex flex-wrap gap-2.5">
         <LinkButton href={localePath(locale, checkoutPath(booking.id))}>{t.open.continue}</LinkButton>
-        <Button variant="ghost" busy={busy !== null} onClick={release}>
-          {busy ? t.open.releasing : t.open.release}
+        <Button variant="ghost" onClick={() => setReleasing(true)}>
+          {t.open.release}
         </Button>
       </div>
+      <ReleaseDialog
+        open={releasing}
+        booking={booking}
+        onClose={() => setReleasing(false)}
+        onReleased={() => {
+          toast({ message: t.open.released, tone: "success" });
+          onReleased();
+        }}
+        onOutdated={onReleased}
+      />
     </Card>
   );
 }

@@ -1,4 +1,6 @@
 const pitches = {
+  /** Between the parts of a list in one line, also where only a screen reader says it. */
+  separator: "، ",
   sports: {
     football5: "كرة قدم خماسي",
     football7: "كرة قدم سباعي",
@@ -137,7 +139,6 @@ const pitches = {
     slotUntil: "حتى {to}",
     slotFree: "حتى {to}، {status}",
     slotPeak: "حتى {to}، وقت الذروة، {status}",
-    separator: "، ",
     loading: "نحمّل الساعات المتاحة",
     errorTitle: "تعذّر تحميل الساعات",
     fullTitle: "كل ساعات هذا اليوم محجوزة",
@@ -170,6 +171,7 @@ const pitches = {
     continue: "أكمل الحجز",
     release: "تخلَّ عن الوقت",
     releasing: "نعيد الوقت للجدول",
+    releaseText: "لم تدفع شيئًا بعد. سيُلغى الحجز ويعود الوقت متاحًا للآخرين.",
     released: "عاد الوقت متاحًا للجميع.",
   },
 
@@ -268,11 +270,11 @@ const pitches = {
     cancelClosed: "انتهت مهلة الإلغاء في {deadline} {zone}، لذلك لا يمكن إلغاء هذا الحجز.",
     cancelTitle: "إلغاء هذا الحجز؟",
     cancelText: "سيعود الوقت متاحًا لغيرك، ولا يمكن التراجع عن الإلغاء.",
-    cancelRefund: "المبلغ المسترد",
+    cancelRefund: "سيُرد إليك (تجريبيًا)",
     cancelKeep: "الاحتفاظ بالحجز",
     cancelConfirm: "نعم، ألغِ الحجز",
     cancelling: "نلغي الحجز",
-    cancelDone: "أُلغي الحجز، وأُعيد المبلغ كاملًا (تجريبي).",
+    cancelDone: "أُلغي الحجز، وأُعيد المبلغ كاملًا (تجريبيًا).",
   },
 
   change: {

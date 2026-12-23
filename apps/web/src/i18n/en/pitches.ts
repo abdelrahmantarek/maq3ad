@@ -1,6 +1,8 @@
 import type ar from "../ar/pitches";
 
 const pitches: typeof ar = {
+  /** Between the parts of a list in one line, also where only a screen reader says it. */
+  separator: ", ",
   sports: {
     football5: "5-a-side football",
     football7: "7-a-side football",
@@ -127,7 +129,6 @@ const pitches: typeof ar = {
     slotUntil: "until {to}",
     slotFree: "until {to}, {status}",
     slotPeak: "until {to}, peak time, {status}",
-    separator: ", ",
     loading: "Loading available hours",
     errorTitle: "The hours could not be loaded",
     fullTitle: "Every hour of this day is booked",
@@ -160,6 +161,7 @@ const pitches: typeof ar = {
     continue: "Finish booking",
     release: "Give up this time",
     releasing: "Giving the time back",
+    releaseText: "Nothing was paid yet. The booking is cancelled and its time becomes available to others.",
     released: "The time is available to everyone again.",
   },
 
@@ -259,7 +261,7 @@ const pitches: typeof ar = {
     cancelClosed: "The cancellation period ended on {deadline}, {zone}, so this booking can't be cancelled.",
     cancelTitle: "Cancel this booking?",
     cancelText: "The time becomes available to others, and this can't be undone.",
-    cancelRefund: "Refund",
+    cancelRefund: "You get back (demo)",
     cancelKeep: "Keep the booking",
     cancelConfirm: "Yes, cancel it",
     cancelling: "Cancelling the booking",

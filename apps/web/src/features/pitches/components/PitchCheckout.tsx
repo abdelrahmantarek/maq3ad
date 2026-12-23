@@ -10,23 +10,21 @@ import { CheckIcon, ClockIcon } from "@/components/ui/icons";
 import { Notice } from "@/components/ui/notice";
 import { Price } from "@/components/ui/price";
 import { RichText } from "@/components/ui/rich-text";
-import { toast } from "@/components/ui/toast";
 import { cx } from "@/lib/cx";
 import { useLocale, useMessages } from "@/lib/messages";
 import { formatPhone } from "@/lib/phone";
 import { localePath } from "@/lib/routes";
-import { pitchesApi, type PitchBooking } from "../api";
+import type { PitchBooking } from "../api";
 import { bookingPath, checkoutStep, pitchPath, unpaidDeadline } from "../domain/booking";
 import { writeDraft } from "../domain/draft";
 import { outdatedQuote, rememberBooking, useBooking } from "../hooks/use-booking";
-import { useIntent, withSession } from "../hooks/use-intent";
 import { useLabels } from "../hooks/use-labels";
-import { useProblemText } from "../hooks/use-problem-text";
 import { useStepStart } from "../hooks/use-step-start";
 import { BookingFallback } from "./BookingFallback";
 import { BookingPrice, BookingTime, Fact } from "./BookingFacts";
 import { CheckoutDetails } from "./CheckoutDetails";
 import { CheckoutPayment } from "./CheckoutPayment";
+import { ReleaseDialog } from "./ReleaseDialog";
 
 /**
  * Finishing a held booking. The step on screen is always the state of the booking on the
@@ -140,26 +138,10 @@ function Steps({ current }: { current: "details" | "payment" }) {
 
 function Summary({ booking, onChange }: { booking: PitchBooking; onChange: ReturnType<typeof useBooking> }) {
   const locale = useLocale();
-  const all = useMessages("pitches");
-  const t = all.checkout;
+  const t = useMessages("pitches").checkout;
   const labels = useLabels(booking.timeZone);
-  const problemText = useProblemText();
-  const { busy, run } = useIntent();
+  const [givingUp, setGivingUp] = useState(false);
   const { contact } = booking;
-
-  async function giveUp() {
-    try {
-      const next = await run("cancel", booking.id, (requestId) =>
-        withSession(() => pitchesApi.cancelBooking(booking.id, { requestId })),
-      );
-      if (!next) return;
-      writeDraft(booking.id, null);
-      onChange.show(next);
-    } catch (error) {
-      toast({ message: problemText(error), tone: "danger" });
-      void onChange.reload();
-    }
-  }
 
   return (
     <Card className="grid gap-4">
@@ -192,10 +174,20 @@ function Summary({ booking, onChange }: { booking: PitchBooking; onChange: Retur
             {t.changeTime}
           </LinkButton>
         ) : null}
-        <Button variant="ghost" size="sm" className="text-muted!" busy={busy !== null} onClick={giveUp}>
-          {busy ? all.open.releasing : t.giveUp}
+        <Button variant="ghost" size="sm" className="text-muted!" onClick={() => setGivingUp(true)}>
+          {t.giveUp}
         </Button>
       </div>
+      <ReleaseDialog
+        open={givingUp}
+        booking={booking}
+        onClose={() => setGivingUp(false)}
+        onReleased={(next) => {
+          writeDraft(booking.id, null);
+          onChange.show(next);
+        }}
+        onOutdated={() => void onChange.reload()}
+      />
     </Card>
   );
 }

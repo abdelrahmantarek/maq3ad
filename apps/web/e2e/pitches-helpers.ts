@@ -28,6 +28,8 @@ export const words = {
     booked: "ملعبك محجوز",
     cancel: "إلغاء الحجز",
     cancelConfirm: "نعم، ألغِ الحجز",
+    keep: "الاحتفاظ بالحجز",
+    refund: "سيُرد إليك (تجريبيًا)",
   },
   en: {
     book: "Book this time",
@@ -37,6 +39,8 @@ export const words = {
     booked: "Your pitch is booked",
     cancel: "Cancel booking",
     cancelConfirm: "Yes, cancel it",
+    keep: "Keep the booking",
+    refund: "You get back (demo)",
   },
 } as const;
 
@@ -152,3 +156,17 @@ export function minorOf(text: string): number {
     .replace(/[٬,]/g, "");
   return Math.round(Number(/\d+(\.\d+)?/.exec(latin)?.[0]) * 100);
 }
+
+/** What an Arabic page says, on screen or only to a screen reader, with a Latin comma or the like in it. */
+export const latinPunctuation = (page: Page): Promise<string[]> =>
+  page.evaluate(() => {
+    const said: string[] = [];
+    for (const main of document.querySelectorAll("main")) {
+      if (!main.checkVisibility()) continue;
+      const walker = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) said.push(walker.currentNode.nodeValue ?? "");
+      for (const element of main.querySelectorAll("*"))
+        for (const name of ["aria-label", "title", "alt", "placeholder"]) said.push(element.getAttribute(name) ?? "");
+    }
+    return said.filter((text) => /[,;?]/.test(text));
+  });
