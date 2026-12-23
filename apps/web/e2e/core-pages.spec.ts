@@ -94,7 +94,9 @@ test("browsing sets no cookie, stores nothing and asks no other site for anythin
   expect(foreign).toEqual([]);
   expect(problems).toEqual([]);
   expect(await context.cookies()).toEqual([]);
-  expect(await page.evaluate(() => [localStorage.length, sessionStorage.length])).toEqual([0, 0]);
+  // `mq-mock:` is the pretend server's memory; the real site has none.
+  const stored = await page.evaluate(() => [...Object.keys(localStorage), ...Object.keys(sessionStorage)]);
+  expect(stored.filter((key) => !key.startsWith("mq-mock:"))).toEqual([]);
 });
 
 test.describe("search engines", () => {

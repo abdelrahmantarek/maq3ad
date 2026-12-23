@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import ar from "../src/i18n/ar/common";
+import arAuth from "../src/i18n/ar/auth";
 import en from "../src/i18n/en/common";
 
 const isPhone = (page: Page) => (page.viewportSize()?.width ?? 0) < 768;
@@ -53,6 +54,72 @@ test.describe("navigation", () => {
     const last = await page.getByRole("contentinfo").getByRole("link", { name: en.footer.contact }).boundingBox();
     expect(bar!.y + bar!.height).toBeCloseTo(page.viewportSize()!.height, 0);
     expect(last!.y + last!.height).toBeLessThanOrEqual(bar!.y);
+  });
+
+  test("the phone's bar is out of the way while a field is typed in", async ({ page }) => {
+    test.skip(!isPhone(page), "phones only");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/ar/login");
+    const nav = page.locator("[data-shell=bottom-nav]");
+    const height = () => page.evaluate(() => document.documentElement.scrollHeight);
+    const email = page.getByLabel(arAuth.fields.email);
+    await expect(nav).toBeVisible();
+    const before = await height();
+
+    await email.focus();
+    await expect(nav).toBeHidden();
+    expect(await height()).toBe(before);
+    await page.getByLabel(arAuth.fields.password, { exact: true }).focus();
+    await expect(nav).toBeHidden();
+
+    await page.locator(":focus").blur();
+    await expect(nav).toBeVisible();
+    expect(await height()).toBe(before);
+
+    // Leaving the page from a field brings it back as well.
+    await email.focus();
+    await expect(nav).toBeHidden();
+    await page.getByRole("link", { name: ar.siteName }).first().click();
+    await expect(page).toHaveURL(/\/ar$/);
+    await expect(nav).toBeVisible();
+  });
+
+  test("only fields that open a keyboard hide the phone's bar", async ({ page }) => {
+    test.skip(!isPhone(page), "phones only");
+    await page.goto("/en/ui-kit");
+    const nav = page.locator("[data-shell=bottom-nav]");
+    const main = page.locator("#main");
+    for (const field of ["input[type=search]", "input[type=password]", "textarea"]) {
+      await main.locator(field).first().focus();
+      await expect(nav, field).toBeHidden();
+    }
+    for (const field of ["input[type=checkbox]", "input[type=radio]", "select", "input[readonly]", "button"]) {
+      await main.locator(`${field}:not(:disabled)`).first().focus();
+      await expect(nav, field).toBeVisible();
+    }
+  });
+
+  test("pages change softly inside the site, and a first load does not animate", async ({ page }) => {
+    await page.goto("/en/matches");
+    const href = await page.locator('#main a[href^="/en/matches/"]').first().getAttribute("href");
+    const { pathname } = new URL(href!, page.url());
+    // React's script for late sections acts on these marks, and drops a rejected promise when the
+    // tab is hidden.
+    for (const path of [pathname, `${pathname}/seats`, pathname.replace("/matches/", "/checkout/tickets/")]) {
+      const html = await (await page.request.get(path)).text();
+      expect(/ vt-(enter|exit|share)="/.test(html), path).toBe(false);
+    }
+
+    await page.evaluate(() => {
+      const start = document.startViewTransition.bind(document);
+      document.startViewTransition = (...args) => {
+        document.documentElement.dataset.moved = "";
+        return start(...args);
+      };
+    });
+    await page.getByRole("contentinfo").getByRole("link", { name: en.footer.terms }).click();
+    await expect(page).toHaveURL(/\/en\/terms$/);
+    await expect(page.locator("html")).toHaveAttribute("data-moved");
   });
 
   test("the site's frame comes back after an immersive page", async ({ page }) => {
