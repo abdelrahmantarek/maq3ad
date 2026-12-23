@@ -11,7 +11,6 @@ export const matches: typeof ar = {
   held: { zero: 'No seats on hold', one: '{n} seat on hold', other: '{n} seats on hold' },
   revenue: 'Revenue',
   salesPage: 'Sales',
-  versus: 'v',
   sales: {
     title: 'Match sales',
     back: 'All matches',

@@ -11,7 +11,6 @@ export const matches = {
   held: { zero: 'لا مقاعد محجوزة مؤقتًا', one: 'مقعد واحد محجوز مؤقتًا', two: 'مقعدان محجوزان مؤقتًا', few: '{n} مقاعد محجوزة مؤقتًا', many: '{n} مقعدًا محجوزًا مؤقتًا', other: '{n} مقعد محجوز مؤقتًا' } as PluralForms,
   revenue: 'الإيراد',
   salesPage: 'المبيعات',
-  versus: 'ضد',
   sales: {
     title: 'مبيعات المباراة',
     back: 'كل المباريات',

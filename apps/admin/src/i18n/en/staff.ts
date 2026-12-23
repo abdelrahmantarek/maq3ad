@@ -7,7 +7,7 @@ export const staff: typeof ar = {
   role: 'Role',
   roleHints: {
     admin: 'Every section, including customers, the audit log and staff.',
-    staff: 'Calendar, bookings, pitches, matches, orders and the gate.',
+    staff: 'Calendar, bookings, pitches, ticket orders and the gate. Sees match sales without changing them.',
   },
   active: 'Active',
   inactive: 'Deactivated',
