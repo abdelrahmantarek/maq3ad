@@ -100,6 +100,8 @@ be able to choose it. A request passes these hops, and each has one duty:
 - List every hop between the internet and the API, the site's own address included. While the list is
   empty outside development, the API warns when it starts: all visitors would share the site's address and
   one limit, and ten wrong passwords a minute would keep everybody from signing in.
+- An IPv6 address counts as its `/64` network, because a single connection usually comes with all of it. An
+  IPv4 address counts as itself, also when it arrives in IPv6 notation.
 - List only addresses that nobody else can send from. A range that also contains visitors lets them
   choose their address.
 - **Before each launch, try to cheat on the deployed system:** eleven wrong sign-ins with a different
