@@ -134,6 +134,8 @@ they are no longer needed.
 
 ## What to prepare before launch
 
+The settings and promises to check are in `apps/api/README.md`, "Before the first public launch". For this procedure:
+
 - The names and phone numbers of the three roles.
 - A tested restore of a backup.
 - A rehearsal of `access revoke-all` on a copy of the database.
