@@ -15,6 +15,7 @@ import { useQuery } from '../../lib/useQuery'
 import { usePitches } from '../pitches/usePitches'
 import { bookingsApi, type PanelBookingEvent, type PitchBookingStatus } from './api'
 import { BookingBadge } from './components/BookingBadge'
+import { bookedBy } from './look'
 import { BookingPanel } from './components/BookingPanel'
 import { NewBookingDialog } from './components/NewBookingDialog'
 
@@ -40,7 +41,7 @@ export default function BookingsPage() {
   const pitchOf = (id: string) => pitches.data?.find((p) => p.id === id)
   const nameOf = (id: string) => of(pitchOf(id)?.name ?? { ar: '', en: '' })
   const zoneOf = (id: string) => pitchOf(id)?.facility.timeZone ?? DEFAULT_ZONE
-  const who = (b: PanelBookingEvent) => b.customer?.name ?? (b.status === 'held' ? t.calendar.heldName : t.customer.anonymous)
+  const who = (b: PanelBookingEvent) => bookedBy(b, t)
   const filtered = !!(text || status || pitchId || from || to)
 
   return (

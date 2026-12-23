@@ -7,6 +7,7 @@ import { toast } from '../../../components/ui/toast'
 import { useText } from '../../../lib/prefs'
 import { useAction } from '../../../lib/useAction'
 import { bookingsApi, type PanelBooking } from '../api'
+import { bookedBy } from '../look'
 
 export function CancelDialog({
   booking,
@@ -53,7 +54,7 @@ export function CancelDialog({
     >
       <div className="grid gap-4">
         <p>
-          <bdi className="font-semibold">{booking.customer?.name}</bdi> <span className="code text-ink-2">{booking.code}</span>
+          <bdi className="font-semibold">{bookedBy(booking, t)}</bdi> <span className="code text-ink-2">{booking.code}</span>
         </p>
         <Note tone={refund ? 'warn' : 'plain'} icon="coin">
           {refund ? fill(t.bookings.cancel.refund, { amount }) : t.bookings.cancel.noRefund}

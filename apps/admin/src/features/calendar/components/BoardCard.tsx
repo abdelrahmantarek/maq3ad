@@ -4,7 +4,7 @@ import { Icon } from '../../../components/ui/Icon'
 import { OwnText } from '../../../components/ui/OwnText'
 import { useText } from '../../../lib/prefs'
 import type { PanelBookingEvent } from '../../bookings/api'
-import { lookIcon, lookOf, lookStyle, stateText } from '../../bookings/look'
+import { bookedBy, lookIcon, lookOf, lookStyle, stateText } from '../../bookings/look'
 import type { Placed } from '../model'
 
 export function BookingCard({
@@ -30,7 +30,7 @@ export function BookingCard({
 }) {
   const { t, join, range } = useText()
   const look = lookOf(booking)
-  const name = booking.customer?.name ?? (booking.status === 'held' ? t.calendar.heldName : t.customer.anonymous)
+  const name = bookedBy(booking, t)
   const time = range(booking.startsAt, booking.endsAt, zone)
   const owes = booking.status === 'completed' && !booking.paid
   // One slot has room for two lines; shared or shorter cards keep the name.

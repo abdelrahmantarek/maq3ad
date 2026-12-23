@@ -172,7 +172,7 @@ function CancelOrder({
     >
       <div className="grid gap-4">
         <p>
-          <bdi className="font-semibold">{order.customer?.name}</bdi> <span className="code text-ink-2">{order.code}</span>
+          <bdi className="font-semibold">{order.customer?.name ?? t.customer.anonymous}</bdi> <span className="code text-ink-2">{order.code}</span>
         </p>
         <Note tone={refund ? 'warn' : 'plain'} icon="coin">
           {refund ? fill(t.orders.cancel.refund, { amount }) : t.orders.cancel.noRefund}

@@ -18,6 +18,7 @@ import { useWide } from '../../../lib/useMedia'
 import { useQuery } from '../../../lib/useQuery'
 import { isLive } from '../../calendar/model'
 import { bookingsApi, type PanelBooking } from '../api'
+import { bookedBy } from '../look'
 import { BookingBadge } from './BookingBadge'
 import { CancelDialog } from './CancelDialog'
 import { MoveDialog } from './MoveDialog'
@@ -152,7 +153,7 @@ export function BookingPanel({
                 )}
               </div>
               <p className="text-xl font-semibold">
-                <bdi>{booking.customer?.name ?? (booking.status === 'held' ? t.calendar.heldName : t.customer.anonymous)}</bdi>
+                <bdi>{bookedBy(booking, t)}</bdi>
               </p>
               <p>
                 {instant(booking.startsAt, booking.timeZone, 'dateMedium')}
