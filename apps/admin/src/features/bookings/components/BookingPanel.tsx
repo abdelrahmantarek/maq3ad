@@ -23,12 +23,12 @@ import { CancelDialog } from './CancelDialog'
 import { MoveDialog } from './MoveDialog'
 
 /**
- * The next moment the server changes the booking or what staff can do with it, without anybody
- * pressing anything. A moment stays the next one until its reading (a second later) is done.
+ * The next moment the server changes the booking, or what staff can do with it, without anybody
+ * pressing anything: a hold runs out, attendance opens, the booking completes, attendance closes.
  */
 function nextTurn(b: PanelBooking, now: number): number | null {
   const moments = [b.deadlineAt, b.attendanceOpenUntil, ...(b.status === 'confirmed' ? [b.startsAt, b.endsAt] : [])]
-  const ahead = moments.flatMap((at) => (at ? Date.parse(at) : [])).filter((at) => at > now - 5000)
+  const ahead = moments.flatMap((at) => (at ? Date.parse(at) : [])).filter((at) => at > now)
   return ahead.length > 0 ? Math.min(...ahead) : null
 }
 
@@ -61,14 +61,14 @@ export function BookingPanel({
     if (booking && (version === undefined ? isLive(booking) : version > booking.version)) query.reload()
   }
   const { reload } = query
-  const turnsAt = booking ? nextTurn(booking, now) : null
   useEffect(() => {
+    // From one reading to the next, so that a device waking up late still gets there.
+    const turnsAt = booking ? nextTurn(booking, serverNow()) : null
     if (turnsAt === null) return
     // Longer waits than a timer can hold would fire at once.
-    const wait = Math.min(Math.max(0, turnsAt - serverNow()) + 1000, 2 ** 31 - 1)
-    const timer = setTimeout(reload, wait)
+    const timer = setTimeout(reload, Math.min(turnsAt - serverNow() + 1000, 2 ** 31 - 1))
     return () => clearTimeout(timer)
-  }, [turnsAt, reload])
+  }, [booking, reload])
 
   const changed = (next: PanelBooking) => {
     query.setData(next)

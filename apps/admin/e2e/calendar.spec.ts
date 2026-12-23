@@ -65,8 +65,9 @@ test('a day shows every pitch, moves by day and comes back to today', async ({ p
   await expect(page.locator(`[data-column$="|${TOMORROW}"]`)).toHaveCount(pitches.length)
   await panel.button(t.calendar.today).click()
   await expect(page.locator(`[data-column$="|${TODAY}"]`)).toHaveCount(pitches.length)
-  await page.getByLabel(t.calendar.facility, { exact: true }).selectOption({ index: 1 })
-  await expect(page.locator('[data-column]')).toHaveCount(1)
+  const { id } = pitches[0].facility
+  await page.getByLabel(t.calendar.facility, { exact: true }).selectOption(id)
+  await expect(page.locator('[data-column]')).toHaveCount(pitches.filter((p) => p.facility.id === id).length)
 })
 
 test('a week starts on Saturday and a month leads to its days', async ({ page, panel, t }) => {
