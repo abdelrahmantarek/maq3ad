@@ -52,10 +52,14 @@ General codes: `validation_failed` 400, `client_header_required` 400, `unauthent
 - The session is an `HttpOnly`, `SameSite=Lax` cookie (`Secure` outside development):
   `mq_session` for customers, `mq_panel` for staff. Nothing is kept in `localStorage`.
   Opening a page never creates a session; `POST /auth/guest` does, right before the first
-  action that needs one.
+  action that needs one. A customer session lasts 30 days from its last use; members sign in
+  again 180 days after they signed in, however often they come back.
 - Every `POST`, `PUT`, `PATCH`, `DELETE` must carry the header `X-Maq3ad-Client` (any
   non-empty value such as `web/1`) and must not come from another site (`Origin` /
   `Sec-Fetch-Site` are checked). Otherwise `client_header_required` / `cross_site_blocked`.
+- Texts are one line without control characters or characters that override the reading
+  direction; notes and the reasons staff write may contain `\n`. Anything else is
+  `validation_failed` with the code `invalid` for that field.
 - Idempotency: calls that create, pay or cancel take `requestId` (8–64 chars of
   `[A-Za-z0-9_-]`, generated once per user intent). Repeating a call with the same
   `requestId` returns the first result. Double clicks and retries after a lost response are
@@ -120,11 +124,11 @@ type Contact = { name: string; phone: string };
 | `POST /auth/login` | `{ email, password }` | `{ user: User }`; bookings of the current guest session move to the member |
 | `POST /auth/logout` | – | `204` |
 | `POST /auth/password/forgot` | `{ email }` | `202` always |
-| `POST /auth/password/reset` | `{ userId, token, newPassword }` | `204` |
+| `POST /auth/password/reset` | `{ userId, token, newPassword }` | `204`; every session and the calendar link are revoked |
 | `POST /auth/email/verify` | `{ userId, token }` | `204` |
 | `POST /auth/email/resend` | – | `202` |
 | `PATCH /me` | `{ name?, phone?, locale?, marketingConsent? }` | `{ user: User }` |
-| `POST /me/password` | `{ currentPassword, newPassword }` | `204`; other sessions are revoked |
+| `POST /me/password` | `{ currentPassword, newPassword }` | `204` with a new session cookie; other sessions and the calendar link are revoked |
 | `GET /me/export` | – | a JSON download with everything stored about the user, consents included |
 | `GET /me/deletion-preview` | – | `{ items: { kind: 'match' \| 'pitch'; id; code; title: Localized; startsAt; refundMinor: number }[]; totalRefundMinor: number; currency: 'EGP' }` |
 | `DELETE /me` | `{ confirm: "DELETE", password?: string }` | `204` |

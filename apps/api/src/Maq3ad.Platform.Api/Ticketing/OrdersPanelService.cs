@@ -110,7 +110,7 @@ public sealed class OrdersPanelService(
         var checks = new InputChecks()
             .RequestId(request.RequestId)
             .That(request.Version is not null, "version", FieldErrors.Required)
-            .Text(request.Reason, "reason", TicketingRules.ReasonMaxLength);
+            .Text(request.Reason, "reason", TicketingRules.ReasonMaxLength, lines: true);
         if (checks.Failed(out var invalid))
         {
             return invalid;

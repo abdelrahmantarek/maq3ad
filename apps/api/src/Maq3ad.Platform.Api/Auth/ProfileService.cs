@@ -3,6 +3,7 @@ using Maq3ad.Platform.Api.Data;
 using Maq3ad.Platform.Api.Demo;
 using Maq3ad.Platform.Api.Errors;
 using Maq3ad.Platform.Api.Http;
+using Maq3ad.Platform.Api.Schedule;
 using Microsoft.EntityFrameworkCore;
 
 namespace Maq3ad.Platform.Api.Auth;
@@ -16,6 +17,7 @@ public sealed class ProfileService(
     PasswordCheck passwords,
     SessionStore sessions,
     AccountLinks links,
+    CalendarFeeds feeds,
     AccountLifecycle lifecycle,
     IConsentLog consents,
     IDemoMode demo)
@@ -71,7 +73,10 @@ public sealed class ProfileService(
         }, cancellationToken);
     }
 
-    /// <summary>Changes the password; this browser stays signed in, every other one is signed out.</summary>
+    /// <summary>
+    /// Changes the password. This browser stays signed in with a new cookie; every other one is signed out and the
+    /// calendar link stops working, so that nobody who had access before keeps any.
+    /// </summary>
     public async Task<Result> ChangePasswordAsync(ChangePasswordRequest request, CancellationToken cancellationToken)
     {
         if (!current.IsMember)
@@ -93,8 +98,9 @@ public sealed class ProfileService(
         return await db.InTransactionAsync(async token =>
         {
             var stamp = await passwords.SetAsync(id, request.NewPassword, token);
-            await sessions.AdoptStampAsync(current.SessionId!.Value, stamp, token);
+            await signIn.RenewAsync(stamp, token);
             await sessions.RevokeUserAsync(id, current.SessionId, token);
+            await feeds.RevokeAsync(id, token);
             await links.ForgetAsync(id, AccountTokenPurposes.ResetPassword, token);
             return Result.Ok;
         }, cancellationToken);

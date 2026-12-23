@@ -56,7 +56,7 @@ public sealed class PitchesPanelBookings(
         var contact = PitchRequests.CheckContact(checks, request.Customer, "customer");
         checks.That(request.Paid is not null, "paid", FieldErrors.Required)
             .That(request.InformedOfPolicies == true, "informedOfPolicies", FieldErrors.MustAccept)
-            .OptionalText(request.Note, "note", PitchLimits.NoteLength)
+            .OptionalText(request.Note, "note", PitchLimits.NoteLength, lines: true)
             .RequestId(request.RequestId);
         if (checks.Failed(out var invalid))
         {
@@ -127,7 +127,7 @@ public sealed class PitchesPanelBookings(
     {
         var checks = new InputChecks()
             .That(request.StartsAt is not null, "startsAt", FieldErrors.Required)
-            .Text(request.Reason, "reason", PitchLimits.ReasonLength)
+            .Text(request.Reason, "reason", PitchLimits.ReasonLength, lines: true)
             .That(request.Version is not null, "version", FieldErrors.Required);
         if (checks.Failed(out var invalid))
         {
@@ -183,7 +183,7 @@ public sealed class PitchesPanelBookings(
     public async Task<Result<PanelBooking>> CancelAsync(Guid bookingId, PanelCancelRequest request, CancellationToken cancellationToken)
     {
         var checks = new InputChecks()
-            .Text(request.Reason, "reason", PitchLimits.ReasonLength)
+            .Text(request.Reason, "reason", PitchLimits.ReasonLength, lines: true)
             .That(request.Version is not null, "version", FieldErrors.Required);
         if (checks.Failed(out var invalid))
         {
@@ -264,7 +264,7 @@ public sealed class PitchesPanelBookings(
             .That(request.EndsAt is not null, "endsAt", FieldErrors.Required)
             .That(request.EndsAt is not { } last || (last > now && last > request.StartsAt), "endsAt", FieldErrors.OutOfRange)
             .That(request.EndsAt - request.StartsAt is not { } length || length <= TimeSpan.FromDays(PitchLimits.MaxBlockDays), "endsAt", FieldErrors.OutOfRange)
-            .Text(request.Reason, "reason", PitchLimits.ReasonLength)
+            .Text(request.Reason, "reason", PitchLimits.ReasonLength, lines: true)
             .RequestId(request.RequestId);
         if (checks.Failed(out var invalid))
         {

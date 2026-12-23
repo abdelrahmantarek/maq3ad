@@ -19,6 +19,12 @@ public interface ISignIn
     /// <param name="cancellationToken">Cancels the call.</param>
     Task<UserSession> StartAsync(AppUser user, bool complete, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Keeps this browser signed in after a change of the security stamp, with a new cookie; the old one stops
+    /// working. Inside a transaction the cookie is sent once it commits.
+    /// </summary>
+    Task RenewAsync(string securityStamp, CancellationToken cancellationToken);
+
     /// <summary>Revokes the current session on the server and removes the cookie.</summary>
     Task EndAsync(CancellationToken cancellationToken);
 }
@@ -73,6 +79,13 @@ internal sealed class SignIn(
         // The rest of this request already runs as the new user.
         Context.User = SessionClaims.Principal(user, session);
         return session;
+    }
+
+    public async Task RenewAsync(string securityStamp, CancellationToken cancellationToken)
+    {
+        var session = current.SessionId ?? throw new InvalidOperationException("There is no session to renew.");
+        var (token, lifetime) = await sessions.RenewAsync(session, securityStamp, cancellationToken);
+        db.AfterCommit(() => Send(SessionCookies.Realm(Context.Request.Path), token, lifetime));
     }
 
     public async Task EndAsync(CancellationToken cancellationToken)

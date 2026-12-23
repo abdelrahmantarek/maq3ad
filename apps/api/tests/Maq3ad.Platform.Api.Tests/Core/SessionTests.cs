@@ -172,6 +172,34 @@ public sealed class SessionTests(ProbeApp app) : IClassFixture<ProbeApp>
     }
 
     [Fact]
+    public async Task Members_sign_in_again_after_half_a_year_and_guests_keep_their_bookings()
+    {
+        var (member, guest) = (await app.MemberAsync(), await app.GuestAsync());
+        async Task VisitAsync(int days)
+        {
+            app.Clock.Advance(TimeSpan.FromDays(days));
+            (await guest.GetAsync("probe/me")).Expect(200);
+        }
+
+        for (var month = 0; month < 6; month++)
+        {
+            await VisitAsync(27);
+            (await member.GetAsync("probe/me")).Expect(200);
+        }
+
+        // 162 days in, the cookie only lasts for what is left of the 180.
+        await VisitAsync(10);
+        var last = await member.GetAsync("probe/me");
+        last.Expect(200);
+        var maxAge = Assert.Single(last.Message.Headers.GetValues("Set-Cookie")).Split("; ").Single(part => part.StartsWith("max-age=", StringComparison.Ordinal));
+        Assert.InRange(int.Parse(maxAge["max-age=".Length..]), (8 * 86_400) - 600, 8 * 86_400);
+        await VisitAsync(7);
+        (await member.GetAsync("probe/me")).Expect(200);
+        await VisitAsync(1);
+        (await member.GetAsync("probe/me")).ExpectProblem(401, "unauthenticated");
+    }
+
+    [Fact]
     public async Task AC10_everyone_can_be_signed_out_at_once()
     {
         await using var own = await TestApp.StartAsync(settings => settings.Services = ProbeApp.AddProbes);

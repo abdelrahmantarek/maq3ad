@@ -144,12 +144,14 @@ public sealed partial class AccountTests(TestApp app) : IClassFixture<TestApp>
         var (userId, token) = LinkFrom(Mail("recover@maq3ad.test", "resetPassword"));
         Assert.Equal(member.UserId, userId);
         Assert.Empty(await app.FindTextAsync(token));
+        var calendar = await CalendarAsync(member);
 
         (await app.Visitor().PostAsync("auth/password/reset", new { userId, token, newPassword = "weak" })).ExpectInvalid("newPassword", "weak_password");
         (await app.Visitor().PostAsync("auth/password/reset", new { userId = Guid.NewGuid(), token, newPassword = "brand-new-2" }))
             .ExpectProblem(400, "invalid_token");
         (await app.Visitor().PostAsync("auth/password/reset", new { userId, token, newPassword = "brand-new-2" })).Expect(204);
         (await app.Visitor().PostAsync("auth/password/reset", new { userId, token, newPassword = "brand-new-3" })).ExpectProblem(400, "invalid_token");
+        (await app.Visitor().GetAsync(calendar)).ExpectProblem(404, "not_found");
 
         Assert.Null(await WhoAsync(member));
         (await LoginAsync(app.Visitor(), "recover@maq3ad.test")).ExpectProblem(401, "invalid_credentials");
@@ -245,6 +247,7 @@ public sealed partial class AccountTests(TestApp app) : IClassFixture<TestApp>
         var member = await app.MemberAsync();
         var other = app.Visitor();
         (await LoginAsync(other, member.Email)).Expect(200);
+        var (copied, calendar) = (Cookie(member), await CalendarAsync(member));
 
         (await member.PostAsync("me/password", new { currentPassword = "wrong-1", newPassword = "brand-new-2" })).ExpectProblem(401, "invalid_credentials");
         (await member.PostAsync("me/password", new { currentPassword = TestClient.Password, newPassword = "weak" })).ExpectInvalid("newPassword");
@@ -252,6 +255,10 @@ public sealed partial class AccountTests(TestApp app) : IClassFixture<TestApp>
 
         Assert.Equal(member.UserId, await WhoAsync(member));
         Assert.Null(await WhoAsync(other));
+        // Whoever copied this browser's cookie before is out as well.
+        Assert.NotEqual(copied, Cookie(member));
+        Assert.Null(await WhoAsync(WithCookie(copied)));
+        (await app.Visitor().GetAsync(calendar)).ExpectProblem(404, "not_found");
         (await LoginAsync(app.Visitor(), member.Email, "brand-new-2")).Expect(200);
         (await (await app.GuestAsync()).PostAsync("me/password", new { currentPassword = "a", newPassword = "brand-new-2" }))
             .ExpectProblem(403, "forbidden");
@@ -346,6 +353,14 @@ public sealed partial class AccountTests(TestApp app) : IClassFixture<TestApp>
 
     private static async Task<Guid?> WhoAsync(TestClient browser) =>
         (await browser.GetAsync("auth/session")).Read<SessionInfo>().User?.Id;
+
+    /// <summary>The path of a new subscription, which works.</summary>
+    private async Task<string> CalendarAsync(TestClient browser)
+    {
+        var path = new Uri((await browser.PostAsync("me/calendar-feed")).Json.GetProperty("url").GetString()!).AbsolutePath;
+        (await app.Visitor().GetAsync(path)).Expect(200);
+        return path;
+    }
 
     private static string Cookie(TestClient browser) => browser.Cookies.GetAllCookies()["mq_session"]!.Value;
 

@@ -6,6 +6,7 @@ using Maq3ad.Platform.Api.Tests.Harness;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace Maq3ad.Platform.Api.Tests.Core;
 
@@ -86,6 +87,30 @@ public sealed class PasswordCheckTests(TestApp app) : IClassFixture<TestApp>
             await SignInAsync(member.Email, "wrong-3");
             Assert.False((await SignInAsync(member.Email, TestClient.Password)).Failed);
         }
+    }
+
+    [Fact]
+    public async Task Refusals_can_be_found_in_the_log_by_account_and_without_the_address()
+    {
+        var log = new LogCollector();
+        await using var own = await TestApp.StartAsync(settings =>
+            settings.Services = services => services.AddSingleton<ILoggerProvider>(log));
+        var member = await own.MemberAsync("traceable@maq3ad.test");
+        Task<ApiResponse> TryAsync(string email) => own.Visitor().PostAsync("auth/login", new { email, password = "wrong-1" });
+
+        (await TryAsync("nobody@maq3ad.test")).Expect(401);
+        for (var attempt = 0; attempt < PasswordCheck.MaxFailures + 1; attempt++)
+        {
+            (await TryAsync(member.Email)).Expect(401);
+        }
+
+        string[] Found(string text) => [.. log.Lines.Where(line => line.Contains(text))];
+        Assert.Single(Found("PasswordRefused at sign-in: no such account, member"));
+        Assert.Equal(5, Found($"PasswordRefused at sign-in: wrong password, member {member.UserId}").Length);
+        Assert.Single(Found($"PasswordRefused at sign-in: account paused, member {member.UserId}"));
+        Assert.Single(Found($"AccountPaused for 15 minutes after 5 wrong passwords: member {member.UserId}"));
+        Assert.Empty(Found("traceable"));
+        Assert.Empty(Found("nobody"));
     }
 
     [Theory]
