@@ -30,6 +30,11 @@ phone numbers outside this repository, somewhere that works when the server does
 
 When in doubt, take the higher level and lower it later.
 
+Attempts to get into accounts are in the log of the API under two fixed names, with the id of the
+account and never its address: `PasswordRefused` (every password that was not accepted, and why) and
+`AccountPaused` (five wrong ones in a row). Many accounts in a short time means that somebody is
+trying one password on all of them.
+
 ## Steps
 
 ### 1. Write down the time
@@ -44,7 +49,7 @@ Pick what applies; the order is from the narrowest to the widest.
 | Situation | Action |
 |---|---|
 | One staff account | Panel → Staff → deactivate the account. Its sessions stop at the next request. Before it is enabled again, reset its password and two-factor from the server: `staff reset <e-mail>`. |
-| One customer account | The customer changes the password (other sessions stop), or staff erase the account when the customer asks. |
+| One customer account | The customer changes the password (other sessions and the calendar link stop), or staff erase the account when the customer asks. |
 | Unclear who is inside, or session or signing keys leaked | Revoke everything (below). |
 | The database password leaked | Change it in PostgreSQL and in the server's settings, restart, then revoke everything. |
 | The hole is still open | Take the API offline. A closed site is better than an open leak. |
