@@ -1,47 +1,21 @@
-import { formatLocale, type Locale } from "@/i18n/config";
+import type { Locale } from "@/i18n/config";
+import { remainingOf } from "@/lib/countdown";
+import { plural, type PluralForms } from "@/lib/text";
 
-export type CountdownParts = { days: number; hours: number; minutes: number; seconds: number; done: boolean };
-
-/** Whole units left until an instant, never negative. */
-export function countdownParts(targetMs: number, nowMs: number): CountdownParts {
-  const left = Math.max(0, Math.ceil((targetMs - nowMs) / 1000));
-  return {
-    days: Math.floor(left / 86_400),
-    hours: Math.floor((left % 86_400) / 3600),
-    minutes: Math.floor((left % 3600) / 60),
-    seconds: left % 60,
-    done: left === 0,
-  };
-}
-
-/** Counted nouns by CLDR category; Arabic needs all of them, English `one` and `other`. */
-export type PluralForms = Partial<Record<Intl.LDMLPluralRule, string>> & { other: string };
-
-/** Fills `{n}` with the localized number in the form the language asks for. */
-export function countText(count: number, forms: PluralForms, locale: Locale): string {
-  const tag = formatLocale[locale];
-  const form = forms[new Intl.PluralRules(tag).select(count)] ?? forms.other;
-  return form.replace("{n}", new Intl.NumberFormat(tag).format(count));
-}
-
-export type UnitForms = { days: PluralForms; hours: PluralForms; minutes: PluralForms };
+/** Counted nouns for each unit, and the word that joins two of them. */
+export type UnitWords = { days: PluralForms; hours: PluralForms; minutes: PluralForms; join: string };
 
 /**
  * The two largest units left, for reading rather than ticking: "3 days and 4 hours",
  * "2 hours and 5 minutes", "1 minute". `null` once the moment has come.
  */
-export function timeLeftText(
-  targetMs: number,
-  nowMs: number,
-  words: { units: UnitForms; join: string },
-  locale: Locale,
-): string | null {
-  const parts = countdownParts(targetMs, nowMs);
-  if (parts.done) return null;
+export function timeLeftText(targetMs: number, nowMs: number, words: UnitWords, locale: Locale): string | null {
+  if (targetMs <= nowMs) return null;
+  const { days, hours, minutes } = remainingOf(targetMs - nowMs);
   const pieces: string[] = [];
-  if (parts.days) pieces.push(countText(parts.days, words.units.days, locale));
-  if (parts.hours) pieces.push(countText(parts.hours, words.units.hours, locale));
-  if (!parts.days && parts.minutes) pieces.push(countText(parts.minutes, words.units.minutes, locale));
-  if (pieces.length === 0) pieces.push(countText(1, words.units.minutes, locale));
+  if (days) pieces.push(plural(locale, days, words.days));
+  if (hours) pieces.push(plural(locale, hours, words.hours));
+  if (!days && minutes) pieces.push(plural(locale, minutes, words.minutes));
+  if (pieces.length === 0) pieces.push(plural(locale, 1, words.minutes));
   return pieces.slice(0, 2).join(words.join);
 }

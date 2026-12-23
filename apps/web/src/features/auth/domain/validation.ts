@@ -1,4 +1,5 @@
 /** The same rules the server applies; codes are looked up in the dictionary. */
+import { normalizePhone } from "@/lib/phone";
 
 export type FieldProblem =
   | "required"
@@ -10,9 +11,7 @@ export type FieldProblem =
   | "passwordTooLong"
   | "passwordNeedsLetter"
   | "passwordNeedsDigit"
-  | "passwordMismatch"
-  | "termsRequired"
-  | "transferRequired";
+  | "passwordMismatch";
 
 export const limits = { name: 100, email: 254, passwordMin: 8, passwordMax: 128 } as const;
 
@@ -51,26 +50,6 @@ export function checkNewPassword(value: string): FieldProblem | null {
   if (!/\p{L}/u.test(value)) return "passwordNeedsLetter";
   if (!/\p{Nd}/u.test(value)) return "passwordNeedsDigit";
   return null;
-}
-
-/** Turns Arabic-Indic and Persian digits into 0-9. */
-export function toLatinDigits(value: string): string {
-  return value.replace(/[\u0660-\u0669\u06f0-\u06f9]/g, (digit) => String(digit.charCodeAt(0) & 0xf));
-}
-
-/**
- * E.164 from the ways people write a number in Egypt ("0100 123 4567", "0020 100…",
- * "+20 100…") or any full international number; null when it is neither.
- */
-export function normalizePhone(value: string): string | null {
-  const compact = toLatinDigits(value).replace(/[\s().\-\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, "");
-  if (!/^\+?\d+$/.test(compact)) return null;
-  let digits = compact;
-  if (digits.startsWith("00")) digits = `+${digits.slice(2)}`;
-  if (/^01[0125]\d{8}$/.test(digits)) return `+20${digits.slice(1)}`;
-  if (/^20(1[0125]\d{8})$/.test(digits)) return `+${digits}`;
-  if (digits.startsWith("+20")) return /^\+201[0125]\d{8}$/.test(digits) ? digits : null;
-  return /^\+[1-9]\d{7,14}$/.test(digits) ? digits : null;
 }
 
 /** The phone is optional everywhere it is asked for in the account. */

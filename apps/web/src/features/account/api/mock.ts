@@ -1,4 +1,5 @@
 import { mockDelay } from "@/lib/api";
+import { sampleContact } from "@/lib/legal";
 import {
   accountsTable,
   consentsTable,
@@ -12,7 +13,6 @@ import {
   setCurrentUser,
   setSessionBookings,
 } from "@/features/auth/api/mock-accounts";
-import { sampleProfile } from "@/features/auth/api/mock";
 import { checkNewPassword } from "@/features/auth/domain/validation";
 import type { PitchBooking, TicketOrder } from "@/features/schedule/api/booking-types";
 import { fromPitchBooking, fromTicketOrder, isUpcoming } from "@/features/schedule/domain/derive";
@@ -32,8 +32,8 @@ export const mockAccount: AccountApi = {
     const before = requireUser();
     const user = { ...before };
     // Demo mode: whatever name or phone arrives, a sample value is stored.
-    if (patch.name !== undefined) user.name = sampleProfile.name;
-    if (patch.phone !== undefined) user.phone = patch.phone ? sampleProfile.phone : null;
+    if (patch.name !== undefined) user.name = sampleContact[user.locale].name;
+    if (patch.phone !== undefined) user.phone = patch.phone ? sampleContact[user.locale].phone : null;
     if (patch.locale !== undefined) user.locale = patch.locale;
     if (patch.marketingConsent !== undefined && patch.marketingConsent !== before.marketingConsent) {
       user.marketingConsent = patch.marketingConsent;

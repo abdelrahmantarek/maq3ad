@@ -1,19 +1,7 @@
 /** Accounts and sessions, exactly as in docs/api-contract.md sections 1 and 2. */
+import type { Acceptance, User } from "@/lib/session";
 
-export type User = {
-  id: string;
-  kind: "guest" | "member";
-  name: string | null;
-  email: string | null;
-  emailVerified: boolean;
-  /** E.164 */
-  phone: string | null;
-  locale: "ar" | "en";
-  marketingConsent: boolean;
-  createdAt: string;
-};
-
-export type Acceptance = { terms: true; termsVersion: string; dataTransfer?: boolean };
+export type { Acceptance, User };
 
 export type RegisterInput = {
   name: string;

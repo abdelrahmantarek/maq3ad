@@ -1,4 +1,5 @@
 import { mockDelay } from "@/lib/api";
+import { sampleContact } from "@/lib/legal";
 import { checkEmail, checkName, checkNewPassword, cleanText, normalizeEmail } from "../domain/validation";
 import {
   accountsTable,
@@ -14,9 +15,6 @@ import {
   setSessionBookings,
 } from "./mock-accounts";
 import type { AuthApi, User } from "./types";
-
-/** What a demo deployment stores instead of a name and phone somebody typed. */
-export const sampleProfile = { name: "زائر تجريبي", phone: "+201000000000" } as const;
 
 const invalidField = (field: string, code: string) =>
   problem(400, "validation_failed", "راجع الحقول المطلوبة.", "Check the highlighted fields.", {
@@ -67,10 +65,10 @@ export const mockAuth: AuthApi = {
     const user: User = {
       id: guest?.id ?? crypto.randomUUID(),
       kind: "member",
-      name: sampleProfile.name,
+      name: sampleContact[input.locale].name,
       email,
       emailVerified: false,
-      phone: input.phone && cleanText(input.phone) ? sampleProfile.phone : null,
+      phone: input.phone && cleanText(input.phone) ? sampleContact[input.locale].phone : null,
       locale: input.locale,
       marketingConsent: input.marketingConsent === true,
       createdAt: guest?.createdAt ?? at,
