@@ -1,15 +1,6 @@
 const tickets = {
   seatLine: "بلوك {block}، صف {row}، مقعد {number}",
   blockRow: "بلوك {block}، صف {row}",
-  seatNumbers: "المقاعد {numbers}",
-  seatNumber: "المقعد {numbers}",
-  seatCount: {
-    one: "مقعد واحد",
-    two: "مقعدان",
-    few: "{n} مقاعد",
-    many: "{n} مقعدًا",
-    other: "{n} مقعد",
-  },
 
   seats: {
     title: "اختيار المقاعد",
@@ -38,7 +29,6 @@ const tickets = {
     row: "الصف",
     chooseRow: "اختر الصف",
     rowOption: "صف {row} ({free})",
-    seats: "مقاعد الصف",
     seat: "مقعد {number}",
     seatState: "مقعد {number}، {state}",
     taken: "غير متاح",
@@ -92,7 +82,6 @@ const tickets = {
     chooseAgain: "اختر المقاعد من جديد",
     pendingNote: "أُنشئ حجزك برقم {code}. بقي الدفع التجريبي فقط.",
     paid: "تم تأكيد حجزك. تذاكرك جاهزة.",
-    opening: "تم الدفع التجريبي. جارٍ فتح تذاكرك.",
   },
 
   order: {

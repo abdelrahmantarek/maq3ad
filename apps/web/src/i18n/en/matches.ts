@@ -71,7 +71,6 @@ const matches: typeof ar = {
 
   detail: {
     kickoffIn: "Time left until kick-off",
-    running: "The match has started.",
     when: "Kick-off",
     where: "Place",
     gates: "Gates open",

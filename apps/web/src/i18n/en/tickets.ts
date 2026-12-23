@@ -3,15 +3,6 @@ import type ar from "../ar/tickets";
 const tickets: typeof ar = {
   seatLine: "Block {block}, row {row}, seat {number}",
   blockRow: "Block {block}, row {row}",
-  seatNumbers: "Seats {numbers}",
-  seatNumber: "Seat {numbers}",
-  seatCount: {
-    one: "{n} seat",
-    two: "{n} seats",
-    few: "{n} seats",
-    many: "{n} seats",
-    other: "{n} seats",
-  },
 
   seats: {
     title: "Choose seats",
@@ -40,7 +31,6 @@ const tickets: typeof ar = {
     row: "Row",
     chooseRow: "Choose a row",
     rowOption: "Row {row} ({free})",
-    seats: "Seats of the row",
     seat: "Seat {number}",
     seatState: "Seat {number}, {state}",
     taken: "not available",
@@ -94,7 +84,6 @@ const tickets: typeof ar = {
     chooseAgain: "Choose seats again",
     pendingNote: "Your booking {code} is made. Only the demo payment is left.",
     paid: "Your booking is confirmed. Your tickets are ready.",
-    opening: "Demo payment done. Opening your tickets.",
   },
 
   order: {

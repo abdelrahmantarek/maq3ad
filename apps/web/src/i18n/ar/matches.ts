@@ -69,7 +69,6 @@ const matches = {
 
   detail: {
     kickoffIn: "الوقت المتبقي على صافرة البداية",
-    running: "بدأت المباراة.",
     when: "الموعد",
     where: "المكان",
     gates: "فتح الأبواب",

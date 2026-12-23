@@ -1,8 +1,12 @@
 import stored from "@maq3ad/seatmap/layouts/grand-oasis.json";
 import { describe, expect, it } from "vitest";
+import ar from "@/i18n/ar/matches";
+import en from "@/i18n/en/matches";
 import type { MatchSummary, StadiumLayout } from "../api/types";
+import { crestPatterns, needsLightText, patternOf } from "./crest";
 import { applyFilters, filterSearch, monthsOf, noFilters, parseFilters } from "./filters";
 import { addMonths, monthWeeks } from "./month";
+import { matchName, placeName, roundName } from "./names";
 import { statusAt } from "./sale";
 import { countFree, placeOf } from "./stadium";
 import { addDays, instantOf } from "./zoned";
@@ -132,5 +136,32 @@ describe("the state of a sale", () => {
     expect(statusAt(sale, at("17:00"))).toBe("closed");
     expect(statusAt(sale, at("20:00"))).toBe("finished");
     expect(statusAt({ ...sale, salesStatus: "cancelled" }, at("20:00"))).toBe("cancelled");
+  });
+});
+
+describe("crests", () => {
+  it("keep a team's pattern and stay readable", () => {
+    expect(patternOf("oasis-falcons")).toBe(patternOf("oasis-falcons"));
+    expect(crestPatterns).toContain(patternOf("marsa-stars"));
+    expect(needsLightText("#0b3d91")).toBe(true);
+    expect(needsLightText("#fbbf24")).toBe(false);
+  });
+});
+
+describe("names", () => {
+  const match = {
+    home: { name: { ar: "أ", en: "A" } },
+    away: { name: { ar: "ب", en: "B" } },
+    competition: { name: { ar: "دوري", en: "League" } },
+    round: { ar: "الجولة ١", en: "Matchday 1" },
+    stadium: { name: { ar: "ملعب", en: "Stadium" }, city: { ar: "مدينة", en: "City" } },
+  } as unknown as MatchSummary;
+
+  it("follow the order and the punctuation of each language", () => {
+    expect(matchName(match, "en", en)).toBe("A v B");
+    expect(matchName(match, "ar", ar)).toBe("أ ضد ب");
+    expect(roundName(match, "en", en)).toBe("League, Matchday 1");
+    expect(roundName({ ...match, round: null }, "en", en)).toBe("League");
+    expect(placeName(match.stadium, "ar", ar)).toBe("ملعب، مدينة");
   });
 });
