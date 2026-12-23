@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import stored from '../layouts/grand-oasis.json';
 import { venue } from '../src/config/venue';
 import { buildLayout } from '../src/domain/layout';
-import { layoutMismatch, toStadiumLayout, type StadiumLayout } from '../src/domain/layoutExport';
+import { layoutMismatch, LayoutMismatchError, rebuildLayout, toStadiumLayout, type StadiumLayout } from '../src/domain/layoutExport';
 
 describe('stored stadium layout', () => {
   const built = toStadiumLayout(venue, buildLayout(venue));
@@ -33,5 +33,21 @@ describe('stored stadium layout', () => {
   it('reports the first difference', () => {
     const other: StadiumLayout = { ...file, blocks: file.blocks.map((b, i) => (i === 3 ? { ...b, category: 9 } : b)) };
     expect(layoutMismatch(other, file)).toBe(`block ${file.blocks[3].label}`);
+  });
+
+  it('is rebuilt from what the server sends, whatever the order of its keys', () => {
+    const sent = JSON.parse(JSON.stringify(file)) as StadiumLayout;
+    sent.blocks = sent.blocks.map(
+      (block) => Object.fromEntries(Object.entries(block).reverse()) as unknown as StadiumLayout['blocks'][number],
+    );
+    const layout = rebuildLayout(sent);
+    expect(layout.seatCount).toBe(file.seatCount);
+    expect(layout.seatBlock[file.blocks[5].seatStart]).toBe(5);
+  });
+
+  it('is refused when the seats would come out differently', () => {
+    const [first, ...rest] = file.shape.tiers;
+    const other: StadiumLayout = { ...file, shape: { ...file.shape, tiers: [{ ...first, rows: first.rows + 1 }, ...rest] } };
+    expect(() => rebuildLayout(other)).toThrow(LayoutMismatchError);
   });
 });

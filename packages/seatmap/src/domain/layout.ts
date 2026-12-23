@@ -1,6 +1,6 @@
-import type { Venue } from '../config/venue';
 import { buildEllipseTable, pointAtArc, type EllipseTable } from './geometry';
 import { hash01 } from './rng';
+import type { BowlShape } from './shape';
 
 export const SEAT_FREE = 0;
 export const SEAT_SOLD = 1;
@@ -59,7 +59,7 @@ function categoryFor(tier: number, centrality: number): number {
   return centrality > 0.6 ? 3 : 4;
 }
 
-export function buildLayout(v: Venue): Layout {
+export function buildLayout(v: BowlShape): Layout {
   const { a, b, seatWidth, aisle } = v.bowl;
   const blocks: Block[] = [];
   const pos: number[] = [];
