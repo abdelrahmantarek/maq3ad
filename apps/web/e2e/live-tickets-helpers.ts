@@ -25,12 +25,19 @@ export async function season(page: Page, query = ""): Promise<LiveMatch[]> {
   return (await response.json()).items;
 }
 
+async function onSale(page: Page, fits: (msLeft: number) => boolean): Promise<LiveMatch[]> {
+  const now = Date.parse((await (await page.request.get("/api/app/v1/auth/session")).json()).serverTime);
+  return (await season(page)).filter(
+    (match) => match.salesStatus === "onSale" && fits(Date.parse(match.kickoffAt) - now),
+  );
+}
+
+/** On sale, but too close to kick-off to be cancelled. The sample data has one for its first days. */
+export const matchSoon = async (page: Page) => (await onSale(page, (left) => left < 2 * day))[0];
+
 /** On sale and far enough away to be cancelled. Tests that run together take different ones. */
 export async function matchOnSale(page: Page, place: number): Promise<LiveMatch> {
-  const now = Date.parse((await (await page.request.get("/api/app/v1/auth/session")).json()).serverTime);
-  const open = (await season(page)).filter(
-    (match) => match.salesStatus === "onSale" && Date.parse(match.kickoffAt) - now > 4 * day,
-  );
+  const open = await onSale(page, (left) => left > 4 * day);
   expect(open.length).toBeGreaterThan(0);
   return open[place % open.length]!;
 }
@@ -64,10 +71,13 @@ export async function keepSeats(page: Page, lang: Lang, seats = 1): Promise<void
   await expect(basketCount(page)).toHaveText(count);
 }
 
-/** The form of a visitor nobody knows yet. */
+/** The form of a visitor nobody knows yet. A server in demo mode fills and locks it itself. */
 export async function fillCheckout(page: Page, lang: Lang): Promise<void> {
-  await main(page).locator("input[autocomplete=name]").fill(lang === "ar" ? "زائر تجريبي" : "Demo Visitor");
-  await main(page).locator("input[type=tel]").fill("01000000000");
+  const name = main(page).locator("input[autocomplete=name]");
+  if (await name.isEditable()) {
+    await name.fill(lang === "ar" ? "زائر تجريبي" : "Demo Visitor");
+    await main(page).locator("input[type=tel]").fill("01000000000");
+  }
   await acceptTerms(page);
 }
 

@@ -18,7 +18,7 @@ import {
   watchErrors,
   type Lang,
 } from "./tickets-helpers";
-import { fillCheckout, keepSeats, live, matchOnSale, season, watchApi } from "./live-tickets-helpers";
+import { fillCheckout, keepSeats, live, matchOnSale, matchSoon, season, watchApi } from "./live-tickets-helpers";
 
 test.skip(!live, "plays against the real server: set E2E_API_URL");
 test.describe.configure({ timeout: 90_000 });
@@ -161,4 +161,65 @@ test("an account's limit of seats counts what it has already ordered", async ({ 
   await picker(page, "[data-part=card] [data-action=toggle-seat]").click();
   await expect(picker(page, "[data-part=toast]")).toContainText("already booked 6");
   await expect(basketCount(page)).toHaveText("0");
+});
+
+test("a booking and its codes are for the visitor who made it alone", async ({ page, browser }, info) => {
+  const { order } = texts.en.tickets;
+  const match = await matchOnSale(page, place(info.project.name, 1));
+  await openStadium(page, "en", match.slug);
+  await keepSeats(page, "en");
+  await goToCheckout(page, "en");
+  await fillCheckout(page, "en");
+  await payButton(page, "en").click();
+  const id = await onBooking(page);
+  const code = await main(page).getByRole("article").getByRole("img").getAttribute("src");
+
+  const stranger = await (await browser.newContext()).newPage();
+  await stranger.goto(`/en/bookings/tickets/${id}`);
+  await expect(main(stranger).getByText(order.signInTitle)).toBeVisible();
+  expect((await stranger.request.get(code!)).status()).toBe(401);
+  await stranger.request.post("/api/app/v1/auth/guest", { headers: { "X-Maq3ad-Client": "e2e/1" } });
+  await stranger.reload();
+  await expect(main(stranger).getByText(order.notFoundTitle)).toBeVisible();
+  expect((await stranger.request.get(code!)).status()).toBe(404);
+  await stranger.context().close();
+});
+
+test("close to kick-off a booking cannot be cancelled, which is said before paying", async ({ page }) => {
+  const match = await matchSoon(page);
+  test.skip(!match, "no match on sale within two days");
+  await openStadium(page, "en", match!.slug);
+  await keepSeats(page, "en");
+  await goToCheckout(page, "en");
+  await expect(main(page).getByText(texts.en.common.cancellation.closedTitle)).toBeVisible();
+  await fillCheckout(page, "en");
+  await payButton(page, "en").click();
+  await onBooking(page);
+  await expect(main(page).getByText(like(texts.en.tickets.order.cancel.closed))).toBeVisible();
+  await expect(main(page).getByRole("button", { name: texts.en.tickets.order.cancel.button })).toHaveCount(0);
+});
+
+test("seats kept from the list, with the keyboard, are the same basket", async ({ page }, info) => {
+  const { list, seats } = texts.en.tickets;
+  const match = await matchOnSale(page, place(info.project.name, 0));
+  await page.goto(`/en/matches/${match.slug}/seats?view=list`);
+  for (const name of [list.block, list.row]) {
+    const select = main(page).getByRole("combobox", { name, exact: true });
+    await expect(select).toBeVisible({ timeout: 30_000 });
+    const values = await select.evaluate((el) =>
+      [...(el as HTMLSelectElement).options].filter((option) => option.value && !option.disabled).map((o) => o.value),
+    );
+    // Somewhere in the middle, away from the seats that the finder gives to everybody else.
+    await select.selectOption(values[Math.floor(Math.random() * values.length)]!);
+  }
+  const free = main(page).getByRole("group").getByRole("checkbox", { checked: false, disabled: false });
+  await free.first().focus();
+  await page.keyboard.press("Space");
+  const keep = Object.values(list.hold).map((text) => like(text).source).join("|");
+  await main(page).getByRole("button", { name: new RegExp(keep) }).filter({ visible: true }).focus();
+  await page.keyboard.press("Enter");
+  await expect(main(page).getByRole("complementary", { name: list.basket }).getByRole("listitem")).toHaveCount(1);
+  await main(page).getByRole("button", { name: seats.as3d }).click();
+  await stadiumReady(page);
+  await expect(basketCount(page)).toHaveText("1");
 });
