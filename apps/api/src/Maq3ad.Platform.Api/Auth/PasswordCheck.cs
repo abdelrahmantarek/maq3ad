@@ -49,7 +49,7 @@ public sealed class PasswordCheck(
 
     /// <summary>
     /// Stores a new password and signs the user out everywhere, by changing the security stamp.
-    /// Returns the new stamp for <see cref="SessionStore.AdoptStampAsync"/>.
+    /// Returns the new stamp; <see cref="ISignIn.RenewAsync"/> keeps the browser that made the change signed in.
     /// </summary>
     public async Task<string> SetAsync(Guid userId, string password, CancellationToken cancellationToken)
     {

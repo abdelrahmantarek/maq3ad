@@ -121,14 +121,6 @@ public sealed class SessionStore(PlatformDbContext db, TimeProvider time, IOptio
         return (token, expiresAt - time.Now());
     }
 
-    /// <summary>
-    /// Lets one session survive a change of the security stamp and keep its cookie: the browser in which the user just
-    /// changed the password stays signed in, all others are signed out.
-    /// </summary>
-    public Task<int> AdoptStampAsync(Guid sessionId, string securityStamp, CancellationToken cancellationToken) =>
-        db.UserSessions.Where(row => row.Id == sessionId).ExecuteUpdateAsync(
-            set => set.SetProperty(row => row.SecurityStamp, securityStamp), cancellationToken);
-
     /// <summary>Deletes sessions that ended more than a day ago.</summary>
     public Task<int> DeleteEndedAsync(CancellationToken cancellationToken)
     {
