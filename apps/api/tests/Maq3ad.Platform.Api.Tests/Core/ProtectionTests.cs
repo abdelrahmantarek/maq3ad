@@ -152,6 +152,18 @@ public sealed class ProtectionTests(TestApp app) : IClassFixture<TestApp>
         Assert.Empty((await dev.GetAsync("mailbox?to=nobody@maq3ad.test")).Read<DevMails>().Items);
     }
 
+    [Theory]
+    [InlineData("app", "/api/app/v1/auth/login", "/api/panel/")]
+    [InlineData("panel", null, "/api/app/")]
+    public async Task Development_describes_each_surface(string surface, string? expected, string foreign)
+    {
+        var paths = (await app.Visitor("api/dev").GetAsync($"openapi/{surface}.json")).Json.GetProperty("paths")
+            .EnumerateObject().Select(path => path.Name).ToList();
+
+        Assert.True(expected is null || paths.Contains(expected));
+        Assert.DoesNotContain(paths, path => path.StartsWith(foreign, StringComparison.Ordinal));
+    }
+
     private static Task<TestApp> LimitedAsync(int writes = 5) => TestApp.StartAsync(settings =>
     {
         settings.Values["RateLimits:Enabled"] = "true";

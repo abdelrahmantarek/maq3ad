@@ -26,6 +26,7 @@ services.AddData(configuration);
 services.AddDemo(configuration);
 services.AddMail(builder.Environment);
 services.AddWorkers(configuration);
+services.AddOpenApiDocuments(builder.Environment);
 
 services.AddAuth(configuration);
 services.AddAudit(configuration);
@@ -46,6 +47,7 @@ if (await ConsoleCommands.TryRunAsync(app, args) is { } exitCode)
 app.UseHttp();
 app.MapControllers();
 app.MapHealth();
+app.MapOpenApiDocuments();
 
 await app.RunAsync();
 return 0;
