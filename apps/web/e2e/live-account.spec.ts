@@ -2,9 +2,11 @@ import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 import accountAr from "../src/i18n/ar/account";
 import authAr from "../src/i18n/ar/auth";
+import commonAr from "../src/i18n/ar/common";
 import scheduleAr from "../src/i18n/ar/schedule";
 import accountEn from "../src/i18n/en/account";
 import authEn from "../src/i18n/en/auth";
+import commonEn from "../src/i18n/en/common";
 import scheduleEn from "../src/i18n/en/schedule";
 import {
   becomeGuest,
@@ -27,8 +29,8 @@ test.skip(!live, "needs the real server: set E2E_API_URL");
 test.describe.configure({ timeout: 240_000 });
 
 const words = {
-  ar: { auth: authAr, account: accountAr, schedule: scheduleAr },
-  en: { auth: authEn, account: accountEn, schedule: scheduleEn },
+  ar: { auth: authAr, account: accountAr, common: commonAr, schedule: scheduleAr },
+  en: { auth: authEn, account: accountEn, common: commonEn, schedule: scheduleEn },
 };
 
 function setting(page: Page) {
@@ -49,6 +51,26 @@ function refusals(page: Page): string[] {
     }
   });
   return seen;
+}
+
+/** What this tab keeps of the site's own. */
+const kept = (page: Page) => page.evaluate(() => Object.keys(sessionStorage).filter((key) => key.startsWith("mq:")).sort());
+
+/** Fills in the checkout of a pitch and leaves it there, as somebody called away would. */
+async function typeAndLeave(page: Page, lang: string, bookingId: string): Promise<void> {
+  await page.goto(`/${lang}/checkout/pitch/${bookingId}`);
+  const main = page.locator("#main").filter({ visible: true });
+  await main.locator("[name=name]").fill("Left Behind");
+  await main.locator("[name=phone]").fill("+201000000002");
+  await main.locator("[name=note]").fill("Two balls, please");
+  expect(await kept(page)).toEqual(expect.arrayContaining(["mq:contact-draft", `mq:pitch-draft:${bookingId}`]));
+}
+
+/** "٠٤:٥٩" or "04:59" in seconds. */
+function secondsOf(clock: string): number {
+  const digits = clock.replace(/[٠-٩]/g, (digit) => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)));
+  const [, minutes, seconds] = /(\d+):(\d+)/.exec(digits) ?? [];
+  return Number(minutes) * 60 + Number(seconds);
 }
 
 test("a visitor's bookings stay with the new account, whose e-mail is confirmed", async ({ page }) => {
@@ -179,10 +201,79 @@ test("bookings and the calendar show what the server holds, in both kinds", asyn
   expect(refused).toEqual([]);
 });
 
+test("the ticket checkout has one clock, and the reminder never shows the one the order replaced", async ({ page }) => {
+  const { lang, main, common, schedule } = setting(page);
+  await becomeGuest(page);
+  const { match } = await bookSeats(page, "held");
+  const clocks = page.getByRole("timer").filter({ visible: true });
+  const bar = page.getByRole("complementary", { name: schedule.pendingBar.label });
+  await page.goto(`/${lang}/calendar?view=list`);
+  await expect(bar.getByRole("timer")).toHaveText(/\d|[٠-٩]/, { timeout: 20_000 });
+
+  await page.goto(`/${lang}/checkout/tickets/${match.slug}`);
+  await expect(main.getByText(common.hold.holdLabel)).toBeVisible({ timeout: 20_000 });
+  await expect(clocks).toHaveText(/\d|[٠-٩]/);
+  // Longer than the time an order gets, or the test would prove nothing.
+  expect(secondsOf(await clocks.innerText())).toBeGreaterThan(330);
+  // The bar has had its answer by now, and still stays away.
+  await page.waitForLoadState("networkidle");
+  await expect(clocks).toHaveCount(1);
+  await expect(bar).toHaveCount(0);
+
+  await main.locator("[name=name]").fill("Demo Visitor");
+  await main.locator("[name=phone]").fill("+201000000000");
+  for (const box of await main.getByRole("checkbox").all()) await box.check();
+  await main.getByRole("button", { name: common.pay.decline }).click();
+  await expect(main.getByText(common.pay.declinedTitle)).toBeVisible({ timeout: 20_000 });
+  await expect(main.getByText(common.hold.paymentLabel)).toBeVisible();
+  await expect(clocks).toHaveCount(1);
+  await expect(bar).toHaveCount(0);
+
+  // Every time the bar shows from here on, with an answer slow enough to see what it does before.
+  await page.route("**/me/schedule/pending", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 900));
+    await route.continue();
+  });
+  await page.evaluate(() => {
+    const shown: string[] = [];
+    Object.assign(window, { shown });
+    const look = () => {
+      const text = document.querySelector("[data-pending-bar] [role=timer]")?.textContent;
+      if (text && /\d|[٠-٩]/.test(text)) shown.push(text);
+    };
+    new MutationObserver(look).observe(document.body, { subtree: true, childList: true, characterData: true });
+  });
+  await page.locator(`a[href="/${lang}/pitches"]`).filter({ visible: true }).first().click();
+  await expect(page).toHaveURL(new RegExp(`/${lang}/pitches$`));
+  await expect(bar.getByRole("timer")).toHaveText(/\d|[٠-٩]/, { timeout: 20_000 });
+  const shown = await page.evaluate(() => (window as unknown as { shown: string[] }).shown);
+  expect(Math.max(...shown.map(secondsOf))).toBeLessThanOrEqual(300);
+
+  const { items } = await (await call(page, "GET", "/api/app/v1/me/schedule/pending")).json();
+  expect(items).toHaveLength(1);
+  const order = await (await call(page, "GET", `/api/app/v1/ticket-orders/${items[0].id}`)).json();
+  expect(items[0]).toMatchObject({ kind: "match", status: "pendingPayment", deadlineAt: order.paymentDueAt });
+});
+
+test("signing out leaves nothing that was typed, in any open tab", async ({ page }) => {
+  const { lang, auth } = setting(page);
+  await becomeMember(page, newAddress(), lang);
+  const { id } = await bookPitch(page, "held");
+  const other = await page.context().newPage();
+  await typeAndLeave(other, lang, id);
+  await typeAndLeave(page, lang, id);
+
+  await page.locator("button[aria-controls=account-menu]").click();
+  expect(await press(page.locator("#account-menu").getByRole("button", { name: auth.menu.logout }), "/auth/logout")).toBe(204);
+  await expect.poll(() => kept(page)).toEqual([]);
+  await expect.poll(() => kept(other)).toEqual([]);
+});
+
 test("the account is changed, downloaded and deleted without asking anybody", async ({ page }) => {
   const { lang, main, auth, account } = setting(page);
   await becomeMember(page, newAddress(), lang);
   await bookPitch(page, "confirmed");
+  await typeAndLeave(page, lang, (await bookPitch(page, "held", { daysAhead: 5 })).id);
   await page.goto(`/${lang}/account`);
 
   await main.getByLabel(auth.fields.phone).fill("+201000000001");
@@ -202,7 +293,7 @@ test("the account is changed, downloaded and deleted without asking anybody", as
     main.getByRole("button", { name: account.data.action }).click(),
   ]);
   const data = JSON.parse(await readFile(await download.path(), "utf8")) as { pitchBookings: unknown[] };
-  expect(data.pitchBookings).toHaveLength(1);
+  expect(data.pitchBookings).toHaveLength(2);
 
   await main.getByRole("button", { name: account.remove.action }).click();
   const dialog = page.getByRole("dialog");
@@ -216,16 +307,19 @@ test("the account is changed, downloaded and deleted without asking anybody", as
   await expect(main.getByText(account.remove.doneTitle, { exact: true })).toBeVisible();
   const session = await (await call(page, "GET", "/api/app/v1/auth/session")).json();
   expect(session.user).toBeNull();
+  await expect.poll(() => kept(page)).toEqual([]);
 });
 
 test("a guest deletes everything with one confirmation", async ({ page }) => {
   const { lang, main, account } = setting(page);
   await becomeGuest(page);
   await bookPitch(page, "confirmed");
+  await typeAndLeave(page, lang, (await bookPitch(page, "held", { daysAhead: 5 })).id);
   await page.goto(`/${lang}/account`);
   await main.getByRole("button", { name: account.remove.actionGuest }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByText(account.remove.cancelsTitle)).toBeVisible();
   expect(await press(dialog.getByRole("button", { name: account.remove.confirm }), "/me")).toBe(204);
   await expect(main.getByText(account.remove.doneTitle, { exact: true })).toBeVisible();
+  await expect.poll(() => kept(page)).toEqual([]);
 });
