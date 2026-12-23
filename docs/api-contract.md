@@ -468,7 +468,8 @@ recorded in the audit log with the actor. Phone numbers and e-mails are masked i
 ### Session
 
 ```ts
-type PanelUser = { id: string; name: string; email: string; role: 'admin' | 'staff' };
+type PanelUser = { id: string; name: string; email: string; role: 'admin' | 'staff';
+                   mustChangePassword: boolean };   // true while the password is a temporary one
 ```
 
 | Method and path | Body | Result |
@@ -477,12 +478,26 @@ type PanelUser = { id: string; name: string; email: string; role: 'admin' | 'sta
 | `POST /auth/2fa/setup` | – | `{ sharedKey: string; otpauthUri: string; qrSvg: string }` (only in step `twoFactorSetup`) |
 | `POST /auth/2fa/verify` | `{ code }` (a TOTP code or a recovery code) | `{ user: PanelUser; recoveryCodes: string[] \| null }` (codes only right after setup) |
 | `GET /auth/session` | – | `{ user: PanelUser \| null; demo: boolean; serverTime: string }` |
-| `POST /auth/password` | `{ currentPassword, newPassword }` | `204`; how staff replace the temporary password they were given |
+| `POST /auth/password` | `{ currentPassword, newPassword }` | `204`; this session stays, the account's other ones end, and `mustChangePassword` becomes `false` |
 | `POST /auth/logout` | – | `204` |
 
-Codes: `invalid_credentials` 401, `invalid_code` 401, `two_factor_required` 401. A code is
-accepted once: the same code from a second browser answers `invalid_code`. Five wrong
-passwords, or five wrong codes, pause the account for 15 minutes.
+Codes: `invalid_credentials` 401, `invalid_code` 401, `two_factor_required` 401,
+`password_change_required` 403. A code is accepted once: the same code from a second browser
+answers `invalid_code`. Five wrong passwords, or five wrong codes, pause the account for 15
+minutes.
+
+**Temporary passwords.** `POST /staff` and the server's `staff create-admin` and `staff reset`
+give an account a password that its owner has to replace:
+
+- It can be used to sign in for 72 hours (`Panel:TemporaryPasswordHours`). After that
+  `POST /auth/login` answers `invalid_credentials`, exactly as for a wrong password.
+- The sign-in goes on as always, second factor included. While `user.mustChangePassword` is
+  `true`, in the answers of `POST /auth/2fa/verify` and `GET /auth/session`, every panel path
+  outside `auth/*` answers `password_change_required`. (What the role may never do stays
+  `forbidden`.)
+- `POST /auth/password` ends that state at once; the session goes on, without a new sign-in. A
+  new password that equals the current one is refused with `validation_failed`, field
+  `newPassword`, code `same_password`; one that is too weak with `weak_password`.
 
 ### Pitch calendar and bookings
 
@@ -652,8 +667,16 @@ type PanelStaff = { id: string; name: string; email: string; role: 'admin' | 'st
 | `POST /customers/{id}/erase` | `{ confirm: "ERASE", reason }` | `204`; the same erasure as `DELETE /me` |
 | `GET /audit` | `actorId=&action=&from=&to=&page=&pageSize=` | `Paged<AuditEntry>` (read-only) |
 | `GET /staff` | – | `PanelStaff[]` |
-| `POST /staff` | `{ name, email, role }` | `{ staff: PanelStaff; temporaryPassword: string }` |
+| `POST /staff` | `{ name, email, role }` | `{ staff: PanelStaff; temporaryPassword: string }`; the password is shown once, see "Temporary passwords" |
 | `PATCH /staff/{id}` | `{ role?, active?, resetTwoFactor?: true }` | `PanelStaff`; `last_admin` 409 when it would leave no active admin |
+
+`POST /customers/search` finds `q` anywhere in a name or an e-mail. A phone number matches in
+two cases only: the whole number, written locally or internationally, or exactly its last four
+digits, which the list shows anyway. Any other part of a number finds nothing, so that a search
+cannot reveal what `reveal` records.
+
+Signing in is audited as `staff.signIn`, and as `staff.signInRecovery` when a recovery code took
+the place of the authenticator.
 
 There is no bulk export of customers.
 

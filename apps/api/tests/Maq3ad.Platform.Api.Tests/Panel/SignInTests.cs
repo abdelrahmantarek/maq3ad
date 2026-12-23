@@ -2,6 +2,8 @@ using Maq3ad.Platform.Api.Auth;
 using Maq3ad.Platform.Api.Panel;
 using Maq3ad.Platform.Api.Tests.Harness;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace Maq3ad.Platform.Api.Tests.Panel;
 
@@ -24,7 +26,7 @@ public sealed class SignInTests(TestApp app) : IClassFixture<TestApp>
 
         Assert.StartsWith("otpauth://totp/Maq3ad:", setup.OtpauthUri);
         Assert.StartsWith("<svg", setup.QrSvg);
-        Assert.Equal(new PanelUser(staff.Id, staff.Name!, staff.Email!, "admin"), verified.User);
+        Assert.Equal(new PanelUser(staff.Id, staff.Name!, staff.Email!, "admin", MustChangePassword: false), verified.User);
         Assert.Equal(10, verified.RecoveryCodes!.Count);
         var cookie = Assert.Single(response.Message.Headers.GetValues("Set-Cookie"));
         Assert.StartsWith("mq_panel=", cookie);
@@ -245,6 +247,9 @@ public sealed class SignInTests(TestApp app) : IClassFixture<TestApp>
         (await second.LoginAsync(staff.Email!)).Expect(200);
         (await second.VerifyAsync(codes[4])).ExpectProblem(401, "invalid_code");
         (await second.VerifyAsync(codes[5])).Expect(200);
+        Assert.Equal(
+            ["staff.enableTwoFactor", "staff.signIn", "staff.signInRecovery", "staff.signInRecovery"],
+            (await app.AuditOfAsync(staff.Id)).Select(entry => entry.Action));
     }
 
     [Fact]
@@ -333,6 +338,53 @@ public sealed class SignInTests(TestApp app) : IClassFixture<TestApp>
 
         Assert.Equal(["staff.enableTwoFactor", "staff.signIn"], (await app.AuditOfAsync(staff.Id)).Select(entry => entry.Action));
         Assert.NotNull(await app.DbAsync(db => db.Users.Where(user => user.Id == staff.Id).Select(user => user.LastLoginAt).SingleAsync()));
+    }
+
+    [Fact]
+    public async Task Refused_sign_ins_are_logged_with_the_account_and_never_with_the_address()
+    {
+        var log = new LogCollector();
+        await using var own = await TestApp.StartAsync(settings => settings.Services = services => services.AddSingleton<ILoggerProvider>(log));
+        var staff = await own.NewStaffAsync();
+        var (enrolled, secret, _) = await own.EnrolAsync(staff);
+        var client = own.Visitor(PanelActors.Surface);
+
+        (await client.LoginAsync("someone.private@maq3ad.test", "typed-secret-1")).ExpectProblem(401, "invalid_credentials");
+        (await client.LoginAsync(staff.Email!, "typed-secret-1")).ExpectProblem(401, "invalid_credentials");
+        Assert.Single(Lines("no staff account has this address"));
+        Assert.Single(Lines($"{staff.Id}: wrong password"));
+
+        (await enrolled.PostAsync("auth/password", new { currentPassword = "typed-secret-1", newPassword = "brand-new-pass-1" }))
+            .ExpectProblem(401, "invalid_credentials");
+        Assert.Single(Lines($"{staff.Id}: wrong current password"));
+
+        for (var attempt = 0; attempt < 3; attempt++)
+        {
+            (await client.LoginAsync(staff.Email!, "typed-secret-1")).ExpectProblem(401, "invalid_credentials");
+        }
+
+        Assert.Single(Lines($"{staff.Id}: too many wrong passwords, paused until"));
+        own.Clock.Advance(TimeSpan.FromMinutes(16));
+
+        (await client.LoginAsync(staff.Email!)).Expect(200);
+        for (var attempt = 0; attempt < 5; attempt++)
+        {
+            (await client.VerifyAsync(own.WrongCode(secret))).ExpectProblem(401, "invalid_code");
+        }
+
+        (await client.VerifyAsync(own.NextCode(secret))).ExpectProblem(429, "rate_limited");
+        Assert.Equal(5, Lines($"{staff.Id}: wrong second factor").Count);
+        Assert.Single(Lines($"codes of {staff.Id} are paused until"));
+        Assert.Single(Lines($"{staff.Id}: codes are paused until"));
+
+        await own.DbAsync(db => db.Users.Where(user => user.Id == staff.Id)
+            .ExecuteUpdateAsync(set => set.SetProperty(user => user.Active, false)));
+        (await client.LoginAsync(staff.Email!)).ExpectProblem(401, "invalid_credentials");
+        Assert.Single(Lines($"{staff.Id}: the account is switched off"));
+
+        Assert.DoesNotContain(log.Lines, line => line.Contains('@') || line.Contains("typed-secret-1") || line.Contains(PanelActors.Password));
+
+        List<string> Lines(string part) => [.. log.Lines.Where(line => line.Contains(part))];
     }
 
     [Fact]

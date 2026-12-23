@@ -24,6 +24,11 @@ public sealed class SeedTests
         var session = (await client.GetAsync("auth/session")).Read<PanelSession>();
 
         Assert.Equal(role, session.User!.Role);
+        Assert.False(session.User.MustChangePassword);
+        (await client.GetAsync("pitches")).Expect(200);
+
+        app.Clock.Advance(TimeSpan.FromDays(30));
+        (await app.Visitor(PanelActors.Surface).LoginAsync(email, Chosen)).Expect(200);
     }
 
     [Fact]
