@@ -63,7 +63,7 @@ export const en: typeof ar = {
   ticketCode: 'Demo code for ticket {id}',
   langSwitch: 'العربية',
   langSwitchLabel: 'التبديل إلى العربية',
-  basketOpen: 'Open basket, {n} seats',
+  basketOpen: 'Basket {n}',
   webglMissing: 'Your browser does not support 3D rendering. Please try a newer browser.',
   party: 'Seats',
   partyLess: 'Fewer seats',

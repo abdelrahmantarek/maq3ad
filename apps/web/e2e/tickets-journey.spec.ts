@@ -67,7 +67,7 @@ for (const lang of ["ar", "en"] as Lang[]) {
     }
     await expect(main(page).getByRole("link", { name: t.tickets.order.addToCalendar })).toHaveAttribute(
       "href",
-      /BEGIN%3AVCALENDAR/,
+      /BEGIN%3AVCALENDAR|\/me\/schedule\/match\/[\w-]+\.ics$/,
     );
     expect(errors).toEqual([]);
   });

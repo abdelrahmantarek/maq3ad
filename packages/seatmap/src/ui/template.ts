@@ -45,7 +45,7 @@ export function buildRoot(i18n: I18n): { root: HTMLElement; part: Part } {
         <div class="sm-topbar-actions">
           <div class="sm-slot" data-part="slot"></div>
           <button class="sm-btn sm-primary" type="button" data-part="basketBtn" data-action="toggle-drawer" aria-expanded="false">
-            ${ICONS.ticket}<span class="sm-wide-only" data-part="basketLabel"></span><span class="sm-badge" data-part="basketCount">0</span>
+            ${ICONS.ticket}<span class="sm-wide-only" data-part="basketLabel"></span> <span class="sm-badge" data-part="basketCount">0</span>
           </button>
         </div>
       </header>

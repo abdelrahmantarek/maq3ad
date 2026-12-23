@@ -61,7 +61,7 @@ export const ar = {
   ticketCode: 'رمز تجريبي للتذكرة {id}',
   langSwitch: 'English',
   langSwitchLabel: 'Switch to English',
-  basketOpen: 'افتح السلة، فيها {n} مقعد',
+  basketOpen: 'السلة {n}',
   webglMissing: 'متصفحك لا يدعم العرض ثلاثي الأبعاد. جرّب متصفحًا أحدث.',
   party: 'عدد المقاعد',
   partyLess: 'مقعد أقل',
