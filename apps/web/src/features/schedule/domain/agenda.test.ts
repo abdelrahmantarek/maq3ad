@@ -1,0 +1,143 @@
+import { describe, expect, it } from "vitest";
+import { sampleBookings } from "../api/samples";
+import type { ScheduleItem } from "../api/types";
+import {
+  dayOf,
+  endsNextDay,
+  groupByDay,
+  isPending,
+  needingAttention,
+  nowIndex,
+  phaseOf,
+  splitUpcoming,
+  summarize,
+} from "./agenda";
+import { fromPitchBooking, fromTicketOrder, inScope } from "./derive";
+
+// 23 December 2026, 14:20 in Cairo.
+const now = Date.parse("2026-12-23T12:20:00Z");
+const { ticketOrders, pitchBookings } = sampleBookings(now);
+const items = [
+  ...ticketOrders.map((order) => fromTicketOrder(order, now)),
+  ...pitchBookings.map((booking) => fromPitchBooking(booking, now)),
+];
+const byCode = (code: string) => items.find((item) => item.code === code) as ScheduleItem;
+
+describe("schedule items from bookings", () => {
+  it("describes a ticket order", () => {
+    expect(byCode("MQ-SMPL-AAA2")).toMatchObject({
+      kind: "match",
+      status: "confirmed",
+      title: { ar: "صقور الواحة × نجوم المرسى", en: "Oasis Falcons v Marsa Stars" },
+      startsAt: "2026-12-26T18:00:00Z",
+      endsAt: "2026-12-26T20:00:00.000Z",
+      quantity: 2,
+      totalMinor: 52_500,
+      deadlineAt: null,
+      notice: null,
+      path: "/bookings/tickets/00000001-0000-4000-8000-000000000001",
+    });
+  });
+
+  it("describes a pitch booking and keeps its deadline while unpaid", () => {
+    expect(byCode("ML-SMPL-BBB3")).toMatchObject({
+      kind: "pitch",
+      status: "held",
+      quantity: 2,
+      deadlineAt: "2026-12-23T12:28:00Z",
+      path: "/bookings/pitches/00000002-0000-4000-8000-000000000002",
+    });
+  });
+
+  it("lets deadlines and the end of a booking pass without a write", () => {
+    const later = now + 20 * 60_000;
+    expect(fromTicketOrder(ticketOrders[1]!, later)).toMatchObject({ status: "expired", deadlineAt: null });
+    expect(fromPitchBooking(pitchBookings[1]!, later)).toMatchObject({ status: "expired", deadlineAt: null });
+    expect(fromPitchBooking(pitchBookings[0]!, now + 86_400_000).status).toBe("completed");
+  });
+
+  it("keeps a notice until it is answered, and staff cancellations for good", () => {
+    const moved = pitchBookings[2]!;
+    expect(fromPitchBooking(moved, now).notice).toBe("moved");
+    const accepted = { ...moved, changeNotice: { ...moved.changeNotice!, needsAnswer: false } };
+    expect(fromPitchBooking(accepted, now).notice).toBeNull();
+    expect(byCode("MQ-SMPL-AAA6").notice).toBe("matchCancelled");
+  });
+
+  it("scopes and orders the list like the contract", () => {
+    const upcoming = inScope(items, "upcoming", now);
+    const past = inScope(items, "past", now);
+    expect(upcoming.length + past.length).toBe(items.length);
+    expect(upcoming.map((item) => item.startsAt)).toEqual([...upcoming.map((item) => item.startsAt)].sort());
+    expect(past.map((item) => item.startsAt)).toEqual([...past.map((item) => item.startsAt)].sort().reverse());
+    // An expired booking is past even when its date is ahead...
+    expect(past.map((item) => item.code)).toContain("MQ-SMPL-AAA7");
+    // ...but one that staff cancelled stays in front of its owner until its time is over.
+    const cancelled = byCode("MQ-SMPL-AAA6");
+    expect(upcoming).toContain(cancelled);
+    expect(inScope(items, "past", Date.parse(cancelled.endsAt))).toContain(cancelled);
+    expect(splitUpcoming(upcoming, now).rest).not.toContain(cancelled);
+  });
+});
+
+describe("agenda", () => {
+  it("groups by the day of the place", () => {
+    const groups = groupByDay(items);
+    expect(groups.map((group) => group.date)).toEqual([...groups.map((group) => group.date)].sort());
+    const busy = groups.find((group) => group.date === "2026-12-26");
+    expect(busy?.items.map((item) => item.code)).toEqual(["ML-SMPL-BBB9", "MQ-SMPL-AAA2"]);
+  });
+
+  it("puts a late booking on the evening it starts", () => {
+    const late = byCode("ML-SMPL-BBB8");
+    expect(late.startsAt).toBe("2026-12-31T21:00:00Z");
+    expect(dayOf(late)).toBe("2026-12-31");
+    expect(endsNextDay(late)).toBe(true);
+    expect(endsNextDay({ ...late, endsAt: "2026-12-31T22:00:00Z" })).toBe(false);
+  });
+
+  it("knows where each item stands", () => {
+    const item = byCode("ML-SMPL-BBB2");
+    const start = Date.parse(item.startsAt);
+    expect(phaseOf(item, now)).toBe("ahead");
+    expect(phaseOf(item, start)).toBe("ongoing");
+    expect(phaseOf(item, Date.parse(item.endsAt))).toBe("ended");
+    expect(phaseOf(byCode("ML-SMPL-BBB6"), now)).toBe("void");
+    expect(phaseOf(byCode("ML-SMPL-BBB7"), now)).toBe("ended");
+  });
+
+  it("places the now line before the first item still to start", () => {
+    const day = groupByDay(items).find((group) => group.date === "2026-12-26")!.items;
+    const [first, second] = day.map((item) => Date.parse(item.startsAt)) as [number, number];
+    expect(nowIndex(day, first - 1)).toBe(0);
+    expect(nowIndex(day, first)).toBe(1);
+    expect(nowIndex(day, second)).toBe(2);
+    expect(nowIndex([], now)).toBe(0);
+  });
+
+  it("counts what a day holds, leaving out what will not happen", () => {
+    expect(summarize([byCode("ML-SMPL-BBB9"), byCode("MQ-SMPL-AAA2")])).toEqual({
+      total: 2,
+      matches: 1,
+      pitches: 1,
+      attention: false,
+    });
+    expect(summarize([byCode("MQ-SMPL-AAA6")])).toEqual({ total: 0, matches: 0, pitches: 0, attention: true });
+  });
+
+  it("separates what is next, unpaid or changed by staff", () => {
+    const { next, rest } = splitUpcoming(items, now);
+    expect(next?.code).toBe("ML-SMPL-BBB2");
+    expect(rest.every((item) => item.status === "confirmed")).toBe(true);
+    expect(items.filter((item) => isPending(item, now)).map((item) => item.code)).toEqual([
+      "MQ-SMPL-AAA3",
+      "ML-SMPL-BBB3",
+    ]);
+    expect(items.filter((item) => isPending(item, now + 600_000))).toEqual([]);
+    expect(needingAttention(items, now).map((item) => item.code)).toEqual([
+      "ML-SMPL-BBB4",
+      "MQ-SMPL-AAA6",
+      "MQ-SMPL-AAA4",
+    ]);
+  });
+});

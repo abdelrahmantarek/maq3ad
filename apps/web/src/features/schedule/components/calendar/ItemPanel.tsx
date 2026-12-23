@@ -1,0 +1,133 @@
+"use client";
+
+import { useState, type ReactNode } from "react";
+import { LinkButton } from "@/components/ui/button";
+import { Countdown } from "@/components/ui/countdown";
+import { Dialog } from "@/components/ui/dialog";
+import { Notice } from "@/components/ui/notice";
+import { Price } from "@/components/ui/price";
+import { Skeleton } from "@/components/ui/skeleton";
+import { pick } from "@/i18n";
+import { zoneName } from "@/i18n/zones";
+import { formatDay } from "@/lib/format";
+import { useLocale, useMessages } from "@/lib/messages";
+import { localePath } from "@/lib/routes";
+import type { ScheduleItem } from "../../api";
+import { dayOf, isPending, phaseOf } from "../../domain/agenda";
+import { CalendarChoices } from "../AddToCalendar";
+import { ItemStatus, KindBadge, TimeRange, useQuantityText } from "../item-parts";
+
+/** The booking opened from the calendar: a panel beside it on wide screens, a sheet on phones. */
+export function ItemPanel({
+  open,
+  item,
+  loading,
+  now,
+  onClose,
+}: {
+  open: boolean;
+  /** Undefined while loading, or when the address names a booking that is not in the calendar. */
+  item: ScheduleItem | undefined;
+  loading: boolean;
+  now: number;
+  onClose: () => void;
+}) {
+  const locale = useLocale();
+  const t = useMessages("schedule");
+  // The address forgets the item before the panel has slid away: keep showing it meanwhile.
+  const [shown, setShown] = useState(item);
+  if (open && item !== shown) setShown(item);
+  const pending = shown ? isPending(shown, now) : false;
+
+  return (
+    <Dialog
+      open={open}
+      onClose={onClose}
+      placement="side"
+      title={shown ? pick(shown.title, locale) : t.calendar.details}
+      footer={
+        shown ? (
+          <LinkButton href={localePath(locale, shown.path)} className="flex-1">
+            {pending ? t.item.complete : t.item.open}
+          </LinkButton>
+        ) : undefined
+      }
+    >
+      {shown ? (
+        <Details item={shown} now={now} pending={pending} />
+      ) : loading ? (
+        <div className="grid gap-3">
+          <Skeleton className="h-6 w-40" />
+          <Skeleton className="h-5 w-64" />
+          <Skeleton className="h-5 w-52" />
+        </div>
+      ) : (
+        <p className="text-muted">{t.calendar.missing}</p>
+      )}
+    </Dialog>
+  );
+}
+
+function Details({ item, now, pending }: { item: ScheduleItem; now: number; pending: boolean }) {
+  const locale = useLocale();
+  const t = useMessages("schedule");
+  const quantity = useQuantityText();
+  const ahead = phaseOf(item, now) === "ahead";
+  return (
+    <div className="grid gap-5">
+      <div className="flex flex-wrap items-center gap-2">
+        <KindBadge kind={item.kind} />
+        <ItemStatus item={item} now={now} />
+      </div>
+      <p className="text-muted">{pick(item.subtitle, locale)}</p>
+      {item.notice ? (
+        <Notice tone="warn" title={t.notice[item.notice].badge}>
+          {t.notice[item.notice].body}
+        </Notice>
+      ) : null}
+      {pending && item.deadlineAt ? (
+        <Notice tone="warn">
+          {t.item.deadline} <Countdown to={item.deadlineAt} announce className="text-warn" />
+        </Notice>
+      ) : item.status === "confirmed" && ahead ? (
+        <Countdown to={item.startsAt} variant="board" />
+      ) : null}
+      <dl className="grid gap-4">
+        <Fact term={t.item.when}>
+          <span className="block font-bold">{formatDay(dayOf(item), locale)}</span>
+          <TimeRange item={item} className="block" />
+          <span className="block text-sm text-muted">{zoneName(item.timeZone, locale)}</span>
+        </Fact>
+        <Fact term={t.item.where}>
+          <span className="block font-bold">{pick(item.place.name, locale)}</span>
+          <span className="block text-sm text-muted">{pick(item.place.city, locale)}</span>
+        </Fact>
+        <Fact term={t.item.quantity}>{quantity(item)}</Fact>
+        <Fact term={t.item.total}>
+          <Price minor={item.totalMinor} currency={item.currency} locale={locale} className="font-bold" />{" "}
+          <span className="text-sm text-muted">{t.item.totalNote}</span>
+        </Fact>
+        <Fact term={t.item.code}>
+          <bdi dir="ltr" className="font-bold tabular-nums select-all">
+            {item.code}
+          </bdi>
+        </Fact>
+      </dl>
+      {item.status === "confirmed" && ahead ? (
+        <section className="grid gap-3 border-t border-line-soft pt-5">
+          <h3 className="text-lg">{t.export.add}</h3>
+          <CalendarChoices item={item} />
+        </section>
+      ) : null}
+    </div>
+  );
+}
+
+function Fact({ term, children }: { term: string; children: ReactNode }) {
+  return (
+    <div className="grid gap-0.5">
+      <dt className="text-xs text-muted">{term}</dt>
+      <dd>{children}</dd>
+    </div>
+  );
+}

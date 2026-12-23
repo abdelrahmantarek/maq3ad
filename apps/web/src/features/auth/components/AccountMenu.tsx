@@ -1,9 +1,8 @@
-"use client";
+import { getDictionary, type Locale } from "@/i18n";
+import { AccountMenuButton } from "./AccountMenuButton";
 
-import type { Locale } from "@/i18n/config";
-
-/** Placeholder slot: implemented by the feature that owns this folder. */
-export default function AccountMenu(props: { locale: Locale }) {
-  void props;
-  return null;
+/** Slot in the header. Only the menu's own words travel with every page. */
+export default async function AccountMenu({ locale }: { locale: Locale }) {
+  const { auth } = await getDictionary(locale);
+  return <AccountMenuButton t={auth.menu} />;
 }
