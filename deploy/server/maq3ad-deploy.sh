@@ -22,6 +22,44 @@ fail() { say "FAILED: $*"; exit 1; }
 compose() { docker compose --project-directory "$home" --file "$home/compose.yml" "$@" < /dev/null; }
 release() { sed --in-place "s/^RELEASE=.*/RELEASE=$1/" "$home/.env"; }
 
+# The site was built against sample data: every cached page is renewed from this installation's API,
+# and the public pages are asked for once, so that the first visitor does not wait for them. A new
+# container starts from the built pages again, so this follows every start of one.
+renew() {
+    local web secret lists html details pictures path
+    web=$(sed --quiet 's/^WEB_ADDRESS=//p' .env)
+    secret=$(sed --quiet 's/^REVALIDATE_SECRET=//p' web.env)
+    page() { curl --silent --max-time 60 "http://$web:3000$1" || true; }
+    if printf 'header = "Authorization: Bearer %s"\n' "$secret" | curl --config - --fail --silent --show-error \
+        --max-time 30 --request POST --header "Content-Type: application/json" \
+        --data '{"tags":["matches","pitches"]}' --output /dev/null "http://$web:3000/internal/revalidate"; then
+        lists=(/ar /en /ar/matches /en/matches /ar/pitches /en/pitches)
+        html=$(for path in "${lists[@]}"; do page "$path"; done)
+        # The lists link to every match and every pitch: those pages are asked for as well.
+        details=$(grep --only-matching --extended-regexp 'href="/(ar|en)/(matches|pitches)/[a-z0-9-]+"' <<< "$html" \
+            | cut --delimiter '"' --fields 2 | sort --unique | head --lines 120 || true)
+        for path in $details; do page "$path" > /dev/null; done
+        # The first request for a picture converts it: the ones these pages show are asked for in every
+        # size they list.
+        pictures=$(grep --only-matching --extended-regexp '/_next/image\?[^" ]+' <<< "$html" \
+            | sed 's/&amp;/\&/g' | sort --unique | head --lines 60 || true)
+        for path in $pictures; do
+            curl --silent --output /dev/null --max-time 60 --header "Accept: image/avif,image/webp,*/*" \
+                "http://$web:3000$path" || true
+        done
+        say "cached pages renewed: $((${#lists[@]} + $(wc --words <<< "$details"))) pages and $(wc --words <<< "$pictures") pictures asked for"
+    else
+        say "warning: the cached pages were not renewed; they follow within their usual time"
+    fi
+}
+
+# By hand on the server, after a container of the site was created anew: maq3ad-deploy renew
+if [[ -z ${SSH_ORIGINAL_COMMAND:-} && ${1:-} == renew ]]; then
+    cd "$home"
+    renew
+    exit 0
+fi
+
 [[ $commit =~ ^[0-9a-f]{40}$ ]] || fail "expected a commit: 40 hexadecimal characters"
 cd "$home"
 
@@ -92,32 +130,7 @@ if ! compose up --detach --remove-orphans --wait --wait-timeout 300; then
 fi
 say "containers healthy"
 
-# The site was built against sample data: every cached page is renewed from this installation's API,
-# and the public pages are asked for once, so that the first visitor does not wait for them.
-web=$(sed --quiet 's/^WEB_ADDRESS=//p' .env)
-secret=$(sed --quiet 's/^REVALIDATE_SECRET=//p' web.env)
-page() { curl --silent --max-time 60 "http://$web:3000$1" || true; }
-if printf 'header = "Authorization: Bearer %s"\n' "$secret" | curl --config - --fail --silent --show-error \
-    --max-time 30 --request POST --header "Content-Type: application/json" \
-    --data '{"tags":["matches","pitches"]}' --output /dev/null "http://$web:3000/internal/revalidate"; then
-    lists=(/ar /en /ar/matches /en/matches /ar/pitches /en/pitches)
-    html=$(for path in "${lists[@]}"; do page "$path"; done)
-    # The lists link to every match and every pitch: those pages are asked for as well.
-    details=$(grep --only-matching --extended-regexp 'href="/(ar|en)/(matches|pitches)/[a-z0-9-]+"' <<< "$html" \
-        | cut --delimiter '"' --fields 2 | sort --unique | head --lines 120 || true)
-    for path in $details; do page "$path" > /dev/null; done
-    # The first request for a picture converts it: the ones these pages show are asked for in every
-    # size they list.
-    pictures=$(grep --only-matching --extended-regexp '/_next/image\?[^" ]+' <<< "$html" \
-        | sed 's/&amp;/\&/g' | sort --unique | head --lines 60 || true)
-    for path in $pictures; do
-        curl --silent --output /dev/null --max-time 60 --header "Accept: image/avif,image/webp,*/*" \
-            "http://$web:3000$path" || true
-    done
-    say "cached pages renewed: $((${#lists[@]} + $(wc --words <<< "$details"))) pages and $(wc --words <<< "$pictures") pictures asked for"
-else
-    say "warning: the cached pages were not renewed; they follow within their usual time"
-fi
+renew
 
 docker image ls --format '{{.Repository}}:{{.Tag}}' \
     | grep --extended-regexp '^maq3ad-(api|web|admin):' \

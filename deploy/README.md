@@ -117,6 +117,8 @@ release and of the one before it.
   is not undone by that: `backups/` holds the dump taken just before it.
 - Going back by hand: set `RELEASE` in `.env` to the commit of the previous release, then
   `dc up --detach`.
+- A container of the site that was created anew, by hand or after a change to `compose.yml`, shows the
+  built pages again. `maq3ad-deploy renew` on the server renews them.
 
 ## What the privacy page promises
 

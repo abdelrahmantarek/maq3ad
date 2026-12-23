@@ -125,8 +125,11 @@ services:
       traefik.http.routers.maq3ad-web.service: maq3ad-web
       traefik.http.routers.maq3ad-web.middlewares: maq3ad-noindex
       traefik.http.middlewares.maq3ad-noindex.headers.customresponseheaders.X-Robots-Tag: noindex, nofollow
-      # Only the API calls /internal, and it does so on the inner network: closed from outside.
-      traefik.http.routers.maq3ad-web-internal.rule: Host(`${SITE_HOST}`) && PathPrefix(`/internal`)
+      # Closed from outside, whatever the site itself forwards: /internal, which only the API calls on
+      # the inner network, and the parts of the API that have no place on the customers' address
+      # (the staff panel, the development tools and the health checks). Capitals change nothing: the
+      # API does not tell them apart either.
+      traefik.http.routers.maq3ad-web-internal.rule: Host(`${SITE_HOST}`) && PathRegexp(`(?i)^/(internal|api/(panel|dev|health))(/|$$)`)
       traefik.http.routers.maq3ad-web-internal.entrypoints: ${EDGE_HTTPS}
       traefik.http.routers.maq3ad-web-internal.tls: "true"
       traefik.http.routers.maq3ad-web-internal.service: maq3ad-web
