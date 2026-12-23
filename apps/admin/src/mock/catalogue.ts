@@ -19,6 +19,25 @@ const areas = {
   centre: area('centre', 'وسط المدينة', 'City Centre'),
 }
 
+/* @__NO_SIDE_EFFECTS__ */
+const facility = (slug: string, ar: string, en: string, where: Area): Facility => ({
+  id: uuid(`facility:${slug}`),
+  slug,
+  name: text(ar, en),
+  area: where,
+  address: where.name,
+  timeZone: DEFAULT_ZONE,
+  amenities: ['parking', 'lights'],
+})
+const facilities = {
+  nakheel: facility('nakheel-park', 'مجمع النخيل الرياضي', 'Nakheel Sports Park', areas.nakheel),
+  waterfront: facility('waterfront-park', 'مجمع الواجهة الرياضي', 'Waterfront Sports Park', areas.waterfront),
+  zaytoun: facility('zaytoun-hall', 'مجمع الزيتون الرياضي', 'Zaytoun Sports Hall', areas.zaytoun),
+  rawda: facility('rawda-park', 'مجمع الروضة الرياضي', 'Rawda Sports Park', areas.rawda),
+  midan: facility('midan-hall', 'مجمع الميدان الرياضي', 'Midan Sports Hall', areas.centre),
+  rooftop: facility('centre-rooftop', 'سطح وسط المدينة', 'City Centre Rooftop', areas.centre),
+}
+
 export type PitchSeed = {
   id: string
   slug: string
@@ -39,7 +58,7 @@ export type PitchSeed = {
 function pitch(
   slug: string,
   name: Localized,
-  where: keyof typeof areas,
+  where: keyof typeof facilities,
   sport: Sport,
   surface: Surface,
   indoor: boolean,
@@ -53,15 +72,7 @@ function pitch(
     id: uuid(`pitch:${slug}`),
     slug,
     name,
-    facility: {
-      id: uuid(`facility:${slug}`),
-      slug,
-      name,
-      area: areas[where],
-      address: areas[where].name,
-      timeZone: DEFAULT_ZONE,
-      amenities: ['parking', 'lights'],
-    },
+    facility: facilities[where],
     sport,
     surface,
     indoor,
@@ -86,9 +97,9 @@ export const pitchSeeds: PitchSeed[] = [
   pitch('marsa-7', text('نادي المرسى', 'Marsa Club'), 'waterfront', 'football7', 'turf', false, 14, 480, 700, 9, 24),
   pitch('zaytoun-padel', text('بادل الزيتون', 'Zaytoun Padel'), 'zaytoun', 'padel', 'turf', true, 4, 400, 560, 8, 23),
   pitch('rawda-tennis', text('ملاعب الروضة للتنس', 'Rawda Tennis Courts'), 'rawda', 'tennis', 'clay', false, 4, 260, 380, 7, 22),
-  pitch('midan-basket', text('صالة الميدان', 'Midan Arena'), 'centre', 'basketball', 'wood', true, 10, 350, 500, 10, 23),
+  pitch('midan-basket', text('صالة الميدان', 'Midan Arena'), 'midan', 'basketball', 'wood', true, 10, 350, 500, 10, 23),
   pitch('nakheel-padel', text('بادل النخيل', 'Nakheel Padel'), 'nakheel', 'padel', 'turf', false, 4, 320, 460, 8, 24),
-  pitch('centre-5', text('خماسي السطح', 'Rooftop Five'), 'centre', 'football5', 'turf', false, 10, 360, 520, 10, 24),
+  pitch('centre-5', text('خماسي السطح', 'Rooftop Five'), 'rooftop', 'football5', 'turf', false, 10, 360, 520, 10, 24),
   pitch('waterfront-tennis', text('تنس الواجهة', 'Waterfront Tennis'), 'waterfront', 'tennis', 'hard', false, 4, 300, 420, 7, 23),
 ]
 

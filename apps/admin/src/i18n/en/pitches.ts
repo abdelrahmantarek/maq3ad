@@ -5,6 +5,7 @@ export const pitches: typeof ar = {
   intro: 'Prices are per hour, service fee included. A new price does not touch existing bookings.',
   introReadOnly: 'Prices are per hour, service fee included. Prices and opening hours are changed by an admin.',
   sport: 'Sport',
+  prices: 'Price',
   offPeak: 'Normal',
   peak: 'Peak',
   indoor: 'Indoor',
