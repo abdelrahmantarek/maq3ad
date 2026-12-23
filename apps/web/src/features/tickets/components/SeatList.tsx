@@ -1,12 +1,13 @@
 "use client";
 
-import { SEAT_FREE, SEAT_MINE, type SeatSession } from "@maq3ad/seatmap/core";
-import { useState, type ReactNode } from "react";
+import { HoldRefused, SEAT_FREE, SEAT_MINE, type SeatSession } from "@maq3ad/seatmap/core";
+import { useEffect, useEffectEvent, useState, type ReactNode } from "react";
 import { Button, IconButton, LinkButton } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Countdown } from "@/components/ui/countdown";
 import { RadioGroup, Select } from "@/components/ui/field";
 import { CheckIcon, ClockIcon, CloseIcon, TrashIcon } from "@/components/ui/icons";
+import { Notice } from "@/components/ui/notice";
 import { Price } from "@/components/ui/price";
 import { toast } from "@/components/ui/toast";
 import type { MatchDetail, StadiumLayout } from "@/features/matches/api";
@@ -16,7 +17,7 @@ import { formatNumber } from "@/lib/format";
 import { useLocale, useMessages } from "@/lib/messages";
 import { fill, plural } from "@/lib/text";
 import { ticketErrorText } from "../domain/errors";
-import { blockText, seatText } from "../domain/seats";
+import { blockText, lostSeats, seatText } from "../domain/seats";
 import { useSeatView } from "../use-seat-view";
 
 /**
@@ -43,9 +44,33 @@ export function SeatList({
   const [blockIndex, setBlockIndex] = useState<number | null>(null);
   const [row, setRow] = useState<number | null>(null);
   const [picked, setPicked] = useState<number[]>([]);
+  /** Ticked seats that somebody else took, until the visitor has chosen again. */
+  const [lost, setLost] = useState<number[]>([]);
 
   const { status, basket, room, busy, hold } = view;
-  // Somebody else may have taken a ticked seat meanwhile.
+  const nameOf = (seat: number) => {
+    const place = placeOf(layout, seat);
+    return place
+      ? seatText(messages.seatLine, { block: place.block.label, row: place.row, number: place.number }, locale)
+      : "";
+  };
+
+  // A ticked seat that somebody else takes leaves the choice, and never without a word: the
+  // visitor would keep fewer seats than they think.
+  const seatsChanged = useEffectEvent((changed: number[]) => {
+    const gone = lostSeats(picked, changed, session.view.status);
+    if (gone.length === 0) return;
+    setPicked(picked.filter((seat) => !gone.includes(seat)));
+    setLost([...lost, ...gone]);
+  });
+  useEffect(
+    () =>
+      session.subscribe((event) => {
+        if (event.type === "seats") seatsChanged(event.changed);
+      }),
+    [session],
+  );
+
   const chosen = picked.filter((seat) => status[seat] === SEAT_FREE && !basket.includes(seat));
   const free = (n: number) => plural(locale, n, n === 0 ? { ...t.free, other: t.free.zero } : t.free);
 
@@ -59,13 +84,24 @@ export function SeatList({
     try {
       await session.setHold(next);
       setPicked([]);
+      setLost([]);
       toast({ message: done, tone: "success" });
     } catch (error) {
+      // Seats that somebody else was faster to are named where they leave the choice.
+      if (error instanceof HoldRefused && lostSeats(chosen, error.seats, session.view.status).length > 0) return;
       // The seat source has already put a refusal into words.
-      const message = error instanceof Error && error.name === "HoldRefused" ? error.message : "";
+      const message = error instanceof HoldRefused ? error.message : "";
       toast({ message: message || ticketErrorText(error, messages.errors, errors), tone: "danger" });
     }
   }
+
+  /** Beside the button it matters to, wherever that is. */
+  const lostNotice =
+    lost.length > 0 ? (
+      <Notice tone="warn" live className="mb-3">
+        {fill(plural(locale, lost.length, t.lost), { seats: lost.map(nameOf).join(t.lostJoin) })}
+      </Notice>
+    ) : null;
 
   const holdButton = (
     <Button
@@ -73,14 +109,14 @@ export function SeatList({
       block
       busy={busy}
       disabled={chosen.length === 0}
-      onClick={() => change([...basket, ...chosen], t.held)}
+      onClick={() => change([...basket, ...chosen], plural(locale, basket.length + chosen.length, t.held))}
     >
       {chosen.length === 0 ? t.pickFirst : plural(locale, chosen.length, t.hold)}
     </Button>
   );
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[1fr_23rem] lg:items-start">
+    <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_23rem] lg:items-start">
       <div className="grid gap-6">
         <RadioGroup
           label={t.category}
@@ -171,7 +207,10 @@ export function SeatList({
                       number={formatNumber(i + 1, locale)}
                       look={held ? "held" : on ? "picked" : open ? "free" : "taken"}
                       disabled={!open || held || busy || (!on && chosen.length >= room)}
-                      onChange={() => setPicked(on ? chosen.filter((other) => other !== seat) : [...chosen, seat])}
+                      onChange={() => {
+                        setPicked(on ? chosen.filter((other) => other !== seat) : [...chosen, seat]);
+                        if (!on) setLost([]);
+                      }}
                     />
                   </li>
                 );
@@ -189,7 +228,10 @@ export function SeatList({
             </ul>
           </fieldset>
         ) : null}
-        <div className="max-w-112 max-lg:hidden">{holdButton}</div>
+        <div className="max-w-112 max-lg:hidden">
+          {lostNotice}
+          {holdButton}
+        </div>
       </div>
 
       <aside aria-label={t.basket} className="grid gap-4 lg:sticky lg:top-[calc(var(--mq-header-h)+1.5rem)]">
@@ -208,14 +250,11 @@ export function SeatList({
             <>
               <ul className="grid divide-y divide-line-soft">
                 {hold.seats.map((line) => {
-                  const place = placeOf(layout, line.seat);
-                  const name = place
-                    ? seatText(messages.seatLine, { block: place.block.label, row: place.row, number: place.number }, locale)
-                    : "";
+                  const name = nameOf(line.seat);
                   return (
-                    <li key={line.seat} className="flex items-center justify-between gap-2 py-1">
+                    <li key={line.seat} className="flex flex-wrap items-center justify-between gap-x-2 py-1">
                       <span className="text-sm">{name}</span>
-                      <span className="flex items-center gap-1 text-sm">
+                      <span className="ms-auto flex items-center gap-1 text-sm">
                         <Price minor={line.totalMinor} currency={match.currency} locale={locale} />
                         <IconButton
                           label={fill(t.remove, { seat: name })}
@@ -246,6 +285,7 @@ export function SeatList({
 
       {/* On phones the next step stays under the thumb: keep what is ticked, or go on. */}
       <div className="above-nav sticky z-20 -mx-(--mq-gutter) border-t border-line bg-bg-raised px-(--mq-gutter) py-3 lg:hidden">
+        {lostNotice}
         {hold && chosen.length === 0 ? (
           <LinkButton href={checkoutHref} size="lg" block>
             {t.checkout}
@@ -262,7 +302,7 @@ function BasketTotal({ match, totalMinor }: { match: MatchDetail; totalMinor: nu
   const t = useMessages("common").price;
   const locale = useLocale();
   return (
-    <div className="flex items-baseline justify-between gap-4 border-t border-line pt-3">
+    <div className="flex flex-wrap items-baseline justify-between gap-x-4 border-t border-line pt-3">
       <span className="grid">
         <span className="font-bold">{t.total}</span>
         <span className="text-xs text-muted">{t.inclusive}</span>

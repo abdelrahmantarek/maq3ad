@@ -6,7 +6,7 @@ import type { TicketHold, TicketOrder } from "../api/types";
 import { findCheckout } from "./checkout";
 import { ticketErrorText, worded } from "./errors";
 import { forgetRequest, requestIdFor } from "./intent";
-import { blockText, seatText } from "./seats";
+import { blockText, lostSeats, seatText } from "./seats";
 
 const now = "2027-01-10T12:00:00Z";
 const refusal = (status: number, code: string, message = "") => new ApiError({ status, code, message });
@@ -31,11 +31,12 @@ function server({ hold = null, orders = [] }: { hold?: TicketHold | null; orders
 }
 
 describe("where a checkout stands", () => {
+  const known = async () => true;
   const hold = { matchId: "m1" } as TicketHold;
 
   it("is the kept seats, even with an older booking of the same match", async () => {
     const api = server({ hold, orders: [order({ status: "confirmed", confirmedAt: now })] });
-    expect(await findCheckout(api, "m1", null)).toEqual({ kind: "hold", hold });
+    expect(await findCheckout(api, "m1", null, known)).toEqual({ kind: "hold", hold });
     expect(api.listOrders).not.toHaveBeenCalled();
   });
 
@@ -45,28 +46,34 @@ describe("where a checkout stands", () => {
       order({ id: "new" }),
       order({ id: "other", match: { id: "m2" } as TicketOrder["match"], createdAt: now }),
     ];
-    expect(await findCheckout(server({ orders }), "m1", null)).toMatchObject({ kind: "order", order: { id: "new" } });
+    expect(await findCheckout(server({ orders }), "m1", null, known)).toMatchObject({ kind: "order", order: { id: "new" } });
   });
 
   it("leads to a booking paid a moment ago, not to one from last week", async () => {
     const paid = (confirmedAt: string) => server({ orders: [order({ status: "confirmed", confirmedAt })] });
-    expect(await findCheckout(paid("2027-01-10T11:58:00Z"), "m1", null)).toMatchObject({ kind: "settled" });
-    expect(await findCheckout(paid("2027-01-03T12:00:00Z"), "m1", null)).toEqual({ kind: "none" });
+    expect(await findCheckout(paid("2027-01-10T11:58:00Z"), "m1", null, known)).toMatchObject({ kind: "settled" });
+    expect(await findCheckout(paid("2027-01-03T12:00:00Z"), "m1", null, known)).toEqual({ kind: "none" });
   });
 
   it("follows the order in the address", async () => {
     const api = server({ hold, orders: [order({}), order({ id: "o2", status: "expired" })] });
-    expect(await findCheckout(api, "m1", "o1")).toMatchObject({ kind: "order" });
-    expect(await findCheckout(api, "m1", "o2")).toMatchObject({ kind: "settled" });
-    await expect(findCheckout(api, "m1", "o3")).rejects.toMatchObject({ code: "not_found" });
+    expect(await findCheckout(api, "m1", "o1", known)).toMatchObject({ kind: "order" });
+    expect(await findCheckout(api, "m1", "o2", known)).toMatchObject({ kind: "settled" });
+    await expect(findCheckout(api, "m1", "o3", known)).rejects.toMatchObject({ code: "not_found" });
   });
 
-  it("is empty for a visitor without a session, and an error stays an error", async () => {
+  it("is empty for somebody nobody knows, without a request that would be refused", async () => {
+    const api = server({ hold });
+    expect(await findCheckout(api, "m1", null, async () => false)).toEqual({ kind: "none" });
+    expect(api.getHold).not.toHaveBeenCalled();
+  });
+
+  it("is empty once the session has ended, and an error stays an error", async () => {
     const api = server({});
     api.getHold.mockRejectedValueOnce(refusal(401, "unauthorized"));
-    expect(await findCheckout(api, "m1", null)).toEqual({ kind: "none" });
+    expect(await findCheckout(api, "m1", null, known)).toEqual({ kind: "none" });
     api.getHold.mockRejectedValueOnce(refusal(503, "unavailable"));
-    await expect(findCheckout(api, "m1", null)).rejects.toMatchObject({ status: 503 });
+    await expect(findCheckout(api, "m1", null, known)).rejects.toMatchObject({ status: 503 });
   });
 });
 
@@ -119,6 +126,12 @@ describe("words", () => {
     expect(worded(refusal(409, "sales_closed"), "closed")).toMatchObject({ code: "sales_closed", message: "closed" });
     const lost = refusal(0, "network_error");
     expect(worded(lost, "closed")).toBe(lost);
+  });
+
+  it("names the ticked seats somebody else took, not the others and not one's own", () => {
+    const status = [0, 1, 1, 2, 0];
+    expect(lostSeats([0, 1, 3], [1, 2, 3], status)).toEqual([1]);
+    expect(lostSeats([0, 4], [1, 2], status)).toEqual([]);
   });
 
   it("name a seat in the digits of the language", () => {

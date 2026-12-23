@@ -24,7 +24,8 @@ import { isApiError } from "@/lib/api";
 import { useLocale, useMessages } from "@/lib/messages";
 import { formatPhone } from "@/lib/phone";
 import { localePath } from "@/lib/routes";
-import { fill } from "@/lib/text";
+import { getSession, subscribeSession } from "@/lib/session-store";
+import { fill, plural } from "@/lib/text";
 import { ticketsApi, type TicketHold, type TicketOrder } from "../api";
 import { findCheckout, type Checkout } from "../domain/checkout";
 import { ticketErrorText, worded } from "../domain/errors";
@@ -34,6 +35,21 @@ import { MatchStrip } from "./MatchStrip";
 
 /** Answers after which the seats or the order are no longer what the page shows. */
 const outdated = ["hold_expired", "hold_not_found", "payment_expired", "payment_not_pending", "order_not_payable"];
+
+/** Whether anybody is there to have kept seats, once the site has asked who the visitor is. */
+function hasVisitor(): Promise<boolean> {
+  return new Promise((resolve) => {
+    const look = () => {
+      const { status, user } = getSession();
+      if (status === "loading") return;
+      stop();
+      // Without an answer it is the server's to say.
+      resolve(status === "error" || user !== null);
+    };
+    const stop = subscribeSession(look);
+    look();
+  });
+}
 
 /** From kept seats to a paid booking: `?order=` picks up one that still waits for payment. */
 export function CheckoutScreen({ slug, snapshot }: { slug: string; snapshot: Snapshot<MatchDetail> | null }) {
@@ -53,7 +69,7 @@ export function CheckoutScreen({ slug, snapshot }: { slug: string; snapshot: Sna
   useEffect(() => {
     if (!matchId) return;
     let live = true;
-    findCheckout(ticketsApi, matchId, orderId).then(
+    findCheckout(ticketsApi, matchId, orderId, hasVisitor).then(
       (next) => {
         if (!live) return;
         if (next.kind === "settled") openOrder(next.order.id);
@@ -247,7 +263,7 @@ function CheckoutForm({
         <div className="grid gap-8">
           {order ? (
             <section className="grid gap-4">
-              <Notice>{fill(t.pendingNote, { code: order.code })}</Notice>
+              {over ? null : <Notice>{fill(t.pendingNote, { code: order.code })}</Notice>}
               <ContactLines name={order.contact.name} phone={order.contact.phone} />
             </section>
           ) : (
@@ -265,6 +281,9 @@ function CheckoutForm({
             timeZone={match.stadium.timeZone}
             cancellable={order ? Date.parse(order.cancelDeadlineAt) > Date.parse(order.serverTime) : (hold?.cancellableAfterPayment ?? false)}
           />
+          {order || over ? null : (
+            <p className="-mb-4 text-sm text-muted">{plural(locale, match.policy.paymentMinutes, t.payWindow)}</p>
+          )}
           <DemoPayPanel
             totalMinor={deal.pricing.totalMinor}
             currency={deal.pricing.currency}
