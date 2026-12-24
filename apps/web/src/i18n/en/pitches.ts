@@ -143,7 +143,7 @@ const pitches: typeof ar = {
 
   summary: {
     title: "Your booking",
-    empty: "Tap the hour you want to start, then choose how long, or tap the next hour.",
+    empty: "Pick the hour you want to start, then choose how long, or pick the next hour.",
     duration: "Duration in hours",
     durationUnavailable: "The following hours are not available",
     period: "{from} to {to}",

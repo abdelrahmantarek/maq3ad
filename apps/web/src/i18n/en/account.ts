@@ -18,7 +18,7 @@ const account: typeof ar = {
     title: "My details",
     lead: "Shown on your bookings only.",
     locale: "Preferred language",
-    localeHint: "The language the site is shown in.",
+    localeHint: "For our e-mails and your calendar. The site switches to it when you save.",
     ar: "العربية",
     en: "English",
     save: "Save changes",
