@@ -955,6 +955,22 @@
   min-inline-size: 6.5rem;
 }
 
+/* The smallest phones, and larger text on any: words before signs, and the amount on a line of its own. */
+@container sm (max-width: 21rem) {
+  .sm[data-layout='phone'] .sm-keep {
+    grid-template: 'open open' auto 'more go' auto / minmax(0, 1fr) auto;
+  }
+
+  .sm[data-layout='phone'] .sm-keep-more .sm-cut,
+  .sm[data-layout='phone'] .sm-actions .sm-icon {
+    display: none;
+  }
+
+  .sm[data-layout='phone'] .sm-actions .sm-btn {
+    padding-inline: 0.5rem;
+  }
+}
+
 /* Held sideways there is no height for a bar across: it stands in the corner. */
 @container sm (max-height: 460px) and (min-width: 540px) {
   .sm[data-layout='phone'] .sm-side {

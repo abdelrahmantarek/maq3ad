@@ -795,13 +795,13 @@ export function mountSeatPicker(container: HTMLElement, options: SeatPickerOptio
     const tier = `${t('tier')} ${i18n.number(block.tier)}`;
     if (!c) return head(blockName(block), '') + `<p class="sm-sub">${tier} · ${t('notForSale')}</p>`;
     const free = freeCount(block);
-    const about = `${dot(c.color)}${categoryName(block, c)} · ${i18n.count('free', free)}`;
+    const left = i18n.count('free', free);
     if (state.phone) {
       // Among the seats, with some kept already, those are what the bar is about.
       if (state.close && basket().length > 0) return '';
       return (
         `<div class="sm-ask"><div>${head(blockName(block), priceTag(i18n.price(c.totalMinor)))}` +
-        `<p class="sm-sub">${state.close && free > 0 ? t('tapSeat') : about}</p></div>` +
+        `<p class="sm-sub">${state.close && free > 0 ? t('tapSeat') : dot(c.color) + left}${isAwaySection(block) ? ` · ${t('awaySection')}` : ''}</p></div>` +
         (state.close
           ? ''
           : `<button type="button" class="sm-btn ${basket().length > 0 ? 'sm-ghost' : 'sm-primary'}" data-action="enter">${t('enterBlock')}</button>`) +
@@ -810,7 +810,7 @@ export function mountSeatPicker(container: HTMLElement, options: SeatPickerOptio
     }
     return (
       head(blockName(block), priceTag(i18n.price(c.totalMinor))) +
-      `<p class="sm-sub">${about} · ${tier}</p>` +
+      `<p class="sm-sub">${dot(c.color)}${categoryName(block, c)} · ${left} · ${tier}</p>` +
       partyControl() +
       `<div class="sm-actions">` +
       `<button type="button" class="sm-btn sm-primary" data-action="best-seat" ${free === 0 ? 'disabled' : ''}>${bestLabel()}</button>` +

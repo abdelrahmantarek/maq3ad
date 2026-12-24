@@ -22,7 +22,7 @@ export const en: typeof ar = {
   awaySection: 'Visiting supporters',
   inBasket: 'In basket',
   addToBasket: 'Add seat',
-  removeFromBasket: 'Remove from basket',
+  removeFromBasket: 'Remove',
   remove: 'Remove',
   nextRow: 'Next row',
   bestSeat: 'Best view available',
