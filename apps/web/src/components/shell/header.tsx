@@ -32,7 +32,7 @@ export async function Header({ locale, t }: { locale: Locale; t: Dictionary["com
   const { matches, pitches, bookings, calendar } = items(locale, t.nav);
   const cities = await loadCities();
   return (
-    <header data-shell="header" className="sticky top-0 z-30 short:static">
+    <header data-shell="header" className="sticky top-0 z-30 short:relative">
       <OfflineBar />
       <script>{languageScript}</script>
       {/* Measures its own room, not the screen's: larger text needs the compact form sooner. */}

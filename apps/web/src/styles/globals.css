@@ -359,6 +359,7 @@ body:has(:read-write:focus:not([style*="display: none"] *)) [data-shell="bottom-
   position: absolute;
   inset: 0;
   z-index: -1;
+  pointer-events: none;
   background: color-mix(in srgb, var(--mq-bg) 90%, transparent);
   border-bottom: 1px solid var(--mq-line);
   backdrop-filter: blur(14px);

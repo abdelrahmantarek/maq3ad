@@ -247,6 +247,23 @@ test.describe("navigation", () => {
     await expect(page).toHaveURL(/\/ar\/matches\?view=calendar$/);
   });
 
+  test("a phone on its side can press what the first screen shows", async ({ page }) => {
+    await page.setViewportSize({ width: 844, height: 390 });
+    for (const path of ["/ar/matches", "/en/pitches"]) {
+      await page.goto(path);
+      const covered = await page.locator("#main").evaluate((main) =>
+        [...main.querySelectorAll<HTMLElement>("a, button")].flatMap((link) => {
+          const box = link.getBoundingClientRect();
+          const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+          if (!box.width || x < 0 || x > innerWidth || y < 0 || y > innerHeight - 80) return [];
+          const top = document.elementFromPoint(x, y);
+          return top && (link.contains(top) || top.closest("[data-shell=bottom-nav]")) ? [] : [link.innerText];
+        }),
+      );
+      expect(covered, path).toEqual([]);
+    }
+  });
+
   test("a browser asks before it shows a page it has kept", async ({ page }) => {
     for (const path of ["/ar", "/en/matches", "/ar/terms"]) {
       const answer = await page.request.get(path);
