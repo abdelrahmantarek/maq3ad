@@ -23,7 +23,7 @@ export const matches = {
     byDay: 'التذاكر المباعة كل يوم',
     category: 'الفئة',
     seats: 'المقاعد',
-    price: 'السعر الحالي',
+    price: 'السعر الحالي شاملًا رسوم الخدمة',
     window: 'نافذة البيع',
     windowText: 'من {from} حتى {to}',
     orders: 'طلبات هذه المباراة',
