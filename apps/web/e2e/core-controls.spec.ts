@@ -230,8 +230,9 @@ test.describe("the phone field", () => {
     expect(held).toBeGreaterThan(0);
     arrive();
     await expect(number).toHaveValue("(416) 555-0123");
-    await number.press("End");
-    await number.press("Backspace");
+    // The caret is where the box was left, at the end.
+    await number.focus();
+    await page.keyboard.press("Backspace");
     await expect(number).toHaveValue("(416) 555-012");
   });
 
