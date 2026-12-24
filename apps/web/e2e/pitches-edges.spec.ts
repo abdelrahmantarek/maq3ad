@@ -290,7 +290,7 @@ test.describe("checkout", () => {
     await page.goto("/ar/bookings?tab=past");
     const row = main.getByRole("article");
     await expect(row).toContainText("لم يكتمل");
-    await expect(row).not.toContainText("ملغى");
+    await expect(row).not.toContainText("أُلغي");
     await expect(row.getByText("ريال سعودي")).toHaveCount(0);
   });
 

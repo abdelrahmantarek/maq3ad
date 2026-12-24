@@ -65,11 +65,29 @@ async function send(path: string, init: ApiInit): Promise<Response> {
   throw new ApiError({ ...problem, status: response.status });
 }
 
+let preloadRead = false;
+
+/**
+ * When an answer was on its way, on the device's clock. The first one may be an answer the page
+ * itself asked for, ahead of its code (the preload in app/[locale]/layout.tsx): taken for a new
+ * one, it would set the site's clock back by all the time it lay waiting.
+ */
+function travelled(url: string, startedAt: number, endedAt: number): [number, number] {
+  if (preloadRead) return [startedAt, endedAt];
+  const entries = performance.getEntriesByName(url, "resource") as PerformanceResourceTiming[];
+  const kept = entries.find((entry) => entry.initiatorType === "link");
+  if (!kept?.requestStart || !kept.responseEnd) return [startedAt, endedAt];
+  preloadRead = true;
+  // Both ends are told as "so long before now": the two clocks of a browser may drift apart.
+  const ago = (time: number) => Date.now() - (performance.now() - time);
+  return [ago(kept.requestStart), ago(kept.responseEnd)];
+}
+
 /** Reads the body and corrects the site's clock when the answer says what time it is. */
 async function read<T>(response: Response, startedAt: number, endedAt: number): Promise<T> {
   const body = (await response.json()) as T;
   if (!isServer && typeof body === "object" && body !== null && "serverTime" in body) {
-    if (typeof body.serverTime === "string") syncClock(body.serverTime, startedAt, endedAt);
+    if (typeof body.serverTime === "string") syncClock(body.serverTime, ...travelled(response.url, startedAt, endedAt));
   }
   return body;
 }

@@ -16,6 +16,26 @@ describe("api", () => {
     await expect(api("/anything", { method: "POST" })).resolves.toBeUndefined();
   });
 
+  it("sets the clock by when a preloaded answer came, not by when it was read", async () => {
+    const seconds = (count: number) => count * 1000;
+    vi.stubGlobal("window", {});
+    vi.stubGlobal("document", { documentElement: { lang: "ar" } });
+    vi.resetModules();
+    const inBrowser = await import("./client");
+    const time = await import("@/lib/server-time");
+    const now = performance.now();
+    // Asked for five seconds ago and answered four seconds ago, by a server whose clock is right.
+    vi.stubGlobal("performance", {
+      now: () => now,
+      getEntriesByName: () => [
+        { initiatorType: "link", requestStart: now - seconds(5), responseEnd: now - seconds(4) },
+      ],
+    });
+    answerWith(JSON.stringify({ serverTime: new Date(Date.now() - seconds(4.5)).toISOString() }), 200);
+    await inBrowser.api("/auth/session");
+    expect(Math.abs(time.serverNow() - Date.now())).toBeLessThan(200);
+  });
+
   it("still reads the body of a 202 that has one", async () => {
     answerWith('{"queued":true}', 202);
     await expect(api("/anything", { method: "POST" })).resolves.toEqual({ queued: true });

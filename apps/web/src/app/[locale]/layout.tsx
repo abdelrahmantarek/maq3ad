@@ -5,6 +5,7 @@ import { Footer } from "@/components/shell/footer";
 import { BottomNav, Header } from "@/components/shell/header";
 import { Toaster } from "@/components/ui/toast";
 import { dirOf, getDictionary, isLocale, locales } from "@/i18n";
+import { isMock } from "@/lib/api";
 import { fontVariables } from "@/lib/fonts";
 import { MessagesProvider } from "@/lib/messages";
 import { SessionProvider } from "@/lib/session";
@@ -44,6 +45,8 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[lo
   return (
     <html lang={locale} dir={dirOf(locale)} className={fontVariables}>
       <body>
+        {/* Who the visitor is: asked for with the page, not after its code (lib/session-store.ts). */}
+        {isMock ? null : <link rel="preload" as="fetch" href="/api/app/v1/auth/session" crossOrigin="anonymous" />}
         <MessagesProvider locale={locale} messages={{ common }}>
           <SessionProvider>
             <a

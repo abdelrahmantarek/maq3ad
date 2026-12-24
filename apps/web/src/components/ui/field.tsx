@@ -39,8 +39,8 @@ export const control =
 export const readOnly = "read-only:bg-surface-2 read-only:text-muted";
 
 /* Physical sides: a field with dir="ltr" keeps its icons on the side of the page's language. */
-const besideStart = "pl-11 rtl:pl-3.5 rtl:pr-11";
-const besideEnd = "pr-11 rtl:pr-3.5 rtl:pl-11";
+const besideStart = "pl-11 md:pl-11 rtl:pl-3.5 rtl:pr-11";
+const besideEnd = "pr-11 md:pr-11 rtl:pr-3.5 rtl:pl-11";
 
 export const controlBorder = (invalid: boolean) => (invalid ? "border-danger" : "border-line-control");
 
