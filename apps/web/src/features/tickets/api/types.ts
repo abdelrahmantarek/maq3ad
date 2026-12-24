@@ -16,7 +16,7 @@ export type SeatLine = {
   feeMinor: number;
   totalMinor: number;
 };
-export type Pricing = { subtotalMinor: number; feesMinor: number; totalMinor: number; currency: "EGP" };
+export type Pricing = { subtotalMinor: number; feesMinor: number; totalMinor: number; currency: "SAR" };
 
 export type TicketHold = {
   matchId: string;
@@ -36,7 +36,7 @@ export type PaymentInfo = {
   provider: "demo" | "onSite";
   status: "pending" | "succeeded" | "refunded" | "cancelled";
   amountMinor: number;
-  currency: "EGP";
+  currency: "SAR";
   attempts: number;
 };
 

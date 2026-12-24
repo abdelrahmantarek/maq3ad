@@ -148,7 +148,7 @@ export async function bookPitch(page: Page, lang: Lang, count = 1): Promise<void
   await expect(page.getByRole("heading", { level: 1, name: words[lang].booked })).toBeVisible();
 }
 
-/** "EGP 1,417.50" or "١٬٤١٧٫٥٠ ج.م" as piastres. */
+/** "1,417.50 Saudi riyals" or "١٬٤١٧٫٥٠ ريال سعودي" as halalas. */
 export function minorOf(text: string): number {
   const latin = text
     .replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 0x660))

@@ -18,7 +18,7 @@ export type DeletionItem = {
   refundMinor: number;
 };
 
-export type DeletionPreview = { items: DeletionItem[]; totalRefundMinor: number; currency: "EGP" };
+export type DeletionPreview = { items: DeletionItem[]; totalRefundMinor: number; currency: "SAR" };
 
 export interface AccountApi {
   update(patch: ProfilePatch): Promise<{ user: User }>;

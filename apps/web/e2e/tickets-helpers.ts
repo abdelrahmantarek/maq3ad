@@ -63,7 +63,7 @@ export function like(text: string): RegExp {
   return new RegExp(parts.join(".+"));
 }
 
-/** An amount in minor units, from Arabic or Latin digits; the price of one in "2 × EGP 1,260". */
+/** An amount in minor units, from Arabic or Latin digits; the price of one in "2 × SAR 1,260". */
 export async function amount(price: Locator): Promise<number> {
   const text = ((await price.textContent()) ?? "")
     .replace(/^.*×/, "")

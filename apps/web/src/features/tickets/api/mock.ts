@@ -77,7 +77,7 @@ function pricingOf(seats: SeatLine[]): Pricing {
     subtotalMinor: sum((line) => line.priceMinor),
     feesMinor: sum((line) => line.feeMinor),
     totalMinor: sum((line) => line.totalMinor),
-    currency: "EGP",
+    currency: "SAR",
   };
 }
 
@@ -241,7 +241,7 @@ export const mockTickets: TicketsApi = {
         provider: "demo",
         status: "pending",
         amountMinor: hold.pricing.totalMinor,
-        currency: "EGP",
+        currency: "SAR",
         attempts: 0,
       },
       paymentDueAt: isoOf(now + policy.paymentMinutes * minute),

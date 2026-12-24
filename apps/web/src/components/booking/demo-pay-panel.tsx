@@ -29,7 +29,7 @@ export type DemoPayPanelProps = {
  * The demo payment: one button that names the amount and says nothing is charged, and a
  * way to see a declined payment. No card fields, no payment logos, on purpose.
  */
-export function DemoPayPanel({ totalMinor, currency = "EGP", onPay, beforePay, disabled = false }: DemoPayPanelProps) {
+export function DemoPayPanel({ totalMinor, currency = "SAR", onPay, beforePay, disabled = false }: DemoPayPanelProps) {
   const t = useMessages("common").pay;
   const locale = useLocale();
   const errorText = useErrorText();

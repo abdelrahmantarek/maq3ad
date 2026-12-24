@@ -27,7 +27,7 @@ export type CancellationNoticeProps = {
 export function CancellationNotice({
   kind,
   totalMinor,
-  currency = "EGP",
+  currency = "SAR",
   deadline,
   timeZone,
   cancellable,

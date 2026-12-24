@@ -22,7 +22,7 @@ export type MatchSummary = {
   salesCloseAt: string;
   fromTotalMinor: number | null;
   seatsLeft: number | null;
-  currency: "EGP";
+  currency: "SAR";
 };
 
 export type SeatLine = {
@@ -35,14 +35,14 @@ export type SeatLine = {
   feeMinor: number;
   totalMinor: number;
 };
-export type Pricing = { subtotalMinor: number; feesMinor: number; totalMinor: number; currency: "EGP" };
+export type Pricing = { subtotalMinor: number; feesMinor: number; totalMinor: number; currency: "SAR" };
 export type Contact = { name: string; phone: string };
 export type PaymentInfo = {
   id: string;
   provider: "demo" | "onSite";
   status: "pending" | "succeeded" | "refunded" | "cancelled";
   amountMinor: number;
-  currency: "EGP";
+  currency: "SAR";
   attempts: number;
 };
 export type Ticket = {
@@ -110,7 +110,7 @@ export type PitchSummary = {
   peak: SlotPrice;
   fromTotalMinor: number;
   feeRatePercent: number;
-  currency: "EGP";
+  currency: "SAR";
 };
 
 export type PitchBooking = {

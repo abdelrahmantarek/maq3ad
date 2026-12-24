@@ -56,7 +56,7 @@ function priced(priceMinor: number, count: number): { line: Omit<SeatLine, "seat
       subtotalMinor: priceMinor * count,
       feesMinor: feeMinor * count,
       totalMinor: (priceMinor + feeMinor) * count,
-      currency: "EGP",
+      currency: "SAR",
     },
   };
 }
@@ -116,7 +116,7 @@ function order(spec: OrderSpec, now: number): TicketOrder {
       salesCloseAt: iso(spec.kickoff - HOUR),
       fromTotalMinor: 15_750,
       seatsLeft: 18_240,
-      currency: "EGP",
+      currency: "SAR",
     },
     seats,
     pricing,
@@ -133,7 +133,7 @@ function order(spec: OrderSpec, now: number): TicketOrder {
               ? "refunded"
               : "cancelled",
       amountMinor: pricing.totalMinor,
-      currency: "EGP",
+      currency: "SAR",
       attempts: paid ? 1 : 0,
     },
     paymentDueAt: spec.paymentDueAt === undefined ? null : iso(spec.paymentDueAt),
@@ -246,7 +246,7 @@ function booking(spec: BookingSpec, now: number): PitchBooking {
     peak: line,
     fromTotalMinor: line.totalMinor,
     feeRatePercent: 5,
-    currency: "EGP",
+    currency: "SAR",
   };
   return {
     id: idOf(2, spec.index),
@@ -275,7 +275,7 @@ function booking(spec: BookingSpec, now: number): PitchBooking {
           provider: "demo",
           status: spec.status === "cancelled" ? "refunded" : "succeeded",
           amountMinor: pricing.totalMinor,
-          currency: "EGP",
+          currency: "SAR",
           attempts: 1,
         }
       : null,

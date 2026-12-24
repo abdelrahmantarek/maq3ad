@@ -59,7 +59,7 @@ const terms: LegalDocument = {
       id: "prices",
       title: "Prices",
       text: [
-        "Prices are in Egyptian pounds, and the price you see from the start is the total, service fee included. You see the breakdown before you confirm, and no fee is added at the last step.",
+        "Prices are in Saudi riyals, and the price you see from the start is the total, service fee included. You see the breakdown before you confirm, and no fee is added at the last step.",
       ],
     },
     {
