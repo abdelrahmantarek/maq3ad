@@ -279,7 +279,8 @@ type Ticket = { id: string; code: string; seat: SeatLine; status: 'valid' | 'use
 type ChangeNotice = {
   kind: 'moved' | 'cancelledByStaff' | 'matchRescheduled' | 'matchCancelled';
   reason: string; at: string; previousStartsAt: string | null;
-  needsAnswer: boolean;       // moved / rescheduled: accept it, or cancel for a full refund
+  needsAnswer: boolean;       // moved / rescheduled: accept it, or cancel for a full refund;
+                              // rescheduled: false from the new kick-off on, the order then stands
 };
 type TicketOrder = {
   id: string; code: string; status: OrderStatus;
@@ -299,11 +300,13 @@ type TicketOrder = {
 
 State machine: `pendingPayment → confirmed` (payment succeeded) `| expired` (deadline passed,
 seats released) `| cancelled`; `confirmed → cancelled`. A customer may cancel a confirmed
-order until `cancelDeadlineAt`, and at any time while `changeNotice.needsAnswer` is true;
-staff may cancel at any time. Cancelling a paid order always refunds the **whole** total, fee
-included; the payment becomes `refunded`, the seats are released and the tickets become
-`cancelled`. When staff reschedule or cancel a match, every confirmed order gets a
-`changeNotice` (a cancelled match is refunded automatically).
+order until `cancelDeadlineAt`, and after it while `changeNotice.needsAnswer` is true. That
+choice closes when the match starts at its new date: whoever has not answered keeps the order,
+`needsAnswer` reads false, and cancelling or accepting is refused with `cancel_window_closed`
+or `no_pending_change`. Staff may cancel at any time. Cancelling a paid order always refunds
+the **whole** total, fee included; the payment becomes `refunded`, the seats are released and
+the tickets become `cancelled`. When staff reschedule or cancel a match, every confirmed order
+gets a `changeNotice` (a cancelled match is refunded automatically).
 Codes: `hold_not_found` 409, `hold_expired` 409, `cancel_window_closed` 409,
 `order_not_cancellable` 409, `no_pending_change` 409.
 
@@ -438,7 +441,7 @@ type ScheduleItem = {
   quantity: number;            // tickets or slots
   totalMinor: number; currency: 'EGP';
   deadlineAt: string | null;   // hold or payment deadline while unpaid
-  notice: ChangeNotice['kind'] | null;
+  notice: ChangeNotice['kind'] | null;   // a new date only while it needs an answer; a cancellation by staff stays
   path: string;                // site path without the locale, e.g. "/bookings/tickets/<id>"
 };
 ```

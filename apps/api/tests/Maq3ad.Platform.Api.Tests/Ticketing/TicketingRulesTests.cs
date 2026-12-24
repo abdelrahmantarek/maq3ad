@@ -39,6 +39,17 @@ public sealed class TicketingRulesTests
     }
 
     [Theory]
+    [InlineData("confirmed", true, -1, true)]
+    [InlineData("pendingPayment", true, -1, true)]
+    [InlineData("confirmed", false, -1, false)]
+    [InlineData("confirmed", true, 0, false)]
+    [InlineData("confirmed", true, 7_200, false)]
+    [InlineData("cancelled", true, -1, false)]
+    [InlineData("expired", true, -1, false)]
+    public void A_new_date_can_be_answered_until_the_match_starts(string status, bool unanswered, int secondsAfterKickoff, bool expected) =>
+        Assert.Equal(expected, TicketingRules.AwaitsAnswer(unanswered, status, Kickoff, Kickoff.AddSeconds(secondsAfterKickoff)));
+
+    [Theory]
     [InlineData("pendingPayment", CancelDecision.Allowed)]
     [InlineData("cancelled", CancelDecision.NotCancellable)]
     [InlineData("expired", CancelDecision.NotCancellable)]

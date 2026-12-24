@@ -56,7 +56,7 @@ public sealed class OrderDescriptions(
         var status = TicketingRules.EffectiveStatus(order.Status, order.PaymentDueAt, now);
         var deadline = TicketingRules.CancelDeadline(match.KickoffAt, order.CancelUntilHoursBefore);
         var decision = TicketingRules.CustomerCancel(
-            status, deadline, order.NoticeNeedsAnswer, order.Tickets.Any(ticket => ticket.Status == TicketStatuses.Used), now);
+            status, deadline, order.AwaitsAnswerAt(match.KickoffAt, now), order.Tickets.Any(ticket => ticket.Status == TicketStatuses.Used), now);
         return new TicketOrderInfo
         {
             Id = order.Id,
@@ -73,7 +73,7 @@ public sealed class OrderDescriptions(
             CanCancel = decision == CancelDecision.Allowed,
             RefundableMinor = TicketingRules.Refundable(status, order.TotalMinor, decision),
             RefundedMinor = order.RefundedMinor,
-            ChangeNotice = order.Notice,
+            ChangeNotice = order.NoticeFor(match.KickoffAt, now),
             TermsVersion = order.TermsVersion,
             CreatedAt = order.CreatedAt,
             ConfirmedAt = order.ConfirmedAt,

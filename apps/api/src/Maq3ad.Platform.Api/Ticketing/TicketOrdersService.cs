@@ -120,7 +120,7 @@ public sealed class TicketOrdersService(
             var decision = TicketingRules.CustomerCancel(
                 TicketingRules.EffectiveStatus(order.Status, order.PaymentDueAt, now),
                 TicketingRules.CancelDeadline(order.Match.KickoffAt, order.CancelUntilHoursBefore),
-                order.NoticeNeedsAnswer,
+                order.AwaitsAnswerAt(order.Match.KickoffAt, now),
                 order.Tickets.Any(ticket => ticket.Status == TicketStatuses.Used),
                 now);
             if (decision != CancelDecision.Allowed)
@@ -166,8 +166,7 @@ public sealed class TicketOrdersService(
                 return true;
             }
 
-            var status = TicketingRules.EffectiveStatus(order.Status, order.PaymentDueAt, time.Now());
-            if (order.Notice is not { NeedsAnswer: true } notice || status is not (OrderStatuses.Confirmed or OrderStatuses.PendingPayment))
+            if (order.Notice is not { } notice || !order.AwaitsAnswerAt(order.Match.KickoffAt, time.Now()))
             {
                 return TicketingErrors.NoPendingChange;
             }

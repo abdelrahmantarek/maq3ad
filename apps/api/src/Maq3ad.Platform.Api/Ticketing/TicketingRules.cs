@@ -66,17 +66,24 @@ public static class TicketingRules
         status == OrderStatuses.PendingPayment && paymentDueAt <= now ? OrderStatuses.Expired : status;
 
     /// <summary>
+    /// Whether a new date still waits for the customer's answer. The choice between keeping the order
+    /// and a full refund ends when the match starts at that date: whoever said nothing keeps the order.
+    /// </summary>
+    public static bool AwaitsAnswer(bool needsAnswer, string effectiveStatus, DateTimeOffset kickoffAt, DateTimeOffset now) =>
+        needsAnswer && now < kickoffAt && effectiveStatus is OrderStatuses.Confirmed or OrderStatuses.PendingPayment;
+
+    /// <summary>
     /// Customers cancel an unpaid order whenever they like, and a paid one until its deadline or for
     /// as long as a change made by staff waits for their answer. A ticket that was used at the gate
     /// ends both: walking in is accepting the match as it is.
     /// </summary>
     public static CancelDecision CustomerCancel(
-        string effectiveStatus, DateTimeOffset cancelDeadlineAt, bool changeNeedsAnswer, bool anyTicketUsed, DateTimeOffset now) =>
+        string effectiveStatus, DateTimeOffset cancelDeadlineAt, bool awaitsAnswer, bool anyTicketUsed, DateTimeOffset now) =>
         effectiveStatus switch
         {
             OrderStatuses.PendingPayment => CancelDecision.Allowed,
             OrderStatuses.Confirmed when anyTicketUsed => CancelDecision.NotCancellable,
-            OrderStatuses.Confirmed when changeNeedsAnswer || IsBeforeDeadline(cancelDeadlineAt, now) => CancelDecision.Allowed,
+            OrderStatuses.Confirmed when awaitsAnswer || IsBeforeDeadline(cancelDeadlineAt, now) => CancelDecision.Allowed,
             OrderStatuses.Confirmed => CancelDecision.WindowClosed,
             _ => CancelDecision.NotCancellable,
         };

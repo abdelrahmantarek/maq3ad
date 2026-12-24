@@ -116,9 +116,13 @@ internal sealed class TicketSchedule(PlatformDbContext db, TimeProvider time) : 
             OrderStatuses.Confirmed when now >= MatchesRules.EndsAt(order.Match.KickoffAt) => ScheduleStatuses.Completed,
             var current => current,
         };
+        // A new date is news for as long as the customer can answer it; a cancellation by staff stays news.
+        var notice = order.NoticeKind != ChangeNoticeKinds.MatchRescheduled || order.AwaitsAnswerAt(order.Match.KickoffAt, now)
+            ? order.NoticeKind
+            : null;
         return Item(
             order.Match, order.Id, order.Code, status, order.Seats.Count, order.TotalMinor,
-            status == ScheduleStatuses.PendingPayment ? order.PaymentDueAt : null, order.NoticeKind, $"/bookings/tickets/{order.Id}");
+            status == ScheduleStatuses.PendingPayment ? order.PaymentDueAt : null, notice, $"/bookings/tickets/{order.Id}");
     }
 
     private static ScheduleItem Item(

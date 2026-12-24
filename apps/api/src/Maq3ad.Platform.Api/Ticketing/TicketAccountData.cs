@@ -53,7 +53,7 @@ internal sealed class TicketAccountData(
                 order.TermsVersion,
                 Tickets = order.Tickets.OrderBy(ticket => ticket.Seat)
                     .Select(ticket => new { ticket.Id, ticket.Code, ticket.Seat, ticket.Status, ticket.UsedAt }),
-                ChangeNotice = order.Notice,
+                ChangeNotice = order.NoticeFor(order.Match.KickoffAt, now),
                 order.CreatedAt,
                 order.ConfirmedAt,
                 order.CancelledAt,
@@ -181,7 +181,7 @@ internal sealed class TicketAccountData(
     private static CancelDecision Decide(TicketOrder order, DateTimeOffset now) => TicketingRules.CustomerCancel(
         TicketingRules.EffectiveStatus(order.Status, order.PaymentDueAt, now),
         TicketingRules.CancelDeadline(order.Match.KickoffAt, order.CancelUntilHoursBefore),
-        order.NoticeNeedsAnswer,
+        order.AwaitsAnswerAt(order.Match.KickoffAt, now),
         order.Tickets.Any(ticket => ticket.Status == TicketStatuses.Used),
         now);
 
