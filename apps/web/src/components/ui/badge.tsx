@@ -4,7 +4,7 @@ import { cx } from "@/lib/cx";
 export type Tone = "neutral" | "accent" | "success" | "warn" | "danger" | "info" | "pitch";
 
 const tones: Record<Tone, string> = {
-  neutral: "bg-surface-3 text-muted",
+  neutral: "bg-surface-2 text-muted",
   accent: "bg-accent-soft text-accent-text",
   success: "bg-success-soft text-success",
   warn: "bg-warn-soft text-warn",
@@ -39,17 +39,26 @@ export function Badge({
   );
 }
 
-/** The state something is in. The dot is extra; the words carry the meaning. */
+const solid: Record<Tone, string> = {
+  neutral: "bg-surface-3 text-text",
+  accent: "bg-accent text-accent-ink",
+  success: "bg-success text-green-ink",
+  warn: "bg-warn-solid text-text",
+  danger: "bg-danger-solid text-accent-ink",
+  info: "bg-green text-green-ink",
+  pitch: "bg-pitch text-green-ink",
+};
+
+/** The state something is in, as a filled label. The words carry the meaning, not the colour. */
 export function StatusPill({ tone = "neutral", className, children }: { tone?: Tone; className?: string; children: ReactNode }) {
   return (
     <span
       className={cx(
-        "inline-flex min-h-7 items-center gap-2 rounded-full px-3 text-xs font-bold whitespace-nowrap",
-        tones[tone],
+        "inline-flex min-h-6 items-center rounded-xs px-2 text-xs font-bold whitespace-nowrap",
+        solid[tone],
         className,
       )}
     >
-      <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
       {children}
     </span>
   );

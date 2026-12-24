@@ -125,7 +125,7 @@ export function ActionBar({ className, children }: { className?: string; childre
   return (
     <div
       className={cx(
-        "above-nav sticky z-20 -mx-[var(--mq-gutter)] border-t border-line bg-bg-raised px-[var(--mq-gutter)] py-3",
+        "above-nav sticky z-20 -mx-[var(--mq-gutter)] border-t border-line-strong bg-bg-raised px-[var(--mq-gutter)] py-3",
         "md:static md:mx-0 md:border-0 md:bg-transparent md:p-0",
         className,
       )}

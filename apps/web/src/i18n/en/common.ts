@@ -71,6 +71,7 @@ const common: typeof ar = {
   errors: {
     title: "This part didn't load",
     network: "We couldn't reach the server. Check your connection, then try again.",
+    offline: "You're offline. Payment is paused until you're back.",
     unexpected: "Something went wrong. Try again, and if it keeps happening come back in a while.",
     rateLimited: "Too many attempts in a short time. Wait a moment, then try again.",
     notFoundName: "Page not found",

@@ -3,7 +3,7 @@ import type { ComponentProps, ReactNode } from "react";
 import { cx } from "@/lib/cx";
 
 const forward = ["forward"];
-const surface = "rounded-card border border-line-soft bg-surface";
+const surface = "rounded-card border border-line bg-surface";
 
 /** A plain surface that groups related content. */
 export function Card({
@@ -17,8 +17,9 @@ export function Card({
 }
 
 /**
- * A surface that is one link. Put no other link or button inside it. A mouse lights it
- * (`data-spot`), and the page behind it comes in as one deeper into the site.
+ * A surface that is one link. Put no other link or button inside it. A mouse lifts it off its
+ * printed edge (`press-card`), and the page behind it comes in as one deeper into the site. It
+ * can be a ticket: put a <TicketCut /> between its parts, and do not clip it.
  */
 export function CardLink({
   padded = true,
@@ -28,12 +29,11 @@ export function CardLink({
 }: ComponentProps<typeof Link> & { padded?: boolean; children: ReactNode }) {
   return (
     <Link
-      data-spot=""
       transitionTypes={forward}
       {...rest}
       className={cx(
         surface,
-        "group block press-card hover:border-accent-line hover:bg-surface-2",
+        "group block press-card",
         padded && "p-4 sm:p-5",
         className,
       )}

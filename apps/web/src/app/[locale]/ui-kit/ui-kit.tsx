@@ -8,9 +8,10 @@ import { ContactFields, useContactForm } from "@/components/booking/contact-fiel
 import { DemoPayPanel } from "@/components/booking/demo-pay-panel";
 import { HoldTimer } from "@/components/booking/hold-timer";
 import { PriceSummary } from "@/components/booking/price-summary";
-import { Badge } from "@/components/ui/badge";
+import { Badge, StatusPill } from "@/components/ui/badge";
 import { Button, IconButton, LinkButton } from "@/components/ui/button";
 import { Card, CardLink } from "@/components/ui/card";
+import { Chip, ChipToggle } from "@/components/ui/chip";
 import { Countdown } from "@/components/ui/countdown";
 import { DateTime } from "@/components/ui/date-time";
 import { Dialog } from "@/components/ui/dialog";
@@ -26,6 +27,7 @@ import { RichText } from "@/components/ui/rich-text";
 import { Segmented, SegmentedLinks, Tabs } from "@/components/ui/segmented";
 import { LoadingRegion, Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
+import { Ticket, TicketCut, TicketHeader, TicketSkeleton } from "@/components/ui/ticket";
 import { toast } from "@/components/ui/toast";
 import { ApiError, mockDelay } from "@/lib/api";
 import { serverNow } from "@/lib/clock";
@@ -80,6 +82,7 @@ export function UiKit({ s }: { s: Samples }) {
             {s.primary}
           </Button>
           <Button>{s.primary}</Button>
+          <Button variant="green">{s.secondary}</Button>
           <Button variant="secondary" icon={<icons.PitchIcon />}>
             {s.secondary}
           </Button>
@@ -91,6 +94,12 @@ export function UiKit({ s }: { s: Samples }) {
           </Button>
           <Button busy>{s.busy}</Button>
           <Button disabled>{s.primary}</Button>
+          <Button variant="green" disabled>
+            {s.secondary}
+          </Button>
+          <Button variant="secondary" disabled>
+            {s.secondary}
+          </Button>
           <LinkButton href="#buttons" variant="secondary">
             {s.link}
           </LinkButton>
@@ -99,6 +108,9 @@ export function UiKit({ s }: { s: Samples }) {
           </LinkButton>
           <IconButton label={t.actions.close} icon={<icons.CloseIcon />} />
           <IconButton label={t.ui.next} icon={<icons.ChevronEndIcon />} variant="secondary" />
+          <span className="on-green inline-flex rounded-control">
+            <IconButton label={t.actions.close} icon={<icons.CloseIcon />} variant="on-green" />
+          </span>
           <Spinner />
         </div>
       </Section>
@@ -195,7 +207,10 @@ export function UiKit({ s }: { s: Samples }) {
           {statuses.map((status) => (
             <BookingStatusPill key={status} status={status} />
           ))}
+          <StatusPill tone="info">{s.badge}</StatusPill>
+          <StatusPill tone="accent">{s.badge}</StatusPill>
         </div>
+        <Chips s={s} />
       </Section>
 
       <Section id="cards" title={s.sections.cards}>
@@ -205,6 +220,35 @@ export function UiKit({ s }: { s: Samples }) {
             <p className="text-sm text-muted">{s.cardText}</p>
           </CardLink>
           <Card>{s.plainCard}</Card>
+        </div>
+      </Section>
+
+      <Section id="tickets" title={s.sections.tickets}>
+        <Ticket className="md:grid md:grid-cols-[minmax(0,1fr)_auto_14rem] md:grid-rows-[auto_1fr]">
+          <TicketHeader className="md:col-span-full md:col-start-1 md:row-start-1">
+            <h3 className="text-sm">{s.cardTitle}</h3>
+            <span className="font-normal text-green-muted">{s.badge}</span>
+          </TicketHeader>
+          <p className="p-5 md:col-start-1 md:row-start-2">{s.ticketText}</p>
+          <TicketCut from="md" className="md:col-start-2 md:row-span-2 md:row-start-1" />
+          <div className="grid content-center gap-3 p-5 md:col-start-3 md:row-start-2">
+            <Price minor={26250} locale={locale} className="text-center text-xl font-bold text-success" />
+            <Button>{s.primary}</Button>
+          </div>
+        </Ticket>
+        <div className="grid gap-4 md:grid-cols-3">
+          <CardLink href="#tickets" padded={false} className="flex flex-col">
+            <div className="grid gap-1 p-4">
+              <h3 className="text-lg">{s.cardTitle}</h3>
+              <p className="text-sm text-muted">{s.cardText}</p>
+            </div>
+            <TicketCut />
+            <Price minor={26250} locale={locale} className="p-4 font-bold text-success" />
+          </CardLink>
+          <LoadingRegion label={t.ui.loading}>
+            <TicketSkeleton />
+          </LoadingRegion>
+          <div className="on-green scallop-t rounded-b-card p-4 pt-6">{s.onGreen}</div>
         </div>
       </Section>
 
@@ -308,6 +352,33 @@ export function UiKit({ s }: { s: Samples }) {
           ))}
         </ul>
       </Section>
+    </div>
+  );
+}
+
+function Chips({ s }: { s: Samples }) {
+  const [seats, setSeats] = useState([12, 13]);
+  const [on, setOn] = useState(true);
+  return (
+    <div className="flex flex-wrap items-center gap-2.5">
+      <Chip>{s.badge}</Chip>
+      <Chip tone="green">{s.badgePitch}</Chip>
+      {seats.map((seat) => (
+        <Chip
+          key={seat}
+          tone="accent"
+          removeLabel={`${s.removeSeat} ${seat}`}
+          onRemove={() => setSeats(seats.filter((other) => other !== seat))}
+        >
+          {`${s.seat} ${seat}`}
+        </Chip>
+      ))}
+      <ChipToggle pressed={on} onClick={() => setOn(!on)}>
+        {s.evening}
+      </ChipToggle>
+      <ChipToggle pressed={!on} onClick={() => setOn(!on)}>
+        {s.morning}
+      </ChipToggle>
     </div>
   );
 }

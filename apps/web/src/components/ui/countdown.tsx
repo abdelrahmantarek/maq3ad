@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { Fragment, useEffect, useEffectEvent, useRef, useState } from "react";
 import { useNow } from "@/lib/clock";
 import { formatClock, milestoneBetween, remainingOf } from "@/lib/countdown";
 import { cx } from "@/lib/cx";
@@ -66,17 +66,31 @@ function Board({ left, className }: { left: number | null; className?: string })
     { label: t.seconds, value: parts?.seconds },
   ];
   return (
-    <div role="timer" className={cx("grid w-full max-w-88 grid-cols-4 gap-1.5 sm:gap-2", className)}>
-      {cells.map((cell) => (
-        <div
-          key={cell.label}
-          className="grid min-w-0 justify-items-center rounded-seat border border-line-soft bg-surface-2 px-0.5 pt-2 pb-1.5"
-        >
-          <bdi dir="ltr" className="text-2xl leading-tight font-bold tabular-nums">
-            <Digits text={cell.value === undefined ? "–" : formatNumber(cell.value, locale)} />
-          </bdi>
-          <span className="text-xs text-muted">{cell.label}</span>
-        </div>
+    // Left to right in both languages, like the scoreboard: days first, seconds last.
+    <div
+      role="timer"
+      dir="ltr"
+      className={cx("flex w-full max-w-76 items-start justify-center gap-1 text-center sm:gap-1.5", className)}
+    >
+      {cells.map((cell, index) => (
+        <Fragment key={cell.label}>
+          {index > 0 ? (
+            <span aria-hidden="true" className="font-score pt-1.5 text-2xl leading-9 text-text">
+              :
+            </span>
+          ) : null}
+          <span className="grid min-w-0 flex-1 gap-1">
+            <bdi
+              dir="ltr"
+              className="rounded-control bg-board py-1.5 font-score text-[1.75rem] leading-9 text-board-ink md:text-[2rem]"
+            >
+              <Digits text={cell.value === undefined ? "––" : formatNumber(cell.value, locale, 2)} />
+            </bdi>
+            <span dir="auto" className="text-xs text-muted">
+              {cell.label}
+            </span>
+          </span>
+        </Fragment>
       ))}
     </div>
   );

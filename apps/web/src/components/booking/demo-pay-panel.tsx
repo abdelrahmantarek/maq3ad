@@ -8,6 +8,7 @@ import { Price } from "@/components/ui/price";
 import { RichText } from "@/components/ui/rich-text";
 import { isApiError, newRequestId } from "@/lib/api";
 import { useLocale, useMessages } from "@/lib/messages";
+import { useOnline } from "@/lib/online";
 
 export type PayOutcome = "succeed" | "decline";
 
@@ -33,6 +34,8 @@ export function DemoPayPanel({ totalMinor, currency = "SAR", onPay, beforePay, d
   const t = useMessages("common").pay;
   const locale = useLocale();
   const errorText = useErrorText();
+  /** Without a connection a press could only fail; the bar at the top says why (OfflineBar). */
+  const blocked = !useOnline() || disabled;
   const [state, setState] = useState<{ busy: PayOutcome | null; problem: "declined" | "failed" | null; text?: string }>({
     busy: null,
     problem: null,
@@ -42,7 +45,7 @@ export function DemoPayPanel({ totalMinor, currency = "SAR", onPay, beforePay, d
 
   async function pay(outcome: PayOutcome) {
     // A ref, not state: two quick presses arrive before the button re-renders as busy.
-    if (running.current || disabled || beforePay?.() === false) return;
+    if (running.current || blocked || beforePay?.() === false) return;
     running.current = true;
     if (intent.current?.outcome !== outcome) intent.current = { outcome, id: newRequestId() };
     setState({ busy: outcome, problem: null });
@@ -78,7 +81,7 @@ export function DemoPayPanel({ totalMinor, currency = "SAR", onPay, beforePay, d
         </Notice>
       ) : null}
       <div className="grid gap-2.5">
-        <Button size="lg" block disabled={disabled} busy={state.busy === "succeed"} onClick={() => pay("succeed")}>
+        <Button size="lg" block disabled={blocked} busy={state.busy === "succeed"} onClick={() => pay("succeed")}>
           <span>
             <RichText
               text={t.button}
@@ -90,7 +93,7 @@ export function DemoPayPanel({ totalMinor, currency = "SAR", onPay, beforePay, d
           variant="ghost"
           size="sm"
           className="justify-self-center text-muted"
-          disabled={disabled}
+          disabled={blocked}
           busy={state.busy === "decline"}
           onClick={() => pay("decline")}
         >

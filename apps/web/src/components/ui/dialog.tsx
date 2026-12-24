@@ -91,16 +91,18 @@ export function Dialog({
         if (dismissible && pressedOutside.current && event.target === event.currentTarget) onClose();
       }}
       className={cx(
-        "mq-dialog m-0 mt-auto max-h-[88dvh] w-full max-w-full overflow-hidden bg-transparent p-0 text-text",
+        "mq-dialog m-0 mt-auto max-h-[88dvh] [--mq-behind:var(--mq-surface)] w-full max-w-full overflow-hidden bg-transparent p-0 text-text",
         placement === "center"
-          ? cx("md:m-auto md:max-h-[84dvh]", widths[size])
+          ? cx("md:m-auto md:max-h-[84dvh] md:pb-1", widths[size])
           : "md:my-0 md:ms-auto md:me-0 md:h-dvh md:max-h-dvh md:max-w-[27rem]",
       )}
     >
       <div
         className={cx(
-          "flex max-h-[inherit] flex-col rounded-t-panel border border-line bg-surface shadow-overlay",
-          placement === "center" ? "md:rounded-panel" : "md:h-full md:rounded-none md:border-y-0 md:border-e-0",
+          "flex max-h-[inherit] flex-col rounded-t-sheet border border-b-0 border-line-strong bg-surface",
+          placement === "center"
+            ? "md:max-h-[calc(84dvh-0.25rem)] md:rounded-card md:border-b md:shadow-overlay"
+            : "md:h-full md:rounded-none md:border-y-0 md:border-e-0",
         )}
       >
         <header className="flex items-start gap-3 ps-5 pe-2.5 pt-2.5 pb-1 md:ps-6">
@@ -118,7 +120,7 @@ export function Dialog({
         </header>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-3 md:px-6">{children}</div>
         {footer ? (
-          <footer className="flex flex-col gap-2.5 border-t border-line-soft px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:flex-row-reverse sm:justify-start md:px-6">
+          <footer className="flex flex-col gap-2.5 border-t border-line px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:flex-row-reverse sm:justify-start md:px-6">
             {footer}
           </footer>
         ) : (

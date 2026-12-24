@@ -65,7 +65,7 @@ export function Pagination({
                 href={hrefOf(n)}
                 aria-label={fill(t.page, { page: formatNumber(n, locale) })}
                 aria-current={n === page ? "page" : undefined}
-                className={cx(cell, n === page ? "bg-accent-soft text-accent-text" : "text-muted hover:bg-surface-2 hover:text-text")}
+                className={cx(cell, n === page ? "bg-green text-green-ink" : "text-muted hover:bg-surface-2 hover:text-text")}
               >
                 {formatNumber(n, locale)}
               </Link>

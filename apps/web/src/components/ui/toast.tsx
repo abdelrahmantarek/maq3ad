@@ -41,10 +41,10 @@ export function Toaster() {
 }
 
 const marks = {
-  neutral: <InfoIcon className="size-5 text-muted" />,
-  info: <InfoIcon className="size-5 text-info" />,
-  success: <CheckIcon className="size-5 text-success" />,
-  danger: <AlertIcon className="size-5 text-danger" />,
+  neutral: <InfoIcon className="size-5" />,
+  info: <InfoIcon className="size-5" />,
+  success: <CheckIcon className="size-5" />,
+  danger: <AlertIcon className="size-5" />,
 };
 
 function ToastCard({ toast, dismissLabel }: { toast: Toast; dismissLabel: string }) {
@@ -71,8 +71,8 @@ function ToastCard({ toast, dismissLabel }: { toast: Toast; dismissLabel: string
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
       className={cx(
-        "mq-toast pointer-events-auto flex w-full max-w-112 items-center gap-3 rounded-card border bg-surface-2 py-1.5 ps-4 pe-1.5 shadow-overlay",
-        toast.tone === "danger" ? "border-danger-line" : "border-line",
+        "mq-toast on-green pointer-events-auto flex w-full max-w-104 items-center gap-3 rounded-control py-0.5 ps-4 pe-0.5",
+        toast.tone === "danger" && "bg-danger-solid",
       )}
     >
       {marks[toast.tone ?? "neutral"]}
@@ -80,7 +80,7 @@ function ToastCard({ toast, dismissLabel }: { toast: Toast; dismissLabel: string
       {toast.action ? (
         <button
           type="button"
-          className="min-h-11 rounded-control px-3 text-sm font-bold text-accent-text press hover:bg-surface-3"
+          className="min-h-11 rounded-control px-3 text-sm font-bold underline underline-offset-4 press"
           onClick={() => {
             toast.action?.onAction();
             dismissToast(toast.id);
@@ -89,7 +89,10 @@ function ToastCard({ toast, dismissLabel }: { toast: Toast; dismissLabel: string
           {toast.action.label}
         </button>
       ) : null}
-      <IconButton label={dismissLabel} icon={<CloseIcon className="size-4" />} onClick={() => dismissToast(toast.id)} />
+      <IconButton
+        variant="on-green"
+        className={cx(toast.tone === "danger" && "hover:bg-danger-press")}
+        label={dismissLabel} icon={<CloseIcon className="size-4" />} onClick={() => dismissToast(toast.id)} />
     </div>
   );
 }

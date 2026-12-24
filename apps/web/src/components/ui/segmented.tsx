@@ -5,14 +5,14 @@ import { useId, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useSlidingThumb } from "@/components/motion/use-motion";
 import { cx } from "@/lib/cx";
 
-const track = "isolate flex max-w-full gap-1 overflow-x-auto rounded-control border border-line bg-bg-raised p-1";
+const track = "isolate flex max-w-full gap-1 overflow-x-auto rounded-control border border-line-control bg-bg-raised p-1";
 const item =
   "relative inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-xs px-4 text-sm font-bold " +
   "whitespace-nowrap transition-colors after:absolute after:inset-x-0 after:-inset-y-0.5";
 const idle = "text-muted hover:text-text";
-const chosen = "text-text";
-/** The surface under the chosen item. There is one, and it slides to the next choice. */
-const thumb = <span data-thumb="" aria-hidden="true" className="absolute inset-0 -z-1 rounded-xs bg-surface-3" />;
+const chosen = "text-green-ink";
+/** The green under the chosen item. There is one, and it slides to the next choice. */
+const thumb = <span data-thumb="" aria-hidden="true" className="absolute inset-0 -z-1 rounded-xs bg-green" />;
 
 export type SegmentedOption<T extends string> = { value: T; label: ReactNode; icon?: ReactNode; disabled?: boolean };
 
@@ -42,7 +42,7 @@ export function Segmented<T extends string>({
             item,
             value === option.value ? chosen : idle,
             option.disabled && "opacity-50",
-            "has-focus-visible:outline-2 has-focus-visible:outline-accent-text",
+            "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus",
           )}
         >
           <input

@@ -3,26 +3,31 @@ import type { ComponentProps, ReactNode } from "react";
 import { cx } from "@/lib/cx";
 import { Spinner } from "./spinner";
 
-export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
+/**
+ * primary: the one thing to do next, orange. green: the other main way, next to it. secondary:
+ * outlined, for everything else. ghost: quiet, in rows and bars. danger: cancels or deletes.
+ */
+export type ButtonVariant = "primary" | "green" | "secondary" | "ghost" | "danger";
 export type ButtonSize = "sm" | "md" | "lg";
 
 const variants: Record<ButtonVariant, string> = {
-  primary: "bg-accent text-accent-ink hover:bg-accent-hover rounded-seat",
-  secondary: "bg-surface-2 text-text border border-line hover:bg-surface-3 rounded-control",
-  ghost: "text-text hover:bg-surface-2 rounded-control",
-  danger: "bg-danger-solid text-text hover:bg-danger-hover rounded-control",
+  primary: "bg-accent text-accent-ink hover:bg-accent-hover active:bg-accent-press",
+  green: "bg-green text-green-ink hover:bg-green-hover active:bg-green-press",
+  secondary: "border-[1.5px] border-line-strong text-green hover:bg-surface-2 active:bg-surface-3",
+  ghost: "text-text hover:bg-surface-2 active:bg-surface-3",
+  danger: "bg-danger-solid text-accent-ink hover:bg-danger-hover active:bg-danger-press",
 };
 
 /* `sm` looks smaller but keeps a 44px touch area through its invisible ::after. */
 const sizes: Record<ButtonSize, string> = {
   sm: "min-h-9 px-3 py-1 text-sm after:absolute after:inset-x-0 after:-inset-y-1",
   md: "min-h-11 px-5 py-2 text-base",
-  lg: "min-h-13 px-7 py-2.5 text-lg",
+  lg: "min-h-12 px-6 py-2 text-base",
 };
 
 const shared =
-  "relative inline-flex items-center justify-center gap-2 text-center font-bold select-none " +
-  "press disabled:opacity-50 aria-disabled:opacity-50";
+  "relative inline-flex items-center justify-center gap-2 rounded-control text-center font-bold select-none " +
+  "press disabled:opacity-45 aria-disabled:opacity-45";
 
 /** The look of a button, for the rare element that is neither a button nor a link. */
 export function buttonClass(variant: ButtonVariant = "primary", size: ButtonSize = "md", className?: string): string {
@@ -87,7 +92,14 @@ export type IconButtonProps = Omit<ComponentProps<"button">, "aria-label" | "chi
   /** What the button does; read by screen readers and shown as a tooltip. */
   label: string;
   icon: ReactNode;
-  variant?: "ghost" | "secondary";
+  /** on-green: for a green block, such as a message or a ticket's header. */
+  variant?: "ghost" | "secondary" | "on-green";
+};
+
+const iconLooks = {
+  ghost: "text-muted hover:bg-surface-2 hover:text-text",
+  secondary: "border-[1.5px] border-line-strong text-green hover:bg-surface-2",
+  "on-green": "text-green-ink hover:bg-green-hover",
 };
 
 export function IconButton({ label, icon, variant = "ghost", className, type = "button", ...rest }: IconButtonProps) {
@@ -98,10 +110,8 @@ export function IconButton({ label, icon, variant = "ghost", className, type = "
       aria-label={label}
       title={label}
       className={cx(
-        "inline-grid size-11 shrink-0 place-items-center rounded-control press disabled:opacity-50",
-        variant === "secondary"
-          ? "border border-line bg-surface-2 text-text hover:bg-surface-3"
-          : "text-muted hover:bg-surface-2 hover:text-text",
+        "inline-grid size-11 shrink-0 place-items-center rounded-control press disabled:opacity-45",
+        iconLooks[variant],
         className,
       )}
     >
