@@ -120,8 +120,8 @@ test("two visitors want the same seats: the slower one is told and gets others",
   const wanted = await seat(page).textContent();
   await picker(other, "[data-part=card] [data-action=toggle-seat]").click();
   await expect(basketCount(other)).toHaveText("1");
-  const button = picker(page, "[data-part=card] [data-action=toggle-seat]");
-  if (await button.isVisible()) await button.click();
+  // The next look at the seats may take the button away first; either way the visitor is told.
+  await picker(page, "[data-part=card] [data-action=toggle-seat]").click({ timeout: 2_000 }).catch(() => undefined);
   await expect(picker(page, "[data-part=toast]")).toBeVisible();
   await expect(basketCount(page)).toHaveText("0");
 
