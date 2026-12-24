@@ -61,7 +61,7 @@ export function BottomNav({ locale, t }: { locale: Locale; t: Dictionary["common
       aria-label={t.nav.main}
       className="pointer-events-none fixed inset-x-0 bottom-0 z-30 px-2 pb-[calc(var(--mq-nav-gap)+env(safe-area-inset-bottom))] md:hidden"
     >
-      <div className="pointer-events-auto mx-auto h-(--mq-nav-bar) max-w-112 rounded-full border border-line bg-bg-raised px-1 shadow-raised">
+      <div className="pointer-events-auto mx-auto h-(--mq-nav-bar) max-w-112 rounded-full border border-line bg-bg-raised px-2 shadow-raised">
         <NavLinks look="bottom" items={[home, matches, pitches, bookings, calendar]} />
       </div>
     </nav>

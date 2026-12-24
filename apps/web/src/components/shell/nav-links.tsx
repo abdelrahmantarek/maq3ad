@@ -44,7 +44,7 @@ function List({ items, look, pathname }: { items: readonly NavItem[]; look: Look
                 "transition-colors",
                 look === "header"
                   ? "relative flex min-h-11 items-center rounded-control px-1.5 text-sm @min-[44rem]:px-3 @min-[58rem]:px-4 @min-[58rem]:text-base"
-                  : "grid h-full content-center justify-items-center gap-0.5 rounded-full px-0.5 text-center",
+                  : "grid h-full content-center justify-items-center gap-0.5 rounded-full text-center",
                 here ? "text-green" : look === "header" ? "text-text hover:text-green" : "text-muted hover:text-green",
               )}
             >
@@ -58,7 +58,10 @@ function List({ items, look, pathname }: { items: readonly NavItem[]; look: Look
                     ) : null}
                     {item.icon}
                   </span>
-                  <span className={cx("max-w-full truncate text-[min(0.6875rem,3.75vw)] leading-tight", here && "font-bold")}>{item.label}</span>
+                  {/* The room below is for the dots of a final yeh, which the cut would take off. */}
+                  <span className={cx("-my-1 max-w-full truncate py-1 text-[min(0.6875rem,3.5vw)] leading-tight", here && "font-bold")}>
+                    {item.label}
+                  </span>
                 </>
               ) : (
                 <>
