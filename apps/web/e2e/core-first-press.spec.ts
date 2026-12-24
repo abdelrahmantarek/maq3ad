@@ -14,9 +14,19 @@ import { keepButton, onCheckout, openMatch, payButton, tickSeats } from "./ticke
 const real = { config: { demo: false } };
 const main = (page: Page): Locator => page.locator("#main:visible");
 
+/** Types a phone number that is too short, once the field takes real details. */
+async function mistype(field: Locator): Promise<void> {
+  await expect(field).toBeEditable();
+  await field.fill("");
+  await field.pressSequentially("123");
+  await expect(field).toHaveValue("123");
+}
+
 /** A press where the button stands now, the way a hand does it: no second look, no retry. */
 async function press(page: Page, button: Locator): Promise<void> {
   await button.evaluate((node) => node.scrollIntoView({ block: "center", behavior: "instant" }));
+  // The page may still be arriving; from here on nothing but the press itself may move it.
+  await button.click({ trial: true });
   const box = (await button.boundingBox())!;
   const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
   if (isPhone(page)) return page.touchscreen.tap(x, y);
@@ -31,7 +41,7 @@ test.describe("the first press on a form's button counts, right after a field wi
   test("creating an account", async ({ page }) => {
     await seed(page, { user: null, ...real });
     await page.goto("/en/register");
-    await main(page).getByLabel("Phone number").pressSequentially("123");
+    await mistype(main(page).getByLabel("Phone number"));
     await press(page, main(page).getByRole("button", { name: "Create account" }));
     await expect(main(page).getByLabel("Name")).toBeFocused();
     await expect(main(page).getByText("That number isn't valid")).toBeVisible();
@@ -41,7 +51,7 @@ test.describe("the first press on a form's button counts, right after a field wi
     await seed(page, { user: memberOf("en"), ...real });
     await page.goto("/en/account");
     await main(page).getByLabel("Name").fill("");
-    await main(page).getByLabel("Phone number").fill("123");
+    await mistype(main(page).getByLabel("Phone number"));
     await press(page, main(page).getByRole("button", { name: "Save changes" }));
     await expect(main(page).getByLabel("Name")).toBeFocused();
     await expect(main(page).getByText("That number isn't valid")).toBeVisible();
@@ -59,7 +69,7 @@ test.describe("the first press on a form's button counts, right after a field wi
     await seed(page, { user: null, ...real });
     await openPitch(page, "en");
     await hold(page, "en");
-    await main(page).getByLabel(enCommon.contact.phone).pressSequentially("123");
+    await mistype(main(page).getByLabel(enCommon.contact.phone));
     await press(page, main(page).getByRole("button", { name: words.en.toPayment }));
     await expect(main(page).locator("input[name=name]")).toBeFocused();
     await expect(main(page).getByText(enCommon.contact.phoneInvalid)).toBeVisible();
@@ -72,7 +82,7 @@ test.describe("the first press on a form's button counts, right after a field wi
     await keepButton(page, "en").click();
     await main(page).getByRole("link", { name: enTickets.list.checkout }).filter({ visible: true }).click();
     await onCheckout(page, "en");
-    await main(page).getByLabel(enCommon.contact.phone).pressSequentially("123");
+    await mistype(main(page).getByLabel(enCommon.contact.phone));
     await press(page, payButton(page, "en"));
     await expect(main(page).locator("input[name=name]")).toBeFocused();
     await expect(main(page).getByText(enCommon.contact.phoneInvalid)).toBeVisible();
