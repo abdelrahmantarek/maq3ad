@@ -14,9 +14,11 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/admin/package.json apps/admin/
 COPY apps/web/package.json apps/web/
 COPY packages/seatmap/package.json packages/seatmap/
+COPY packages/controls/package.json packages/controls/
 # Fails when a package differs from the lock file instead of quietly taking another one.
 RUN pnpm install --frozen-lockfile --filter "@maq3ad/admin..."
 
+COPY packages/controls packages/controls
 COPY apps/admin apps/admin
 ENV VITE_API_MODE=live
 RUN pnpm --filter "@maq3ad/admin" build

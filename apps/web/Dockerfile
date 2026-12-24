@@ -1,4 +1,4 @@
-# Build from the root of the repository, the seat picker lives in packages/seatmap:
+# Build from the root of the repository, the shared packages live in packages/:
 #   docker build -f apps/web/Dockerfile --network host \
 #     --build-arg NEXT_PUBLIC_SITE_URL=https://… --build-arg API_INTERNAL_URL=http://… \
 #     --build-arg SITE_OPERATOR_NAME=… --build-arg SITE_CONTACT_EMAIL=… --build-arg SITE_HOSTING_COUNTRY=… \
@@ -18,10 +18,12 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/web/package.json apps/web/
 COPY apps/admin/package.json apps/admin/
 COPY packages/seatmap/package.json packages/seatmap/
+COPY packages/controls/package.json packages/controls/
 # Fails when a package differs from the lock file instead of quietly taking another one.
 RUN pnpm install --frozen-lockfile --filter "@maq3ad/web..."
 
 COPY packages/seatmap packages/seatmap
+COPY packages/controls packages/controls
 COPY apps/web apps/web
 
 ARG NEXT_PUBLIC_SITE_URL

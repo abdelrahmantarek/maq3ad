@@ -16,7 +16,7 @@ const nextConfig: NextConfig = {
     // Our own pictures only: nothing is fetched from another address.
     remotePatterns: [],
   },
-  transpilePackages: ["@maq3ad/seatmap"],
+  transpilePackages: ["@maq3ad/seatmap", "@maq3ad/controls"],
   turbopack: {
     rules: {
       "*.css": {

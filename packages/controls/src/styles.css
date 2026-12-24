@@ -1,0 +1,403 @@
+/*
+ * Looks of the shared controls: the list under a field, the sheet it becomes on a phone, and
+ * the phone number with its country. Colours and shapes come from the application through
+ * the --mqc-* variables; the values written here only show when an application sets none.
+ *
+ *   --mqc-surface   background of the list          --mqc-line     its border and dividers
+ *   --mqc-text      its text                        --mqc-muted    secondary text and icons
+ *   --mqc-accent    the chosen row and its tick     --mqc-hover    the row the pointer is on
+ *   --mqc-overlay   what dims the page under a sheet
+ *   --mqc-shadow    --mqc-radius    --mqc-row-radius    --mqc-sheet-radius
+ */
+
+.mqc-root {
+  position: relative;
+  display: block;
+  min-width: 0;
+}
+
+/* ------------------------------------------------------------- the button */
+
+.mqc-trigger {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  text-align: start;
+  cursor: pointer;
+}
+
+.mqc-trigger:disabled,
+.mqc-country:disabled {
+  cursor: not-allowed;
+}
+
+.mqc-value {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mqc-chevron {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  color: var(--mqc-muted, currentColor);
+}
+
+/* --------------------------------------------------- the list and the sheet */
+
+.mqc-panel {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  flex-direction: column;
+  border: 1px solid var(--mqc-line, rgb(100 116 139 / 0.3));
+  background: var(--mqc-surface, Canvas);
+  color: var(--mqc-text, CanvasText);
+  font-size: 0.9375rem;
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: normal;
+  text-align: start;
+  white-space: normal;
+}
+
+.mqc-pop {
+  position: fixed;
+  inset: auto;
+  border-radius: var(--mqc-radius, 0.75rem);
+  box-shadow: var(--mqc-shadow, 0 24px 60px -20px rgb(15 23 42 / 0.45));
+  opacity: 0;
+  scale: 0.96;
+  translate: 0 -0.375rem;
+  transform-origin: top center;
+  transition:
+    opacity 140ms ease-out,
+    scale 140ms ease-out,
+    translate 140ms ease-out,
+    overlay 140ms allow-discrete,
+    display 140ms allow-discrete;
+}
+
+.mqc-pop[data-side="top"] {
+  translate: 0 0.375rem;
+  transform-origin: bottom center;
+}
+
+.mqc-pop:popover-open {
+  display: flex;
+  opacity: 1;
+  scale: 1;
+  translate: 0 0;
+}
+
+@starting-style {
+  .mqc-pop:popover-open {
+    opacity: 0;
+    scale: 0.96;
+    translate: 0 -0.375rem;
+  }
+}
+
+.mqc-sheet {
+  position: fixed;
+  inset: auto 0 0;
+  width: min(100%, 40rem);
+  max-width: 100%;
+  height: auto;
+  max-height: 85vh;
+  max-height: min(85dvh, 44rem);
+  margin-inline: auto;
+  border-width: 1px 0 0;
+  border-radius: var(--mqc-sheet-radius, 1rem) var(--mqc-sheet-radius, 1rem) 0 0;
+  box-shadow: 0 -16px 48px -20px rgb(0 0 0 / 0.5);
+  font-size: 1rem;
+  translate: 0 100%;
+  transition:
+    translate 300ms cubic-bezier(0.22, 0.8, 0.3, 1),
+    overlay 300ms allow-discrete,
+    display 300ms allow-discrete;
+}
+
+.mqc-sheet[data-tall] {
+  height: 80vh;
+  height: min(80svh, 40rem);
+}
+
+.mqc-sheet[open] {
+  display: flex;
+  translate: 0 0;
+}
+
+@starting-style {
+  .mqc-sheet[open] {
+    translate: 0 100%;
+  }
+}
+
+.mqc-sheet::backdrop {
+  background: transparent;
+  transition:
+    background-color 300ms ease-out,
+    overlay 300ms allow-discrete,
+    display 300ms allow-discrete;
+}
+
+.mqc-sheet[open]::backdrop {
+  background: var(--mqc-overlay, rgb(0 0 0 / 0.3));
+}
+
+@starting-style {
+  .mqc-sheet[open]::backdrop {
+    background: transparent;
+  }
+}
+
+/* The page under a sheet stays where it is. */
+html:has(.mqc-sheet:modal) {
+  overflow: hidden;
+}
+
+.mqc-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-block: 0.5rem;
+  padding-inline: 1rem 0.5rem;
+  border-bottom: 1px solid var(--mqc-line, rgb(100 116 139 / 0.3));
+}
+
+.mqc-heading {
+  min-width: 0;
+}
+
+.mqc-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.mqc-description {
+  margin: 0.125rem 0 0;
+  color: var(--mqc-muted, GrayText);
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+.mqc-close {
+  display: grid;
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--mqc-muted, GrayText);
+  cursor: pointer;
+}
+
+.mqc-close svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.mqc-close:hover {
+  background: var(--mqc-hover, rgb(100 116 139 / 0.16));
+  color: var(--mqc-text, CanvasText);
+}
+
+.mqc-search {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5rem;
+  padding-inline: 0.875rem;
+  border-bottom: 1px solid var(--mqc-line, rgb(100 116 139 / 0.3));
+}
+
+/* The box has no frame of its own: the line under it shows where the keyboard is. */
+.mqc-search:focus-within {
+  box-shadow: inset 0 -2px 0 var(--mqc-accent, Highlight);
+}
+
+.mqc-search-icon {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  color: var(--mqc-muted, GrayText);
+}
+
+.mqc-search-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.mqc-search-input:focus,
+.mqc-search-input:focus-visible {
+  outline: none;
+}
+
+.mqc-search-input::placeholder {
+  color: var(--mqc-muted, GrayText);
+  opacity: 1;
+}
+
+.mqc-sheet .mqc-search-input {
+  height: 3rem;
+}
+
+.mqc-list {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 0.375rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  outline-offset: -2px;
+}
+
+.mqc-list[hidden] {
+  display: none;
+}
+
+.mqc-sheet .mqc-list {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+.mqc-option {
+  display: flex;
+  min-height: 2.5rem;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--mqc-row-radius, 0.5rem);
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.mqc-sheet .mqc-option {
+  min-height: 3rem;
+  gap: 0.75rem;
+}
+
+.mqc-option[data-active] {
+  background: var(--mqc-hover, rgb(100 116 139 / 0.16));
+}
+
+.mqc-option[aria-selected="true"] {
+  color: var(--mqc-accent, inherit);
+  font-weight: 600;
+}
+
+.mqc-option[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.mqc-option-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.mqc-tick {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  opacity: 0;
+}
+
+.mqc-option[aria-selected="true"] .mqc-tick {
+  opacity: 1;
+}
+
+.mqc-empty {
+  margin: 0;
+  padding: 1.5rem 1rem;
+  color: var(--mqc-muted, GrayText);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+/* ------------------------------------------------------- the phone number */
+
+.mqc-phone {
+  display: flex;
+  min-width: 0;
+  align-items: stretch;
+}
+
+.mqc-country {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.375rem;
+  cursor: pointer;
+}
+
+.mqc-number {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+}
+
+/* The two halves touch: the one in use shows its whole outline above the other. */
+.mqc-country:focus-visible,
+.mqc-number:focus-visible {
+  position: relative;
+  z-index: 1;
+}
+
+.mqc-flag {
+  display: block;
+  flex: none;
+  width: 1.875rem;
+  height: 1.25rem;
+  overflow: hidden;
+  border-radius: 0.1875rem;
+  background: var(--mqc-hover, rgb(100 116 139 / 0.16));
+  box-shadow: 0 0 0 1px var(--mqc-line, rgb(100 116 139 / 0.3));
+}
+
+.mqc-flag svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.mqc-dial {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  unicode-bidi: isolate;
+}
+
+.mqc-option .mqc-dial {
+  color: var(--mqc-muted, GrayText);
+  font-weight: 400;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mqc-pop,
+  .mqc-sheet,
+  .mqc-sheet::backdrop {
+    transition-duration: 0s;
+  }
+}

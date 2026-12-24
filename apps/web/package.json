@@ -12,6 +12,7 @@
     "e2e": "playwright test"
   },
   "dependencies": {
+    "@maq3ad/controls": "workspace:*",
     "@maq3ad/seatmap": "workspace:*",
     "next": "16.5.3",
     "react": "19.3.1",
