@@ -21,11 +21,11 @@ const auth: typeof ar = {
     passwordHint: "At least 8 characters, with a letter and a digit.",
   },
   demo: {
-    title: "Please don't enter real details",
-    body: "This is a demo site. Use the sample data provided, and an address on example.com only.",
-    fill: "Fill in sample details",
-    filled: "We filled in a sample e-mail and password. Keep them if you want to sign in later: this demo can't reset a password.",
-    locked: "A fixed sample value; nothing else is stored.",
+    title: "Your details are ready",
+    body: "The name and phone are filled in, so your real details aren't needed. The address has to be on example.com.",
+    fill: "Fill in e-mail and password",
+    filled: "We filled in an e-mail and a password. Keep them to sign in later: a password can't be reset at the moment.",
+    locked: "A ready-made value; nothing else is stored.",
     passwordWarning: "Don't use a password you use anywhere else.",
   },
   login: {
@@ -59,8 +59,8 @@ const auth: typeof ar = {
     again: "Try another address",
     back: "Back to sign in",
     demo: {
-      lead: "This demo doesn't send e-mail, so a password can't be reset here.",
-      title: "Start with a new demo account",
+      lead: "Resetting a password by e-mail isn't available at the moment.",
+      title: "Start with a new account",
       body: "If you have forgotten your password, create a new account. Bookings of the old one don't move to it.",
       action: "Create a new account",
     },
@@ -77,7 +77,7 @@ const auth: typeof ar = {
     badBody: "It may have been used already or have expired. Ask for a new one.",
     request: "Ask for a new link",
     startOver: "Create a new account",
-    badBodyDemo: "It may have been used already or have expired. This demo doesn't send e-mail, so there won't be another one. If you have forgotten your password, create a new demo account.",
+    badBodyDemo: "It may have been used already or have expired. E-mail isn't available at the moment, so there won't be another one. If you have forgotten your password, create a new account.",
   },
   verify: {
     title: "Confirm your e-mail",
@@ -89,7 +89,7 @@ const auth: typeof ar = {
     toAccount: "Go to my account",
     badTitle: "This link doesn't work",
     badBody: "It may have been used already or have expired. Ask for a new one from your account page.",
-    badBodyDemo: "It may have been used already or have expired. This demo doesn't send e-mail, so there won't be another one. Your account and bookings work without it.",
+    badBodyDemo: "It may have been used already or have expired. E-mail isn't available at the moment, so there won't be another one. Your account and bookings work without it.",
   },
   signedIn: {
     title: "You're signed in",
@@ -98,8 +98,8 @@ const auth: typeof ar = {
     account: "My account",
   },
   mailbox: {
-    title: "Demo mailbox",
-    body: "This message would have been e-mailed:",
+    title: "Mailbox",
+    body: "A message to:",
     resetPassword: "Open the new password link",
     verifyEmail: "Open the confirmation link",
   },
@@ -125,7 +125,7 @@ const auth: typeof ar = {
     required: "This field is required.",
     nameTooLong: "This name is too long.",
     emailInvalid: "Enter a valid address, such as name@example.com",
-    emailDemoOnly: "The demo only accepts addresses on example.com.",
+    emailDemoOnly: "For now we only accept addresses on example.com.",
     phoneInvalid: "That number isn't valid. Choose the country, then write the number as it is written there.",
     passwordTooShort: "The password is shorter than 8 characters.",
     passwordTooLong: "The password is longer than 128 characters.",
@@ -135,7 +135,7 @@ const auth: typeof ar = {
   },
   errors: {
     emailTaken: "An account can't be created with this e-mail. If you have one, sign in or reset your password.",
-    emailTakenDemo: "An account can't be created with this e-mail. If you have one, sign in, or use another sample address.",
+    emailTakenDemo: "An account can't be created with this e-mail. If you have one, sign in, or use another address.",
   },
 };
 

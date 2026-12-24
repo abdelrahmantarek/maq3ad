@@ -97,7 +97,7 @@ export function RegisterForm() {
     <div className="grid grid-cols-1 gap-5 md:gap-6">
       {demo ? (
         <Notice
-          tone="warn"
+          tone="info"
           title={t.demo.title}
           action={
             <Button

@@ -74,7 +74,7 @@ export function LoginForm() {
       <OtherWay question={t.login.noAccount} to="/register">
         {t.login.register}
       </OtherWay>
-      {demo ? <p className="text-center text-xs text-muted">{t.demo.body}</p> : null}
+      {demo ? <p className="text-center text-xs text-muted">{t.problems.emailDemoOnly}</p> : null}
     </div>
   );
 }
