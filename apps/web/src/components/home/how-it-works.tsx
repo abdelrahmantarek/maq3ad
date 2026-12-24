@@ -1,52 +1,77 @@
+import type { CSSProperties, ReactNode } from "react";
+import { Card } from "@/components/ui/card";
+import { PitchIcon, TagIcon, TicketIcon } from "@/components/ui/icons";
 import { Section } from "@/components/ui/page";
 import type { Dictionary, Locale } from "@/i18n";
-import { cx } from "@/lib/cx";
 import { formatNumber } from "@/lib/format";
 import { statedRules } from "@/lib/legal";
 import { fill } from "@/lib/text";
 
-/** The four steps as a row of numbered seats; the last one, the booked one, is lit. */
-export function HowItWorks({ locale, t }: { locale: Locale; t: Dictionary["home"]["how"] }) {
-  const values = { holdMinutes: formatNumber(statedRules.holdMinutes, locale) };
-  return (
-    <Section id="how" title={t.title}>
-      <ol role="list" className="grid gap-7 md:grid-cols-2 md:gap-x-8 md:gap-y-10 lg:grid-cols-4">
-        {t.steps.map((step, index) => (
-          <li key={index} className="grid grid-cols-[auto_1fr] gap-x-4 lg:block">
-            <div className="lg:mb-5 lg:border-b-4 lg:border-surface-2">
-              <NumberedSeat number={formatNumber(index + 1, locale)} lit={index === t.steps.length - 1} />
-            </div>
-            <div className="grid content-start gap-1">
-              <h3 className="text-lg">{fill(step.title, values)}</h3>
-              <p className="max-w-88 text-sm text-muted">{fill(step.text, values)}</p>
-            </div>
-          </li>
-        ))}
-      </ol>
-    </Section>
-  );
-}
+type Texts = Dictionary["home"]["how"];
 
-function NumberedSeat({ number, lit }: { number: string; lit: boolean }) {
+const place = (index: number) => ({ "data-reveal": "up", style: { "--i": index } as CSSProperties });
+
+/** The steps of each kind of booking in a card of its own, then what holds for both. */
+export function HowItWorks({ locale, t }: { locale: Locale; t: Texts }) {
+  const values = {
+    holdMinutes: formatNumber(statedRules.holdMinutes, locale),
+    ticketHours: formatNumber(statedRules.ticketCancelHours, locale),
+    pitchHours: formatNumber(statedRules.pitchCancelHours, locale),
+  };
+  const icons: Record<keyof Texts["rules"], ReactNode> = {
+    tickets: <TicketIcon />,
+    pitches: <PitchIcon />,
+    fees: <TagIcon />,
+  };
   return (
-    <svg viewBox="0 0 56 58" aria-hidden="true" focusable="false" className="w-14 lg:w-18">
-      <path
-        d="M11 36V13a9 9 0 0 1 9-9h16a9 9 0 0 1 9 9v23z"
-        className={lit ? "fill-accent-hover" : "fill-surface-3"}
-      />
-      <path
-        d="M3 29a3.5 3.5 0 0 1 7 0v8h36v-8a3.5 3.5 0 0 1 7 0v11a8 8 0 0 1-8 8H11a8 8 0 0 1-8-8z"
-        className={lit ? "fill-accent" : "fill-surface-2"}
-      />
-      <path d="M12 48h5v10h-5zM39 48h5v10h-5z" className={lit ? "fill-accent" : "fill-surface-2"} />
-      <text
-        x="28"
-        y="27"
-        textAnchor="middle"
-        className={cx("text-[1.125rem] font-bold", lit ? "fill-accent-ink" : "fill-text")}
-      >
-        {number}
-      </text>
-    </svg>
+    <Section id="how" title={t.title} reveal>
+      <div className="grid gap-2.5 md:gap-5">
+        <div className="grid gap-2.5 md:grid-cols-2 md:gap-5">
+          {[t.seat, t.pitch].map((way, index) => (
+            <div key={index} className="grid" {...place(index)}>
+              <Card>
+                <h3 className="text-lg text-green">{way.title}</h3>
+                <ol role="list" className="mt-1 grid divide-y divide-dashed divide-line">
+                  {way.steps.map((step, number) => (
+                    <li key={number} className="flex gap-2.5 py-2.5 last:pb-0 md:gap-3.5 md:py-3.5">
+                      <span
+                        aria-hidden="true"
+                        className="grid size-6 shrink-0 place-items-center rounded-full bg-accent-soft text-sm font-bold text-green md:size-8.5 md:text-base"
+                      >
+                        {formatNumber(number + 1, locale)}
+                      </span>
+                      <div className="grid gap-0.5">
+                        <h4 className="text-base">{fill(step.title, values)}</h4>
+                        <p className="text-sm text-muted">{fill(step.text, values)}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              </Card>
+            </div>
+          ))}
+        </div>
+        <div {...place(2)}>
+          <Card padded={false} className="px-3 md:px-5">
+            <ul className="grid divide-dashed divide-line max-lg:divide-y lg:grid-cols-3 lg:divide-x">
+              {(Object.keys(icons) as (keyof typeof icons)[]).map((rule) => (
+                <li key={rule} className="flex gap-2.5 py-2.5 md:gap-3.5 md:py-4 lg:px-5 lg:py-6 lg:first:ps-0 lg:last:pe-0">
+                  <span
+                    aria-hidden="true"
+                    className="grid size-7.5 shrink-0 place-items-center rounded-full bg-accent-soft text-green md:size-10.5 [&_svg]:size-4 md:[&_svg]:size-5"
+                  >
+                    {icons[rule]}
+                  </span>
+                  <div className="grid content-start gap-0.5">
+                    <h3 className="text-base">{t.rules[rule].title}</h3>
+                    <p className="text-sm text-muted">{fill(t.rules[rule].text, values)}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        </div>
+      </div>
+    </Section>
   );
 }

@@ -1,5 +1,7 @@
 "use client";
 
+import { settle } from "@/components/motion/play";
+import { useTurn } from "@/components/motion/use-motion";
 import { cx } from "@/lib/cx";
 import { formatNumber } from "@/lib/format";
 import { useLocale, useMessages } from "@/lib/messages";
@@ -17,11 +19,13 @@ type Props = {
   byDay: ReadonlyMap<string, readonly ScheduleItem[]>;
   now: number;
   nextId?: string;
+  /** The week's bookings are still on their way. */
+  waiting: boolean;
 };
 
 /** Phones: a strip of the week, the chosen day in full and the rest of the week under it. */
 export function WeekView(props: Props) {
-  const { calendar, byDay, now, nextId } = props;
+  const { calendar, byDay, now, nextId, waiting } = props;
   const others = weekDates(calendar.date).filter(
     (day) => day !== calendar.date && (byDay.get(day)?.length ?? 0) > 0,
   );
@@ -36,6 +40,7 @@ export function WeekView(props: Props) {
           calendar={calendar}
           nextId={nextId}
           highlight
+          waiting={waiting}
         />
         {others.map((day) => (
           <DayAgenda key={day} date={day} items={byDay.get(day) ?? []} now={now} calendar={calendar} nextId={nextId} />
@@ -60,9 +65,11 @@ function WeekStrip({ calendar, byDay }: Props) {
   const locale = useLocale();
   const t = useMessages("schedule").calendar;
   const labelOf = useDayLabel(calendar);
+  const days = weekDates(calendar.date);
+  const page = useTurn<HTMLUListElement>(days[0] ?? null);
   return (
-    <ul aria-label={t.week} className="grid grid-cols-7 gap-1 sm:gap-2">
-      {weekDates(calendar.date).map((day) => {
+    <ul ref={page} aria-label={t.week} className="grid grid-cols-7 gap-1 sm:gap-2">
+      {days.map((day) => {
         const items = byDay.get(day) ?? [];
         const summary = summarize(items);
         const selected = day === calendar.date;
@@ -74,9 +81,12 @@ function WeekStrip({ calendar, byDay }: Props) {
               aria-pressed={selected}
               aria-current={day === calendar.today ? "date" : undefined}
               aria-label={labelOf(day, items)}
-              onClick={() => calendar.goTo(day)}
+              onClick={(event) => {
+                settle(event.currentTarget);
+                calendar.goTo(day);
+              }}
               className={cx(
-                "grid min-h-16 w-full justify-items-center gap-0.5 rounded-seat border py-2 transition-colors",
+                "grid min-h-16 w-full justify-items-center gap-0.5 rounded-seat border py-2 press",
                 selected
                   ? "border-accent bg-accent-soft"
                   : "border-line-soft bg-surface hover:border-line hover:bg-surface-2",
@@ -92,9 +102,9 @@ function WeekStrip({ calendar, byDay }: Props) {
                 {tile.day}
               </span>
               <span aria-hidden="true" className="flex h-1.5 gap-1">
-                {summary.matches > 0 ? <span className="size-1.5 rounded-full bg-accent-hover" /> : null}
-                {summary.pitches > 0 ? <span className="size-1.5 rounded-full bg-pitch-text" /> : null}
-                {summary.attention ? <span className="size-1.5 rounded-full bg-warn" /> : null}
+                {summary.matches > 0 ? <span className="arrive size-1.5 rounded-full bg-accent-hover" /> : null}
+                {summary.pitches > 0 ? <span className="arrive size-1.5 rounded-full bg-pitch-text" /> : null}
+                {summary.attention ? <span className="arrive size-1.5 rounded-full bg-warn" /> : null}
               </span>
             </button>
           </li>
@@ -108,9 +118,11 @@ function WeekStrip({ calendar, byDay }: Props) {
 function WeekColumns({ calendar, byDay, now, nextId }: Props) {
   const locale = useLocale();
   const labelOf = useDayLabel(calendar);
+  const days = weekDates(calendar.date);
+  const page = useTurn<HTMLUListElement>(days[0] ?? null);
   return (
-    <ul className="hidden min-h-96 grid-cols-7 overflow-hidden rounded-card border border-line-soft bg-surface lg:grid">
-      {weekDates(calendar.date).map((day) => {
+    <ul ref={page} className="hidden min-h-96 grid-cols-7 overflow-hidden rounded-card border border-line-soft bg-surface lg:grid">
+      {days.map((day) => {
         const items = byDay.get(day) ?? [];
         const isToday = day === calendar.today;
         const line = isToday ? nowIndex(items, now) : -1;
@@ -124,7 +136,7 @@ function WeekColumns({ calendar, byDay, now, nextId }: Props) {
               aria-label={labelOf(day, items)}
               onClick={() => calendar.goTo(day)}
               className={cx(
-                "flex items-center justify-center gap-2 border-b border-line-soft py-2.5 -outline-offset-2 transition-colors",
+                "flex items-center justify-center gap-2 border-b border-line-soft py-2.5 -outline-offset-2 press",
                 day === calendar.date ? "bg-accent-soft" : "hover:bg-surface-2",
               )}
             >

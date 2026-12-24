@@ -137,16 +137,16 @@ test.describe("checkout", () => {
     const checkout = page.url();
     await chooseOption(playersField(page), "6");
     await page.clock.fastForward(120_000);
-    await expect(page.getByRole("timer")).toHaveText(/٠٧:/);
+    await expect(page.getByRole("timer")).toHaveText(/07:/);
     await page.reload();
-    await expect(page.getByRole("timer")).toHaveText(/٠٧:/);
+    await expect(page.getByRole("timer")).toHaveText(/07:/);
     await expect(nativeOf(playersField(page))).toHaveValue("6");
 
     await toPayment(page, "ar");
     await page.clock.fastForward(60_000);
     await page.reload();
     await expect(payButton(page, "ar")).toBeVisible();
-    await expect(page.getByRole("timer")).toHaveText(/٠٣:/);
+    await expect(page.getByRole("timer")).toHaveText(/03:/);
     expect(page.url()).toBe(checkout);
 
     await payButton(page, "ar").click();
@@ -188,7 +188,7 @@ test.describe("checkout", () => {
     await openPitch(page, "ar");
     await hold(page, "ar");
     await toPayment(page, "ar");
-    await expect(page.getByRole("heading", { name: "الدفع التجريبي" })).toBeFocused();
+    await expect(page.getByRole("heading", { name: "تأكيد الحجز" })).toBeFocused();
     await expectWithinReach(payButton(page, "ar"));
 
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
@@ -207,7 +207,7 @@ test.describe("checkout", () => {
     await page.goto("/en/pitches");
     await page.goto(checkout);
     await expect(payButton(page, "en")).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Demo payment" })).not.toBeFocused();
+    await expect(page.getByRole("heading", { name: "Confirm your booking" })).not.toBeFocused();
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
   });
 
@@ -216,7 +216,7 @@ test.describe("checkout", () => {
     await hold(page, "en");
     await toPayment(page, "en");
     await page.getByRole("button", { name: words.en.decline }).click();
-    await expect(page.getByText("The demo payment was declined")).toBeVisible();
+    await expect(page.getByText("The booking was not confirmed")).toBeVisible();
     expect((await stored(page))[0]).toMatchObject({ status: "pendingPayment", payment: { attempts: 1 } });
     await payButton(page, "en").evaluate((button: HTMLButtonElement) => {
       button.click();
@@ -324,7 +324,7 @@ test.describe("a confirmed booking", () => {
     await page.getByRole("button", { name: words.en.cancel }).click();
     await dialog.getByRole("button", { name: words.en.cancelConfirm }).click();
     await expect(page.getByRole("heading", { level: 1, name: "This booking was cancelled" })).toBeVisible();
-    await expect(page.getByText(`The whole amount was refunded: ${total} (demo).`)).toBeVisible();
+    await expect(page.getByText(`Value of the cancelled booking: ${total}.`)).toBeVisible();
     await expect(page.getByRole("button", { name: words.en.cancel })).toHaveCount(0);
   });
 

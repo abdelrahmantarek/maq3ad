@@ -17,10 +17,10 @@ describe("time left in words", () => {
 
   it("uses the Arabic counted noun each number asks for", () => {
     const left = (ms: number) => timeLeftText(ms, 0, ar.units, "ar");
-    expect(left(2 * HOUR + 5 * MINUTE)).toBe("ساعتان و٥ دقائق");
+    expect(left(2 * HOUR + 5 * MINUTE)).toBe("ساعتان و5 دقائق");
     expect(left(DAY)).toBe("يوم");
-    expect(left(3 * DAY)).toBe("٣ أيام");
-    expect(left(11 * DAY)).toBe("١١ يومًا");
-    expect(left(100 * DAY)).toBe("١٠٠ يوم");
+    expect(left(3 * DAY)).toBe("3 أيام");
+    expect(left(11 * DAY)).toBe("11 يومًا");
+    expect(left(100 * DAY)).toBe("100 يوم");
   });
 });

@@ -2,6 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { rememberPaid } from "@/components/booking/just-paid";
+import { useSlidingThumb } from "@/components/motion/use-motion";
 import { HoldTimer } from "@/components/booking/hold-timer";
 import { Button, LinkButton } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -36,6 +38,7 @@ export function PitchCheckout({ bookingId }: { bookingId: string }) {
   const router = useRouter();
   const state = useBooking(bookingId);
   const { booking } = state;
+  const [waited] = useState(booking === null);
   const step = booking ? checkoutStep(booking.status) : null;
   /** The step this page opened on. Any other one came later, and has to be brought on screen. */
   const [opened, setOpened] = useState(step);
@@ -53,6 +56,7 @@ export function PitchCheckout({ bookingId }: { bookingId: string }) {
 
   /** The paid booking is read first, so its page never opens on the unpaid one. */
   async function openPaid() {
+    rememberPaid(bookingId);
     if (await state.reload()) return;
     rememberBooking(null);
     router.replace(localePath(locale, bookingPath(bookingId)));
@@ -60,7 +64,7 @@ export function PitchCheckout({ bookingId }: { bookingId: string }) {
 
   const deadline = unpaidDeadline(booking);
   return (
-    <div className="grid gap-6">
+    <div className={cx("grid gap-6", waited && "arrive")}>
       <Steps current={step} />
       {deadline ? (
         <HoldTimer kind={step === "details" ? "hold" : "payment"} expiresAt={deadline} onExpire={state.settle} />
@@ -110,8 +114,9 @@ function PriceChange({ booking }: { booking: PitchBooking }) {
 function Steps({ current }: { current: "details" | "payment" }) {
   const t = useMessages("pitches").checkout;
   const at = current === "details" ? 0 : 1;
+  const row = useSlidingThumb<HTMLOListElement>(current);
   return (
-    <ol aria-label={t.steps} className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+    <ol ref={row} aria-label={t.steps} className="isolate flex flex-wrap gap-x-5 gap-y-2 text-sm">
       {[t.stepDetails, t.stepPayment, t.stepDone].map((label, index) => (
         <li
           key={label}
@@ -121,12 +126,15 @@ function Steps({ current }: { current: "details" | "payment" }) {
           <span
             aria-hidden="true"
             className={cx(
-              "grid size-6 place-items-center rounded-seat text-xs",
+              "relative grid size-6 place-items-center rounded-seat text-xs transition-colors",
               index < at && "bg-accent-soft text-accent-text",
-              index === at && "bg-accent text-accent-ink",
+              index === at && "text-accent-ink",
               index > at && "border border-line",
             )}
           >
+            {index === at ? (
+              <span data-thumb="" className="absolute inset-0 -z-1 rounded-seat bg-accent" />
+            ) : null}
             {index < at ? <CheckIcon className="size-3.5" /> : <span className="size-1.5 rounded-full bg-current" />}
           </span>
           {label}

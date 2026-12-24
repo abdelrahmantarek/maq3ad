@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { formatLocale } from "@/i18n/config";
 import { areas, pitches, summaryOf } from "../api/mock-catalogue";
 import { dayOf } from "../api/mock-schedule";
 import type { AvailabilityDay } from "../api/types";
@@ -79,10 +80,10 @@ describe("opening hours and peak times", () => {
 
   it("writes weekdays and times in the page's language", () => {
     expect(weekdayName(0, "en-GB")).toBe("Sunday");
-    expect(weekdayName(5, "ar-EG")).toBe("الجمعة");
+    expect(weekdayName(5, formatLocale.ar)).toBe("الجمعة");
     expect(clockLabel("17:00", "en-GB")).toBe("17:00");
     expect(clockLabel("24:00", "en-GB")).toBe("0:00");
-    expect(clockLabel("08:00", "ar-EG")).toContain("٨:٠٠");
+    expect(clockLabel("08:00", formatLocale.ar)).toContain("8:00");
   });
 });
 

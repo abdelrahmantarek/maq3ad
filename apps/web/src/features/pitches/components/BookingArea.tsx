@@ -114,7 +114,7 @@ export function BookingArea({ pitch, children }: { pitch: PitchDetail; children:
         startLeaving(() => {
           // The choice is now a booking: coming back must not find it still chosen.
           setSelection(null);
-          router.push(localePath(locale, checkoutPath(booking.id)));
+          router.push(localePath(locale, checkoutPath(booking.id)), { transitionTypes: ["forward"] });
         });
       });
     } catch (error) {
@@ -181,7 +181,7 @@ export function BookingArea({ pitch, children }: { pitch: PitchDetail; children:
         ) : null}
 
         {data && day ? (
-          <>
+          <div className="arrive grid gap-4">
             <DayStrip days={data.days} selected={day.date} onSelect={selectDay} />
             {loadError ? (
               <Notice
@@ -210,10 +210,10 @@ export function BookingArea({ pitch, children }: { pitch: PitchDetail; children:
               day={day}
               timeZone={zone}
               currency={pitch.currency}
-              isSelected={(slot) => slots.includes(slot)}
+              selected={slots}
               onTap={tap}
             />
-          </>
+          </div>
         ) : closed ? (
           <div role="status">
             <EmptyState
@@ -258,10 +258,12 @@ export function BookingArea({ pitch, children }: { pitch: PitchDetail; children:
       <div className="min-w-0">{children}</div>
 
       <ActionBar className={closed ? "hidden" : "md:hidden"}>
+        {/* The bar has something to do now: a light passes along its edge, once. */}
         <div className="flex items-center justify-between gap-4">
           <p className="grid text-sm text-muted">
             <span>{slots.length > 0 ? plural(locale, slots.length, t.hours) : t.price.from}</span>
             <Price
+              rolling
               minor={slots.length > 0 ? selectionTotal(slots) : pitch.fromTotalMinor}
               currency={pitch.currency}
               locale={locale}
@@ -270,7 +272,7 @@ export function BookingArea({ pitch, children }: { pitch: PitchDetail; children:
             <span className="text-xs">{t.summary.feeIncluded}</span>
           </p>
           {slots.length > 0 ? (
-            <Button busy={working} onClick={book}>
+            <Button busy={working} onClick={book} className="pick">
               {working ? t.summary.booking : t.summary.book}
             </Button>
           ) : (

@@ -1,5 +1,5 @@
 import type { Locale } from "@/i18n/config";
-import { formatInstant } from "@/lib/format";
+import { formatInstant, siteDigits } from "@/lib/format";
 import { fill } from "@/lib/text";
 import type { MatchSummary } from "../api/types";
 
@@ -10,10 +10,10 @@ export function matchName(match: Pick<MatchSummary, "home" | "away">, locale: Lo
   return fill(t.versus, { home: match.home.name[locale], away: match.away.name[locale] });
 }
 
-/** "Silver Palm Cup, final", or the competition alone. */
+/** "Silver Palm Cup, final", or the competition alone. A round's number is written in the site's digits. */
 export function roundName(match: Pick<MatchSummary, "competition" | "round">, locale: Locale, t: Texts): string {
   const competition = match.competition.name[locale];
-  return match.round ? fill(t.roundOf, { competition, round: match.round[locale] }) : competition;
+  return match.round ? fill(t.roundOf, { competition, round: siteDigits(match.round[locale]) }) : competition;
 }
 
 /** "Grand Oasis Stadium, Riyadh" */

@@ -22,14 +22,12 @@ export function EmptyState({
   return (
     <div
       className={cx(
-        "grid content-center justify-items-center gap-3 rounded-card border border-dashed border-line px-5 py-10 text-center md:py-14",
+        "arrive grid content-center justify-items-center gap-2 rounded-card border border-line bg-surface px-4 py-7 text-center shadow-raised md:gap-3 md:px-5 md:py-13",
         className,
       )}
     >
       {icon ? (
-        <span className="mb-1 grid size-14 place-items-center rounded-seat bg-surface-2 text-accent-text [&_svg]:size-7">
-          {icon}
-        </span>
+        <span className="stamp mb-1 text-accent-bright [&_svg]:size-10 md:[&_svg]:size-13 [&_svg]:stroke-[1.4]">{icon}</span>
       ) : null}
       <Heading className="text-xl">{title}</Heading>
       {children ? <div className="max-w-prose text-sm text-muted">{children}</div> : null}

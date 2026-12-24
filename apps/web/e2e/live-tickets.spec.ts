@@ -58,7 +58,7 @@ for (const [n, lang] of (["ar", "en"] as Lang[]).entries()) {
     expect(await amount(total(page, lang))).toBe(2 * each);
     await fillCheckout(page, lang);
     await declineButton(page, lang).click();
-    await expect(main(page).getByText(t.common.pay.declinedTitle)).toBeVisible();
+    await expect(main(page).getByText(t.common.confirm.declinedTitle)).toBeVisible();
     // One deadline at a time: the bar of unpaid bookings leaves the checkout alone.
     await expect(page.getByRole("timer").filter({ visible: true })).toHaveCount(1);
 

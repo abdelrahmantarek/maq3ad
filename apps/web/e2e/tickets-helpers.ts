@@ -203,9 +203,9 @@ export async function onCheckout(page: Page, lang: Lang): Promise<void> {
 }
 
 export const payButton = (page: Page, lang: Lang): Locator =>
-  main(page).getByRole("button", { name: like(texts[lang].common.pay.button) });
+  main(page).getByRole("button", { name: like(texts[lang].common.confirm.button) });
 export const declineButton = (page: Page, lang: Lang): Locator =>
-  main(page).getByRole("button", { name: texts[lang].common.pay.decline });
+  main(page).getByRole("button", { name: texts[lang].common.confirm.decline });
 
 export async function acceptTerms(page: Page): Promise<void> {
   await main(page).getByRole("checkbox").first().check();

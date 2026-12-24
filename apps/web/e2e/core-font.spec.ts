@@ -27,10 +27,10 @@ for (const path of ["/ar", "/ar/matches", "/ar/pitches", "/ar/terms", "/en/match
         for (const entry of list.getEntries()) total += (entry as PerformanceEntry & { value: number }).value;
       }).observe({ type: "layout-shift" });
       const before = performance.now();
-      while (!document.fonts.check("16px Alexandria", "سلام abc") && performance.now() - before < 10_000)
+      while (!document.fonts.check('16px "IBM Plex Sans Arabic"', "سلام abc") && performance.now() - before < 10_000)
         await new Promise((resolve) => setTimeout(resolve, 50));
       await new Promise((resolve) => setTimeout(resolve, 500));
-      return { total, arrived: document.fonts.check("16px Alexandria", "سلام abc") };
+      return { total, arrived: document.fonts.check('16px "IBM Plex Sans Arabic"', "سلام abc") };
     });
     release();
     const { total, arrived } = await moved;

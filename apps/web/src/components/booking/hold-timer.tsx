@@ -43,12 +43,12 @@ function Timer({ expiresAt, kind, onExpire, expiredAction, compact = false, clas
     <div
       className={cx(
         "flex items-center gap-2.5 text-sm",
-        !compact && "justify-between rounded-card border border-accent-line bg-accent-soft px-4 py-2.5",
+        !compact && "min-h-11 justify-between rounded-control border border-line-strong bg-accent-soft px-3.5 py-1 text-accent-text md:min-h-12 md:px-4 md:py-1.5",
         className,
       )}
     >
       <span className="flex items-center gap-2.5">
-        <ClockIcon className="text-accent-text" />
+        <ClockIcon className={compact ? "text-accent-text" : undefined} />
         {kind === "hold" ? t.holdLabel : t.paymentLabel}
       </span>
       <Countdown
@@ -58,7 +58,7 @@ function Timer({ expiresAt, kind, onExpire, expiredAction, compact = false, clas
           setExpired(true);
           onExpire?.();
         }}
-        className={cx("text-accent-text", !compact && "text-xl")}
+        className={compact ? "text-accent-text" : "text-xl"}
       />
     </div>
   );

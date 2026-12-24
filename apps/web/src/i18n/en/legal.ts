@@ -5,22 +5,15 @@ import type ar from "../ar/legal";
 
 const terms: LegalDocument = {
   title: "Terms of use",
-  description: "The terms of the Maq3ad demo site: what it offers, how holds work, and the limits on seats and pitches.",
+  description: "The terms of the Maq3ad site: what it offers, how holds work, and the limits on seats and pitches.",
   intro:
-    "Maq3ad is a demo of a sports booking platform. This page explains what you can do here, and what a booking made here does not mean.",
+    "Maq3ad is a platform for booking match seats and pitches by the hour. This page explains what you can do here, and the rules of booking.",
   sections: [
     {
-      id: "demo",
+      id: "service",
       title: "What this site is",
-      text: [
-        "The clubs, competitions, matches, pitches and prices are all fictional. Nothing is sold here and nothing is charged.",
-      ],
-      list: [
-        "A booking on this site creates no contract between you and any club, pitch or organiser.",
-        "A demo ticket and its code do not let anyone into any match or venue.",
-        "Payment is a demo step: we do not ask for card details, and there is no field for them.",
-        "The site may stop or have its data wiped at any time, because it is a demo.",
-      ],
+      // The one place that says so, and it stays until the service is really launched.
+      text: ["The service has not launched yet: no money is collected, and a booking creates neither a contract nor a right of entry."],
     },
     {
       id: "age",
@@ -40,9 +33,9 @@ const terms: LegalDocument = {
       id: "tickets",
       title: "Booking match seats",
       list: [
-        "At most {maxSeats} seats per person for one match. Seats on hold, unpaid seats and confirmed seats all count.",
+        "At most {maxSeats} seats per person for one match. Seats on hold, seats waiting to be confirmed and confirmed seats all count.",
         "Your seats are held for {holdMinutes} minutes, counted from the first one. Adding a seat or reloading the page does not extend this.",
-        "Once you confirm your details you have {paymentMinutes} minutes to finish the demo payment.",
+        "Once you confirm your details you have {paymentMinutes} minutes to confirm the booking.",
         "If either period runs out, the seats go back on offer and you owe nothing.",
       ],
     },
@@ -51,8 +44,8 @@ const terms: LegalDocument = {
       title: "Booking a pitch by the hour",
       list: [
         "Bookings are for consecutive hours, up to {pitchMaxHours} hours at a time, on dates within the next {pitchAheadDays} days.",
-        "The slot is held for {holdMinutes} minutes, then you have {paymentMinutes} minutes to finish the demo payment.",
-        "You cannot have more than two unpaid bookings at the same time.",
+        "The slot is held for {holdMinutes} minutes, then you have {paymentMinutes} minutes to confirm the booking.",
+        "You cannot have more than two bookings waiting to be confirmed at the same time.",
       ],
     },
     {
@@ -108,10 +101,10 @@ const privacy: LegalDocument = {
       text: ["{operator}. You can write to {email}."],
     },
     {
-      id: "sample",
-      title: "Sample data",
+      id: "given",
+      title: "When the details are given",
       text: [
-        "Because this is a demo, the site normally runs in sample-data mode. In this mode the server replaces the name and phone with ready-made ones before saving, accepts only email addresses on domains reserved for testing such as example.com, and ignores anything written in the notes. In any case, we advise you not to enter your real details.",
+        "The site may show you a ready-made name and phone number instead of asking for yours. The server then stores only those, accepts only email addresses on example.com and ignores anything written in the notes, so please don't write your real details.",
       ],
     },
     {
@@ -123,13 +116,13 @@ const privacy: LegalDocument = {
           [
             "Name and phone on a booking, and the number of players and the note on a pitch booking",
             "To run the booking and reach you if something about it changes",
-            "Unpaid booking: {unpaidContactHours} to {unpaidContactLatestHours} hours after it ends. Paid booking: {finishedContactDays} days after its date or its cancellation",
+            "Unconfirmed booking: {unpaidContactHours} to {unpaidContactLatestHours} hours after it ends. Confirmed booking: {finishedContactDays} days after its date or its cancellation",
           ],
           ["The reason for a cancellation or change, if you write one", "To understand the change", "Same as the booking"],
           [
             "Account details: name, email, language, and phone if you add it",
             "To sign you in and know that a booking is yours",
-            "Until you delete the account. In sample-data mode it is deleted after {inactiveAccountDays} days without activity",
+            "Until you delete the account. If its details were given by the site, it is deleted after {inactiveAccountDays} days without activity",
           ],
           [
             "Your password, in a form that cannot be read or reversed",
@@ -240,9 +233,9 @@ const privacy: LegalDocument = {
 const cancellation: LegalDocument = {
   title: "Cancellation and refunds",
   description:
-    "When you can cancel a match or pitch booking on the Maq3ad demo site, how much you get back, and how to cancel.",
+    "When you can cancel a match or pitch booking on the Maq3ad site, how much you get back, and how to cancel.",
   intro:
-    "Cancelling in time returns the full amount, service fee included. The deadline is shown before you pay and on every booking.",
+    "Cancelling in time returns the full amount, service fee included. The deadline is shown before you confirm and on every booking.",
   sections: [
     {
       id: "deadlines",
@@ -275,12 +268,12 @@ const cancellation: LegalDocument = {
       ],
       after: [
         "After a change of time, the choice stays open until the new time starts. If you have not chosen by then, the booking stays on the new time.",
-        "If you book after the deadline has already passed, we tell you clearly before you pay that the booking cannot be cancelled.",
+        "If you book after the deadline has already passed, we tell you clearly before you confirm that the booking cannot be cancelled.",
       ],
     },
     {
       id: "unpaid",
-      title: "Unpaid bookings",
+      title: "Unconfirmed bookings",
       text: [
         "They need no cancelling: they end on their own when their time runs out, and the seat or slot goes back on offer.",
       ],
@@ -289,7 +282,7 @@ const cancellation: LegalDocument = {
       id: "refund",
       title: "How the refund works",
       text: [
-        "Payment on this site is a demo, so no money leaves your account and none is sent to it. What changes is the booking: it shows as cancelled, with the refunded amount, as soon as you cancel.",
+        "The booking shows as cancelled, with the refundable amount, as soon as you cancel. What applies to collecting money is in the {terms}.",
       ],
     },
     {
@@ -338,7 +331,7 @@ const cookies: LegalDocument = {
         rows: [
           [
             "mq:contact-draft",
-            "The name and phone you typed before confirming a booking. Not used in sample-data mode",
+            "The name and phone you typed before confirming a booking. Not used when the site gives the details",
             "Until you confirm the booking or close the tab",
           ],
           [
@@ -353,10 +346,19 @@ const cookies: LegalDocument = {
           ],
           [
             "mq:pending-until",
-            "When the time to pay for an unpaid booking runs out, so that the reminder bar keeps its place when you reload",
-            "Until you pay, the time runs out or you close the tab",
+            "When the time to confirm a booking runs out, so that the reminder bar keeps its place when you reload",
+            "Until you confirm, the time runs out or you close the tab",
           ],
         ],
+      },
+    },
+    {
+      id: "choice",
+      title: "Lasting storage in the browser",
+      text: ["A browsing choice that says nothing about you and is never sent to the server."],
+      table: {
+        head: ["Name", "What it is for", "How long"],
+        rows: [["mq:city", "The city you chose at the top of the site, to show only its matches and pitches", "Until you choose all cities or clear the browser's data"]],
       },
     },
     {
@@ -378,7 +380,7 @@ const cookies: LegalDocument = {
 
 const contact: LegalDocument = {
   title: "Contact",
-  description: "Who runs the Maq3ad demo site and how to reach them about a booking or personal data.",
+  description: "Who runs the Maq3ad site and how to reach them about a booking or personal data.",
   intro: "You can do most things yourself right away, without waiting for an answer. For anything else, send an email.",
   sections: [
     {

@@ -5,15 +5,15 @@ import { defaultLocale, dirOf, getDictionary } from "@/i18n";
 export default async function manifest(): Promise<MetadataRoute.Manifest> {
   const { common } = await getDictionary(defaultLocale);
   return {
-    name: `${common.siteName} (${common.demo.badge})`,
+    name: common.siteName,
     short_name: common.siteName,
-    description: common.demo.strip,
+    description: common.description,
     lang: defaultLocale,
     dir: dirOf(defaultLocale),
     start_url: "/",
     display: "minimal-ui",
-    background_color: "#05080f",
-    theme_color: "#05080f",
+    background_color: "#faf5ec",
+    theme_color: "#faf5ec",
     icons: [
       { src: "/icon-192.png", sizes: "192x192", type: "image/png" },
       { src: "/icon-512.png", sizes: "512x512", type: "image/png" },

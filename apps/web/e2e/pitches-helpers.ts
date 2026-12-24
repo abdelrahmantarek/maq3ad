@@ -22,25 +22,25 @@ export const weekday = "2027-01-24";
 export const words = {
   ar: {
     book: "احجز هذا الوقت",
-    toPayment: "تابع إلى الدفع التجريبي",
-    pay: /^ادفع .*تجريبي/,
-    decline: "جرّب حالة رفض الدفع",
+    toPayment: "تابع إلى التأكيد",
+    pay: /^تأكيد الحجز/,
+    decline: "محاكاة الرفض",
     booked: "ملعبك محجوز",
     cancel: "إلغاء الحجز",
     cancelConfirm: "نعم، ألغِ الحجز",
     keep: "الاحتفاظ بالحجز",
-    refund: "سيُرد إليك (تجريبيًا)",
+    refund: "قيمة الحجز الملغى",
   },
   en: {
     book: "Book this time",
-    toPayment: "Continue to the demo payment",
-    pay: /^Pay .*demo/,
-    decline: "Try a declined payment",
+    toPayment: "Continue to confirm",
+    pay: /^Confirm booking/,
+    decline: "Simulate a refusal",
     booked: "Your pitch is booked",
     cancel: "Cancel booking",
     cancelConfirm: "Yes, cancel it",
     keep: "Keep the booking",
-    refund: "You get back (demo)",
+    refund: "Value of the cancelled booking",
   },
 } as const;
 

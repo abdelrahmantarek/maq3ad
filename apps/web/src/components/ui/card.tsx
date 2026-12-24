@@ -2,7 +2,8 @@ import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 import { cx } from "@/lib/cx";
 
-const surface = "rounded-card border border-line-soft bg-surface";
+const forward = ["forward"];
+const surface = "rounded-card border border-line bg-surface shadow-raised";
 
 /** A plain surface that groups related content. */
 export function Card({
@@ -12,10 +13,14 @@ export function Card({
   ...rest
 }: ComponentProps<"div"> & { as?: "div" | "section" | "article" | "li" | "aside"; padded?: boolean }) {
   const Element = Tag as "div";
-  return <Element {...rest} className={cx(surface, padded && "p-4 sm:p-5", className)} />;
+  return <Element {...rest} className={cx(surface, padded && "p-3 md:p-5", className)} />;
 }
 
-/** A surface that is one link. Put no other link or button inside it. */
+/**
+ * A surface that is one link. Put no other link or button inside it. A mouse lifts it off
+ * the page (`press-card`), and the page behind it comes in as one deeper into the site. Its
+ * parts can be divided by a <TicketCut />.
+ */
 export function CardLink({
   padded = true,
   className,
@@ -24,11 +29,12 @@ export function CardLink({
 }: ComponentProps<typeof Link> & { padded?: boolean; children: ReactNode }) {
   return (
     <Link
+      transitionTypes={forward}
       {...rest}
       className={cx(
         surface,
-        "group block transition-[background-color,border-color] hover:border-accent-line hover:bg-surface-2",
-        padded && "p-4 sm:p-5",
+        "group block press-card",
+        padded && "p-3 md:p-5",
         className,
       )}
     >

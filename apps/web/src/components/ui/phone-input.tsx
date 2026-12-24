@@ -38,7 +38,7 @@ export function PhoneInput({ label, hint, error, optional, hideLabel, id: givenI
         }}
         // Physical sides: the field reads left to right in both languages.
         countryClassName={cx(
-          "min-h-11 rounded-l-control border border-r-0 bg-bg-raised pl-3 pr-2.5 text-base text-text md:min-h-12",
+          "min-h-10 rounded-l-control border border-r-0 bg-bg-raised pl-3 pr-2.5 text-base text-text md:min-h-12",
           "transition-[border-color,background-color] hover:bg-surface-2 disabled:opacity-60",
           border,
         )}

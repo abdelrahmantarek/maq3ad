@@ -120,7 +120,7 @@ function order(spec: OrderSpec, now: number): TicketOrder {
     },
     seats,
     pricing,
-    contact: { name: "زائر تجريبي", phone: "+201000000000" },
+    contact: { name: "زائر", phone: "+201000000000" },
     payment: {
       id: idOf(5, spec.index),
       provider: "demo",
@@ -264,7 +264,7 @@ function booking(spec: BookingSpec, now: number): PitchBooking {
       ...line,
     })),
     pricing,
-    contact: spec.status === "held" ? null : { name: "زائر تجريبي", phone: "+201000000000" },
+    contact: spec.status === "held" ? null : { name: "زائر", phone: "+201000000000" },
     players: null,
     note: null,
     holdExpiresAt: spec.status === "held" && spec.deadline ? iso(spec.deadline) : null,

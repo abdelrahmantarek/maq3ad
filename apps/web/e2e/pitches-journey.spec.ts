@@ -63,7 +63,7 @@ for (const lang of ["ar", "en"] as Lang[]) {
     await chooseOption(playersField(page), "8");
     await toPayment(page, lang);
     expect(minorOf(await payButton(page, lang).innerText())).toBe(total);
-    // A demo payment has no card fields at all.
+    // There are no card fields at all.
     await expect(seen(page, "main input, main iframe")).toHaveCount(0);
 
     await payButton(page, lang).click();
@@ -72,13 +72,14 @@ for (const lang of ["ar", "en"] as Lang[]) {
     const [booking] = await stored(page);
     expect(booking).toMatchObject({ status: "confirmed", players: 8, slots: 2, pricing: { totalMinor: total } });
     expect(booking?.startsAt).toBe(hours[0]);
-    await expect(page.getByText(lang === "ar" ? /حجز تجريبي، لا يصلح/ : /Demo booking, not valid/)).toBeVisible();
+    // The page speaks as a service that is running.
+    await expect(page.getByRole("main")).not.toContainText(/تجريبي|demo/i);
 
     const calendar = page.getByRole("link", { name: lang === "ar" ? "أضف إلى تقويمك" : "Add to your calendar" });
     await expect(calendar).toHaveAttribute("href", /^data:text\/calendar/);
     const file = decodeURIComponent((await calendar.getAttribute("href")) ?? "");
     expect(file).toContain("BEGIN:VEVENT");
-    expect(file).toMatch(lang === "ar" ? /تجريبي/ : /demo/i);
+    expect(file).not.toMatch(/تجريبي|demo/i);
 
     // No personal detail and no other host at any point.
     expect(page.url()).not.toMatch(/name|phone|contact/i);
