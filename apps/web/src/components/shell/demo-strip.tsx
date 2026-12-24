@@ -37,7 +37,7 @@ export function DemoStrip() {
     <aside
       data-shell="demo-strip"
       aria-label={t.region}
-      className="border-b border-warn-line bg-bg-raised text-warn"
+      className="bg-warn-soft text-warn"
     >
       <div className="shell flex items-center gap-2.5">
         <InfoIcon className="hidden size-4 sm:block" />
@@ -46,7 +46,7 @@ export function DemoStrip() {
           label={t.collapse}
           icon={<CloseIcon className="size-4" />}
           onClick={() => setFolded(true)}
-          className="-me-2.5 text-warn"
+          className="-me-2.5"
         />
       </div>
     </aside>
@@ -67,7 +67,7 @@ export function DemoBadge() {
         window.scrollTo({ top: 0 });
       }}
       className={cx(
-        "relative min-h-7 items-center rounded-full border border-warn-line bg-warn-soft px-2.5 text-xs font-bold text-warn",
+        "relative min-h-7 items-center rounded-xs border border-warn bg-warn-soft px-2 text-xs font-bold text-warn",
         "after:absolute after:-inset-2",
         visible ? "arrive inline-flex" : "hidden",
       )}

@@ -34,15 +34,15 @@ export function Footer({ locale, t }: { locale: Locale; t: Dictionary["common"] 
   return (
     <footer
       data-shell="footer"
-      className="mb-(--mq-bottom-inset) border-t border-line-soft bg-bg-raised"
+      className="on-green scallop-t pb-(--mq-bottom-inset)"
     >
-      <div className="shell grid gap-10 py-10 md:py-14 lg:grid-cols-[1.4fr_2fr]">
+      <div className="shell grid gap-10 pt-12 pb-10 md:pt-16 md:pb-14 lg:grid-cols-[1.4fr_2fr]">
         <div className="grid content-start gap-3">
           <p className="flex items-center gap-2.5 text-xl font-bold">
-            <SeatMark className="size-8" />
+            <SeatMark className="size-8" onGreen />
             {t.siteName}
           </p>
-          <p className="max-w-72 text-sm text-muted">{t.footer.note}</p>
+          <p className="max-w-72 text-sm text-green-muted">{t.footer.note}</p>
         </div>
         <nav aria-label={t.footer.label} className="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3">
           {groups.map((group) => (
@@ -53,7 +53,7 @@ export function Footer({ locale, t }: { locale: Locale; t: Dictionary["common"] 
                   <li key={path}>
                     <Link
                       href={localePath(locale, path)}
-                      className="inline-flex min-h-11 items-center text-sm text-muted transition-colors hover:text-text"
+                      className="inline-flex min-h-11 items-center text-sm text-green-muted transition-colors hover:text-green-ink"
                     >
                       {label}
                     </Link>

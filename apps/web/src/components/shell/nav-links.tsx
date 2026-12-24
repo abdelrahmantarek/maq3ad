@@ -43,25 +43,22 @@ function List({ items, look, pathname }: { items: readonly NavItem[]; look: Look
               className={cx(
                 "transition-colors",
                 look === "header"
-                  ? "relative flex min-h-11 items-center rounded-control px-1.5 text-sm font-bold @min-[44rem]:px-3 @min-[58rem]:px-4 @min-[58rem]:text-base"
-                  : "grid h-full content-center justify-items-center gap-0.5 px-0.5 text-center",
-                here ? "text-text" : "text-muted hover:text-text",
+                  ? "relative flex min-h-11 items-center rounded-control px-1.5 text-sm @min-[44rem]:px-3 @min-[58rem]:px-4 @min-[58rem]:text-base"
+                  : "grid h-full content-center justify-items-center gap-0.5 rounded-full px-0.5 text-center",
+                here ? "text-green" : look === "header" ? "text-text hover:text-green" : "text-muted hover:text-green",
               )}
             >
               {look === "bottom" ? (
                 <>
                   <span
-                    className={cx(
-                      "relative grid h-7 w-12 place-items-center rounded-seat transition-colors",
-                      here && "text-accent-ink",
-                    )}
+                    className="relative isolate grid h-7 w-12 place-items-center"
                   >
                     {here ? (
-                      <span data-thumb="" aria-hidden="true" className="absolute inset-0 -z-1 rounded-seat bg-accent" />
+                      <span data-thumb="" aria-hidden="true" className="absolute inset-0 -z-1 rounded-full bg-surface-2" />
                     ) : null}
                     {item.icon}
                   </span>
-                  <span className="max-w-full truncate text-[0.6875rem] leading-tight font-bold">{item.label}</span>
+                  <span className={cx("max-w-full truncate text-[min(0.6875rem,3.75vw)] leading-tight", here && "font-bold")}>{item.label}</span>
                 </>
               ) : (
                 <>
@@ -70,7 +67,7 @@ function List({ items, look, pathname }: { items: readonly NavItem[]; look: Look
                     <span
                       data-thumb=""
                       aria-hidden="true"
-                      className="absolute inset-x-1.5 bottom-0.5 h-0.75 rounded-full bg-accent @min-[44rem]:inset-x-3 @min-[58rem]:inset-x-4"
+                      className="absolute inset-x-1.5 bottom-0.5 h-0.75 rounded-full bg-accent-bright @min-[44rem]:inset-x-3 @min-[58rem]:inset-x-4"
                     />
                   ) : null}
                 </>

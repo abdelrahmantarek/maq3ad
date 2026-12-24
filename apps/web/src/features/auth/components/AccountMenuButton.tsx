@@ -19,7 +19,7 @@ import { signOut } from "../lib/sign-out";
 type Words = Dictionary["auth"]["menu"];
 
 const row =
-  "flex min-h-11 w-full items-center gap-3 rounded-xs px-3 text-start text-sm font-bold press hover:bg-surface-3";
+  "flex min-h-11 w-full items-center gap-3 rounded-xs px-3 text-start text-sm font-bold press hover:bg-surface-2";
 
 /**
  * Who is here, in the header. The button has one size in every state, so nothing beside it
@@ -55,6 +55,8 @@ export function AccountMenuButton({ t }: { t: Words }) {
   }, [open]);
 
   const member = user?.kind === "member" ? user : null;
+  /** Known to have no account here: the button says "log in" and is what to do next. */
+  const visitor = status !== "loading" && !member;
   const label = member ? (member.name ?? member.email ?? t.account) : t.login;
   return (
     <div
@@ -72,27 +74,30 @@ export function AccountMenuButton({ t }: { t: Words }) {
         aria-label={`${t.label}: ${label}`}
         onClick={() => setOpen(!open)}
         className={cx(
-          "flex size-11 items-center justify-center gap-2 rounded-control text-sm font-bold press hover:bg-surface-2 lg:w-44 lg:justify-start lg:border lg:border-line lg:px-3",
-          open && "bg-surface-2",
+          "flex size-11 items-center justify-center gap-2 rounded-control text-sm font-bold press lg:w-38 lg:px-3",
+          visitor
+            ? "hover:bg-surface-2 lg:bg-accent lg:text-accent-ink lg:hover:bg-accent-hover"
+            : "hover:bg-surface-2 lg:justify-start lg:border lg:border-line-control lg:bg-bg-raised",
+          open && (visitor ? "max-lg:bg-surface-2 lg:bg-accent-press" : "bg-surface-2"),
         )}
       >
         <span className="relative">
           <UserIcon />
           {member ? (
-            <span className="absolute -end-0.5 -bottom-0.5 size-2 rounded-full bg-success ring-2 ring-bg" />
+            <span className="absolute -end-0.5 -bottom-0.5 size-2 rounded-full bg-success ring-2 ring-bg-raised" />
           ) : null}
         </span>
-        <span className="hidden min-w-0 flex-1 truncate text-start lg:block">
+        <span className={cx("hidden min-w-0 truncate text-start lg:block", !visitor && "flex-1")}>
           {status === "loading" && !user ? <Skeleton className="h-3.5 w-16" /> : label}
         </span>
-        <ChevronDownIcon className="hidden size-4 text-muted lg:block" />
+        {visitor ? null : <ChevronDownIcon className="hidden size-4 text-muted lg:block" />}
       </button>
       {open ? (
         <div
           id="account-menu"
           // Any choice in it closes it: the header stays while the page under it changes.
           onClick={() => setOpen(false)}
-          className="open-menu absolute end-0 top-full z-10 mt-2 grid w-72 max-w-[calc(100vw-2rem)] gap-1 rounded-card border border-line bg-surface p-2 shadow-overlay"
+          className="open-menu absolute end-0 top-full z-10 mt-2 grid w-72 max-w-[calc(100vw-2rem)] gap-1 rounded-card border border-line-strong bg-surface p-2 shadow-overlay"
         >
           {member ? <MemberLinks t={t} user={member} /> : <VisitorLinks t={t} guest={user !== null} />}
         </div>

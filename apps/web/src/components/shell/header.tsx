@@ -8,6 +8,7 @@ import { Brand } from "./brand";
 import { DemoBadge } from "./demo-strip";
 import { LanguageSwitch } from "./language-switch";
 import { NavLinks, type NavItem } from "./nav-links";
+import { OfflineBar } from "./offline-bar";
 
 function items(locale: Locale, t: Dictionary["common"]["nav"]): Record<"home" | "matches" | "pitches" | "bookings" | "calendar", NavItem> {
   return {
@@ -25,12 +26,13 @@ export function Header({ locale, t }: { locale: Locale; t: Dictionary["common"] 
   return (
     <header
       data-shell="header"
-      className="sticky top-0 z-30 border-b border-line-soft bg-bg short:static"
+      className="sticky top-0 z-30 border-b border-line bg-bg short:static"
     >
+      <OfflineBar />
       <script>{languageScript}</script>
       {/* Measures its own room, not the screen's: larger text needs the compact form sooner. */}
       <div className="shell @container">
-        <div className="flex h-(--mq-header-h) items-center gap-1.5 @min-[22rem]:gap-2 @min-[44rem]:gap-3 @min-[58rem]:gap-4">
+        <div className="flex h-(--mq-header-row) items-center gap-1.5 @min-[22rem]:gap-2 @min-[44rem]:gap-3 @min-[58rem]:gap-4">
           <Brand locale={locale} name={t.siteName} />
           <DemoBadge />
           <nav aria-label={t.nav.main} className="hidden md:block @min-[58rem]:ms-4">
@@ -50,16 +52,16 @@ export function Header({ locale, t }: { locale: Locale; t: Dictionary["common"] 
   );
 }
 
-/** The phone's main navigation, within reach of the thumb. */
+/** The phone's main navigation, within reach of the thumb: a capsule that floats over the page. */
 export function BottomNav({ locale, t }: { locale: Locale; t: Dictionary["common"] }) {
   const { home, matches, pitches, bookings, calendar } = items(locale, t.nav);
   return (
     <nav
       data-shell="bottom-nav"
       aria-label={t.nav.main}
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-bg-raised pb-[env(safe-area-inset-bottom)] md:hidden"
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-30 px-2 pb-[calc(var(--mq-nav-gap)+env(safe-area-inset-bottom))] md:hidden"
     >
-      <div className="h-(--mq-nav-h)">
+      <div className="pointer-events-auto mx-auto h-(--mq-nav-bar) max-w-112 rounded-full border border-line bg-bg-raised px-1 shadow-raised">
         <NavLinks look="bottom" items={[home, matches, pitches, bookings, calendar]} />
       </div>
     </nav>

@@ -157,7 +157,7 @@ test.describe("navigation", () => {
       await expect(page.locator("html")).toHaveAttribute("data-held");
 
       const picture = (await page.screenshot({ animations: "allow" })).toString("base64");
-      const lit = await page.evaluate(async (data) => {
+      const ink = await page.evaluate(async (data) => {
         const image = new Image();
         image.src = `data:image/png;base64,${data}`;
         await image.decode();
@@ -166,9 +166,9 @@ test.describe("navigation", () => {
         context.drawImage(image, 0, 0, innerWidth, innerHeight);
         const count = (top: number, bottom: number) => {
           const { data: dots } = context.getImageData(0, top, innerWidth, bottom - top);
-          let bright = 0;
-          for (let i = 0; i < dots.length; i += 4) if (dots[i]! + dots[i + 1]! + dots[i + 2]! > 330) bright++;
-          return bright;
+          let dark = 0;
+          for (let i = 0; i < dots.length; i += 4) if (dots[i]! + dots[i + 1]! + dots[i + 2]! < 330) dark++;
+          return dark;
         };
         const header = document.querySelector("[data-shell=header]")!.getBoundingClientRect();
         const bar = document.querySelector("[data-shell=bottom-nav]")!.getBoundingClientRect();
@@ -178,9 +178,9 @@ test.describe("navigation", () => {
           bar: bar.height ? count(Math.ceil(bar.top) + 2, innerHeight) : null,
         };
       }, picture);
-      expect(lit.header).toBeGreaterThan(100);
-      expect(lit.page).toBeGreaterThan(100);
-      if (isPhone(page)) expect(lit.bar).toBeGreaterThan(100);
+      expect(ink.header).toBeGreaterThan(100);
+      expect(ink.page).toBeGreaterThan(100);
+      if (isPhone(page)) expect(ink.bar).toBeGreaterThan(100);
     });
   }
 

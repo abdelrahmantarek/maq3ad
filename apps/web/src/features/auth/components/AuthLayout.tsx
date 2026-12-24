@@ -42,7 +42,7 @@ export function AuthLayout({
 
 function Why({ t }: { t: Dictionary["auth"]["why"] }) {
   return (
-    <aside className="hidden gap-5 rounded-panel border border-line-soft bg-bg-raised bg-[radial-gradient(100%_90%_at_100%_0%,var(--mq-accent-soft),transparent_60%)] p-8 lg:mt-2 lg:grid">
+    <aside className="hidden gap-5 rounded-panel border border-line-soft bg-bg-raised p-8 lg:mt-2 lg:grid">
       <h2 className="text-2xl">{t.title}</h2>
       <ul className="grid gap-4">
         {t.points.map((point) => (

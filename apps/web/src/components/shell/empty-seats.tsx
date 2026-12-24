@@ -1,4 +1,4 @@
-/** Rows of dark seats with one missing: the picture of the 404 and crash pages. */
+/** Rows of green seats with one missing: the picture of the 404 and crash pages. */
 export function EmptySeats({ missing = true }: { missing?: boolean }) {
   return (
     <svg viewBox="0 0 232 92" aria-hidden="true" focusable="false" className="mb-2 h-auto w-58 max-w-full">
@@ -12,10 +12,10 @@ export function EmptySeats({ missing = true }: { missing?: boolean }) {
               transform={`translate(${column * 46 + 4} ${row * 46})`}
               className={
                 gap
-                  ? "fill-transparent stroke-accent [stroke-dasharray:5_5] [stroke-width:2]"
+                  ? "fill-accent-soft stroke-accent-bright [stroke-dasharray:6_5] [stroke-width:2]"
                   : row === 0
-                    ? "fill-surface"
-                    : "fill-surface-2"
+                    ? "fill-green-hover"
+                    : "fill-green"
               }
             />
           );
