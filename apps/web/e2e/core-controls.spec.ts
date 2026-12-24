@@ -1,8 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import ar from "../src/i18n/ar";
 import en from "../src/i18n/en";
-import { expectNoSideScroll, isPhone, seed } from "./account-support";
-import { choose, nativeOf, openList } from "./select";
+import { expectNoSideScroll, isPhone, memberOf, seed } from "./account-support";
+import { choose, nativeOf, openList, valuesOf } from "./select";
 
 /* The site's own select and phone field, on the pages that use them. */
 
@@ -15,6 +15,10 @@ const filter = (page: Page, lang: Lang, name: "team" | "competition" | "month") 
 /** What holds the open list: a panel under the field, or a sheet. */
 const panel = (page: Page) => page.locator(".mqc-panel").filter({ visible: true });
 const searchBox = (page: Page) => panel(page).getByRole("combobox");
+
+/** How much of a one-line text is out of sight, in pixels. */
+const hidden = (element: HTMLElement) => element.scrollWidth - element.clientWidth;
+const widths = [360, 390, 768, 1024, 1440];
 
 /** The phone field of a deployment that asks for real details. */
 async function openPhone(page: Page, lang: Lang) {
@@ -119,6 +123,22 @@ test.describe("the select", () => {
     await expect(field).toBeFocused();
   });
 
+  test("the filters show the whole of what is chosen, at every width", async ({ page }) => {
+    await page.goto("/en/matches");
+    // The longest names of a competition and a team.
+    await choose(filter(page, "en", "competition"), "eight-oases-league");
+    await choose(filter(page, "en", "team"), "plateau-knights");
+    const month = filter(page, "en", "month");
+    await choose(month, (await valuesOf(month))[0]!);
+    for (const width of widths) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const name of ["team", "competition", "month"] as const) {
+        expect(await filter(page, "en", name).locator(".mqc-value").evaluate(hidden), `${name} at ${width}`).toBeLessThanOrEqual(0);
+      }
+      await expectNoSideScroll(page);
+    }
+  });
+
   test("a long list is searched, whatever the spelling, and says when nothing matches", async ({ page }) => {
     await page.goto("/ar/matches");
     const field = filter(page, "ar", "team");
@@ -193,13 +213,24 @@ test.describe("the phone field", () => {
     }
   });
 
+  test("shows a whole number beside another field, at every width", async ({ page }) => {
+    await seed(page, { user: memberOf("en"), config: { demo: false } });
+    await page.goto("/en/account");
+    const number = page.locator("#main:visible .mqc-phone input");
+    await expect(number).toHaveValue("100 000 0000");
+    for (const width of widths) {
+      await page.setViewportSize({ width, height: 900 });
+      expect(await number.evaluate(hidden), `at ${width}`).toBeLessThanOrEqual(0);
+    }
+  });
+
   test("shows a whole number on the narrowest phone with larger text", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 568 });
     for (const lang of ["ar", "en"] as const) {
       const { number } = await openPhone(page, lang);
       await page.addStyleTag({ content: "html { font-size: 130% !important }" });
       await number.fill("050 123 4567");
-      expect(await number.evaluate((input) => input.scrollWidth - input.clientWidth)).toBeLessThanOrEqual(0);
+      expect(await number.evaluate(hidden)).toBeLessThanOrEqual(0);
       await expectNoSideScroll(page);
     }
   });
