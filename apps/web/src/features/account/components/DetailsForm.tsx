@@ -57,7 +57,8 @@ export function DetailsForm({ user }: { user: User }) {
   return (
     <form noValidate onSubmit={form.onSubmit} className="grid gap-4">
       <p className="text-sm text-muted">{t.lead}</p>
-      <div className="grid gap-4 sm:grid-cols-2">
+      {/* Two columns only where a whole phone number fits in one. */}
+      <div className="grid gap-4 grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))]">
         <Input
           {...form.field("name")}
           autoComplete="name"

@@ -121,7 +121,8 @@ export function ContactFields({ form }: { form: ContactForm }) {
   }
   return (
     <div className="grid gap-4">
-      <div className="grid gap-4 sm:grid-cols-2">
+      {/* Two columns only where a whole phone number fits in one. */}
+      <div className="grid gap-4 grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))]">
         <Input
           id={`${form.id}-name`}
           label={t.name}
