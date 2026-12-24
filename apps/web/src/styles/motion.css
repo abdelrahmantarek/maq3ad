@@ -447,9 +447,10 @@
   animation: mq-drop var(--mq-base) var(--mq-ease) backwards;
 }
 
-/* What answers a choice: the picked day, hour or seat settles into place. */
+/* What answers a choice: the picked hour or seat settles into place. Several picked at once
+   follow each other, --i being the turn. */
 @utility pick {
-  animation: mq-pick var(--mq-base) var(--mq-expo);
+  animation: mq-pick var(--mq-base) var(--mq-expo) calc(var(--mq-step) * var(--i, 0));
 }
 
 /* A menu, out of the button it hangs from (its end corner). */

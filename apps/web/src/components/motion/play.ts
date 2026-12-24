@@ -53,3 +53,10 @@ export function play(
 
 /** 1 where a line of text runs to the right, -1 where it runs to the left. */
 export const readingDirection = (element: Element) => (getComputedStyle(element).direction === "rtl" ? -1 : 1);
+
+/**
+ * What was just picked settles into place, from the handler that picked it. For days and
+ * months, where one is already chosen when the page opens and must not move then; what starts
+ * out unchosen can use the `pick` utility.
+ */
+export const settle = (element: Element | null) => element && play(element, { scale: 0.93 }, { easing: "--mq-expo" });

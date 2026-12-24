@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useShuffle } from "@/components/motion/use-motion";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input, Select } from "@/components/ui/field";
@@ -39,14 +40,17 @@ export function PitchList({ pitches, areas }: { pitches: PitchSummary[]; areas: 
   const filters: PitchFilters = { ...inAddress, q: typed ?? inAddress.q };
   const shown = filterPitches(pitches, filters);
   const sportFilter = useRef<HTMLDivElement>(null);
+  const { list, hold } = useShuffle<HTMLUListElement>();
   const offered = sports.filter((sport) => pitches.some((pitch) => pitch.sport === sport));
 
   function apply(change: Partial<PitchFilters>) {
+    hold();
     clearTimeout(timer.current);
     replaceUrlSearch(filtersToSearch({ ...filters, ...change }));
   }
 
   function type(q: string) {
+    hold();
     setTyped(q);
     clearTimeout(timer.current);
     timer.current = setTimeout(() => replaceUrlSearch(filtersToSearch({ ...filters, q })), typingPause);
@@ -145,16 +149,16 @@ export function PitchList({ pitches, areas }: { pitches: PitchSummary[]; areas: 
           {shown.length === 0 ? t.list.results.zero : plural(locale, shown.length, t.list.results)}
         </p>
         {hasFilters(filters) ? (
-          <Button variant="ghost" size="sm" icon={<CloseIcon className="size-4" />} onClick={clear}>
+          <Button variant="ghost" size="sm" className="arrive" icon={<CloseIcon className="size-4" />} onClick={clear}>
             {t.list.clear}
           </Button>
         ) : null}
       </div>
 
       {shown.length > 0 ? (
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
+        <ul ref={list} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
           {shown.map((pitch) => (
-            <li key={pitch.id}>
+            <li key={pitch.id} data-piece="">
               <PitchCard pitch={pitch} locale={locale} t={t} />
             </li>
           ))}

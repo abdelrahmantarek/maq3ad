@@ -1,5 +1,7 @@
 "use client";
 
+import type { CSSProperties } from "react";
+import { useTurn } from "@/components/motion/use-motion";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
 import { Price } from "@/components/ui/price";
@@ -31,20 +33,22 @@ export function HoursGrid({
   day,
   timeZone,
   currency,
-  isSelected,
+  selected,
   onTap,
 }: {
   day: AvailabilityDay;
   timeZone: string;
   currency: string;
-  isSelected: (slot: Slot) => boolean;
+  /** The chosen hours, in order. */
+  selected: readonly Slot[];
   onTap: (slot: Slot) => void;
 }) {
   const locale = useLocale();
   const t = useMessages("pitches").schedule;
+  const page = useTurn<HTMLDivElement>(day.date);
 
   return (
-    <div className="grid gap-5">
+    <div ref={page} className="grid gap-5">
       {groupSlots(day, timeZone).map(({ part, slots }) => {
         const first = slots[0];
         const next = first ? formatDay(localDateOf(first.startsAt, timeZone), locale, "weekday") : "";
@@ -63,7 +67,7 @@ export function HoursGrid({
                       slot={slot}
                       timeZone={timeZone}
                       currency={currency}
-                      selected={isSelected(slot)}
+                      turn={selected.indexOf(slot)}
                       onTap={onTap}
                     />
                   </li>
@@ -81,13 +85,14 @@ function SlotButton({
   slot,
   timeZone,
   currency,
-  selected,
+  turn,
   onTap,
 }: {
   slot: Slot;
   timeZone: string;
   currency: string;
-  selected: boolean;
+  /** Its place among the chosen hours, or -1: they settle one after the other. */
+  turn: number;
   onTap: (slot: Slot) => void;
 }) {
   const locale = useLocale();
@@ -95,6 +100,7 @@ function SlotButton({
   const labels = useLabels(timeZone);
   const { status } = slot;
   const free = status === "free";
+  const selected = turn >= 0;
   const look: Look = selected ? "selected" : status;
 
   return (
@@ -110,9 +116,11 @@ function SlotButton({
       }}
       className={cx(
         cell,
-        "relative grid content-center justify-items-center gap-0.5 px-1 py-2 text-center transition-colors",
+        "relative grid content-center justify-items-center gap-0.5 px-1 py-2 text-center press",
+        selected && "pick",
         looks[look],
       )}
+      style={selected ? ({ "--i": turn } as CSSProperties) : undefined}
     >
       {slot.peak && free ? (
         <span aria-hidden="true" className={cx("absolute end-2 top-2 size-1.5 rounded-full", selected ? "bg-accent-ink" : "bg-warn")} />
@@ -159,7 +167,7 @@ export function HoursSkeleton({ slots }: { slots: number }) {
       <Skeleton className="h-5 w-24" />
       <div className={grid}>
         {Array.from({ length: slots }, (_, index) => (
-          <Skeleton key={index} className={cx(cell, "border-transparent")} />
+          <Skeleton key={index} turn={index} className={cx(cell, "border-transparent")} />
         ))}
       </div>
     </div>

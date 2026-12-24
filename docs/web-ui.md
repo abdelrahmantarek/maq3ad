@@ -150,19 +150,21 @@ Feedback comes ready. A screen puts these together and never writes a keyframe o
 |---|---|
 | Something pressable | `press` instead of `transition-colors`; `press-card` for a large one. Buttons and `CardLink` have them. |
 | A choice among a few | one mark that slides: `data-thumb` in the chosen item and `useSlidingThumb(value)` on the row. `Segmented`, `SegmentedLinks`, `Tabs` and the navigation have it. |
-| A picked day, hour or seat | `pick` |
-| Content after its skeleton, another day's hours | `arrive` |
+| A picked hour, or a next step that appears | `pick`, with `--i` when several are picked at once |
+| A picked day, month or seat, where one may be chosen when the page opens | `settle(element)` in the handler |
+| Content after its skeleton, another row of seats | `arrive` |
 | A word from the site after an action | `drop` (a `Notice` with `live` has it) |
 | A menu out of its button | `open-menu` |
 | Something to act on, from the bottom edge | `bar-up` |
 | The next or the last day, week or month | `useTurn(date)` |
-| A list being narrowed down | `useShuffle(names)`: call `hold()` before the change, mark the pieces `data-piece` |
+| A list being narrowed down | `useShuffle()`: call `hold()` before the change, mark the pieces `data-piece` |
+| A dialog that is not always there | `usePresence(open)` keeps it until it has left; `useWhileOpen(open, value)` keeps what it asked about |
 | A total the visitor changes | `<Price rolling>` |
 | A mistake in a field | the `error` of the field: it shakes once |
 | One thing on two pages | `<Shared name>` around it on both (`ui/page-transition`) |
 | Deeper or back | `transitionTypes={["forward"]}` or `["back"]` on the link |
 | A line that draws itself | `draw` |
-| Something was paid for | `stamp`, `floodlit`, `lights-up`, `sheen`. Success only: nothing else is playful. |
+| Something was paid for | `stamp`, `floodlit`, `lights-up`, `sheen`, on the page that `useJustPaid(id)` (`components/booking`) knows was opened from the payment. Success only: nothing else is playful. |
 
 What CSS cannot know, such as where a thing was before, is played with `play()` from
 `components/motion/play.ts`, which takes its durations and curves from the tokens.
