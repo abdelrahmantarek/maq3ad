@@ -25,6 +25,11 @@ the file is changed first. Types are written in TypeScript notation.
 - Lists: `Paged<T> = { items: T[]; total: number; page: number; pageSize: number }`,
   `page` starts at 1, `pageSize` defaults to 20 and is capped at 100.
 - Rows of another customer answer `404`, never `403`.
+- Phone numbers are stored and answered in E.164. Every field and search that takes one also
+  takes `00` in place of `+`, spaces and dashes, Arabic digits, and a mobile number written
+  locally: Saudi `05XXXXXXXX` (→ `+9665XXXXXXXX`) and Egyptian `01XXXXXXXXX` (→ `+201XXXXXXXXX`).
+  Any other number needs its country code. What cannot be read as a phone number is the field
+  error `invalid_phone`.
 - Personal data never travels in a URL: searches by name, phone or e-mail are `POST` bodies.
 
 ### Errors

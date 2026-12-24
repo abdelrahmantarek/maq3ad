@@ -19,6 +19,7 @@ public sealed class TextRulesTests
     [InlineData("01007774321", "+201007774321")]
     [InlineData("+20 100-777-4321", "+201007774321")]
     [InlineData("00201007774321", "+201007774321")]
+    [InlineData("0507774321", "+966507774321")]
     [InlineData(" 4321 ", "%4321")]
     [InlineData("٠٣٢١", "%0321")]
     [InlineData("74321", null)]
