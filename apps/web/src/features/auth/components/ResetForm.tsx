@@ -2,7 +2,6 @@
 
 import { useState, type ReactNode } from "react";
 import { Button, LinkButton } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Notice } from "@/components/ui/notice";
 import { Skeleton } from "@/components/ui/skeleton";
 import { isApiError } from "@/lib/api";
@@ -13,6 +12,7 @@ import { authApi } from "../api";
 import { checkNewPassword } from "../domain/validation";
 import { useForm } from "../lib/use-form";
 import { clearLinkSecret, useForgetAnswer, useLinkSecret, type LinkSecret } from "../lib/use-link-secret";
+import { AuthAnswer } from "./AuthAnswer";
 import { PasswordInput } from "./PasswordInput";
 
 export function ResetForm() {
@@ -26,7 +26,7 @@ export function ResetForm() {
   if (outcome === "done") {
     return (
       <Outcome title={t.doneTitle} body={t.doneBody}>
-        <LinkButton href={localePath(locale, "/login")}>{t.login}</LinkButton>
+        <LinkButton size="lg" href={localePath(locale, "/login")}>{t.login}</LinkButton>
       </Outcome>
     );
   }
@@ -36,11 +36,11 @@ export function ResetForm() {
     // A demo sends no e-mail: asking for another link would lead nowhere.
     return demo ? (
       <Outcome title={t.badTitle} body={t.badBodyDemo}>
-        <LinkButton href={localePath(locale, "/register")}>{t.startOver}</LinkButton>
+        <LinkButton size="lg" href={localePath(locale, "/register")}>{t.startOver}</LinkButton>
       </Outcome>
     ) : (
       <Outcome title={t.badTitle} body={t.badBody}>
-        <LinkButton href={localePath(locale, "/forgot-password")}>{t.request}</LinkButton>
+        <LinkButton size="lg" href={localePath(locale, "/forgot-password")}>{t.request}</LinkButton>
       </Outcome>
     );
   }
@@ -49,13 +49,9 @@ export function ResetForm() {
 
 export function Outcome({ title, body, children }: { title: string; body: string; children?: ReactNode }) {
   return (
-    <Card className="grid gap-4">
-      <div role="status" className="grid gap-2">
-        <h2 className="text-xl">{title}</h2>
-        <p className="text-muted">{body}</p>
-      </div>
-      {children ? <div className="flex flex-wrap gap-2.5">{children}</div> : null}
-    </Card>
+    <AuthAnswer live title={title} action={children}>
+      {body}
+    </AuthAnswer>
   );
 }
 
@@ -79,7 +75,7 @@ function NewPassword({ secret, onOutcome }: { secret: LinkSecret; onOutcome: (ou
     },
   });
   return (
-    <form noValidate onSubmit={form.onSubmit} className="grid gap-4">
+    <form noValidate onSubmit={form.onSubmit} className="arrive grid gap-3.5 md:gap-4">
       <PasswordInput
         {...form.field("newPassword")}
         autoComplete="new-password"

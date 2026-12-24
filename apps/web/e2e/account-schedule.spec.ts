@@ -13,7 +13,7 @@ test.describe("my bookings", () => {
     await seed(page, { user: guest, bookings: true });
     await page.goto("/ar/bookings");
     const main = page.locator("#main:visible");
-    await expect(main.getByRole("heading", { name: "بانتظار الدفع" })).toBeVisible();
+    await expect(main.getByRole("heading", { name: "بانتظار التأكيد" })).toBeVisible();
     await expect(main.getByRole("link", { name: "أكمل الحجز" })).toHaveCount(2);
     await expect(main.getByRole("link", { name: "أكمل الحجز" }).first()).toHaveAttribute("href", /^\/ar\/bookings\//);
 
@@ -163,7 +163,7 @@ test.describe("slots of the site's frame", () => {
     await seed(page, { user: guest, bookings: true });
     await page.goto("/en/calendar");
     const bar = page.getByRole("complementary", { name: "Unfinished bookings" });
-    await expect(bar).toContainText("2 unpaid bookings");
+    await expect(bar).toContainText("2 bookings to confirm");
     // It never covers the page's title.
     const [barBox, titleBox] = [await bar.boundingBox(), await page.getByRole("heading", { level: 1 }).boundingBox()];
     expect((barBox?.y ?? 0) + (barBox?.height ?? 0)).toBeLessThanOrEqual(titleBox?.y ?? 0);
@@ -193,7 +193,7 @@ test.describe("slots of the site's frame", () => {
     const bar = page.locator("[data-pending-bar]");
     for (const path of ["tickets/oasis-falcons-marsa-stars", "pitch/not-a-booking"]) {
       await page.goto("/en/login");
-      await expect(bar).toContainText("2 unpaid bookings");
+      await expect(bar).toContainText("2 bookings to confirm");
       await page.goto(`/en/checkout/${path}`);
       await expect(page.locator("button[aria-controls=account-menu]")).toBeVisible();
       await page.waitForTimeout(800);
@@ -205,14 +205,14 @@ test.describe("slots of the site's frame", () => {
     await seed(page, { user: guest, bookings: true });
     await page.goto("/en/login");
     const bar = page.locator("[data-pending-bar]");
-    await expect(bar).toContainText("2 unpaid bookings");
+    await expect(bar).toContainText("2 bookings to confirm");
     expect(await page.evaluate(() => sessionStorage.getItem("mq:pending-until"))).toMatch(/^\d+$/);
 
     const button = page.locator("#main").getByRole("button", { name: "Sign in" });
     await page.reload();
     await expect(bar).toBeAttached();
     const before = await button.boundingBox();
-    await expect(bar).toContainText("2 unpaid bookings");
+    await expect(bar).toContainText("2 bookings to confirm");
     expect(await button.boundingBox()).toEqual(before);
   });
 
@@ -225,7 +225,9 @@ test.describe("slots of the site's frame", () => {
     await expect(page.locator("#home-next-up")).toHaveCount(0);
     expect(await page.evaluate(() => localStorage.getItem("mq-mock:user"))).toBe("null");
     await page.locator("button[aria-controls=account-menu]").click();
-    await expect(page.locator("#account-menu").getByRole("link")).toHaveText(["دخول", "إنشاء حساب"]);
+    // On a phone the menu also holds the other language.
+    const ways = page.locator("#account-menu").getByRole("link").filter({ hasNotText: "English" });
+    await expect(ways).toHaveText(["دخول", "إنشاء حساب"]);
     await page.keyboard.press("Escape");
     await expect(page.locator("#account-menu")).toHaveCount(0);
   });

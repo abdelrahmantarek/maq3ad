@@ -19,7 +19,7 @@ public sealed class SessionTests(ProbeApp app) : IClassFixture<ProbeApp>
 
         Assert.Null(session.User);
         Assert.False(session.Demo);
-        Assert.Equal("2026-12", session.Legal.TermsVersion);
+        Assert.Equal("2026-12-24", session.Legal.TermsVersion);
         Assert.False(session.Legal.TransferConsentRequired);
         Assert.False(response.Message.Headers.Contains("Set-Cookie"));
         (await visitor.GetAsync("probe/me")).ExpectProblem(401, "unauthenticated");

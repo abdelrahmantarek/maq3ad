@@ -37,7 +37,7 @@ export function CalendarSkeleton() {
         <Skeleton className="h-11 w-44" />
         <Skeleton className="h-11 w-36" />
       </div>
-      <Skeleton className="h-96 rounded-card md:h-160" />
+      <Skeleton turn={1} className="h-96 rounded-card md:h-160" />
     </LoadingRegion>
   );
 }
@@ -84,7 +84,7 @@ function CalendarBoard({ now }: { now: number }) {
         {source.data === undefined && source.error !== undefined ? (
           <ErrorState error={source.error} onRetry={source.reload} busy={source.loading} />
         ) : calendar.view === "month" ? (
-          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21rem]">
+          <div className="arrive grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21rem]">
             <MonthGrid calendar={calendar} byDay={byDay} now={now} />
             <DayAgenda
               date={calendar.date}
@@ -93,16 +93,19 @@ function CalendarBoard({ now }: { now: number }) {
               calendar={calendar}
               nextId={next?.id}
               highlight
+              waiting={range.data === undefined}
             />
           </div>
         ) : calendar.view === "week" ? (
-          <WeekView calendar={calendar} byDay={byDay} now={now} nextId={next?.id} />
+          <div className="arrive">
+            <WeekView calendar={calendar} byDay={byDay} now={now} nextId={next?.id} waiting={range.data === undefined} />
+          </div>
         ) : list.data === undefined ? (
           <Skeleton className="h-96 rounded-card" />
         ) : days.length === 0 && !more ? (
           <NothingBooked page="/calendar" />
         ) : (
-          <div className="grid max-w-prose grid-cols-1 gap-8">
+          <div className="arrive grid max-w-prose grid-cols-1 gap-8">
             {days.map((day) => (
               <DayAgenda key={day.date} {...day} now={now} calendar={calendar} nextId={next?.id} />
             ))}

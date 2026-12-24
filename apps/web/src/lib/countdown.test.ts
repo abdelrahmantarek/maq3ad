@@ -22,8 +22,8 @@ describe("formatClock", () => {
     expect(formatClock(25 * 3_600_000, "en")).toBe("25:00:00");
   });
 
-  it("uses Arabic digits in Arabic", () => {
-    expect(formatClock(62_000, "ar")).toBe("٠١:٠٢");
+  it("writes the same digits in Arabic", () => {
+    expect(formatClock(62_000, "ar")).toBe("01:02");
   });
 });
 

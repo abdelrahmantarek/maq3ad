@@ -2,6 +2,7 @@
 
 import { HoldRefused, SEAT_FREE, SEAT_MINE, type SeatSession } from "@maq3ad/seatmap/core";
 import { useEffect, useEffectEvent, useState, type ReactNode } from "react";
+import { settle } from "@/components/motion/play";
 import { Button, IconButton, LinkButton } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Countdown } from "@/components/ui/countdown";
@@ -117,7 +118,7 @@ export function SeatList({
 
   return (
     <>
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_23rem] lg:items-start">
+      <div className="arrive grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_23rem] lg:items-start">
         <div className="grid gap-6">
           <RadioGroup
             label={t.category}
@@ -197,7 +198,8 @@ export function SeatList({
               <p role="status" className="text-sm text-muted">
                 {plural(locale, room - chosen.length, room === chosen.length ? { ...t.room, other: t.room.zero } : t.room)}
               </p>
-              <ul className="grid grid-cols-[repeat(auto-fill,minmax(2.875rem,1fr))] gap-2">
+              {/* Another row is other seats: they come on together. */}
+              <ul key={seats[1]} className="arrive grid grid-cols-[repeat(auto-fill,minmax(2.875rem,1fr))] gap-2">
                 {Array.from({ length: seats[2] }, (_, i) => {
                   const seat = seats[1] + i;
                   const held = basket.includes(seat);
@@ -256,7 +258,7 @@ export function SeatList({
                   {hold.seats.map((line) => {
                     const name = nameOf(line.seat);
                     return (
-                      <li key={line.seat} className="flex flex-wrap items-center justify-between gap-x-2 py-1">
+                      <li key={line.seat} className="arrive flex flex-wrap items-center justify-between gap-x-2 py-1">
                         <span className="text-sm">{name}</span>
                         <span className="ms-auto flex items-center gap-1 text-sm">
                           <Price minor={line.totalMinor} currency={match.currency} locale={locale} />
@@ -277,7 +279,7 @@ export function SeatList({
                   })}
                 </ul>
                 <BasketTotal match={match} totalMinor={hold.pricing.totalMinor} />
-                <LinkButton href={checkoutHref} size="lg" block className="max-lg:hidden">
+                <LinkButton href={checkoutHref} transitionTypes={["forward"]} size="lg" block className="arrive max-lg:hidden">
                   {t.checkout}
                 </LinkButton>
               </>
@@ -295,7 +297,7 @@ export function SeatList({
       <div className="above-nav sticky z-20 -mx-(--mq-gutter) mt-8 border-t border-line bg-bg-raised px-(--mq-gutter) py-3 lg:hidden">
         {lostNotice}
         {hold && chosen.length === 0 ? (
-          <LinkButton href={checkoutHref} size="lg" block>
+          <LinkButton href={checkoutHref} transitionTypes={["forward"]} size="lg" block className="pick">
             {t.checkout}
           </LinkButton>
         ) : (
@@ -315,7 +317,7 @@ function BasketTotal({ match, totalMinor }: { match: MatchDetail; totalMinor: nu
         <span className="font-bold">{t.total}</span>
         <span className="text-xs text-muted">{t.inclusive}</span>
       </span>
-      <Price minor={totalMinor} currency={match.currency} locale={locale} className="text-xl font-bold" />
+      <Price rolling minor={totalMinor} currency={match.currency} locale={locale} className="text-xl font-bold" />
     </div>
   );
 }
@@ -347,8 +349,8 @@ function SeatBox({
   return (
     <label
       className={cx(
-        "relative grid h-12 place-items-center rounded-seat text-sm font-bold transition-colors",
-        "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent-text",
+        "relative grid h-12 place-items-center rounded-seat text-sm font-bold press",
+        "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus",
         looks[look],
         look === "taken" ? "line-through" : null,
         disabled && look === "free" ? "opacity-60" : null,
@@ -361,10 +363,13 @@ function SeatBox({
         aria-label={name}
         checked={look === "picked" || look === "held"}
         disabled={disabled}
-        onChange={onChange}
+        onChange={(event) => {
+          if (event.currentTarget.checked) settle(event.currentTarget.parentElement);
+          onChange();
+        }}
       />
       <span aria-hidden="true">{number}</span>
-      {look === "held" ? <CheckIcon className="absolute end-1 top-1 size-3" /> : null}
+      {look === "held" ? <CheckIcon className="arrive absolute end-1 top-1 size-3" /> : null}
     </label>
   );
 }

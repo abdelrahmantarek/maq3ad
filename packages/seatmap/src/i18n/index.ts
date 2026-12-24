@@ -6,7 +6,8 @@ export type Localized = Record<Lang, string>;
 export type MessageKey = keyof typeof ar;
 
 const dictionaries: Record<Lang, typeof ar> = { ar, en };
-const locales: Record<Lang, string> = { ar: 'ar-EG', en: 'en-GB' };
+/** The same digits in both languages, as on the rest of the site. */
+const locales: Record<Lang, string> = { ar: 'ar-EG-u-nu-latn', en: 'en-GB' };
 
 /** Building an Intl formatter is far slower than using one, so each is kept. */
 const numberFormats = new Map<string, Intl.NumberFormat>();

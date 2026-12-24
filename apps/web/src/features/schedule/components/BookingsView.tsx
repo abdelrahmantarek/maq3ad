@@ -59,8 +59,8 @@ export function BookingsSkeleton() {
   return (
     <LoadingRegion label={label} className="grid gap-4">
       <Skeleton className="h-64 rounded-panel" />
-      <Skeleton className="h-36 rounded-card" />
-      <Skeleton className="h-36 rounded-card" />
+      <Skeleton turn={1} className="h-36 rounded-card" />
+      <Skeleton turn={2} className="h-36 rounded-card" />
     </LoadingRegion>
   );
 }
@@ -142,7 +142,7 @@ function UpcomingBookings() {
   const hasMore = upcoming.data.total > pages * PAGE_SIZE;
 
   return (
-    <div className="grid grid-cols-1 gap-10">
+    <div className="arrive grid grid-cols-1 gap-10">
       {unpaid.length > 0 ? (
         <Section title={t.pending.title} intro={t.pending.body}>
           <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:gap-4">
@@ -195,7 +195,7 @@ function BookingList({ items, now }: { items: ScheduleItem[]; now: number | null
   return (
     <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:gap-4">
       {items.map((item) => (
-        <li key={item.id}>
+        <li key={item.id} className="arrive">
           <BookingRow item={item} now={now} />
         </li>
       ))}
@@ -231,7 +231,7 @@ function PastBookings() {
   const shown = items.length;
   const total = past.data.total + shown - past.data.items.length;
   return (
-    <div className="grid gap-5">
+    <div className="arrive grid gap-5">
       <BookingList items={items} now={now} />
       <div className="grid justify-items-center gap-3">
         <p role="status" className="text-sm text-muted">

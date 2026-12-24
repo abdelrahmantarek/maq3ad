@@ -15,7 +15,7 @@ const draw = (locale: "ar" | "en", minor: number, currency?: string) =>
 const spoken = (html: string) => html.replace(/<[^>]+>/g, "").replace(/\s/g, " ");
 
 it.each([
-  ["ar", 31500, "٣١٥ ريال سعودي"],
+  ["ar", 31500, "315 ريال سعودي"],
   ["en", 31500, "315 Saudi riyals"],
   ["en", 141750, "1,417.50 Saudi riyals"],
 ] as const)("%s: the sign stands left of the figure, and a screen reader hears the currency", (locale, minor, text) => {

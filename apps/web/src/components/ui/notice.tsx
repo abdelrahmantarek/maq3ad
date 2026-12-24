@@ -3,8 +3,8 @@ import { cx } from "@/lib/cx";
 import { AlertIcon, CheckIcon, InfoIcon } from "./icons";
 
 const looks = {
-  info: { box: "border-line bg-surface-2", icon: <InfoIcon className="mt-0.5 text-info" /> },
-  success: { box: "border-line bg-success-soft", icon: <CheckIcon className="mt-0.5 text-success" /> },
+  info: { box: "border-line-strong bg-info-soft", icon: <InfoIcon className="mt-0.5 text-info" /> },
+  success: { box: "border-line-strong bg-success-soft", icon: <CheckIcon className="mt-0.5 text-success" /> },
   warn: { box: "border-warn-line bg-warn-soft", icon: <AlertIcon className="mt-0.5 text-warn" /> },
   danger: { box: "border-danger-line bg-danger-soft", icon: <AlertIcon className="mt-0.5 text-danger" /> },
 };
@@ -31,7 +31,7 @@ export function Notice({
   return (
     <div
       role={live ? (tone === "danger" || tone === "warn" ? "alert" : "status") : undefined}
-      className={cx("flex items-start gap-3 rounded-card border px-4 py-3.5", looks[tone].box, className)}
+      className={cx("flex items-start gap-2.5 rounded-control border px-3.5 py-2.5 md:gap-3 md:px-4.5 md:py-3.5", live && "drop", looks[tone].box, className)}
     >
       {looks[tone].icon}
       <div className="grid flex-1 gap-1 text-sm">

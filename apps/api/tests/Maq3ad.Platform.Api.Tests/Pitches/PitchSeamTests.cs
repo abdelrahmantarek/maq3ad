@@ -125,7 +125,7 @@ public sealed class PitchSeamTests(TestApp app) : PitchTest(app), IClassFixture<
         Assert.Equal((booking.Code, "Left-handed goalkeeper", "Test Player", "+447700900111"),
             (row.At("code").GetString(), row.At("note").GetString(), row.At("contact.name").GetString(), row.At("contact.phone").GetString()));
         Assert.Equal(["held", "pendingPayment", "confirmed"], row.At("history").EnumerateArray().Select(step => step.At("to").GetString()));
-        Assert.Equal("2026-12", row.At("termsVersion").GetString());
+        Assert.Equal("2026-12-24", row.At("termsVersion").GetString());
     }
 
     [Fact]

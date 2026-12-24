@@ -23,7 +23,7 @@ export const memberOf = (locale: User["locale"]): User => ({
   ...guest,
   id: "00000009-0000-4000-8000-000000000002",
   kind: "member",
-  name: locale === "ar" ? "زائر تجريبي" : "Demo Visitor",
+  name: locale === "ar" ? "زائر" : "Visitor",
   email: "fan@example.com",
   phone: "+201000000000",
   locale,

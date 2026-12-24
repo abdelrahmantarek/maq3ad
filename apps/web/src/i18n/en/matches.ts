@@ -56,6 +56,7 @@ const matches: typeof ar = {
     finished: "Finished",
     cancelled: "Cancelled",
   },
+  card: { choose: "Choose your seat", details: "Details" },
   opensOn: "On sale from {date}",
 
   seatsLeft: {
@@ -68,7 +69,7 @@ const matches: typeof ar = {
   },
 
   placeOf: "{stadium}, {city}",
-  summary: "{match}, {date}, {place}. {round}. A demo with fictional teams: choose your seat and see the view from it before you book.",
+  summary: "{match}, {date}, {place}. {round}. Choose your seat and see the view from it before you book.",
 
   detail: {
     kickoffIn: "Time left until kick-off",
@@ -111,7 +112,9 @@ const matches: typeof ar = {
 
   home: {
     title: "Next match",
-    more: "Matches after that",
+    show: "Show all",
+    more: "Upcoming matches",
+    book: "Book now",
     all: "All matches",
     details: "Match details",
   },

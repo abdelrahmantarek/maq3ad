@@ -7,11 +7,11 @@ test.describe("registering in a demo", () => {
     await seed(page, { user: guest, bookings: true });
     await page.goto("/ar/register?next=%2Far%2Fcalendar%3Fview%3Dlist");
     const main = page.locator("#main");
-    await expect(main.getByText("لا تكتب بياناتك الحقيقية")).toBeVisible();
+    await expect(main.getByText("لا نطلب بياناتك الحقيقية")).toBeVisible();
     await expect(main.getByText("رقم الهاتف اختياري", { exact: false })).toBeVisible();
 
     // Name and phone are given and locked; both consents start empty.
-    await expect(main.getByLabel("الاسم")).toHaveValue("زائر تجريبي");
+    await expect(main.getByLabel("الاسم")).toHaveValue("زائر");
     await expect(main.getByLabel("الاسم")).not.toBeEditable();
     await expect(main.getByLabel("رقم الهاتف")).not.toBeEditable();
     for (const box of await main.getByRole("checkbox").all()) await expect(box).not.toBeChecked();
@@ -27,11 +27,11 @@ test.describe("registering in a demo", () => {
     await main.getByLabel("البريد الإلكتروني").blur();
     await expect(main.getByText(/example\.com فقط/).last()).toBeVisible();
 
-    await main.getByRole("button", { name: "املأ ببيانات تجريبية" }).click();
-    await expect(main.getByLabel("البريد الإلكتروني")).toHaveValue(/^demo-\w+@example\.com$/);
+    await main.getByRole("button", { name: "املأ البريد وكلمة المرور" }).click();
+    await expect(main.getByLabel("البريد الإلكتروني")).toHaveValue(/^visitor-\w+@example\.com$/);
     await expect(main.getByLabel("كلمة المرور", { exact: true })).toHaveAttribute("type", "text");
     // Said while the password can still be noted down.
-    await expect(main.getByText(/احتفظ بهما.*لا تُستعاد/)).toBeVisible();
+    await expect(main.getByText(/احتفظ بهما.*غير متاحة/)).toBeVisible();
 
     // The sample never ticks a consent: the terms still have to be accepted.
     await main.getByRole("button", { name: "إنشاء الحساب" }).click();
@@ -42,7 +42,7 @@ test.describe("registering in a demo", () => {
 
     await expect(page).toHaveURL(/\/ar\/calendar\?view=list$/);
     const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("mq-mock:user") ?? "null"));
-    expect(stored).toMatchObject({ kind: "member", id: guest.id, name: "زائر تجريبي", marketingConsent: false });
+    expect(stored).toMatchObject({ kind: "member", id: guest.id, name: "زائر", marketingConsent: false });
   });
 
   for (const demo of [true, false]) {
@@ -53,7 +53,7 @@ test.describe("registering in a demo", () => {
       }, { user: memberOf("en"), salt: "x", digest: "x", parked: { ticketOrders: [], pitchBookings: [] } });
       await page.goto("/en/register");
       const main = page.locator("#main");
-      if (!demo) await main.getByLabel("Name").fill("Demo Visitor");
+      if (!demo) await main.getByLabel("Name").fill("Visitor");
       await main.getByLabel("E-mail").fill("fan@example.com");
       await main.getByLabel("Password", { exact: true }).fill(memberPassword);
       await main.getByRole("checkbox", { name: /I accept/ }).check();
@@ -63,7 +63,7 @@ test.describe("registering in a demo", () => {
       await expect(alert.getByRole("link", { name: "Sign in" })).toBeVisible();
       // Only where a link can really arrive.
       await expect(alert.getByRole("link", { name: "Forgotten your password?" })).toHaveCount(demo ? 0 : 1);
-      await expect(alert.getByText("use another sample address")).toHaveCount(demo ? 1 : 0);
+      await expect(alert.getByText("use another address")).toHaveCount(demo ? 1 : 0);
     });
   }
 
@@ -82,7 +82,7 @@ test.describe("registering in a demo", () => {
     await expect(main.getByText(en.consent.termsRequired)).toBeVisible();
     await expect(main.getByText(en.consent.transferRequired)).toBeVisible();
     await expect(main.getByLabel("Name")).toBeFocused();
-    await main.getByLabel("Name").fill("Demo Visitor");
+    await main.getByLabel("Name").fill("Visitor");
     await main.getByLabel("E-mail").fill("someone@example.org");
     await main.getByLabel("Password", { exact: true }).fill(memberPassword);
     await main.getByLabel("Phone number").fill("123");
@@ -180,7 +180,7 @@ test.describe("links sent by e-mail", () => {
     await main.getByLabel("E-mail").fill("nobody@example.com");
     await main.getByRole("button", { name: "Send the link" }).click();
     await expect(main.getByText("Check your inbox")).toBeVisible();
-    await expect(main.getByText("Demo mailbox")).toHaveCount(0);
+    await expect(main.getByText("Mailbox")).toHaveCount(0);
 
     await main.getByRole("button", { name: "Try another address" }).click();
     await main.getByLabel("E-mail").fill("fan@example.com");
@@ -256,24 +256,24 @@ test.describe("links sent by e-mail", () => {
 const demoWords = {
   ar: {
     forgot: "نسيت كلمة المرور؟",
-    noMail: "هذه نسخة تجريبية لا ترسل بريدًا، فلا يمكن استعادة كلمة المرور هنا.",
+    noMail: "استعادة كلمة المرور بالبريد غير متاحة الآن.",
     startOver: "أنشئ حسابًا جديدًا",
     promises: /أرسل|سنرسل|راجع بريدك|اطلب رابطًا/,
     badLink: "الرابط غير صالح",
-    noOther: /لا ترسل بريدًا، فلن يصلك رابط آخر/,
-    unconfirmed: "هذه نسخة تجريبية لا ترسل بريدًا، فلا يمكن تأكيده.",
+    noOther: /غير متاح الآن، فلن يصلك رابط آخر/,
+    unconfirmed: "تأكيد البريد غير متاح الآن.",
     newPassword: "كلمة المرور الجديدة",
     save: "احفظ كلمة المرور",
     changed: "تم تغيير كلمة المرور",
   },
   en: {
     forgot: "Forgotten your password?",
-    noMail: "This demo doesn't send e-mail, so a password can't be reset here.",
+    noMail: "Resetting a password by e-mail isn't available at the moment.",
     startOver: "Create a new account",
     promises: /send the|we'll send|check your inbox|ask for a new/i,
     badLink: "This link doesn't work",
-    noOther: /doesn't send e-mail, so there won't be another one/,
-    unconfirmed: "This demo doesn't send e-mail, so the address can't be confirmed.",
+    noOther: /isn't available at the moment, so there won't be another one/,
+    unconfirmed: "Confirming an address isn't available at the moment.",
     newPassword: "New password",
     save: "Save password",
     changed: "Password changed",

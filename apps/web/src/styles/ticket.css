@@ -1,0 +1,54 @@
+/*
+ * The line that divides a card: dashed, and short of the card's edges, as where a ticket is torn.
+ * It is a real element between the two parts (components/ui/ticket.tsx), so the card itself
+ * keeps its border, its focus ring and its shadow whole.
+ */
+
+@utility cut-x {
+  flex: none;
+  align-self: stretch;
+  width: auto;
+  height: 0;
+  margin: 0 var(--mq-cut-inset, 0.875rem);
+  border: 0 dashed var(--mq-line);
+  border-top-width: 1px;
+}
+
+/* The same line standing up, for a card whose parts lie side by side: `cut-x lg:cut-y`. */
+@utility cut-y {
+  flex: none;
+  align-self: stretch;
+  width: 0;
+  height: auto;
+  margin: var(--mq-cut-inset, 1.25rem) 0;
+  border: 0 dashed var(--mq-line);
+  border-inline-start-width: 1px;
+}
+
+/* A block of teal: what the keyboard is on is ringed in white there. */
+@utility on-green {
+  --mq-focus: var(--mq-green-ink);
+
+  background-color: var(--mq-green);
+  color: var(--mq-green-ink);
+}
+
+/*
+ * The teal of what is pressed or chosen: a little light from its upper corner. Under a pointer
+ * it warms up; switched off it is a plain pale green with ink that can still be read.
+ */
+@utility action {
+  background-color: var(--mq-green);
+  background-image: var(--mq-action);
+  color: var(--mq-green-ink);
+
+  &:is(a, button):hover {
+    background-image: var(--mq-action-hover);
+  }
+
+  &:is(:disabled, [aria-disabled="true"]:not([aria-busy])) {
+    background: var(--mq-action-off);
+    color: var(--mq-action-off-ink);
+    box-shadow: none;
+  }
+}

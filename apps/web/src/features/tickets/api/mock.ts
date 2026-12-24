@@ -348,7 +348,7 @@ export const mockTickets: TicketsApi = {
       endsAt: isoOf(Date.parse(match.kickoffAt) + 120 * minute),
       title: `${match.home.name[lang]} ${lang === "ar" ? "×" : "v"} ${match.away.name[lang]}`,
       place: `${match.stadium.name[lang]}, ${match.stadium.city[lang]}`,
-      note: lang === "ar" ? `حجز تجريبي ${order.code}` : `Demo booking ${order.code}`,
+      note: order.code,
     });
     return `data:text/calendar;charset=utf-8,${encodeURIComponent(file)}`;
   },

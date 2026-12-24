@@ -36,7 +36,7 @@ export function BookingRow({
   return (
     <article
       className={cx(
-        "relative grid h-full grid-cols-1 content-start gap-3 rounded-card border p-4 transition-[background-color,border-color] sm:p-5",
+        "relative grid h-full grid-cols-1 content-start gap-3 rounded-card border p-4 press-card sm:p-5",
         "hover:border-accent-line hover:bg-surface-2 has-[h3_a:focus-visible]:border-accent-line",
         tone === "warn" ? "border-warn-line bg-surface" : "border-line-soft bg-surface",
       )}
@@ -52,7 +52,7 @@ export function BookingRow({
             <h3 className={cx("text-lg", over && "text-muted")}>
               <Link
                 href={localePath(locale, item.path)}
-                className="outline-none after:absolute after:inset-0 after:rounded-card focus-visible:after:outline-2 focus-visible:after:outline-accent-text"
+                className="outline-none after:absolute after:inset-0 after:rounded-card focus-visible:after:outline-2 focus-visible:after:outline-focus"
               >
                 {pick(item.title, locale)}
               </Link>

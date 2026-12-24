@@ -331,11 +331,11 @@ describe("after booking", () => {
     expect((await api.listBookings()).total).toBe(0);
   });
 
-  it("offers the booking as a calendar file that says it is a demo", async () => {
+  it("offers the booking as a calendar file with its number", async () => {
     const booking = await confirmed();
     const file = decodeURIComponent(api.calendarHref(booking, "ar").split(",").slice(1).join(","));
     expect(file).toContain(`DTSTART:${booking.startsAt.replace(/[-:]/g, "")}`);
-    expect(file.replace(/\r\n /g, "")).toContain("تجريبي");
+    expect(file.replace(/\r\n /g, "")).toContain(`DESCRIPTION:${booking.code}`);
     const longest = Math.max(...file.split("\r\n").map((line) => new TextEncoder().encode(line).length));
     expect(longest).toBeLessThanOrEqual(75);
   });

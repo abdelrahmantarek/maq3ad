@@ -74,6 +74,7 @@ export function Dialog({
   return (
     <dialog
       ref={ref}
+      data-placement={placement}
       aria-labelledby={`${id}-title`}
       aria-describedby={description ? `${id}-description` : undefined}
       onClose={() => {
@@ -98,11 +99,15 @@ export function Dialog({
     >
       <div
         className={cx(
-          "flex max-h-[inherit] flex-col rounded-t-panel border border-line bg-surface shadow-overlay",
-          placement === "center" ? "md:rounded-panel" : "md:h-full md:rounded-none md:border-y-0 md:border-e-0",
+          "flex max-h-[inherit] flex-col rounded-t-sheet bg-surface",
+          placement === "center"
+            ? "md:max-h-[84dvh] md:rounded-sheet"
+            : "md:h-full md:rounded-none md:rounded-s-sheet",
         )}
       >
-        <header className="flex items-start gap-3 ps-5 pe-2.5 pt-2.5 pb-1 md:ps-6">
+        {/* The handle of a sheet: it says that the sheet came from below. */}
+        <span aria-hidden="true" className="mx-auto mt-2.5 h-1.25 w-11 shrink-0 rounded-full bg-line-strong md:hidden" />
+        <header className="flex items-start gap-3 ps-4 pe-1.5 pt-1 pb-1 md:ps-6 md:pe-2.5 md:pt-2.5">
           <div className="grid flex-1 gap-1 pt-2">
             <h2 id={`${id}-title`} className="text-xl">
               {title}
@@ -115,9 +120,9 @@ export function Dialog({
           </div>
           {dismissible ? <IconButton label={t.close} icon={<CloseIcon />} onClick={onClose} /> : null}
         </header>
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-3 md:px-6">{children}</div>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3 md:px-6">{children}</div>
         {footer ? (
-          <footer className="flex flex-col gap-2.5 border-t border-line-soft px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:flex-row-reverse sm:justify-start md:px-6">
+          <footer className="flex flex-col gap-2.5 border-t border-dashed border-line px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:flex-row-reverse sm:justify-start md:px-6 md:pt-4">
             {footer}
           </footer>
         ) : (

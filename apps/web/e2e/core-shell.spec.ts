@@ -2,6 +2,9 @@ import { expect, test, type Page } from "@playwright/test";
 import ar from "../src/i18n/ar/common";
 import arAuth from "../src/i18n/ar/auth";
 import en from "../src/i18n/en/common";
+import arHome from "../src/i18n/ar/home";
+import enHome from "../src/i18n/en/home";
+import { plainTitle } from "../src/components/ui/words";
 
 const isPhone = (page: Page) => (page.viewportSize()?.width ?? 0) < 768;
 
@@ -26,7 +29,7 @@ test.describe("language", () => {
 
   test("switching keeps the page and its filters, and is remembered", async ({ page, context }) => {
     await page.goto("/ar/privacy?x=1");
-    await page.getByRole("link", { name: ar.nav.languageHint }).click();
+    await page.getByRole("link", { name: ar.nav.languageHint }).last().click();
     await expect(page).toHaveURL(/\/en\/privacy\?x=1$/);
     await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
     await expect(page.getByRole("heading", { level: 1, name: en.footer.privacy })).toBeVisible();
@@ -40,7 +43,7 @@ test.describe("language", () => {
     for (const path of ["/privacy?x=1", "/matches/no-such-match?x=1"]) {
       await context.clearCookies();
       await page.goto(`/ar${path}`);
-      await page.getByRole("link", { name: ar.nav.languageHint }).click();
+      await page.getByRole("link", { name: ar.nav.languageHint }).last().click();
       await expect(page).toHaveURL(`/en${path}`);
       expect((await context.cookies()).find(({ name }) => name === "mq_locale")?.value).toBe("en");
     }
@@ -144,6 +147,8 @@ test.describe("navigation", () => {
           // Held at the point where the old page has gone and the new one is in.
           void transition.ready.then(() => {
             for (const animation of document.getAnimations()) {
+              const { pseudoElement } = animation.effect as KeyframeEffect;
+              if (!pseudoElement?.startsWith("::view-transition")) continue;
               animation.pause();
               animation.currentTime = 200;
             }
@@ -157,7 +162,7 @@ test.describe("navigation", () => {
       await expect(page.locator("html")).toHaveAttribute("data-held");
 
       const picture = (await page.screenshot({ animations: "allow" })).toString("base64");
-      const lit = await page.evaluate(async (data) => {
+      const ink = await page.evaluate(async (data) => {
         const image = new Image();
         image.src = `data:image/png;base64,${data}`;
         await image.decode();
@@ -166,9 +171,9 @@ test.describe("navigation", () => {
         context.drawImage(image, 0, 0, innerWidth, innerHeight);
         const count = (top: number, bottom: number) => {
           const { data: dots } = context.getImageData(0, top, innerWidth, bottom - top);
-          let bright = 0;
-          for (let i = 0; i < dots.length; i += 4) if (dots[i]! + dots[i + 1]! + dots[i + 2]! > 330) bright++;
-          return bright;
+          let dark = 0;
+          for (let i = 0; i < dots.length; i += 4) if (dots[i]! + dots[i + 1]! + dots[i + 2]! < 330) dark++;
+          return dark;
         };
         const header = document.querySelector("[data-shell=header]")!.getBoundingClientRect();
         const bar = document.querySelector("[data-shell=bottom-nav]")!.getBoundingClientRect();
@@ -178,9 +183,9 @@ test.describe("navigation", () => {
           bar: bar.height ? count(Math.ceil(bar.top) + 2, innerHeight) : null,
         };
       }, picture);
-      expect(lit.header).toBeGreaterThan(100);
-      expect(lit.page).toBeGreaterThan(100);
-      if (isPhone(page)) expect(lit.bar).toBeGreaterThan(100);
+      expect(ink.header).toBeGreaterThan(100);
+      expect(ink.page).toBeGreaterThan(100);
+      if (isPhone(page)) expect(ink.bar).toBeGreaterThan(100);
     });
   }
 
@@ -223,32 +228,107 @@ test.describe("navigation", () => {
   });
 });
 
-test.describe("demo notice", () => {
-  test("folds into a badge that follows the visitor, and is back on the next visit", async ({ page }) => {
-    await page.goto("/ar");
-    const notice = page.getByRole("complementary", { name: ar.demo.region });
-    await expect(notice).toContainText(ar.demo.strip);
-    await notice.getByRole("button", { name: ar.demo.collapse }).click();
-    await expect(notice).toBeHidden();
-    const badge = page.getByRole("button", { name: ar.demo.expand });
-    await expect(badge).toBeVisible();
+test.describe("no connection", () => {
+  test("a bar over the header says so, and nothing can be confirmed until it is back", async ({ page, context }) => {
+    await page.goto("/en/ui-kit");
+    const bar = page.getByRole("banner").or(page.getByRole("status")).getByText(en.errors.offline);
+    const pay = page.getByRole("button", { name: /^Confirm booking/ }).first();
+    await expect(pay).toBeEnabled();
+    await expect(bar).toHaveCount(0);
 
-    await page.getByRole("contentinfo").getByRole("link", { name: ar.footer.terms }).click();
-    await expect(page).toHaveURL(/\/ar\/terms$/);
-    await expect(badge).toBeVisible();
-    await badge.click();
-    await expect(notice).toBeVisible();
+    await context.setOffline(true);
+    await expect(bar).toBeInViewport();
+    await expect(pay).toBeDisabled();
+    // It stays on top while the page scrolls, and the header's links stay clear of it.
+    await pay.scrollIntoViewIfNeeded();
+    await expect(bar).toBeInViewport();
+    const home = await page.getByRole("banner").getByRole("link", { name: en.siteName }).boundingBox();
+    expect(home!.y).toBeGreaterThanOrEqual((await bar.boundingBox())!.y + 20);
 
-    await notice.getByRole("button", { name: ar.demo.collapse }).click();
-    await page.reload();
-    await expect(notice).toBeVisible();
+    await context.setOffline(false);
+    await expect(bar).toHaveCount(0);
+    await expect(pay).toBeEnabled();
+  });
+});
+
+test.describe("the sign-in pages", () => {
+  test("stand in a box of their own on wide screens, and on the page itself on a phone", async ({ page }) => {
+    for (const path of ["login", "register", "forgot-password", "reset-password", "verify-email"]) {
+      await page.goto(`/en/${path}`);
+      const box = page.locator("#main > div");
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      const { width } = (await box.boundingBox())!;
+      const border = await box.evaluate((element) => getComputedStyle(element).borderTopWidth);
+      if (isPhone(page)) {
+        expect(border, path).toBe("0px");
+        expect(width, path).toBeGreaterThan(page.viewportSize()!.width - 40);
+      } else {
+        expect(border, path).toBe("1px");
+        expect(width, path).toBe(440);
+      }
+    }
+  });
+});
+
+test.describe("the phone's scale", () => {
+  test.beforeEach(({ page }) => test.skip(!isPhone(page), "from tablets up the pages have the sizes of a desk"));
+
+  test("keeps text, headings, buttons and pictures small", async ({ page }) => {
+    test.slow();
+    await page.setViewportSize({ width: 360, height: 640 });
+    const match = "/matches/oasis-falcons-marsa-stars";
+    for (const path of ["", "/matches", match, "/pitches/nakheel-5", "/bookings", "/login", "/register", "/privacy", "/nope"]) {
+      await page.goto(`/ar${path}`);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      const found = await page.evaluate(() => {
+        const seen = { text: 0, heading: 0, button: 0, picture: 0 };
+        const words = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        while (words.nextNode()) {
+          const parent = words.currentNode.parentElement!;
+          if (!words.currentNode.textContent!.trim() || !parent.checkVisibility() || parent.closest(".font-score")) continue;
+          const { fontSize, fontWeight } = getComputedStyle(parent);
+          if (parent.closest("h1, h2, h3")) seen.heading = Math.max(seen.heading, parseFloat(fontSize));
+          else if (Number(fontWeight) < 700) seen.text = Math.max(seen.text, parseFloat(fontSize));
+        }
+        for (const button of document.querySelectorAll("main .action.press")) {
+          seen.button = Math.max(seen.button, button.getBoundingClientRect().height);
+        }
+        for (const picture of document.querySelectorAll("main img")) {
+          const { top, height } = picture.getBoundingClientRect();
+          if (top < innerHeight) seen.picture = Math.max(seen.picture, height / innerHeight);
+        }
+        return seen;
+      });
+      expect(found.text, `text on ${path}`).toBeLessThanOrEqual(13);
+      expect(found.heading, `headings on ${path}`).toBeLessThanOrEqual(23);
+      expect(found.button, `buttons on ${path}`).toBeLessThanOrEqual(40.5);
+      expect(found.picture, `pictures on ${path}`).toBeLessThanOrEqual(1 / 3);
+    }
+  });
+
+  test("still gives a finger 44px on what it draws smaller", async ({ page }) => {
+    await page.goto("/en/ui-kit");
+    const small = page.locator(
+      ":is(#buttons, #badges) :is(a, button):enabled:not([aria-label]), #buttons a, #choices :is([role=tab], label:has([type=radio].sr-only), a)",
+    );
+    expect(await small.count()).toBeGreaterThan(10);
+    for (const control of await small.all()) {
+      const missed = await control.evaluate((element) => {
+        element.scrollIntoView({ block: "center" });
+        const box = element.getBoundingClientRect();
+        const [x, y] = [box.left + box.width / 2, box.top + box.height / 2];
+        // Just inside the 44px, over the control's own edge where it is drawn lower than that.
+        return [y - 21.5, y + 21.5].filter((edge) => !element.contains(document.elementFromPoint(x, edge)));
+      });
+      expect(missed, await control.innerText()).toEqual([]);
+    }
   });
 });
 
 test.describe("unknown addresses", () => {
-  for (const [locale, t] of [
-    ["ar", ar],
-    ["en", en],
+  for (const [locale, t, home] of [
+    ["ar", ar, arHome],
+    ["en", en, enHome],
   ] as const) {
     test(`answer 404 inside the site, in the right language (${locale})`, async ({ page }) => {
       const response = await page.goto(`/${locale}/no/such/page`);
@@ -256,16 +336,15 @@ test.describe("unknown addresses", () => {
       await expect(page.getByRole("heading", { level: 1, name: t.errors.notFoundTitle })).toBeVisible();
       await page.getByRole("main").getByRole("link", { name: t.errors.notFoundAction }).click();
       await expect(page).toHaveURL(new RegExp(`/${locale}$`));
-      await expect(page.getByRole("heading", { level: 1, name: t.tagline })).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1, name: plainTitle(home.hero.title) })).toBeVisible();
     });
   }
 });
 
-test("the header fits with larger text, also with the demo notice folded into it", async ({ page }) => {
+test("the header fits with larger text", async ({ page }) => {
   for (const locale of ["ar", "en"]) {
     await page.goto(`/${locale}/terms`);
     await page.addStyleTag({ content: "html { font-size: 130% !important }" });
-    await page.locator("[data-shell=demo-strip]").getByRole("button").click();
     for (const width of [320, 360, 390, 768, 1024, 1100, 1296, 1440]) {
       await page.setViewportSize({ width, height: 800 });
       const extra = await page.evaluate(() => {

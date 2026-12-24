@@ -1,9 +1,7 @@
-import Link from "next/link";
-import { Section } from "@/components/ui/page";
+import { Section, SectionLink } from "@/components/ui/page";
 import { getDictionary, type Locale } from "@/i18n";
 import { MessagesProvider } from "@/lib/messages";
 import { localePath } from "@/lib/routes";
-import { chooseFeatured } from "../domain/filters";
 import { loadPitches } from "../server";
 import { FeaturedPitches } from "./FeaturedPitches";
 import { LateFeatured } from "./LateCatalogue";
@@ -18,15 +16,13 @@ export default async function HomePitches({ locale }: { locale: Locale }) {
     <Section
       id="pitches"
       title={t.home.title}
-      intro={t.home.intro}
+      reveal
       action={
-        <Link className="link" href={localePath(locale, "/pitches")}>
-          {t.home.all}
-        </Link>
+        <SectionLink href={localePath(locale, "/pitches")}>{t.home.all}</SectionLink>
       }
     >
       {pitches ? (
-        <FeaturedPitches pitches={chooseFeatured(pitches, shown)} locale={locale} t={t} />
+        <FeaturedPitches pitches={pitches} count={shown} locale={locale} t={t} />
       ) : (
         <MessagesProvider locale={locale} messages={{ pitches: t }}>
           <LateFeatured count={shown} />

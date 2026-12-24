@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countryName, formatAmount, formatDay, formatInstant, formatMoney, localDateOf } from "./format";
+import { countryName, formatAmount, formatDay, formatInstant, formatMoney, localDateOf, siteDigits } from "./format";
 
 const plain = (text: string) => text.replace(/[\u200e\u200f\u061c]/g, "").replace(/\u00a0/g, " ");
 
@@ -10,15 +10,20 @@ describe("formatMoney", () => {
   });
 
   it("leaves no dot after the Arabic symbol, so a price can end a sentence", () => {
-    expect(plain(formatMoney(126000, "SAR", "ar"))).toBe("١٬٢٦٠ ر.س");
+    expect(plain(formatMoney(126000, "SAR", "ar"))).toBe("1,260 ر.س");
   });
 });
 
 it("writes the figure alone for the sign to stand next to", () => {
   expect(formatAmount(126000, "en")).toBe("1,260");
   expect(formatAmount(126050, "en")).toBe("1,260.50");
-  expect(formatAmount(126000, "ar")).toBe("١٬٢٦٠");
-  expect(formatAmount(126050, "ar")).toBe("١٬٢٦٠٫٥٠");
+  expect(formatAmount(126000, "ar")).toBe("1,260");
+  expect(formatAmount(126050, "ar")).toBe("1,260.50");
+});
+
+it("writes the server's numbers in the site's digits", () => {
+  expect(siteDigits("دور المجموعات · الجولة ١٠")).toBe("دور المجموعات · الجولة 10");
+  expect(siteDigits("Matchday 3")).toBe("Matchday 3");
 });
 
 describe("dates", () => {

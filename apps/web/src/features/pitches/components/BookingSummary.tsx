@@ -42,7 +42,7 @@ export function BookingSummary({ pitch, date, slots, longest, now, onCount, onBo
   const lengths = Array.from({ length: pitch.maxSlots }, (_, index) => index + 1);
 
   return (
-    <div className="grid gap-4">
+    <div className="arrive grid gap-4">
       <div className="grid gap-0.5">
         <p className="font-bold">{formatDay(date, locale, "dateLong")}</p>
         <p>
@@ -86,9 +86,15 @@ export function BookingSummary({ pitch, date, slots, longest, now, onCount, onBo
             ))}
           </ul>
         ) : null}
-        <p aria-live="polite" className="flex flex-wrap items-baseline justify-between gap-x-4">
+        <p aria-live="polite" className="relative flex flex-wrap items-baseline justify-between gap-x-4">
           <span className="font-bold">{t.summary.total}</span>
-          <Price minor={total} currency={pitch.currency} locale={locale} className="text-2xl font-bold" />
+          <span aria-hidden="true">
+            <Price rolling minor={total} currency={pitch.currency} locale={locale} className="text-2xl font-bold" />
+          </span>
+          {/* What is read out is plain text: rolling digits are a picture to a screen reader. */}
+          <span className="sr-only">
+            <Price minor={total} currency={pitch.currency} locale={locale} />
+          </span>
           <span className="w-full text-xs text-muted">{t.summary.feeIncluded}</span>
         </p>
       </div>

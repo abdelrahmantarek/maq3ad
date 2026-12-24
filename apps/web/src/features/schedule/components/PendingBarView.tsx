@@ -19,7 +19,7 @@ import { useMinute } from "../lib/use-minute";
 import "./pending-bar.css";
 
 const never = () => () => {};
-const frame = "h-(--mq-pending-h) border-b border-warn-line bg-surface-2 shadow-raised";
+const frame = "h-(--mq-pending-h) border-b border-warn-line bg-warn-soft";
 
 /**
  * Nothing at all for a visitor without a session or without unpaid bookings, and never a
@@ -68,7 +68,7 @@ export function PendingBarView({ t }: { t: Dictionary["schedule"]["pendingBar"] 
   const single = items.length === 1;
   return (
     <aside data-pending-bar aria-label={t.label} className={frame}>
-      <div className="shell flex h-full items-center gap-3">
+      <div className="arrive shell flex h-full items-center gap-3">
         <ClockIcon className="hidden text-warn sm:block" />
         <p className="line-clamp-2 min-w-0 flex-1 text-sm leading-snug">
           {single

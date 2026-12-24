@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useWhileOpen } from "@/components/motion/use-motion";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Notice } from "@/components/ui/notice";
@@ -16,7 +17,7 @@ import { BookingTime } from "./BookingFacts";
 /** One confirmation that names the amount given back, and nothing that tries to keep you. */
 export function CancelDialog({
   open,
-  booking,
+  booking: latest,
   state,
   onClose,
   onDone,
@@ -27,6 +28,7 @@ export function CancelDialog({
   onClose: () => void;
   onDone: () => void;
 }) {
+  const booking = useWhileOpen(open, latest);
   const locale = useLocale();
   const t = useMessages("pitches").booking;
   const problemText = useProblemText();

@@ -1,5 +1,6 @@
 "use client";
 
+import { useWhileOpen } from "@/components/motion/use-motion";
 import { Button } from "@/components/ui/button";
 import { DateTime } from "@/components/ui/date-time";
 import { Dialog } from "@/components/ui/dialog";
@@ -59,7 +60,7 @@ export function CancelRules({ order, onCancel }: { order: TicketOrder; onCancel:
 
 /** One question, with the amount that comes back; no reason is asked for. */
 export function CancelDialog({
-  order,
+  order: latest,
   open,
   onClose,
   onDone,
@@ -72,6 +73,7 @@ export function CancelDialog({
   /** The server knows better than the page whether this can be cancelled. */
   onOutdated: () => void;
 }) {
+  const order = useWhileOpen(open, latest);
   const messages = useMessages("tickets");
   const t = messages.order.cancel;
   const errors = useMessages("common").errors;
