@@ -1,8 +1,10 @@
 import type { SeatLine, Ticket } from '../features/orders/api/types'
+import type { Area, Facility } from '../features/pitches/api/types'
 import type { PaymentInfo, Pricing } from '../lib/contract'
 import { addDays, DEFAULT_ZONE, HOUR, localDate, localMinutes, MINUTE, toInstant, weekdayOf } from '../lib/time'
-import { competitions, pitchSeeds, samplePeople, seatCategories, teams } from './catalogue'
+import { areaSeeds, competitions, facilitySeeds, pitchSeeds, samplePeople, seatCategories, stadiumSeed, teams } from './catalogue'
 import { chance, hashOf, pick, reference, uuid } from './hash'
+import { MAX_SLOTS } from './limits'
 import { isPeak, priceOf, SLOT_MINUTES, spanNote, spanOf } from './rules'
 import type {
   Person,
@@ -10,16 +12,22 @@ import type {
   StoredBlock,
   StoredBooking,
   StoredCustomer,
+  StoredLayout,
   StoredMatch,
   StoredOrder,
   StoredPitch,
+  StoredStadium,
   StoredStaff,
 } from './state'
 
 export type Seed = {
+  areas: Area[]
+  facilities: Facility[]
   pitches: StoredPitch[]
   bookings: StoredBooking[]
   blocks: StoredBlock[]
+  stadiums: StoredStadium[]
+  layouts: StoredLayout[]
   matches: StoredMatch[]
   orders: StoredOrder[]
   customers: StoredCustomer[]
@@ -28,6 +36,8 @@ export type Seed = {
 }
 
 const iso = (instant: number) => new Date(instant).toISOString().replace('.000Z', 'Z')
+
+export const layoutId = (stadiumId: string, version: string) => `${stadiumId}:${version}`
 
 export function pricingOf(lines: { priceMinor: number; feeMinor: number }[]): Pricing {
   const subtotalMinor = lines.reduce((sum, l) => sum + l.priceMinor, 0)
@@ -237,6 +247,25 @@ function blocks(now: number, pitches: StoredPitch[]): StoredBlock[] {
   })
 }
 
+const stadiums = (): StoredStadium[] => {
+  const { id, slug, name, city, layoutVersion } = stadiumSeed
+  return [{ id, slug, name, city, layoutVersion, active: true, version: 1 }]
+}
+
+const layouts = (now: number): StoredLayout[] => [
+  {
+    id: layoutId(stadiumSeed.id, stadiumSeed.layoutVersion),
+    stadiumId: stadiumSeed.id,
+    layoutVersion: stadiumSeed.layoutVersion,
+    seatCount: seatCategories.reduce((sum, c) => sum + c.seats, 0),
+    categories: seatCategories.map(({ id, name, color, seats }) => ({ id, name, color, seats })),
+    design: null,
+    document: null,
+    createdAt: now - 90 * 24 * HOUR,
+    createdBy: null,
+  },
+]
+
 const league = (round: number) => ({ ar: `الجولة ${new Intl.NumberFormat('ar-EG').format(round)}`, en: `Round ${round}` })
 
 /** Index of home and away, days from now, hour, filled share, and what is special about the match. */
@@ -269,6 +298,8 @@ function matches(now: number): StoredMatch[] {
     return {
       id: uuid(`match:${i}`),
       slug: `${teams[home].slug}-v-${teams[away].slug}`,
+      stadiumId: stadiumSeed.id,
+      layoutVersion: stadiumSeed.layoutVersion,
       competitionId: competitions[cup ? 0 : 1].id,
       round: cup ? { ar: 'نصف النهائي', en: 'Semi-final' } : league(5 + i),
       homeId: teams[home].id,
@@ -438,7 +469,7 @@ function audit(now: number, team: StoredStaff[], list: StoredBooking[], buyers: 
 /** Everything the mock starts with. The same `now` and secrets always give the same data. */
 export function createSeed(now: number, secrets: string[]): Seed {
   const people = customers(now)
-  const pitches = pitchSeeds.map((p) => ({ ...p, version: 1 }))
+  const pitches = pitchSeeds.map((p) => ({ ...p, slotMinutes: SLOT_MINUTES, maxSlots: MAX_SLOTS, version: 1 }))
   const blocked = blocks(now, pitches)
   const settled = bookings(now, pitches, people, blocked)
   const open = unfinished(now, pitches, people, settled, blocked)
@@ -447,9 +478,13 @@ export function createSeed(now: number, secrets: string[]): Seed {
   const sold = orders(now, games, people)
   const team = staff(now, secrets)
   return {
+    areas: areaSeeds,
+    facilities: facilitySeeds,
     pitches,
     bookings: list,
     blocks: blocked,
+    stadiums: stadiums(),
+    layouts: layouts(now),
     matches: games,
     orders: sold,
     customers: people,

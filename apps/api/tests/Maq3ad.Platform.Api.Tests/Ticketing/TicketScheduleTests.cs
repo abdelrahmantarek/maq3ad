@@ -27,7 +27,7 @@ public sealed class TicketScheduleTests(TicketingApp app) : IClassFixture<Ticket
         Assert.EndsWith("/seats", basket.Path);
         Assert.Equal((unpaid.Id, unpaid.Code, unpaid.PaymentDueAt), (order.Id, order.Code, TicketingApp.Sent(order.DeadlineAt)));
         Assert.Equal((paid.Id, null, $"/bookings/tickets/{paid.Id}"), (ticket.Id, ticket.DeadlineAt, ticket.Path));
-        Assert.Equal(("match", "Africa/Cairo", TimeSpan.FromHours(2)), (ticket.Kind, ticket.TimeZone, ticket.EndsAt - ticket.StartsAt));
+        Assert.Equal(("match", "Asia/Riyadh", TimeSpan.FromHours(2)), (ticket.Kind, ticket.TimeZone, ticket.EndsAt - ticket.StartsAt));
         Assert.Contains(" v ", ticket.Title.En);
     }
 

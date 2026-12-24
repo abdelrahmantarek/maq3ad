@@ -11,7 +11,7 @@ public static class ZonedTime
 {
     private static readonly ConcurrentDictionary<string, TimeZoneInfo> Zones = new();
 
-    /// <summary>The zone with this IANA id, e.g. <c>Africa/Cairo</c>.</summary>
+    /// <summary>The zone with this IANA id, e.g. <c>Asia/Riyadh</c>.</summary>
     public static TimeZoneInfo Zone(string id) => Zones.GetOrAdd(id, TimeZoneInfo.FindSystemTimeZoneById);
 
     /// <summary>

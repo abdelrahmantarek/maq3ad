@@ -1,6 +1,6 @@
 import { mockKeys, mockRead, mockWrite } from "@/lib/api";
 import { sampleContact } from "@/lib/legal";
-import { fixtures, policy, stadium } from "@/features/matches/api/mock-catalogue";
+import { fixtures, policy } from "@/features/matches/api/mock-catalogue";
 import {
   advanceClock,
   arrive,
@@ -84,9 +84,10 @@ function pricingOf(seats: SeatLine[]): Pricing {
 async function describeHold(matchId: string): Promise<TicketHold | null> {
   const hold = holdOf(matchId);
   if (!hold) return null;
-  const layout = await loadLayout();
+  const item = fixtureBy((match) => match.id === matchId);
+  const layout = await loadLayout(item);
   const seats = hold.seats.map((seat) => lineOf(layout, matchId, seat));
-  const { cancelDeadlineAt } = timesOf(fixtureBy((item) => item.id === matchId));
+  const { cancelDeadlineAt } = timesOf(item);
   return {
     matchId,
     seats,
@@ -141,7 +142,7 @@ function save(order: TicketOrder): TicketOrder {
 /** With the match as it is now: its date may have moved since the order was made. */
 async function withMatch(order: TicketOrder): Promise<TicketOrder> {
   const item = fixtures.find((match) => match.id === order.match.id);
-  return item ? { ...order, match: summaryOf(await loadLayout(), item) } : order;
+  return item ? { ...order, match: summaryOf(await loadLayout(item), item) } : order;
 }
 
 function orderBy(id: string): TicketOrder {
@@ -174,8 +175,8 @@ export const mockTickets: TicketsApi = {
   async putHold(matchId, seats) {
     await arrive("putHold");
     requireUser();
-    const layout = await loadLayout();
     const item = fixtureBy((match) => match.id === matchId);
+    const layout = await loadLayout(item);
     const { salesStatus } = summaryOf(layout, item);
     if (salesStatus === "scheduled") fail(409, "sales_not_open");
     if (salesStatus !== "onSale" && salesStatus !== "soldOut") fail(409, "sales_closed");
@@ -223,16 +224,14 @@ export const mockTickets: TicketsApi = {
 
     const stored = storedHold(matchId);
     const hold = (await describeHold(matchId)) ?? fail(409, stored ? "hold_expired" : "hold_not_found");
+    const item = fixtureBy((match) => match.id === matchId);
     const now = mockNow();
     const demo = config.demo ?? true;
     const order: TicketOrder = {
       id: crypto.randomUUID(),
       code: code("MQ"),
       status: "pendingPayment",
-      match: summaryOf(
-        await loadLayout(),
-        fixtureBy((item) => item.id === matchId),
-      ),
+      match: summaryOf(await loadLayout(item), item),
       seats: hold.seats,
       pricing: hold.pricing,
       contact: demo ? sampleContact[pageLang()] : contact,
@@ -348,8 +347,8 @@ export const mockTickets: TicketsApi = {
       startsAt: match.kickoffAt,
       endsAt: isoOf(Date.parse(match.kickoffAt) + 120 * minute),
       title: `${match.home.name[lang]} ${lang === "ar" ? "×" : "v"} ${match.away.name[lang]}`,
-      place: `${stadium.name[lang]}, ${stadium.city[lang]}`,
-      note: lang === "ar" ? `حجز تجريبي ${order.code}` : `Demo booking ${order.code}`,
+      place: `${match.stadium.name[lang]}, ${match.stadium.city[lang]}`,
+      note: order.code,
     });
     return `data:text/calendar;charset=utf-8,${encodeURIComponent(file)}`;
   },

@@ -7,9 +7,9 @@ import {
   competitions,
   datesOf,
   fixtures,
-  layoutKey,
   policy,
-  stadium,
+  stadiums,
+  timeZone,
   type Fixture,
 } from "./mock-catalogue";
 import type { MatchCategory, MatchDetail, MatchSummary, SalesStatus, StadiumLayout } from "./types";
@@ -84,7 +84,7 @@ export function requireUser(): void {
 // ------------------------------------------------------------------- matches
 
 function anchor(): string {
-  const today = localDateOf(isoOf(Date.now()), stadium.timeZone);
+  const today = localDateOf(isoOf(Date.now()), timeZone);
   // Prerendering has no visitor to remember a day for.
   if (typeof window === "undefined") return today;
   const known = mockRead<string>(keys.anchor, "");
@@ -122,6 +122,9 @@ function salesStatusOf(item: Fixture, left: number): SalesStatus {
   return left === 0 ? "soldOut" : "onSale";
 }
 
+/** Category 0 is closed in every match. */
+const onSale = (item: Fixture, categoryId: number) => (item.prices[categoryId - 1] ?? 0) > 0;
+
 export function pricesOf(item: Fixture, categoryId: number) {
   const priceMinor = item.prices[categoryId - 1] ?? 0;
   const feeMinor = Math.round((priceMinor * policy.feeRatePercent) / 100);
@@ -130,13 +133,9 @@ export function pricesOf(item: Fixture, categoryId: number) {
 
 export function categoriesOf(layout: StadiumLayout, item: Fixture): MatchCategory[] {
   const left = seatsLeft(layout, item);
-  return categoryNames.map(({ id, name, color }) => ({
-    id,
-    name,
-    color,
-    ...pricesOf(item, id),
-    seatsLeft: left.get(id) ?? 0,
-  }));
+  return categoryNames
+    .filter(({ id }) => onSale(item, id))
+    .map(({ id, name, color }) => ({ id, name, color, ...pricesOf(item, id), seatsLeft: left.get(id) ?? 0 }));
 }
 
 export function summaryOf(layout: StadiumLayout, item: Fixture): MatchSummary {
@@ -152,7 +151,7 @@ export function summaryOf(layout: StadiumLayout, item: Fixture): MatchSummary {
     round: item.round,
     home: item.home,
     away: item.away,
-    stadium,
+    stadium: item.stadium,
     kickoffAt,
     salesStatus,
     salesOpenAt,
@@ -167,7 +166,7 @@ export function detailOf(layout: StadiumLayout, item: Fixture): MatchDetail {
   return {
     ...summaryOf(layout, item),
     categories: categoriesOf(layout, item),
-    layoutKey,
+    layoutKey: item.stadium.slug,
     layoutVersion: layout.version,
     seatCount: layout.seatCount,
     policy,
@@ -180,12 +179,47 @@ export { competitions };
 
 // --------------------------------------------------------------------- seats
 
-let loading: Promise<StadiumLayout> | null = null;
+const shipped = new Map<string, Promise<StadiumLayout>>();
+let next: Promise<StadiumLayout> | null = null;
 
-/** The same file the server is seeded from. */
-export function loadLayout(): Promise<StadiumLayout> {
-  loading ??= import("@maq3ad/seatmap/layouts/grand-oasis.json").then((m) => m.default as unknown as StadiumLayout);
-  return loading;
+/** The same files the server is seeded from. */
+const files: Record<string, () => Promise<{ default: unknown }>> = {
+  "grand-oasis": () => import("@maq3ad/seatmap/layouts/grand-oasis.json"),
+  "blue-coral": () => import("@maq3ad/seatmap/layouts/blue-coral.json"),
+  "white-sail": () => import("@maq3ad/seatmap/layouts/white-sail.json"),
+};
+
+function firstLayout(stadiumSlug: string): Promise<StadiumLayout> {
+  const known = shipped.get(stadiumSlug);
+  if (known) return known;
+  const file = files[stadiumSlug] ?? fail(404, "not_found");
+  const layout = file().then((m) => m.default as StadiumLayout);
+  shipped.set(stadiumSlug, layout);
+  return layout;
+}
+
+/** What staff would have saved over the one of the first stadium. */
+const nextLayout = () =>
+  (next ??= import("@maq3ad/seatmap/design").then(({ defaultDesign, draftLayout, planStadium, suggestUse }) => {
+    const { shape, blocks } = planStadium({ ...defaultDesign("rectangle"), corners: "open" });
+    const use = suggestUse(shape, categoryNames.length);
+    return draftLayout(
+      stadiums.oasis.slug,
+      shape,
+      blocks.map((block) => ({ ...block, ...(use.get(block.label) ?? { category: 0 }) })),
+    );
+  }));
+
+/** The layout a match is sold with. */
+export const loadLayout = (item: Fixture): Promise<StadiumLayout> =>
+  item.rebuilt ? nextLayout() : firstLayout(item.stadium.slug);
+
+export async function layoutBy(stadiumSlug: string, version: string): Promise<StadiumLayout> {
+  const layouts = await Promise.all([
+    firstLayout(stadiumSlug),
+    ...(stadiumSlug === stadiums.oasis.slug ? [nextLayout()] : []),
+  ]);
+  return layouts.find((layout) => layout.version === version) ?? fail(404, "not_found");
 }
 
 function hash(a: number, b: number): number {
@@ -206,6 +240,10 @@ function soldOf(layout: StadiumLayout, item: Fixture): Sold {
   const seats = new Uint8Array(layout.seatCount);
   const left = new Map<number, number>();
   for (const block of layout.blocks) {
+    if (!onSale(item, block.category)) {
+      seats.fill(1, block.seatStart, block.seatStart + block.seatCount);
+      continue;
+    }
     const share = item.sold === 0 || item.sold === 1 ? item.sold : item.sold + (hash(seed, block.index) - 0.5) * 0.3;
     let free = 0;
     for (const [, start, length] of block.rows) {

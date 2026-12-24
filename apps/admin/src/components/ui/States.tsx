@@ -141,13 +141,13 @@ export function Page({
 }
 
 export function Facts({ children }: { children: ReactNode }) {
-  return <dl className="grid grid-cols-[minmax(min(6rem,33%),auto)_minmax(0,1fr)] gap-x-4 gap-y-2.5">{children}</dl>
+  return <dl className="grid grid-cols-[fit-content(50%)_minmax(0,1fr)] gap-x-4 gap-y-2.5">{children}</dl>
 }
 
 export function Fact({ term, children }: { term: string; children: ReactNode }) {
   return (
     <div className="contents">
-      <dt className="text-ink-2">{term}</dt>
+      <dt className="min-w-[min(6rem,30vw)] text-ink-2">{term}</dt>
       <dd className="min-w-0 font-medium break-words">{children}</dd>
     </div>
   )

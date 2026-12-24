@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Button, Spinner } from '../../../components/ui/Button'
-import { Checkbox, TextField } from '../../../components/ui/Field'
+import { Checkbox, TextField } from '../../../components/ui/Input'
 import { ActionError, Note } from '../../../components/ui/States'
 import { isApiError, isMock } from '../../../lib/api'
 import { serverNow, useNow } from '../../../lib/clock'

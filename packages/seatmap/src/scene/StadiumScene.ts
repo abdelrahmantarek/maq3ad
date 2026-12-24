@@ -2,9 +2,9 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { SEAT_FREE, SEAT_MINE, SEAT_SOLD, type Block, type Layout } from '../domain/layout';
 import { hash01 } from '../domain/rng';
-import type { BowlShape } from '../domain/shape';
+import { seatingOf, type StadiumShape } from '../domain/shape';
 import { ledTexture, Scoreboard } from './builders';
-import { ellipseBand } from './curveBand';
+import { blockBand } from './curveBand';
 import { buildEnvironment } from './environment';
 import {
   BLOCK_LIMITS,
@@ -12,23 +12,27 @@ import {
   blockApproach,
   blockDistance,
   blockRadius,
-  BOWL_HALF_WIDTH,
   extentOf,
   EYE_HEIGHT,
   fingerDistance,
   HOME_LOOK,
-  homeDistanceFor,
   homePosition,
+  homeView,
   nearPlane,
   ORBIT_FOV,
   PUSH_ZOOM,
   pushShare,
+  scaleOf,
   SEAT_FOV_MAX,
   SEAT_FOV_MIN,
   seatFov,
   stadiumLimits,
+  stadiumReach,
+  tourLook,
   tourPosition,
   zoomBetween,
+  type Extent,
+  type HomeView,
   type ViewMode,
 } from './framing';
 import { MatchSim } from './match';
@@ -44,12 +48,16 @@ export interface SceneTeam {
   colors: readonly [string, string];
 }
 
-export interface SceneConfig extends BowlShape {
+export interface SceneConfig {
+  shape: StadiumShape;
+  /** What is on offer. Blocks of any other category are there to look at only. */
   categories: readonly { id: number; color: string }[];
   home: SceneTeam;
   away: SceneTeam;
   /** CSS font family of the row labels. */
   font: string;
+  /** Whether to do without movement; what the visitor's system asks for unless told otherwise. */
+  reducedMotion?: boolean;
 }
 
 export interface SceneEvents {
@@ -117,6 +125,11 @@ export class StadiumScene {
   private readonly container: HTMLElement;
   private readonly layout: Layout;
   private readonly venue: SceneConfig;
+  private readonly seating: { seatWidth: number; aisle: number };
+  /** How much larger than usual the stadium is, for everything measured from outside it. */
+  private readonly extent: Extent;
+  private readonly scale: number;
+  private readonly tourLook: THREE.Vector3;
   private readonly status: Uint8Array;
   private readonly events: SceneEvents;
   private readonly renderer: THREE.WebGLRenderer;
@@ -155,7 +168,7 @@ export class StadiumScene {
   /** Seats selected in the block view but not confirmed yet. */
   private selection: number[] = [];
   /** How far from its centre the current view can be pushed (m). */
-  private reach = BOWL_HALF_WIDTH;
+  private reach = 0;
   /** Pointers currently held down on the stadium. */
   private readonly held = new Map<number, { x: number; y: number }>();
   private crowdLight = palette.crowd.light.stadium;
@@ -165,7 +178,7 @@ export class StadiumScene {
   private framing = 0;
   private reframe = false;
   private viewShift = 0;
-  private homeDistance = 0;
+  private home: HomeView = { look: HOME_LOOK.clone(), distance: 0, lift: 0 };
   private disposed = false;
   private frame = 0;
 
@@ -175,7 +188,11 @@ export class StadiumScene {
     this.venue = venue;
     this.status = status;
     this.events = events;
-    this.reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.reducedMotion = venue.reducedMotion ?? window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.seating = seatingOf(venue.shape);
+    this.extent = extentOf(layout);
+    this.scale = scaleOf(this.extent);
+    this.tourLook = tourLook(this.extent);
     this.autoRotate = !this.reducedMotion;
 
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -193,9 +210,9 @@ export class StadiumScene {
       this.filter.add(c.id);
     }
 
-    buildEnvironment(this.scene, extentOf(layout));
-    buildPitch(this.scene, venue);
-    buildStands(this.scene, venue);
+    buildEnvironment(this.scene, this.extent);
+    buildPitch(this.scene, venue.shape);
+    buildStands(this.scene, venue.shape);
     this.seats = this.buildSeats();
     this.crowdColors = [venue.home.colors, venue.away.colors, palette.crowd.neutral].map((set) =>
       set.map((c) => new THREE.Color(c)),
@@ -223,17 +240,17 @@ export class StadiumScene {
       homeColor: venue.home.colors[0],
       awayColor: venue.away.colors[0],
     });
-    buildScoreboards(this.scene, venue, this.scoreboard.texture);
+    buildScoreboards(this.scene, venue.shape, this.scoreboard.texture);
 
     this.led = ledTexture('MAQ3AD', venue.home.colors[0]);
-    buildLedRibbon(this.scene, venue, this.led);
+    buildLedRibbon(this.scene, venue.shape, this.led);
 
     this.bindPointer();
     this.resizeObserver = new ResizeObserver(() => this.resize());
     this.resizeObserver.observe(container);
     this.resize();
-    this.camera.position.copy(homePosition(this.camera.aspect, this.homeDistance));
-    this.controls.target.copy(HOME_LOOK);
+    this.camera.position.copy(homePosition(this.camera.aspect, this.home));
+    this.controls.target.copy(this.home.look);
     this.controls.update();
     this.ready = this.start();
   }
@@ -292,10 +309,20 @@ export class StadiumScene {
     return mesh;
   }
 
+  /** Whether a seat belongs to a category this match sells. */
+  private offered(seat: number): boolean {
+    return this.categoryColors.has(this.layout.blocks[this.layout.seatBlock[seat]].category);
+  }
+
+  /** Taken by a supporter. The server also counts seats that are not on sale as taken, but nobody sits there. */
+  private occupied(seat: number): boolean {
+    return this.status[seat] === SEAT_SOLD && this.offered(seat);
+  }
+
   /** Supporters occupy the seats that were already sold. */
   private buildCrowd(): { bodies: THREE.InstancedMesh; heads: THREE.InstancedMesh; seats: number[] } {
     const sold: number[] = [];
-    for (let i = 0; i < this.layout.seatCount; i++) if (this.status[i] === SEAT_SOLD) sold.push(i);
+    for (let i = 0; i < this.layout.seatCount; i++) if (this.occupied(i)) sold.push(i);
     const capacity = Math.min(this.layout.seatCount, sold.length + SPARE_CROWD);
 
     const bodies = new THREE.InstancedMesh(openBox(0.36, 0.52, 0.24, 0.42), this.crowdMaterial, capacity);
@@ -323,7 +350,7 @@ export class StadiumScene {
   /** Lets supporters in or out of seats that were sold or given back. */
   private updateCrowd(changed: readonly number[]): void {
     const { bodies, heads, seats } = this.crowd;
-    const leaving = new Set(changed.filter((seat) => this.status[seat] !== SEAT_SOLD));
+    const leaving = new Set(changed.filter((seat) => !this.occupied(seat)));
     for (let k = seats.length - 1; k >= 0 && leaving.size > 0; k--) {
       if (!leaving.delete(seats[k])) continue;
       const last = seats.pop() as number;
@@ -332,7 +359,7 @@ export class StadiumScene {
       this.seatPerson(this.crowd, k, last);
     }
     for (const seat of changed) {
-      if (this.status[seat] !== SEAT_SOLD || seats.length >= bodies.instanceMatrix.count) continue;
+      if (!this.occupied(seat) || seats.length >= bodies.instanceMatrix.count) continue;
       this.seatPerson(this.crowd, seats.length, seat);
       seats.push(seat);
     }
@@ -344,24 +371,25 @@ export class StadiumScene {
   }
 
   private buildBlockHits(): void {
-    const { a, b } = this.venue.bowl;
     for (const block of this.layout.blocks) {
-      const pad = 0.012;
-      const geo = ellipseBand(
-        a + block.innerOffset, b + block.innerOffset, block.yMin + 0.9,
-        a + block.outerOffset, b + block.outerOffset, block.yMax + 1.3,
-        block.t0 + pad, block.t1 - pad, 6,
+      const geo = blockBand(
+        block.at,
+        { offset: block.innerOffset, y: block.yMin + 0.9 },
+        { offset: block.outerOffset, y: block.yMax + 1.3 },
+        block.margin,
       );
       const mesh = new THREE.Mesh(
         geo,
         new THREE.MeshBasicMaterial({
           color: palette.blockHover.color,
           transparent: true,
-          opacity: 0,
+          opacity: palette.blockHover.opacity,
           depthWrite: false,
           side: THREE.DoubleSide,
         }),
       );
+      // Drawn under the mouse only, but still there to be hit: hundreds of clear sheets cost a phone dearly.
+      mesh.visible = false;
       mesh.userData.block = block.index;
       this.blockHits.push(mesh);
       this.scene.add(mesh);
@@ -374,7 +402,7 @@ export class StadiumScene {
     const s = this.status[i];
     if (s === SEAT_MINE) return COLOR_MINE;
     if (this.basket.has(i)) return COLOR_BASKET;
-    if (s !== SEAT_FREE) return COLOR_SOLD;
+    if (s !== SEAT_FREE && this.offered(i)) return COLOR_SOLD;
     const category = this.layout.blocks[this.layout.seatBlock[i]].category;
     if (!this.filter.has(category)) return COLOR_DIM;
     return this.categoryColors.get(category) ?? COLOR_DIM;
@@ -400,7 +428,7 @@ export class StadiumScene {
       (i) => {
         if (this.status[i] === SEAT_MINE) return CHAIR_MINE;
         if (this.basket.has(i) || selected.has(i)) return CHAIR_CHOSEN;
-        return this.status[i] === SEAT_FREE ? this.colorFor(i) : CHAIR_SOLD;
+        return this.status[i] === SEAT_FREE && this.offered(i) ? this.colorFor(i) : CHAIR_SOLD;
       },
       (i): SeatMark => {
         if (selected.has(i)) return 'selected';
@@ -443,7 +471,7 @@ export class StadiumScene {
   /** Also needed after the language changes. */
   labelRows(): void {
     const block = this.layout.blocks[this.activeBlock];
-    if (block) this.detail.label(block, this.venue.bowl.aisle, this.venue.font, (row) => this.events.rowLabel(row));
+    if (block) this.detail.label(block, this.seating.aisle, this.venue.font, (row) => this.events.rowLabel(row));
   }
 
   setBasket(basket: Set<number>): void {
@@ -461,11 +489,11 @@ export class StadiumScene {
   private applyControlLimits(): void {
     const c = this.controls;
     if (this.mode === 'stadium') {
-      Object.assign(c, stadiumLimits(this.homeDistance));
+      Object.assign(c, stadiumLimits(this.home.distance, this.scale));
       c.autoRotate = this.autoRotate;
-      c.cursor.copy(HOME_LOOK);
+      c.cursor.copy(this.home.look);
       c.screenSpacePanning = false;
-      this.reach = BOWL_HALF_WIDTH;
+      this.reach = stadiumReach(this.scale);
     } else {
       Object.assign(c, BLOCK_LIMITS);
       c.autoRotate = false;
@@ -480,11 +508,11 @@ export class StadiumScene {
   }
 
   private blockDistance(): number {
-    return blockDistance(this.layout, this.layout.blocks[this.activeBlock], this.venue.bowl.aisle, this.camera.aspect);
+    return blockDistance(this.layout, this.layout.blocks[this.activeBlock], this.seating.aisle, this.camera.aspect);
   }
 
   private fingerDistance(): number {
-    return fingerDistance(this.venue.bowl.seatWidth, this.container.clientHeight, this.blockDistance());
+    return fingerDistance(this.seating.seatWidth, this.container.clientHeight, this.blockDistance());
   }
 
   /**
@@ -494,7 +522,7 @@ export class StadiumScene {
    */
   private updateReach(): void {
     const c = this.controls;
-    const opening = this.mode === 'stadium' ? this.homeDistance : this.blockDistance();
+    const opening = this.mode === 'stadium' ? this.home.distance : this.blockDistance();
     const zoom = zoomBetween(opening, c.minDistance, c.getDistance());
     c.maxTargetRadius = this.reach * pushShare(zoom);
     c.touches.ONE = zoom > PUSH_ZOOM ? THREE.TOUCH.PAN : THREE.TOUCH.ROTATE;
@@ -551,9 +579,9 @@ export class StadiumScene {
     this.selection = [];
     this.clearHover();
     this.crowdGroup.visible = true;
-    this.flyTo(homePosition(this.camera.aspect, this.homeDistance), HOME_LOOK.clone(), ORBIT_FOV, () => {
+    this.flyTo(homePosition(this.camera.aspect, this.home), this.home.look.clone(), ORBIT_FOV, () => {
       this.showDetail(-1);
-      this.settleOrbit(HOME_LOOK);
+      this.settleOrbit(this.home.look);
     });
   }
 
@@ -647,7 +675,7 @@ export class StadiumScene {
     if (this.autoRotate) this.setAutoRotate(false);
   }
 
-  /** One full lap around the bowl, then back to the overview. */
+  /** One full lap around the stadium, then back to the overview. */
   startTour(): void {
     if (this.reducedMotion) return;
     this.mode = 'stadium';
@@ -810,9 +838,9 @@ export class StadiumScene {
 
   private setHoverBlock(index: number): void {
     if (index === this.hoverBlock) return;
-    if (this.hoverBlock >= 0) (this.blockHits[this.hoverBlock].material as THREE.MeshBasicMaterial).opacity = 0;
+    if (this.hoverBlock >= 0) this.blockHits[this.hoverBlock].visible = false;
     this.hoverBlock = index;
-    if (index >= 0) (this.blockHits[index].material as THREE.MeshBasicMaterial).opacity = palette.blockHover.opacity;
+    if (index >= 0) this.blockHits[index].visible = true;
   }
 
   private setHoverSeat(index: number): void {
@@ -884,13 +912,15 @@ export class StadiumScene {
     this.camera.clearViewOffset();
     this.camera.updateProjectionMatrix();
 
-    const before = this.homeDistance;
-    this.homeDistance = homeDistanceFor(this.camera.aspect);
+    const before = this.home;
+    this.home = homeView(this.venue.shape, this.extent, this.camera.aspect);
     this.applyControlLimits();
     // Rotating the device keeps the visitor's zoom relative to the new framing.
-    if (before > 0 && this.mode === 'stadium' && !this.tween) {
+    if (before.distance > 0 && this.mode === 'stadium' && !this.tween) {
       const { target } = this.controls;
-      this.camera.position.sub(target).multiplyScalar(this.homeDistance / before).add(target);
+      this.camera.position.sub(target).multiplyScalar(this.home.distance / before.distance);
+      target.add(this.home.look).sub(before.look);
+      this.camera.position.add(target);
     }
   }
 
@@ -903,11 +933,12 @@ export class StadiumScene {
     // In a block the picture only moves when the visitor or a flight moves it:
     // a panel that changes size must not slide seats away from under a finger.
     if (this.mode !== 'block' || this.tween?.reframe || this.reframe) {
-      this.framing = (this.insets.bottom - this.insets.top) / 2;
+      const lift = this.mode === 'stadium' ? this.home.lift * this.container.clientHeight : 0;
+      this.framing = (this.insets.bottom - this.insets.top) / 2 + lift;
       this.reframe = false;
     }
     this.viewShift += (this.framing - this.viewShift) * k;
-    this.camera.near = nearPlane(this.camera.position.length());
+    this.camera.near = nearPlane(this.camera.position.length(), this.scale);
     this.camera.updateProjectionMatrix();
 
     const w = Math.max(1, this.container.clientWidth);
@@ -937,8 +968,8 @@ export class StadiumScene {
       }
     } else if (this.touring) {
       this.tourAngle += (dt * Math.PI * 2) / 18;
-      this.camera.position.copy(tourPosition(this.tourStart, this.tourAngle));
-      this.camera.lookAt(HOME_LOOK);
+      this.camera.position.copy(tourPosition(this.tourStart, this.tourAngle, this.scale));
+      this.camera.lookAt(this.tourLook);
       if (this.tourAngle >= Math.PI * 2) this.flyToStadium();
     } else if (this.mode === 'seat') {
       this.camera.lookAt(this.camera.position.clone().add(this.lookDir()));

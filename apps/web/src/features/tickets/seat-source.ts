@@ -36,13 +36,14 @@ export function seatSource(matchId: string, word: (error: unknown) => string): S
 
 const layouts = new Map<string, Promise<StadiumLayout>>();
 
-/** A stadium's plan is large and never changes during a visit. */
-export function stadiumLayout(slug: string): Promise<StadiumLayout> {
-  let layout = layouts.get(slug);
+/** A layout is large and one version of it never changes. Matches in one stadium can differ in version. */
+export function stadiumLayout(slug: string, version: string): Promise<StadiumLayout> {
+  const key = `${slug}@${version}`;
+  let layout = layouts.get(key);
   if (!layout) {
-    layout = matchesApi.getLayout(slug);
-    layouts.set(slug, layout);
-    layout.catch(() => layouts.delete(slug));
+    layout = matchesApi.getLayout(slug, version);
+    layouts.set(key, layout);
+    layout.catch(() => layouts.delete(key));
   }
   return layout;
 }

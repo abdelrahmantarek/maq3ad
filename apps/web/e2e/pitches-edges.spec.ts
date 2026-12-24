@@ -324,13 +324,13 @@ test.describe("a confirmed booking", () => {
     await page.getByRole("button", { name: words.en.cancel }).click();
     await dialog.getByRole("button", { name: words.en.cancelConfirm }).click();
     await expect(page.getByRole("heading", { level: 1, name: "This booking was cancelled" })).toBeVisible();
-    await expect(page.getByText(`The whole amount was refunded: ${total} (demo).`)).toBeVisible();
+    await expect(page.getByText(`Value of the cancelled booking: ${total}.`)).toBeVisible();
     await expect(page.getByRole("button", { name: words.en.cancel })).toHaveCount(0);
   });
 
   test("less than six hours ahead cannot be cancelled, and that is said before paying", async ({ page }) => {
     await openPitch(page, "ar", "2027-01-20");
-    const soon = Date.parse("2027-01-20T16:00:00+02:00");
+    const soon = Date.parse("2027-01-20T16:00:00+03:00");
     const [hour] = await freeRun(page, 1, (at) => Date.parse(at) < soon);
     await choose(page, [hour!]);
     const warning = page.getByText("لا يمكن إلغاء هذا الحجز", { exact: true }).filter({ visible: true });

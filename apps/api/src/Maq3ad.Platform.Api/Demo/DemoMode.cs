@@ -23,7 +23,7 @@ public interface IDemoMode
 {
     bool Enabled { get; }
 
-    /// <summary>The name to store: a sample name in demo mode.</summary>
+    /// <summary>The name to store: in demo mode a word like "guest" instead of it.</summary>
     string Name(string name, string language);
 
     /// <summary>The phone to store (E.164): a number reserved for fiction in demo mode.</summary>
@@ -44,8 +44,8 @@ internal sealed class DemoMode(IOptions<DemoOptions> options, IHostEnvironment e
     // Reserved by RFC 2606 and RFC 6761: nobody can receive mail there.
     private static readonly string[] ReservedDomains = ["example.com", "example.org", "example.net"];
 
-    private static readonly string[] ArabicNames = ["ضيف تجريبي", "زائر تجريبي", "مشجّع تجريبي", "لاعب تجريبي"];
-    private static readonly string[] EnglishNames = ["Sample Guest", "Sample Visitor", "Sample Fan", "Sample Player"];
+    private static readonly string[] ArabicNames = ["ضيف", "زائر", "مشجّع", "لاعب"];
+    private static readonly string[] EnglishNames = ["Guest", "Visitor", "Fan", "Player"];
 
     public bool Enabled { get; } = options.Value.Enabled ?? !environment.IsDevelopment();
 

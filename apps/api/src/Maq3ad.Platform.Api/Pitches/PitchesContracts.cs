@@ -7,7 +7,7 @@ namespace Maq3ad.Platform.Api.Pitches;
 
 // Catalogue
 
-public sealed record AreaView(Guid Id, string Slug, Localized Name);
+public sealed record AreaView(Guid Id, string Slug, Localized Name, Localized City);
 
 public sealed record FacilityView(
     Guid Id, string Slug, Localized Name, AreaView Area, Localized Address, string TimeZone, IReadOnlyList<string> Amenities);

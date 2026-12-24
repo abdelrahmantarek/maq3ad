@@ -111,7 +111,7 @@ public sealed class PitchSeedTests(SeededTestApp app) : IClassFixture<SeededTest
     public async Task The_calendar_the_overview_and_the_member_have_something_to_show()
     {
         var staff = await app.StaffAsync();
-        var today = ZonedTime.LocalDate(app.Now, ZonedTime.Zone("Africa/Cairo"));
+        var today = ZonedTime.LocalDate(app.Now, ZonedTime.Zone("Asia/Riyadh"));
 
         var week = await staff.GetAsync($"calendar?from={today:yyyy-MM-dd}&days=7");
         Assert.Equal((8, 2), (week.At("resources").GetArrayLength(), week.At("blocks").GetArrayLength()));

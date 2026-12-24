@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Maq3ad.Platform.Api.Tests.Pitches;
 
 /// <summary>
-/// What the tests of the pitches share. Every test works on pitches of its own and starts at noon in Cairo on
+/// What the tests of the pitches share. Every test works on pitches of its own and starts at noon in Riyadh on
 /// Tuesday 19 January 2027, so the tests of a class can share one database.
 /// </summary>
 public abstract class PitchTest
@@ -16,7 +16,7 @@ public abstract class PitchTest
     protected const long OffPeakTotal = 31_500;
     protected const long PeakTotal = 47_250;
 
-    protected static readonly TimeZoneInfo Cairo = ZonedTime.Zone("Africa/Cairo");
+    protected static readonly TimeZoneInfo Riyadh = ZonedTime.Zone("Asia/Riyadh");
 
     protected static readonly DateTimeOffset Noon = Local("2027-01-19 12:00");
 
@@ -31,11 +31,11 @@ public abstract class PitchTest
 
     protected TestApp App { get; }
 
-    /// <summary>"2027-01-20 18:00" on the clocks of Cairo.</summary>
+    /// <summary>"2027-01-20 18:00" on the clocks of Riyadh.</summary>
     protected static DateTimeOffset Local(string text)
     {
         var local = DateTime.ParseExact(text, "yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
-        return ZonedTime.ToUtc(DateOnly.FromDateTime(local), TimeOnly.FromDateTime(local), Cairo);
+        return ZonedTime.ToUtc(DateOnly.FromDateTime(local), TimeOnly.FromDateTime(local), Riyadh);
     }
 
     protected static string Id() => TestClient.NewRequestId();
@@ -43,18 +43,19 @@ public abstract class PitchTest
     /// <summary>A pitch in a facility of its own: 300.00 off-peak, 450.00 in the evening and at the weekend, plus 5 %.</summary>
     protected async Task<Guid> PitchAsync(
         string opens = "08:00", string closes = "24:00", bool active = true, int maxSlots = 4,
-        string sport = "football5", string name = "Test Pitch", string nameAr = "ملعب تجريبي", bool indoor = false)
+        string sport = "football5", string name = "Test Pitch", string nameAr = "ملعب اختبار", bool indoor = false, int slotMinutes = 60,
+        string timeZone = "Asia/Riyadh")
     {
         var id = Guid.NewGuid();
-        var area = new Area { Id = Guid.NewGuid(), Slug = $"area-{id:N}", Name = new("منطقة", "Area") };
+        var area = new Area { Id = Guid.NewGuid(), Slug = $"area-{id:N}", Name = new("منطقة", "Area"), City = new("الرياض", "Riyadh") };
         var facility = new Facility
         {
             Id = Guid.NewGuid(),
             Slug = $"facility-{id:N}",
-            Name = new("منشأة تجريبية", "Test Facility"),
+            Name = new("منشأة اختبار", "Test Facility"),
             Address = new("عنوان", "Address"),
             AreaId = area.Id,
-            TimeZone = "Africa/Cairo",
+            TimeZone = timeZone,
             Amenities = ["parking", "lights"],
         };
         await App.DbAsync(async db =>
@@ -72,7 +73,7 @@ public abstract class PitchTest
                 Players = 10,
                 PriceMinor = 30_000,
                 PeakPriceMinor = 45_000,
-                SlotMinutes = 60,
+                SlotMinutes = slotMinutes,
                 MaxSlots = maxSlots,
                 OpeningHours = [.. Enumerable.Range(0, 7).Select(day => new OpeningHours(day, opens, closes))],
                 PeakRules = EveningsAndWeekend,
@@ -143,7 +144,7 @@ public abstract class PitchTest
     /// <summary>The status of the slot that starts at this instant, as this caller sees it.</summary>
     protected static async Task<string> SlotStatusAsync(TestClient caller, Guid pitchId, DateTimeOffset startsAt)
     {
-        var date = ZonedTime.LocalDate(startsAt, Cairo);
+        var date = ZonedTime.LocalDate(startsAt, Riyadh);
         var availability = (await caller.GetAsync($"pitches/{pitchId}/availability?from={date:yyyy-MM-dd}&days=1")).Read<Availability>();
         return availability.Days.Single().Slots.Single(slot => slot.StartsAt == startsAt).Status;
     }

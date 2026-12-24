@@ -37,7 +37,7 @@ import { useLocale, useMessages } from "@/lib/messages";
 import { localePath } from "@/lib/routes";
 import type { Samples } from "./samples";
 
-const cairo = "Africa/Cairo";
+const riyadh = "Asia/Riyadh";
 const statuses: BookingStatus[] = ["held", "pendingPayment", "confirmed", "completed", "cancelled", "expired", "noShow"];
 
 export function UiKit({ s }: { s: Samples }) {
@@ -270,7 +270,7 @@ export function UiKit({ s }: { s: Samples }) {
                 <RichText
                   text={s.deadline}
                   values={{
-                    deadline: <DateTime iso={iso} timeZone={cairo} locale={locale} format="dateTimeLong" showZone />,
+                    deadline: <DateTime iso={iso} timeZone={riyadh} locale={locale} format="dateTimeLong" showZone />,
                   }}
                 />
               </p>
@@ -413,7 +413,7 @@ function BookingParts({ s }: { s: Samples }) {
               >
                 {s.checkContact}
               </Button>
-              <CancellationNotice kind="pitch" totalMinor={126000} deadline={iso} timeZone={cairo} cancellable={false} />
+              <CancellationNotice kind="pitch" totalMinor={126000} deadline={iso} timeZone={riyadh} cancellable={false} />
             </Card>
             <Card className="grid gap-5 md:gap-6">
               <PriceSummary
@@ -421,7 +421,7 @@ function BookingParts({ s }: { s: Samples }) {
                 lines={[{ key: "a", label: s.lines[0], detail: s.lineDetail, totalMinor: 126000 }]}
               />
               <HoldTimer expiresAt={iso} kind="payment" compact onExpire={() => setOver(true)} />
-              <CancellationNotice kind="tickets" totalMinor={126000} deadline={iso} timeZone={cairo} cancellable />
+              <CancellationNotice kind="tickets" totalMinor={126000} deadline={iso} timeZone={riyadh} cancellable />
               <ConfirmPanel
                 totalMinor={126000}
                 disabled={over}

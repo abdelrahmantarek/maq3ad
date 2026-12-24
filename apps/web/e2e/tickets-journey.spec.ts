@@ -66,7 +66,6 @@ for (const lang of ["ar", "en"] as Lang[]) {
       const code = ticket.getByRole("img");
       await expect(code).toBeVisible();
       expect(await code.evaluate((img: HTMLImageElement) => img.decode().then(() => img.naturalWidth))).toBeGreaterThan(0);
-      await expect(ticket.getByText(t.tickets.order.demoTicket).first()).toBeVisible();
     }
     await expect(main(page).getByRole("link", { name: t.tickets.order.addToCalendar })).toHaveAttribute(
       "href",

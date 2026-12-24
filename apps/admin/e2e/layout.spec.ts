@@ -2,7 +2,7 @@ import { expect, test } from './support'
 
 const pages = [
   '/calendar', '/calendar?date=2027-01-06', '/calendar?view=week', '/calendar?view=week&date=2026-12-28', '/calendar?view=month', '/calendar?view=month&date=2026-11-10',
-  '/bookings', '/pitches', '/matches', '/orders', '/gate', '/overview', '/overview?of=matches', '/customers', '/audit', '/staff',
+  '/bookings', '/pitches', '/matches', '/orders', '/gate', '/overview', '/overview?of=matches', '/stadiums', '/stadiums/new', '/stadiums/new?step=size', '/stadiums/new?step=categories', '/stadiums/new?step=preview', '/customers', '/audit', '/staff',
 ]
 
 /** How far the page, a button or the content of a clipping box reaches past its edge, in pixels. */
@@ -24,9 +24,10 @@ for (const lang of ['ar', 'en'] as const) {
       test('nothing is wider than the screen, also with larger text', async ({ page, panel }) => {
         await panel.signIn('admin')
         const wide: string[] = []
+        const [{ id }] = (await panel.read()).stadiums
         for (const scale of ['100%', '130%']) {
           await page.evaluate((size) => (document.documentElement.style.fontSize = size), scale)
-          for (const path of pages) {
+          for (const path of [...pages, `/stadiums/${id}`, `/stadiums/${id}/edit?step=categories`]) {
             await panel.go(path)
             await panel.settled()
             const over = await page.evaluate(widest)

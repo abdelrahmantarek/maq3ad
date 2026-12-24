@@ -7,7 +7,7 @@ import { chooseDay, dayState, groupSlots, nextOpenDay, relativeDay, startsWeek }
 import { filterPitches, filtersToSearch, hasFilters, noFilters, normalizeText, parseFilters } from "./filters";
 import { clockLabel, describePeak, groupOpeningHours, weekdayName } from "./hours";
 
-const zone = "Africa/Cairo";
+const zone = "Asia/Riyadh";
 const nobody = { now: Date.parse("2027-01-20T06:00:00Z"), mine: new Set<string>(), taken: new Set<string>() };
 const pitch = pitches[0]!;
 const day = (date: string, state: "open" | "full" | "closed"): AvailabilityDay => {

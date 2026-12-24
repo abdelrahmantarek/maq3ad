@@ -32,7 +32,7 @@ const account: typeof ar = {
     unverified: "Not confirmed",
     resend: "Send the confirmation link",
     resent: "We sent the confirmation link",
-    demo: "This demo doesn't send e-mail, so the address can't be confirmed. Your account and bookings work without it.",
+    demo: "Confirming an address isn't available at the moment. Your account and bookings work without it.",
   },
   password: {
     title: "Password",
@@ -45,7 +45,7 @@ const account: typeof ar = {
   marketing: {
     title: "Marketing messages",
     on: "On. Untick to stop them right away.",
-    onDemo: "Your consent is saved, though this demo sends no messages. Untick to withdraw it.",
+    onDemo: "Your consent is saved. We are not sending any messages at the moment. Untick to withdraw it.",
     off: "Off. We won't send you any offers.",
     turnedOn: "Your consent to marketing messages is saved",
     turnedOff: "Marketing messages are off",
@@ -72,9 +72,8 @@ const account: typeof ar = {
     none: "You have no upcoming bookings to cancel.",
     refund: "{amount} refunded",
     noRefund: "No refund",
-    noRefundHint: "“No refund”: a booking that was not paid, or whose cancellation period has passed.",
+    noRefundHint: "“No refund”: a booking that was not confirmed, or whose cancellation period has passed.",
     total: "Total refunded",
-    demo: "These amounts are part of the demo: nothing was charged and nothing will be transferred.",
     erasedTitle: "Erased right away",
     erased: "Your name, e-mail, phone and notes. Your open sessions end and your calendar link stops working.",
     keptTitle: "Kept without your identity",

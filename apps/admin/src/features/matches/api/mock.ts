@@ -1,22 +1,22 @@
 import { newRequestId } from '../../../lib/api/client'
 import { addDays, DEFAULT_ZONE, HOUR, localDate } from '../../../lib/time'
-import { competitions, SEAT_COUNT, seatCategories, stadium, teams } from '../../../mock/catalogue'
+import { competitions, teams } from '../../../mock/catalogue'
 import { checkVersion, fail, found, mockCall, once, pageOf, writeAudit, type MockDb } from '../../../mock/db'
 import { chance } from '../../../mock/hash'
 import { admittedOf, cancelOrder, salesOf, settleOrders, toPanelMatch } from '../../../mock/matchDesk'
 import { amountNote } from '../../../mock/rules'
+import { currentLayout, layoutOf, sellableSeats } from '../../../mock/stadiumDesk'
 import type { StoredMatch } from '../../../mock/state'
 import type { MatchesApi, MatchSales } from './types'
 
 const subject = (id: string) => ({ kind: 'match', id, code: null })
 
-function kickoffInPast(): never {
-  return fail(400, 'validation_failed', undefined, [{ field: 'kickoffAt', code: 'out_of_range', message: '' }])
-}
+const refuse = (field: string, code: string): never => fail(400, 'validation_failed', undefined, [{ field, code, message: '' }])
+const kickoffInPast = () => refuse('kickoffAt', 'out_of_range')
 
-/** The stadium has one pitch: two matches need two hours between their kick-offs. */
-function keepApart(db: MockDb, kickoff: number, except?: string) {
-  if (db.matches.all().some((m) => m.id !== except && !m.cancelled && Math.abs(m.kickoff - kickoff) < 2 * HOUR)) fail(409, 'stadium_busy')
+/** A stadium has one pitch: two matches in it need two hours between their kick-offs. */
+function keepApart(db: MockDb, stadiumId: string, kickoff: number, except?: string) {
+  if (db.matches.all().some((m) => m.stadiumId === stadiumId && m.id !== except && !m.cancelled && Math.abs(m.kickoff - kickoff) < 2 * HOUR)) fail(409, 'stadium_busy')
 }
 
 /** Spreads the sold seats over the days on sale, more of them close to the match. */
@@ -58,17 +58,21 @@ export const mock: MatchesApi = {
 
   create: (input) =>
     mockCall('admin', (db, actor) => {
-      if (input.homeTeamId === input.awayTeamId) {
-        fail(400, 'validation_failed', undefined, [{ field: 'awayTeamId', code: 'same_team', message: '' }])
-      }
+      if (input.homeTeamId === input.awayTeamId) refuse('awayTeamId', 'same_team')
       const kickoff = Date.parse(input.kickoffAt)
       if (kickoff <= Date.now()) kickoffInPast()
       const home = found(teams.find((t) => t.id === input.homeTeamId))
       const away = found(teams.find((t) => t.id === input.awayTeamId))
-      keepApart(db, kickoff)
+      const stadium = db.stadiums.get(input.stadiumId)
+      if (!stadium?.active) return refuse('stadiumId', 'invalid')
+      const { categories } = currentLayout(db, stadium)
+      if (input.prices.length === 0 || input.prices.some((p) => !categories.some((c) => c.id === p.categoryId))) refuse('prices', 'invalid')
+      keepApart(db, stadium.id, kickoff)
       const match = db.matches.put({
         id: newRequestId(),
         slug: `${home.slug}-v-${away.slug}-${localDate(kickoff, DEFAULT_ZONE)}`,
+        stadiumId: stadium.id,
+        layoutVersion: stadium.layoutVersion,
         competitionId: input.competitionId,
         round: input.round ?? null,
         homeId: home.id,
@@ -78,10 +82,7 @@ export const mock: MatchesApi = {
         salesClose: input.salesCloseAt ? Date.parse(input.salesCloseAt) : kickoff - HOUR,
         salesPaused: false,
         cancelled: false,
-        prices: seatCategories.map((c) => {
-          const priceMinor = input.prices.find((p) => p.categoryId === c.id)?.priceMinor ?? c.priceMinor
-          return { categoryId: c.id, priceMinor, soldAtMinor: priceMinor, seededSold: 0, held: 0 }
-        }),
+        prices: input.prices.map((p) => ({ ...p, soldAtMinor: p.priceMinor, seededSold: 0, held: 0 })),
         version: 1,
       })
       writeAudit(db, actor, 'match.create', subject(match.id))
@@ -95,9 +96,9 @@ export const mock: MatchesApi = {
       if (match.cancelled) fail(409, 'match_not_editable')
       const kickoff = changes.kickoffAt ? Date.parse(changes.kickoffAt) : match.kickoff
       if (kickoff !== match.kickoff) {
-        if (!changes.reason?.trim()) fail(400, 'validation_failed', undefined, [{ field: 'reason', code: 'required', message: '' }])
+        if (!changes.reason?.trim()) refuse('reason', 'required')
         if (kickoff <= Date.now()) kickoffInPast()
-        keepApart(db, kickoff, id)
+        keepApart(db, match.stadiumId, kickoff, id)
       }
       const updated = db.matches.put({
         ...match,
@@ -139,12 +140,13 @@ export const mock: MatchesApi = {
       const sold = categories.reduce((n, c) => n + c.sold, 0)
       const held = categories.reduce((n, c) => n + c.held, 0)
       const revenueMinor = categories.reduce((n, c) => n + c.revenueMinor, 0)
+      const seatCount = sellableSeats(layoutOf(db, match))
       return {
         matchId: id,
-        seatCount: SEAT_COUNT,
+        seatCount,
         sold,
         held,
-        available: SEAT_COUNT - sold - held,
+        available: seatCount - sold - held,
         revenueMinor,
         checkedIn: admittedOf(db, match),
         byCategory: categories.map(({ categoryId, name, seats, sold: n, held: h, revenueMinor: r }) => ({
@@ -156,9 +158,4 @@ export const mock: MatchesApi = {
 
   teams: (signal) => mockCall('staff', () => teams, signal),
   competitions: (signal) => mockCall('staff', () => competitions, signal),
-  stadiums: (signal) => mockCall(
-      'staff',
-      () => [{ ...stadium, categories: seatCategories.map(({ id, name, color, seats }) => ({ id, name, color, seats })) }],
-      signal,
-    ),
 }

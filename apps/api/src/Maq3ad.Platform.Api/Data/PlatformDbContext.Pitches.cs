@@ -32,6 +32,7 @@ public sealed partial class PlatformDbContext
         {
             area.Property(row => row.Slug).HasMaxLength(64);
             area.HasLocalized(row => row.Name, 80);
+            area.HasLocalized(row => row.City, 80);
             area.HasIndex(row => row.Slug).IsUnique();
         });
 

@@ -127,11 +127,15 @@ public sealed record PanelPitch : PitchSummary
     {
     }
 
+    public required Localized Description { get; init; }
+
     public required bool Active { get; init; }
 
     public required IReadOnlyList<OpeningHours> OpeningHours { get; init; }
 
     public required IReadOnlyList<PeakRule> PeakRules { get; init; }
+
+    public required int SlotMinutes { get; init; }
 
     /// <summary>The longest booking, in slots.</summary>
     public required int MaxSlots { get; init; }
@@ -142,14 +146,80 @@ public sealed record PanelPitch : PitchSummary
     public required int Version { get; init; }
 }
 
+public sealed record NewAreaRequest(Localized? Name = null, Localized? City = null, string? RequestId = null);
+
 /// <summary>Only what is given changes.</summary>
-public sealed record PanelPitchUpdate(
+public sealed record AreaChanges(Localized? Name = null, Localized? City = null);
+
+public sealed record NewFacilityRequest(
+    Localized? Name = null,
+    Localized? Address = null,
+    Guid? AreaId = null,
+    IReadOnlyList<string>? Amenities = null,
+    string? RequestId = null);
+
+/// <summary>Only what is given changes.</summary>
+public sealed record FacilityChanges(
+    Localized? Name = null, Localized? Address = null, Guid? AreaId = null, IReadOnlyList<string>? Amenities = null);
+
+/// <summary>What staff decide about a pitch, for a new one and for a change alike.</summary>
+public interface IPitchFields
+{
+    Localized? Name { get; }
+
+    Localized? Description { get; }
+
+    string? Sport { get; }
+
+    string? Surface { get; }
+
+    int? Players { get; }
+
+    long? PriceMinor { get; }
+
+    long? PeakPriceMinor { get; }
+
+    int? SlotMinutes { get; }
+
+    int? MaxSlots { get; }
+
+    IReadOnlyList<OpeningHours>? OpeningHours { get; }
+
+    IReadOnlyList<PeakRule>? PeakRules { get; }
+}
+
+public sealed record NewPitchRequest(
+    Guid? FacilityId = null,
+    Localized? Name = null,
+    Localized? Description = null,
+    string? Sport = null,
+    string? Surface = null,
+    bool? Indoor = null,
+    int? Players = null,
     long? PriceMinor = null,
     long? PeakPriceMinor = null,
+    int? SlotMinutes = null,
+    int? MaxSlots = null,
+    IReadOnlyList<OpeningHours>? OpeningHours = null,
+    IReadOnlyList<PeakRule>? PeakRules = null,
+    string? RequestId = null) : IPitchFields;
+
+/// <summary>Only what is given changes.</summary>
+public sealed record PanelPitchUpdate(
+    Localized? Name = null,
+    Localized? Description = null,
+    string? Sport = null,
+    string? Surface = null,
+    bool? Indoor = null,
+    int? Players = null,
+    long? PriceMinor = null,
+    long? PeakPriceMinor = null,
+    int? SlotMinutes = null,
+    int? MaxSlots = null,
     bool? Active = null,
     IReadOnlyList<OpeningHours>? OpeningHours = null,
     IReadOnlyList<PeakRule>? PeakRules = null,
-    int? Version = null);
+    int? Version = null) : IPitchFields;
 
 public sealed record OverviewTotals(int Bookings, long RevenueMinor, int Cancelled, int NoShow, int OccupancyPercent);
 

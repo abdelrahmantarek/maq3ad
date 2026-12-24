@@ -1,6 +1,7 @@
 export const ar = {
   appTitle: 'مقعد — احجز مقعدك وشاهد المنظر قبل الحجز',
   sceneLabel: 'مجسم ثلاثي الأبعاد للملعب. استخدم الخريطة المصغرة والأزرار لاختيار البلوك والمقعد.',
+  previewLabel: 'مجسم ثلاثي الأبعاد للملعب.',
   vs: 'ضد',
   stadium: 'الملعب',
   block: 'بلوك',
@@ -14,6 +15,9 @@ export const ar = {
   available: 'متاح',
   sold: 'مباع',
   yours: 'محجوز لك',
+  notForSale: 'غير معروض للبيع',
+  seatNotForSale: 'مقاعد هذا البلوك غير معروضة للبيع في هذه المباراة.',
+  awaySection: 'جمهور الضيف',
   inBasket: 'في السلة',
   freeSeats: '{n} مقعد متاح',
   addToBasket: 'أضف إلى السلة',

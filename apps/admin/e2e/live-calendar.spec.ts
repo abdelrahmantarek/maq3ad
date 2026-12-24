@@ -137,7 +137,7 @@ test('attendance of a booking that completed by itself is recorded once', async 
   // The sample data has some of these; each run of this journey uses one up.
   test.skip(!open, 'no booking ended within the last day')
   const { id, startsAt, attendanceOpenUntil } = open!
-  await page.goto(`/calendar?date=${localDate(Date.parse(startsAt), 'Africa/Cairo')}&booking=${id}`)
+  await page.goto(`/calendar?date=${localDate(Date.parse(startsAt), 'Asia/Riyadh')}&booking=${id}`)
   const details = panel.dialog(t.bookings.panel.title)
   await expect(details).toContainText(panel.fill(t.bookings.panel.attendBy, { time: panel.time(Date.parse(attendanceOpenUntil!), 'dateTime') }))
   await panel.button(t.bookings.actions.noShow, details).click()

@@ -9,7 +9,7 @@ import { Icon, type IconName } from './ui/Icon'
 import { Menu, type MenuItem } from './ui/Menu'
 import { SkeletonRows } from './ui/States'
 
-type Section = 'calendar' | 'bookings' | 'pitches' | 'matches' | 'orders' | 'gate' | 'overview' | 'customers' | 'audit' | 'staff'
+type Section = 'calendar' | 'bookings' | 'pitches' | 'matches' | 'orders' | 'gate' | 'overview' | 'customers' | 'stadiums' | 'audit' | 'staff'
 
 const icons: Record<Section, IconName> = {
   calendar: 'calendar',
@@ -20,12 +20,13 @@ const icons: Record<Section, IconName> = {
   gate: 'gate',
   overview: 'chart',
   customers: 'people',
+  stadiums: 'stadium',
   audit: 'shield',
   staff: 'badge',
 }
 
 const daily: Section[] = ['calendar', 'bookings', 'pitches', 'matches', 'orders', 'gate', 'overview']
-const adminOnly: Section[] = ['customers', 'audit', 'staff']
+const adminOnly: Section[] = ['stadiums', 'customers', 'audit', 'staff']
 /** What fits on narrower screens; the rest is one press away. */
 const onTablet = new Set<Section>(['calendar', 'bookings', 'matches', 'gate'])
 const onPhone: Section[] = ['calendar', 'bookings', 'gate', 'overview']

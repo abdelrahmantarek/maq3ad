@@ -1,7 +1,6 @@
 import * as THREE from 'three';
+import { PITCH } from '../domain/shape';
 import { palette } from './palette';
-
-export const PITCH = { length: 105, width: 68 };
 
 export function pitchTexture(): THREE.CanvasTexture {
   const scale = 16; // px per metre

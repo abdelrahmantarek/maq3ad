@@ -84,6 +84,33 @@ describe("the season", () => {
   });
 });
 
+describe("a match in the rebuilt stadium", () => {
+  const slug = "plain-eagles-coast-cheetahs";
+
+  it("is in no list, and has a layout of its own", async () => {
+    const all = await matches.listMatches({ from: "2000-01-01", pageSize: 100 });
+    expect(all.items.map((item) => item.slug)).not.toContain(slug);
+    const rebuilt = await matches.getMatch(slug);
+    expect(rebuilt.stadium).toEqual(match.stadium);
+    expect(rebuilt.layoutVersion).not.toBe(match.layoutVersion);
+    for (const { stadium, layoutVersion, seatCount } of [match, rebuilt]) {
+      expect(await matches.getLayout(stadium.slug, layoutVersion)).toMatchObject({ version: layoutVersion, seatCount });
+    }
+    expect(await refusal(matches.getLayout(match.stadium.slug, "none"))).toMatchObject({ status: 404 });
+  });
+
+  it("sells no seat of a category without a price", async () => {
+    const rebuilt = await matches.getMatch(slug);
+    expect(rebuilt.categories.map(({ id }) => id)).toEqual([1, 3, 4]);
+    const layout = await matches.getLayout(rebuilt.stadium.slug, rebuilt.layoutVersion);
+    const taken = decodeSeats((await matches.getSeats(rebuilt.id, null))!.data.taken, rebuilt.seatCount);
+    const closed = layout.blocks.find((block) => block.category === 2)!;
+    expect(taken.subarray(closed.seatStart, closed.seatStart + closed.seatCount).every(Boolean)).toBe(true);
+    expect(rebuilt.seatsLeft).toBe(taken.reduce((sum, seat) => sum + (seat ? 0 : 1), 0));
+    expect(await refusal(api.putHold(rebuilt.id, [closed.seatStart]))).toMatchObject({ code: "seats_unavailable" });
+  });
+});
+
 describe("holding seats", () => {
   it("needs a session", async () => {
     mockWrite(mockKeys.user, null);

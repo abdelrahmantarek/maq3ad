@@ -96,13 +96,14 @@ public sealed class PitchesPanelController(PitchesPanelCalendar calendar, Pitche
 /// <summary>The pitches themselves, and how well they are used.</summary>
 public sealed class PitchesPanelCatalogueController(PitchesPanelCatalogue catalogue, PitchesPanelCalendar calendar) : PanelApiController
 {
-    [HttpGet("facilities")]
-    public async Task<ActionResult<IReadOnlyList<FacilityView>>> Facilities(CancellationToken cancellationToken) =>
-        Ok(await catalogue.FacilitiesAsync(cancellationToken));
-
     [HttpGet("pitches")]
     public async Task<ActionResult<IReadOnlyList<PanelPitch>>> List(CancellationToken cancellationToken) =>
         Ok(await catalogue.ListAsync(cancellationToken));
+
+    [HttpPost("pitches")]
+    [Authorize(Policy = Policies.Admin)]
+    public async Task<ActionResult<PanelPitch>> Create(NewPitchRequest request, CancellationToken cancellationToken) =>
+        RespondCreated(await catalogue.CreateAsync(request, cancellationToken));
 
     /// <summary>Prices and opening hours are the business's terms, like the matches; the desk only sells by them.</summary>
     [HttpPatch("pitches/{id:guid}")]
@@ -113,4 +114,36 @@ public sealed class PitchesPanelCatalogueController(PitchesPanelCatalogue catalo
     [HttpGet("pitches/overview")]
     public async Task<ActionResult<PitchesOverview>> Overview(CancellationToken cancellationToken, int days = 30) =>
         Respond(await calendar.OverviewAsync(days, cancellationToken));
+}
+
+/// <summary>The areas, and the facilities the pitches are in.</summary>
+public sealed class PitchesPanelPlacesController(PitchesPanelPlaces places) : PanelApiController
+{
+    [HttpGet("areas")]
+    public async Task<ActionResult<IReadOnlyList<AreaView>>> Areas(CancellationToken cancellationToken) =>
+        Ok(await places.AreasAsync(cancellationToken));
+
+    [HttpPost("areas")]
+    [Authorize(Policy = Policies.Admin)]
+    public async Task<ActionResult<AreaView>> CreateArea(NewAreaRequest request, CancellationToken cancellationToken) =>
+        RespondCreated(await places.CreateAreaAsync(request, cancellationToken));
+
+    [HttpPatch("areas/{id:guid}")]
+    [Authorize(Policy = Policies.Admin)]
+    public async Task<ActionResult<AreaView>> UpdateArea(Guid id, AreaChanges changes, CancellationToken cancellationToken) =>
+        Respond(await places.UpdateAreaAsync(id, changes, cancellationToken));
+
+    [HttpGet("facilities")]
+    public async Task<ActionResult<IReadOnlyList<FacilityView>>> Facilities(CancellationToken cancellationToken) =>
+        Ok(await places.FacilitiesAsync(cancellationToken));
+
+    [HttpPost("facilities")]
+    [Authorize(Policy = Policies.Admin)]
+    public async Task<ActionResult<FacilityView>> CreateFacility(NewFacilityRequest request, CancellationToken cancellationToken) =>
+        RespondCreated(await places.CreateFacilityAsync(request, cancellationToken));
+
+    [HttpPatch("facilities/{id:guid}")]
+    [Authorize(Policy = Policies.Admin)]
+    public async Task<ActionResult<FacilityView>> UpdateFacility(Guid id, FacilityChanges changes, CancellationToken cancellationToken) =>
+        Respond(await places.UpdateFacilityAsync(id, changes, cancellationToken));
 }

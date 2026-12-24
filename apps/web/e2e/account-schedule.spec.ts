@@ -12,7 +12,7 @@ test.describe("my bookings", () => {
     await seed(page, { user: guest, bookings: true });
     await page.goto("/ar/bookings");
     const main = page.locator("#main:visible");
-    await expect(main.getByRole("heading", { name: "بانتظار الدفع" })).toBeVisible();
+    await expect(main.getByRole("heading", { name: "بانتظار التأكيد" })).toBeVisible();
     await expect(main.getByRole("link", { name: "أكمل الحجز" })).toHaveCount(2);
     await expect(main.getByRole("link", { name: "أكمل الحجز" }).first()).toHaveAttribute("href", /^\/ar\/bookings\//);
 
@@ -117,7 +117,7 @@ test.describe("my calendar", () => {
     await main.locator("[data-day] a").first().click();
     const dialog = page.getByRole("dialog");
     await expect(dialog.getByRole("link", { name: "Open booking" })).toHaveAttribute("href", /^\/en\/bookings\//);
-    await expect(dialog.getByText("Cairo time")).toBeVisible();
+    await expect(dialog.getByText("Riyadh time")).toBeVisible();
     await expect(page).toHaveURL(/item=(match|pitch):/);
     const shared = page.url();
     await page.goBack();

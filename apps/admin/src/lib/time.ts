@@ -141,4 +141,4 @@ export function isDateKey(value: string | null | undefined): value is string {
 }
 
 /** The zone every seeded place is in; used before the first response names the real one. */
-export const DEFAULT_ZONE = 'Africa/Cairo'
+export const DEFAULT_ZONE = 'Asia/Riyadh'

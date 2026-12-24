@@ -6,7 +6,7 @@ namespace Maq3ad.Platform.Api.Pitches;
 /// <summary>Entities to contract records.</summary>
 internal static class PitchesViews
 {
-    public static AreaView ToView(this Area area) => new(area.Id, area.Slug, area.Name);
+    public static AreaView ToView(this Area area) => new(area.Id, area.Slug, area.Name, area.City);
 
     public static FacilityView ToView(this Facility facility) => new(
         facility.Id, facility.Slug, facility.Name, facility.Area!.ToView(), facility.Address, facility.TimeZone, facility.Amenities);
@@ -103,9 +103,11 @@ internal static class PitchesViews
 
     public static PanelPitch ToPanelView(this Pitch pitch, PitchesOptions options) => new(pitch.ToSummary(options))
     {
+        Description = pitch.Description,
         Active = pitch.Active,
         OpeningHours = pitch.OpeningHours,
         PeakRules = pitch.PeakRules,
+        SlotMinutes = pitch.SlotMinutes,
         MaxSlots = pitch.MaxSlots,
         BookAheadDays = options.BookAheadDays,
         Version = pitch.Version,

@@ -62,11 +62,9 @@ export function TicketCard({ ticket }: { ticket: Ticket }) {
           >
             <TicketCode ticket={ticket} className="size-36" />
           </button>
-          <p className="text-center text-xs font-bold text-warn">{t.demoTicket}</p>
           <Dialog open={open} onClose={() => setOpen(false)} title={name} size="sm">
             <div className="grid justify-items-center gap-3 pb-2 text-center">
               <TicketCode ticket={ticket} className="size-[min(18rem,70vw)]" />
-              <p className="text-sm font-bold text-warn">{t.demoTicket}</p>
               <bdi dir="ltr" className="font-bold tracking-wide">
                 {ticket.code}
               </bdi>

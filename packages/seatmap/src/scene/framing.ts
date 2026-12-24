@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Block, Layout } from '../domain/layout';
+import { isBowl, PITCH, type StadiumShape } from '../domain/shape';
 
 export type ViewMode = 'stadium' | 'block' | 'seat';
 
@@ -10,28 +11,79 @@ export interface Extent {
   /** Across the pitch. */
   halfDepth: number;
   top: number;
+  /** Middle of the seats, seen from above: not the centre spot when a side has no stand. */
+  middle: { x: number; z: number };
+  /** Points around the building and the pitch, on the ground and on the roof: all that has to be on screen. */
+  outline: [x: number, y: number, z: number][];
 }
 
 /** What stands around the last row and above it: a walkway, the walls and the roof (m). */
 const SHELL = { side: 6.8, top: 10 };
 
-export function extentOf({ pos }: Layout): Extent {
-  let [x, y, z] = [0, 0, 0];
-  for (let i = 0; i < pos.length; i += 3) {
-    x = Math.max(x, Math.abs(pos[i]));
-    y = Math.max(y, pos[i + 1]);
-    z = Math.max(z, Math.abs(pos[i + 2]));
+/** Ground around the pitch that is seen where there is no stand (m). */
+const GROUND = { x: PITCH.length / 2 + 9, z: PITCH.width / 2 + 7 };
+/** Far edge and top of a scoreboard on posts behind a goal (m). */
+const BOARD = { x: 67, y: 16 };
+
+function outlineOf({ pos, blocks }: Layout): Extent['outline'] {
+  const { x: gx, z: gz } = GROUND;
+  const outline: Extent['outline'] = [
+    [-gx, 0, -gz],
+    [gx, 0, -gz],
+    [-gx, 0, gz],
+    [gx, 0, gz],
+    [-BOARD.x, BOARD.y, 0],
+    [BOARD.x, BOARD.y, 0],
+  ];
+  for (const { rows, normal } of blocks) {
+    const { seatStart, count } = rows[rows.length - 1];
+    for (const seat of [seatStart, seatStart + (count >> 1), seatStart + count - 1]) {
+      const x = pos[seat * 3] + normal[0] * SHELL.side;
+      const z = pos[seat * 3 + 2] + normal[1] * SHELL.side;
+      outline.push([x, 0, z], [x, pos[seat * 3 + 1] + SHELL.top, z]);
+    }
   }
-  return { halfWidth: x + SHELL.side, halfDepth: z + SHELL.side, top: y + SHELL.top };
+  return outline;
 }
+
+export function extentOf(layout: Layout): Extent {
+  const { pos } = layout;
+  let [left, right, top, far, near] = [Infinity, -Infinity, 0, Infinity, -Infinity];
+  for (let i = 0; i < pos.length; i += 3) {
+    left = Math.min(left, pos[i]);
+    right = Math.max(right, pos[i]);
+    top = Math.max(top, pos[i + 1]);
+    far = Math.min(far, pos[i + 2]);
+    near = Math.max(near, pos[i + 2]);
+  }
+  // To the metre, so that a stadium that is alike on both sides has its middle at the centre spot.
+  const middle = { x: Math.round((left + right) / 2) + 0, z: Math.round((far + near) / 2) + 0 };
+  return {
+    halfWidth: Math.max(-left, right) + SHELL.side,
+    halfDepth: Math.max(-far, near) + SHELL.side,
+    top: top + SHELL.top,
+    middle,
+    outline: outlineOf(layout),
+  };
+}
+
+/** The stadium all distances below were chosen for. They grow and shrink with the size of others. */
+const USUAL = { halfWidth: 133, halfDepth: 113, top: 42 };
+
+/** Size of a stadium, 1 being the usual one, in steps of a hundredth. */
+export const scaleOf = ({ halfWidth, halfDepth, top }: Extent): number =>
+  Math.round(
+    Math.max(halfWidth / USUAL.halfWidth, GROUND.x / USUAL.halfWidth, halfDepth / USUAL.halfDepth, top / USUAL.top) * 100,
+  ) / 100;
 
 export const EYE_HEIGHT = 1.25;
 export const HOME_LOOK = new THREE.Vector3(0, 8, 0);
 export const ORBIT_FOV = 50;
 export const SEAT_FOV_MIN = 28;
 export const SEAT_FOV_MAX = 80;
-/** Half the width that has to fit on screen to see the whole bowl (m). */
-export const BOWL_HALF_WIDTH = 122;
+/** Half the width that has to fit on screen to see the whole stadium, and how far a view of it can be pushed (m). */
+const HALF_WIDTH = 122;
+export const stadiumReach = (scale: number) => HALF_WIDTH * scale;
 /** Camera distance when a block opens, and the closest it can get (m). */
 const BLOCK_DISTANCE = { min: 26, max: 43 };
 export const BLOCK_NEAREST = 7;
@@ -59,9 +111,11 @@ export interface OrbitLimits {
   maxPolarAngle: number;
 }
 
-export const stadiumLimits = (homeDistance: number): OrbitLimits => ({
-  minDistance: 110,
-  maxDistance: Math.max(470, homeDistance * 1.15),
+export const stadiumLimits = (homeDistance: number, scale: number): OrbitLimits => ({
+  // High enough above the roof at every angle, and always closer than the opening view.
+  minDistance: Math.min(110 * scale, homeDistance * 0.7),
+  // Far enough to look around, near enough to still see the blocks.
+  maxDistance: Math.max(Math.min(470 * scale, homeDistance * 1.7), homeDistance * 1.15),
   minPolarAngle: 0.08,
   maxPolarAngle: 1.12,
 });
@@ -73,29 +127,85 @@ export const BLOCK_LIMITS: OrbitLimits = {
   maxPolarAngle: 1.5,
 };
 
-/** Distance from which the whole stadium fits on a screen of this shape (m). */
-export const homeDistanceFor = (aspect: number) => Math.max(278, BOWL_HALF_WIDTH / (HALF_FOV * aspect));
-
-/** Far enough to see the whole bowl, and steeper on tall narrow screens. */
-export function homePosition(aspect: number, distance: number): THREE.Vector3 {
-  const elevation = THREE.MathUtils.degToRad(aspect < 1 ? 52 : 39.5);
-  return new THREE.Vector3(0, Math.sin(elevation), Math.cos(elevation)).multiplyScalar(distance).add(HOME_LOOK);
+/** The opening view of a stadium. */
+export interface HomeView {
+  /** What it looks at, and turns around. */
+  look: THREE.Vector3;
+  /** From there to the camera (m). */
+  distance: number;
+  /** How far the picture is moved up to have the stadium in the middle, as a share of the screen's height. */
+  lift: number;
 }
 
-/** Where the camera is in the lap around the bowl; `angle` runs from 0 to 2π. */
-export function tourPosition(start: number, angle: number): THREE.Vector3 {
+/** Steeper on tall narrow screens. */
+const homeElevation = (aspect: number) => THREE.MathUtils.degToRad(aspect < 1 ? 52 : 39.5);
+
+/** Most of the screen that the stadium takes in the opening view. */
+const HOME_SHARE = { width: 0.86, height: 0.94 };
+
+/** From where the first stadium, a bowl, has always been shown. */
+const bowlView = (aspect: number): HomeView => ({
+  look: HOME_LOOK.clone(),
+  distance: Math.max(278, HALF_WIDTH / (HALF_FOV * aspect)),
+  lift: 0,
+});
+
+/** As close as the whole stadium stays on a screen of this shape. */
+export function homeView(shape: StadiumShape, { outline }: Extent, aspect: number): HomeView {
+  if (isBowl(shape)) return bowlView(aspect);
+  const elevation = homeElevation(aspect);
+  const [sin, cos] = [Math.sin(elevation), Math.cos(elevation)];
+  // Across the picture, up it and towards the camera, from the point it looks at.
+  const points = outline.map(([x, y, z]) => {
+    const up = y - HOME_LOOK.y;
+    return { x, y: up * cos - z * sin, near: up * sin + z * cos };
+  });
+  const spanAt = (distance: number, of: (point: (typeof points)[number]) => number, half: number) => {
+    const at = points.map((point) => of(point) / ((distance - point.near) * half));
+    return [Math.min(...at), Math.max(...at)];
+  };
+  // The look moves sideways until there is as much room on the left as on the right.
+  const half = { x: HALF_FOV * aspect, y: HALF_FOV };
+  const share = half.x * HOME_SHARE.width;
+  const [left, right] = [-1, 1].map((side) => Math.max(...points.map(({ x, near }) => near + (side * x) / share)));
+  const middle = Math.round(((right - left) * share) / 2) + 0;
+  const fits = (distance: number) => {
+    const [x0, x1] = spanAt(distance, ({ x }) => x - middle, half.x);
+    const [y0, y1] = spanAt(distance, ({ y }) => y, half.y);
+    return Math.max(-x0, x1) <= HOME_SHARE.width && y1 - y0 <= 2 * HOME_SHARE.height;
+  };
+  let [near, far] = [Math.max(...points.map((point) => point.near)) + 1, 4000];
+  while (far - near > 0.1) {
+    const between = (near + far) / 2;
+    if (fits(between)) far = between;
+    else near = between;
+  }
+  const [bottom, top] = spanAt(far, ({ y }) => y, half.y);
+  return { look: new THREE.Vector3(middle, HOME_LOOK.y, 0), distance: far, lift: -(bottom + top) / 4 };
+}
+
+export function homePosition(aspect: number, { look, distance }: HomeView): THREE.Vector3 {
+  const elevation = homeElevation(aspect);
+  return new THREE.Vector3(0, Math.sin(elevation), Math.cos(elevation)).multiplyScalar(distance).add(look);
+}
+
+/** Where the camera is in the lap around the stadium; `angle` runs from 0 to 2π. */
+export function tourPosition(start: number, angle: number, scale: number): THREE.Vector3 {
   const f = angle / (Math.PI * 2);
-  const radius = 215 - 60 * Math.sin(Math.PI * f);
-  const height = 150 - 95 * Math.sin(Math.PI * f);
+  const radius = scale * (215 - 60 * Math.sin(Math.PI * f));
+  const height = scale * (150 - 95 * Math.sin(Math.PI * f));
   return new THREE.Vector3(Math.cos(start + angle) * radius, height, Math.sin(start + angle) * radius);
 }
+
+/** What the lap looks at: the stands, wherever they are. */
+export const tourLook = ({ middle }: Extent) => new THREE.Vector3(middle.x, HOME_LOOK.y, middle.z);
 
 /**
  * From far away, a distant near plane keeps the pitch from flickering
  * through the ground underneath it.
  */
-export const nearPlane = (fromCentre: number) =>
-  THREE.MathUtils.clamp((fromCentre - BOWL_HALF_WIDTH - 20) * 0.5, 0.3, 30);
+export const nearPlane = (fromCentre: number, scale: number) =>
+  THREE.MathUtils.clamp((fromCentre - stadiumReach(scale) - 20) * 0.5, 0.3, 30);
 
 /** Close enough to fill the screen's width with the block, within reason. */
 export function blockDistance({ pos }: Layout, block: Block | undefined, aisle: number, aspect: number): number {

@@ -62,7 +62,7 @@ test("the marketing consent is given and withdrawn with one press each", async (
   await expect(box).not.toBeChecked();
   await box.check();
   await expect(page.getByText("حفظنا موافقتك على الرسائل التسويقية")).toBeVisible();
-  await expect(page.getByText("لا ترسل هذه النسخة التجريبية أي رسائل")).toBeVisible();
+  await expect(page.getByText("لا نرسل أي رسائل الآن")).toBeVisible();
   await box.uncheck();
   await expect(page.getByText("أوقفنا الرسائل التسويقية")).toBeVisible();
   // Both decisions are on record, not just the last one.

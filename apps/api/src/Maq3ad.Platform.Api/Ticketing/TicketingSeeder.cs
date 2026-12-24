@@ -39,12 +39,18 @@ internal sealed class TicketingSeeder(
 
         await db.InTransactionAsync(async token =>
         {
-            var picker = new SeatPicker(layouts);
+            var layoutOf = new Dictionary<Guid, StadiumLayout>();
+            foreach (var match in matches)
+            {
+                layoutOf[match.Id] = await layouts.GetAsync(db, match.LayoutKey, match.LayoutVersion, token);
+            }
+
+            var picker = new SeatPicker(layoutOf);
             await AddOrdersAsync(matches, picker, token);
             await db.SaveChangesAsync(token);
             for (var i = 0; i < matches.Count; i++)
             {
-                await SellAsync(matches[i], MatchesSeeder.Season[i].Fill, picker, new Random(1_000 + i), token);
+                await SellAsync(matches[i], layoutOf[matches[i].Id], MatchesSeeder.Season[i].Fill, picker, new Random(1_000 + i), token);
             }
 
             await db.Database.ExecuteSqlAsync($"""UPDATE platform."SeatRevisions" SET "Revision" = "Revision" + 1""", token);
@@ -59,7 +65,7 @@ internal sealed class TicketingSeeder(
         var member = await db.Users.SingleOrDefaultAsync(user => user.Email == AccountSeeder.MemberEmail, cancellationToken);
         if (member is not null)
         {
-            var contact = new Contact(member.Name ?? "عضو تجريبي", "+447700900100");
+            var contact = new Contact(member.Name ?? AccountSeeder.MemberName, "+447700900100");
             AddOrder(member.Id, contact, matches[1], picker.Take(matches[1], category: 2, count: 2), now.AddDays(-12));
             AddOrder(member.Id, contact, matches[2], picker.Take(matches[2], category: 2, count: 2), now.AddDays(-6));
             AddOrder(member.Id, contact, matches[5], picker.Take(matches[5], category: 3, count: 3), now.AddDays(-3));
@@ -72,7 +78,7 @@ internal sealed class TicketingSeeder(
             var guest = AccountsService.NewGuest(now.AddDays(-14), Http.Languages.Arabic);
             db.Users.Add(guest);
             AddOrder(
-                guest.Id, new Contact($"ضيف تجريبي {i + 1}", $"+447700900{i + 101}"), match,
+                guest.Id, new Contact($"ضيف {i + 1}", $"+447700900{i + 101}"), match,
                 picker.Take(match, category: (i % 4) + 1, count: (i % 4) + 1), match.SalesOpenAt.AddDays(1).AddMinutes(37 * i));
         }
     }
@@ -178,14 +184,14 @@ internal sealed class TicketingSeeder(
     /// Sells about the given share of the seats in small groups that sit together, more of them
     /// towards the end of the sale. The same seats every time.
     /// </summary>
-    private async Task SellAsync(Match match, double fill, SeatPicker picker, Random random, CancellationToken cancellationToken)
+    private async Task SellAsync(
+        Match match, StadiumLayout layout, double fill, SeatPicker picker, Random random, CancellationToken cancellationToken)
     {
         if (fill <= 0)
         {
             return;
         }
 
-        var layout = layouts.Get(match.LayoutKey, match.LayoutVersion);
         var prices = match.Prices.ToDictionary(price => price.CategoryId, price => price.PriceMinor);
         var now = time.Now();
         var lastSale = match.SalesCloseAt < now ? match.SalesCloseAt : now.AddMinutes(-5);
@@ -227,7 +233,7 @@ internal sealed class TicketingSeeder(
     }
 
     /// <summary>Hands out seats next to each other, from the middle row of a block of the category.</summary>
-    private sealed class SeatPicker(StadiumLayouts layouts)
+    private sealed class SeatPicker(IReadOnlyDictionary<Guid, StadiumLayout> layoutOf)
     {
         private readonly HashSet<(Guid MatchId, int Seat)> _taken = [];
 
@@ -235,7 +241,7 @@ internal sealed class TicketingSeeder(
 
         public IReadOnlyList<SeatPlace> Take(Match match, int category, int count)
         {
-            var layout = layouts.Get(match.LayoutKey, match.LayoutVersion);
+            var layout = layoutOf[match.Id];
             var rows = layout.Rows.Where(row => layout.CategoryOf(row.SeatStart) == category).ToList();
             for (var i = rows.Count / 2; i < rows.Count; i++)
             {

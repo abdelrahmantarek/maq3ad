@@ -2,12 +2,12 @@ import type ar from "../ar/schedule";
 
 const schedule: typeof ar = {
   bookings: {
-    meta: { title: "My bookings", description: "Your tickets and pitches: coming up, past and waiting for payment." },
+    meta: { title: "My bookings", description: "Your tickets and pitches: coming up, past and waiting to be confirmed." },
     title: "My bookings",
     lead: "Match tickets and pitches in one place.",
     tabs: { label: "Which bookings", upcoming: "Coming up", past: "Past and cancelled" },
     toCalendar: "Open my calendar",
-    pending: { title: "Waiting for payment", body: "Kept for you until the time runs out.", complete: "Complete booking" },
+    pending: { title: "Waiting to be confirmed", body: "Kept for you until the time runs out.", complete: "Complete booking" },
     attention: { title: "Changes that need you", body: "Our staff changed these bookings." },
     next: { title: "Your next booking", details: "Booking details" },
     later: "After that",
@@ -63,7 +63,7 @@ const schedule: typeof ar = {
     tickets: { one: "1 ticket", two: "{n} tickets", few: "{n} tickets", many: "{n} tickets", other: "{n} tickets" },
     slots: { one: "1 hour", two: "{n} hours", few: "{n} hours", many: "{n} hours", other: "{n} hours" },
     startsIn: "{time} to go",
-    deadline: "Time left to pay",
+    deadline: "Time left to confirm",
     relative: { today: "Today", tomorrow: "Tomorrow", yesterday: "Yesterday" },
   },
   status: { ongoing: "Happening now" },
@@ -74,8 +74,8 @@ const schedule: typeof ar = {
       body: "The match has a new time. Accept it, or cancel for a full refund. If you don't choose before the new time, the booking stays on it.",
       action: "Review the change",
     },
-    cancelledByStaff: { badge: "Cancelled by staff", body: "Our staff cancelled this booking and refunded it in full.", action: "See why" },
-    matchCancelled: { badge: "Match cancelled", body: "The match was cancelled and refunded in full.", action: "See why" },
+    cancelledByStaff: { badge: "Cancelled by staff", body: "Our staff cancelled this booking.", action: "See why" },
+    matchCancelled: { badge: "Match cancelled", body: "The match was cancelled, and your booking with it.", action: "See why" },
   },
   units: {
     days: { one: "{n} day", two: "{n} days", few: "{n} days", many: "{n} days", other: "{n} days" },
@@ -92,7 +92,6 @@ const schedule: typeof ar = {
     googleHint: "Sends the booking's time and place to Google",
     failed: "We couldn't prepare the calendar file. Please try again.",
     done: "Calendar file downloaded",
-    demoNote: "Demo booking on Maq3ad: nothing was sold or charged.",
     fileName: "maq3ad",
   },
   feed: {

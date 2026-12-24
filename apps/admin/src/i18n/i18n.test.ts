@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { dictionaries } from '.'
+import { dictionaries as shared } from '.'
+import { stadiumTexts } from './stadiums'
+
+const dictionaries = {
+  ar: { ...shared.ar, stadiums: stadiumTexts.ar },
+  en: { ...shared.en, stadiums: stadiumTexts.en },
+}
 
 const placeholders = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join()
 

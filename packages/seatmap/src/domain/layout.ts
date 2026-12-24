@@ -1,6 +1,6 @@
-import { buildEllipseTable, pointAtArc, type EllipseTable } from './geometry';
+import { buildEllipseTable, ellipsePoint, pointAtArc, type EllipseTable } from './geometry';
 import { hash01 } from './rng';
-import type { BowlShape } from './shape';
+import type { BowlShape, StandId } from './shape';
 
 export const SEAT_FREE = 0;
 export const SEAT_SOLD = 1;
@@ -12,15 +12,25 @@ export interface RowInfo {
   count: number;
 }
 
+/** A place seen from above, and the horizontal unit normal that points away from the pitch there. */
+export interface PlanPoint {
+  x: number;
+  z: number;
+  nx: number;
+  nz: number;
+}
+
 export interface Block {
   index: number;
   tier: number;
+  stand: StandId;
   label: string;
+  /** 0 = closed: never offered, never sold. */
   category: number;
-  /** Ellipse parameter angles bounding the block (at its first row). */
-  t0: number;
-  t1: number;
-  centerT: number;
+  /** Where the block is `offset` metres behind the inner edge, from its first side (u = 0) to its last (u = 1). */
+  at(offset: number, u: number): PlanPoint;
+  /** Share of its width at that offset, on each side, that belongs to the aisle. */
+  margin(offset: number): number;
   center: [number, number, number];
   /** Outward horizontal unit normal at the block centre. */
   normal: [number, number];
@@ -31,7 +41,7 @@ export interface Block {
   seatStart: number;
   seatCount: number;
   rows: RowInfo[];
-  /** Visiting-supporters section (only affects crowd colours). */
+  /** Meant for visiting supporters. */
   away: boolean;
 }
 
@@ -109,15 +119,17 @@ export function buildLayout(v: BowlShape): Layout {
       const yMin = tier.baseY;
       const yMax = tier.baseY + (tier.rows - 1) * tier.rowRise;
       const centrality = sideCentrality(pc.x, pc.z);
+      const t0 = p0.t;
+      const t1 = p1.t < p0.t ? p1.t + Math.PI * 2 : p1.t;
 
       blocks.push({
         index,
         tier: tier.id,
+        stand: 'ring',
         label: String(tier.labelBase + i + 1),
         category: categoryFor(tier.id, centrality),
-        t0: p0.t,
-        t1: p1.t < p0.t ? p1.t + Math.PI * 2 : p1.t,
-        centerT: pc.t,
+        at: (offset, u) => ellipsePoint(a + offset, b + offset, t0 + (t1 - t0) * u),
+        margin: () => 0.012 / (t1 - t0),
         center: [pc.x, (yMin + yMax) / 2, pc.z],
         normal: [pc.nx, pc.nz],
         innerOffset: tier.innerOffset,

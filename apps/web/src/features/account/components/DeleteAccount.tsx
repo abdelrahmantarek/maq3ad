@@ -18,7 +18,6 @@ import { PLACE_TIME_ZONE } from "@/features/schedule/domain/dates";
 import { pick } from "@/i18n";
 import { isApiError } from "@/lib/api";
 import { useLocale, useMessages } from "@/lib/messages";
-import { useSession } from "@/lib/session";
 import { accountApi, type DeletionPreview } from "../api";
 
 type Preview = { data?: DeletionPreview; error?: unknown };
@@ -89,7 +88,6 @@ function DeleteDialog({
   onDeleted: () => void;
 }) {
   const t = useMessages("account").remove;
-  const { demo } = useSession();
   const form = useForm({
     initial: { password: "" },
     checks: { password: ({ password }) => (member && !password ? "required" : null) },
@@ -132,7 +130,7 @@ function DeleteDialog({
         </LoadingRegion>
       ) : (
         <form noValidate onSubmit={form.onSubmit} className="arrive grid gap-5">
-          <Cancellations preview={preview.data} demo={demo} />
+          <Cancellations preview={preview.data} />
           <section className="grid gap-1">
             <h3 className="text-base">{t.erasedTitle}</h3>
             <p className="text-sm text-muted">{t.erased}</p>
@@ -160,7 +158,7 @@ function DeleteDialog({
   );
 }
 
-function Cancellations({ preview, demo }: { preview: DeletionPreview; demo: boolean }) {
+function Cancellations({ preview }: { preview: DeletionPreview }) {
   const locale = useLocale();
   const t = useMessages("account").remove;
   if (preview.items.length === 0) return <p>{t.none}</p>;
@@ -199,7 +197,6 @@ function Cancellations({ preview, demo }: { preview: DeletionPreview; demo: bool
       {preview.items.some((item) => item.refundMinor === 0) ? (
         <p className="text-xs text-muted">{t.noRefundHint}</p>
       ) : null}
-      {demo ? <p className="text-xs text-warn">{t.demo}</p> : null}
     </section>
   );
 }

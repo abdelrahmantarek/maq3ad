@@ -181,12 +181,13 @@ export class SeatDetail {
       g.fillStyle = palette.rowLabel.text;
       g.fillText(nameOf(row), cell.w / 2, (k + 0.5) * cell.h + 2);
 
-      for (const [seat, next] of [
-        [seatStart, seatStart + 1],
-        [seatStart + count - 1, seatStart + count - 2],
+      for (const [seat, next, side] of [
+        [seatStart, seatStart + 1, -1],
+        [seatStart + count - 1, seatStart + count - 2, 1],
       ]) {
-        const dx = pos[seat * 3] - pos[next * 3];
-        const dz = pos[seat * 3 + 2] - pos[next * 3 + 2];
+        // Away from the seat's neighbour, or to its own side in a row of one.
+        const dx = count > 1 ? pos[seat * 3] - pos[next * 3] : (side * Math.cos(rotY[seat])) / 2;
+        const dz = count > 1 ? pos[seat * 3 + 2] - pos[next * 3 + 2] : (-side * Math.sin(rotY[seat])) / 2;
         const step = Math.hypot(dx, dz) || 1;
         const out = (step + aisle) / 2 / step;
         const plane = new THREE.PlaneGeometry(1.15, 0.46);

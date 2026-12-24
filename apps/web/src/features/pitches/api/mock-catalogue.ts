@@ -13,7 +13,7 @@ import type {
 
 /** Fictional pitches, areas and prices, the same ones the API seeds. */
 
-export const timeZone = "Africa/Cairo";
+export const timeZone = "Asia/Riyadh";
 export const feeRatePercent = 5;
 export const slotMinutes = 60;
 export const maxSlots = 4;
@@ -29,22 +29,26 @@ export const peakRules: PeakRule[] = [
 
 const uuid = (kind: number, n: number) => `00000000-0000-4000-8${kind}00-${String(n).padStart(12, "0")}`;
 
-const city: Localized = { ar: "مدينة الواحة", en: "Oasis City" };
-
-const areaNames = {
-  nakheel: { ar: "حي النخيل", en: "Nakheel District" },
-  waterfront: { ar: "الواجهة البحرية", en: "Waterfront" },
-  zaytoun: { ar: "حي الزيتون", en: "Zaytoun District" },
-  rawda: { ar: "حي الروضة", en: "Rawda District" },
-  centre: { ar: "وسط المدينة", en: "City Centre" },
+const cities = {
+  riyadh: { ar: "الرياض", en: "Riyadh" },
+  jeddah: { ar: "جدة", en: "Jeddah" },
+  dammam: { ar: "الدمام", en: "Dammam" },
 } satisfies Record<string, Localized>;
 
-type AreaSlug = keyof typeof areaNames;
+const places = {
+  nakheel: { name: { ar: "حي النخيل", en: "Nakheel District" }, city: cities.riyadh },
+  waterfront: { name: { ar: "الواجهة البحرية", en: "Waterfront" }, city: cities.jeddah },
+  zaytoun: { name: { ar: "حي الزيتون", en: "Zaytoun District" }, city: cities.dammam },
+  rawda: { name: { ar: "حي الروضة", en: "Rawda District" }, city: cities.dammam },
+  centre: { name: { ar: "وسط المدينة", en: "City Centre" }, city: cities.riyadh },
+} satisfies Record<string, Pick<Area, "name" | "city">>;
 
-export const areas: Area[] = Object.entries(areaNames).map(([slug, name], index) => ({
+type AreaSlug = keyof typeof places;
+
+export const areas: Area[] = Object.entries(places).map(([slug, place], index) => ({
   id: uuid(1, index + 1),
   slug,
-  name,
+  ...place,
 }));
 
 type Seed = {
@@ -232,7 +236,7 @@ const summaries: PitchSummary[] = seeds.map((seed, index) => {
       slug: seed.slug,
       name: seed.name,
       area,
-      address: { ar: `${area.name.ar}، ${city.ar}`, en: `${area.name.en}, ${city.en}` },
+      address: { ar: `${area.name.ar}، ${area.city.ar}`, en: `${area.name.en}, ${area.city.en}` },
       timeZone,
       amenities: seed.amenities,
     },

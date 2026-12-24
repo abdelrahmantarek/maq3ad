@@ -8,7 +8,7 @@ import { Button, LinkButton, buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Countdown } from "@/components/ui/countdown";
 import { DateTime } from "@/components/ui/date-time";
-import { CalendarIcon, CopyIcon, InfoIcon } from "@/components/ui/icons";
+import { CalendarIcon, CopyIcon } from "@/components/ui/icons";
 import { Notice } from "@/components/ui/notice";
 import { Price } from "@/components/ui/price";
 import { RichText } from "@/components/ui/rich-text";
@@ -124,11 +124,6 @@ function Details({ booking, state, waited }: { booking: PitchBooking; state: Boo
           {confirmed ? <StartsIn booking={booking} /> : null}
           <Card className="grid gap-4">
             <BookingPrice booking={booking} title={t.checkout.summary} />
-            {booking.payment?.status === "succeeded" || booking.payment?.status === "refunded" ? (
-              <p className="text-sm text-muted">
-                {booking.payment.status === "succeeded" ? t.booking.paidDemo : t.booking.refundedDemo}
-              </p>
-            ) : null}
           </Card>
           <div className="grid gap-2.5">
             {confirmed ? <CalendarLink booking={booking} /> : null}
@@ -282,10 +277,6 @@ function Reference({ code }: { code: string }) {
           {t.copy}
         </Button>
       </div>
-      <p className="flex items-start gap-2 text-sm text-warn">
-        <InfoIcon className="mt-0.5 size-4" />
-        {t.demo}
-      </p>
     </div>
   );
 }

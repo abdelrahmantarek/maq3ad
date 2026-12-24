@@ -8,7 +8,8 @@ export type Sport = (typeof sports)[number];
 export type Surface = "turf" | "hard" | "clay" | "wood";
 export type Amenity = "parking" | "showers" | "lights" | "cafe" | "lockers" | "balls" | "ac" | "wifi";
 
-export type Area = { id: string; slug: string; name: Localized; city?: Localized };
+/** `city.en` is the same for every area of a city, so it is what a city filter compares. */
+export type Area = { id: string; slug: string; name: Localized; city: Localized };
 export type Facility = {
   id: string;
   slug: string;

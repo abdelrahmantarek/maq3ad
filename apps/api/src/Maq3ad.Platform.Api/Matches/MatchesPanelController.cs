@@ -53,7 +53,4 @@ public sealed class PanelCatalogueController(MatchesService matches) : PanelApiC
     [HttpGet("competitions")]
     public Task<IReadOnlyList<CompetitionInfo>> Competitions(CancellationToken cancellationToken) =>
         matches.CompetitionsAsync(cancellationToken);
-
-    [HttpGet("stadiums")]
-    public Task<IReadOnlyList<PanelStadium>> Stadiums(CancellationToken cancellationToken) => matches.StadiumsAsync(cancellationToken);
 }

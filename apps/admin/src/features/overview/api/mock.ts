@@ -1,10 +1,10 @@
 import { addDays, DEFAULT_ZONE, HOUR, localDate, localMinutes, MINUTE, weekdayOf } from '../../../lib/time'
-import { SEAT_COUNT } from '../../../mock/catalogue'
 import { mockCall } from '../../../mock/db'
 import { chance } from '../../../mock/hash'
 import { salesOf, titleOf } from '../../../mock/matchDesk'
 import { dateOf, settle, SOLD } from '../../../mock/pitchDesk'
 import { percentOf, spanOf } from '../../../mock/rules'
+import { layoutOf, sellableSeats } from '../../../mock/stadiumDesk'
 import type { OverviewApi } from './types'
 
 export const mock: OverviewApi = {
@@ -76,7 +76,7 @@ export const mock: OverviewApi = {
             title: titleOf(m),
             kickoffAt: new Date(m.kickoff).toISOString(),
             sold: sales.reduce((n, s) => n + s.sold, 0),
-            seatCount: SEAT_COUNT,
+            seatCount: sellableSeats(layoutOf(db, m)),
             revenueMinor: sales.reduce((n, s) => n + s.revenueMinor, 0),
             kickoff: m.kickoff,
           }

@@ -4,7 +4,7 @@ import { formatInstant, type DateStyle } from "@/lib/format";
 
 /**
  * An instant shown on the clock of the place it happens in, never the device's.
- * `showZone` adds "Cairo time", for deadlines and anything contractual.
+ * `showZone` adds "Riyadh time", for deadlines and anything contractual.
  */
 export function DateTime({
   iso,

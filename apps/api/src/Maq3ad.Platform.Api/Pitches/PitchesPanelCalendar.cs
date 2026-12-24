@@ -9,10 +9,9 @@ using Microsoft.Extensions.Options;
 namespace Maq3ad.Platform.Api.Pitches;
 
 /// <summary>What staff see of the calendar: a day or a week, a month at a glance, search and the overview.</summary>
-public sealed class PitchesPanelCalendar(PlatformDbContext db, TimeProvider time, IOptions<PitchesOptions> options)
+public sealed class PitchesPanelCalendar(
+    PlatformDbContext db, TimeProvider time, IOptions<PitchesOptions> options, IOptions<PlatformOptions> platform)
 {
-    private const string FallbackZone = "Africa/Cairo";
-
     private static readonly string[] Ended = [PitchBookingStatus.Cancelled, PitchBookingStatus.Expired];
 
     public async Task<Result<PanelCalendar>> CalendarAsync(
@@ -232,7 +231,8 @@ public sealed class PitchesPanelCalendar(PlatformDbContext db, TimeProvider time
     }
 
     /// <summary>The calendar is drawn in one time zone: the one of the first facility shown.</summary>
-    private static string ZoneOf(IReadOnlyList<Pitch> pitches) => pitches.Count == 0 ? FallbackZone : pitches[0].Facility!.TimeZone;
+    private string ZoneOf(IReadOnlyList<Pitch> pitches) =>
+        pitches.Count == 0 ? platform.Value.TimeZone : pitches[0].Facility!.TimeZone;
 
     private async Task<IReadOnlyList<Pitch>> PitchesAsync(Guid? facilityId, Guid? pitchId, CancellationToken cancellationToken) =>
         await PitchesCatalogueService.WithPlace(db.Pitches.AsNoTracking())

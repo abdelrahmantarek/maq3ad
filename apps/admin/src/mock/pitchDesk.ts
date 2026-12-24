@@ -3,10 +3,10 @@ import type { CalendarResource, PanelBlock } from '../features/calendar/api/type
 import type { PanelPitch } from '../features/pitches/api/types'
 import { addDays, HOUR, localDate, toInstant, weekdayOf } from '../lib/time'
 import { isoOf, isoOrNull, type MockDb } from './db'
-import { ATTENDANCE_HOURS, BOOK_AHEAD_DAYS, MAX_SLOTS } from './limits'
+import { ATTENDANCE_HOURS, BOOK_AHEAD_DAYS } from './limits'
 import { overlaps, priceOf, type Interval } from './rules'
 import type { StoredBooking, StoredPitch } from './state'
-import { maskPhone, SLOT_MINUTES } from './rules'
+import { maskPhone } from './rules'
 
 /** Shared reads of the pitch side of the mock: views, expiry and overlap. */
 export const LIVE: PitchBookingStatus[] = ['held', 'pendingPayment', 'confirmed']
@@ -103,7 +103,7 @@ export function toResource(pitch: StoredPitch, from: string, days: number): Cale
     facility: pitch.facility.name,
     sport: pitch.sport,
     active: pitch.active,
-    slotMinutes: SLOT_MINUTES,
+    slotMinutes: pitch.slotMinutes,
     hours: Array.from({ length: days }, (_, i) => {
       const date = addDays(from, i)
       const day = pitch.openingHours.find((h) => h.weekday === weekdayOf(date))
@@ -123,7 +123,6 @@ export function toPanelPitch(p: StoredPitch): PanelPitch {
     fromTotalMinor: Math.min(offPeak.totalMinor, peak.totalMinor),
     feeRatePercent: 5,
     currency: 'SAR',
-    maxSlots: MAX_SLOTS,
     bookAheadDays: BOOK_AHEAD_DAYS,
   }
 }
