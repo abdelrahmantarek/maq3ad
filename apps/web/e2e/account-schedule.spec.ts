@@ -30,8 +30,10 @@ test.describe("my bookings", () => {
 
     await main.getByRole("link", { name: "السابقة والملغاة" }).click();
     await expect(page).toHaveURL(/\?tab=past$/);
-    await expect(main.getByText("مكتمل").or(main.getByText("انتهى")).first()).toBeVisible();
-    await expect(main.getByText("ملغى").first()).toBeVisible();
+    // The match two weeks ago and the pitch after it: over is over, for both kinds.
+    await expect(main.getByText("انتهى", { exact: true })).toHaveCount(2);
+    await expect(main.getByText("أُلغي", { exact: true })).toHaveCount(2);
+    await expect(main.getByText("مؤكد", { exact: true })).toHaveCount(0);
   });
 
   test("a match that was called off is among the cancelled ones at once, and still told about", async ({ page }) => {
@@ -48,6 +50,30 @@ test.describe("my bookings", () => {
     await expect(main.getByText("6 of 6", { exact: true })).toBeVisible();
   });
 
+  test("a small phone opens on the countdown to the next booking", async ({ page }) => {
+    test.skip(!isPhone(page), "About the first screen of a phone");
+    await page.setViewportSize({ width: 360, height: 640 });
+    await seed(page, { user: guest, bookings: true });
+    await page.goto("/ar/bookings");
+    // Also with two bookings above it that wait to be confirmed.
+    const board = await page.locator("#main:visible").getByRole("article").first().getByRole("timer").boundingBox();
+    const tabs = await page.getByRole("navigation").filter({ hasText: "الرئيسية" }).filter({ visible: true }).boundingBox();
+    expect(board!.y + board!.height).toBeLessThanOrEqual(tabs!.y);
+  });
+
+  test("texts of the server are written in the digits of the site", async ({ page }) => {
+    await seed(page, { user: guest, bookings: true });
+    const main = page.locator("#main:visible");
+    await page.goto("/ar/bookings");
+    await expect(main.getByText(/الجولة \d/).first()).toBeVisible();
+    expect(await main.innerText()).not.toMatch(/[٠-٩]/);
+    await page.goto("/ar/calendar?view=list");
+    await main.locator("[data-day] a").filter({ hasText: "نمور الكثبان × صقور الواحة" }).click();
+    const panel = page.getByRole("dialog");
+    await expect(panel.getByText(/الجولة \d/)).toBeVisible();
+    expect(await panel.innerText()).not.toMatch(/[٠-٩]/);
+  });
+
   test("a member is not asked to make an account", async ({ page }) => {
     await seed(page, { user: memberOf("en"), bookings: true });
     await page.goto("/en/bookings");
@@ -61,7 +87,7 @@ test.describe("my bookings", () => {
     await page.goto("/en/bookings");
     const main = page.locator("#main:visible");
     await expect(main.getByRole("link", { name: "Browse matches" })).toHaveAttribute("href", "/en/matches");
-    await expect(main.getByRole("link", { name: "Book a pitch" })).toHaveAttribute("href", "/en/pitches");
+    await expect(main.getByRole("link", { name: "Browse pitches" })).toHaveAttribute("href", "/en/pitches");
     expect(await page.evaluate(() => localStorage.getItem("mq-mock:user"))).toBe("null");
   });
 
@@ -80,12 +106,12 @@ test.describe("my bookings", () => {
 });
 
 test.describe("my calendar", () => {
-  test("opens on what suits the screen and keeps day and view in the address", async ({ page }) => {
+  test("opens on the month and keeps day and view in the address", async ({ page }) => {
     await seed(page, { user: guest, bookings: true });
     await page.goto("/en/calendar");
     const main = page.locator("#main:visible");
     const views = main.getByRole("radiogroup", { name: "View" });
-    await expect(views.getByRole("radio", { name: isPhone(page) ? "Week" : "Month" })).toBeChecked();
+    await expect(views.getByRole("radio", { name: "Month" })).toBeChecked();
     await expect(main.locator("[data-now-line]:visible").first()).toBeVisible();
     await expectNoSideScroll(page);
 
@@ -118,11 +144,34 @@ test.describe("my calendar", () => {
     await page.keyboard.press("ArrowDown");
     await expect.poll(focused).toBe("2026-12-31");
     await page.keyboard.press("Home");
-    // Weeks start on Saturday.
-    await expect.poll(focused).toBe("2026-12-26");
+    // Weeks start on Sunday.
+    await expect.poll(focused).toBe("2026-12-27");
     await page.keyboard.press("PageDown");
-    await expect.poll(focused).toBe("2027-01-26");
-    await expect(page).toHaveURL(/date=2027-01-26/);
+    await expect.poll(focused).toBe("2027-01-27");
+    await expect(page).toHaveURL(/date=2027-01-27/);
+  });
+
+  test("the month is there without a booking too, with the ways to a first one under it", async ({ page }) => {
+    await seed(page, { user: null });
+    await page.goto("/ar/calendar");
+    const main = page.locator("#main:visible");
+    await expect(main.getByRole("grid")).toBeVisible();
+    await expect(main.getByRole("heading", { name: "لا مواعيد قادمة في تقويمك" })).toBeVisible();
+    await expect(main.getByRole("link", { name: "تصفّح المباريات" })).toHaveAttribute("href", "/ar/matches");
+    await expect(main.locator("[data-has]")).toHaveCount(0);
+    expect(await page.evaluate(() => localStorage.getItem("mq-mock:user"))).toBe("null");
+  });
+
+  test("the nearest booking is one press away, with the time left until it", async ({ page }) => {
+    await seed(page, { user: guest, bookings: true });
+    await page.goto("/en/calendar?date=2026-01-05");
+    const main = page.locator("#main:visible");
+    const jump = main.getByRole("button", { name: /^Your next one:/ });
+    await expect(jump).toContainText("to go");
+    await jump.click();
+    await expect(jump).toHaveCount(0);
+    await expect(main.locator("[data-day]:visible").getByText("to go")).toBeVisible();
+    await expect(main.locator('[data-has][aria-selected="true"]')).toHaveCount(1);
   });
 
   test("a booking opens beside the calendar; Back closes it", async ({ page }) => {
@@ -154,7 +203,7 @@ test.describe("my calendar", () => {
     const strip = page.locator("#main:visible").getByRole("list", { name: "أيام الأسبوع" });
     await expect(strip.getByRole("button")).toHaveCount(7);
     await strip.getByRole("button").nth(5).click();
-    await expect(page).toHaveURL(new RegExp(`date=${dayAfter("2026-12-19", 5)}`));
+    await expect(page).toHaveURL(new RegExp(`date=${dayAfter("2026-12-20", 5)}`));
   });
 });
 

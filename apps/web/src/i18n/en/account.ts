@@ -2,7 +2,8 @@ import type ar from "../ar/account";
 
 const account: typeof ar = {
   meta: { title: "My account", description: "Your details, consents and calendar on Maq3ad." },
-  title: "My account",
+  title: "[My account]",
+  parts: "Parts of my account",
   member: "Member since {date}",
   guest: {
     title: "You're browsing as a guest",
@@ -83,7 +84,7 @@ const account: typeof ar = {
     confirming: "Deleting",
     keep: "Keep it",
     doneTitle: "Deleted",
-    doneBody: "Your data is erased and your upcoming bookings are cancelled. Thank you for trying Maq3ad.",
+    doneBody: "Your data is erased and your upcoming bookings are cancelled. Thank you for using Maq3ad.",
     home: "Go to the home page",
     failed: "We couldn't delete it. Nothing has changed; please try again.",
   },

@@ -1,15 +1,16 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { LinkButton } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
-import { CheckIcon, UserIcon } from "@/components/ui/icons";
+import { CalendarIcon, CheckIcon, LockIcon, UserIcon } from "@/components/ui/icons";
 import { Notice } from "@/components/ui/notice";
 import { LoadingRegion, Skeleton } from "@/components/ui/skeleton";
 import { SessionGate } from "@/features/auth/components/SessionGate";
 import { withReturnPath } from "@/features/auth/domain/return-path";
 import { CalendarFeed } from "@/features/schedule/components/CalendarFeed";
+import { Fold } from "@/features/schedule/components/Fold";
 import { PLACE_TIME_ZONE } from "@/features/schedule/domain/dates";
 import { formatInstant } from "@/lib/format";
 import { useLocale, useMessages } from "@/lib/messages";
@@ -22,6 +23,7 @@ import { EmailStatus } from "./EmailStatus";
 import { ExportData } from "./ExportData";
 import { MarketingConsent } from "./MarketingConsent";
 import { PasswordForm } from "./PasswordForm";
+import { Part, partList } from "./parts";
 import { SignOut } from "./SignOut";
 
 export function AccountView() {
@@ -68,9 +70,13 @@ function Deleted() {
 function AccountSkeleton() {
   const t = useMessages("common").ui;
   return (
-    <LoadingRegion label={t.loading} className="grid gap-5 lg:grid-cols-2">
-      <Skeleton className="h-80 rounded-card" />
-      <Skeleton turn={1} className="h-80 rounded-card" />
+    <LoadingRegion label={t.loading} className="grid gap-3 md:grid-cols-[13rem_minmax(0,1fr)] md:gap-8 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-10">
+      <Skeleton className="h-80 rounded-card max-md:hidden" />
+      <div className="grid gap-3 md:gap-5">
+        <Skeleton className="h-34 rounded-card md:h-40" />
+        <Skeleton turn={1} className="h-80 rounded-card md:h-104" />
+        <Skeleton turn={2} className="h-72 rounded-card max-md:hidden" />
+      </div>
     </LoadingRegion>
   );
 }
@@ -97,16 +103,6 @@ function NothingStored() {
   );
 }
 
-/** A part of the account under its own heading. */
-export function Panel({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <Card as="section" className="grid grid-cols-1 content-start gap-4 md:p-6">
-      <h2 className="text-xl">{title}</h2>
-      {children}
-    </Card>
-  );
-}
-
 function Sections({ onDeleted }: { onDeleted: () => void }) {
   const { user } = useSession();
   const locale = useLocale();
@@ -114,82 +110,98 @@ function Sections({ onDeleted }: { onDeleted: () => void }) {
   const feed = useMessages("schedule").feed;
   if (!user) return null;
   const member = user.kind === "member";
+  const links = [
+    member && ["account-details", t.details.title],
+    member && ["account-password", t.password.title],
+    ["account-feed", feed.title],
+    member && ["account-marketing", t.marketing.title],
+    ["account-data", t.data.title],
+    member && ["account-logout", t.logout.title],
+    ["account-remove", member ? t.remove.title : t.remove.titleGuest],
+  ].filter((link) => link !== false);
   return (
-    <div className="arrive grid grid-cols-1 content-start gap-5">
-      {member ? <MemberLine user={user} /> : null}
-      {member ? null : (
-        <Notice
-          title={t.guest.title}
-          action={
-            <LinkButton
-              size="sm"
-              variant="secondary"
-              href={withReturnPath(localePath(locale, "/register"), localePath(locale, "/account"))}
-            >
-              {t.none.register}
-            </LinkButton>
-          }
-        >
-          {t.guest.body}
-        </Notice>
-      )}
-      {/* Two independent columns, so a short panel leaves no hole beside a tall one. */}
-      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
-        <div className="grid grid-cols-1 content-start gap-5">
+    <div className="arrive grid grid-cols-1 items-start gap-8 md:grid-cols-[13rem_minmax(0,1fr)] lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-10">
+      <nav aria-label={t.parts} className="sticky top-[calc(var(--mq-header-h)+1.5rem)] max-md:hidden">
+        <ul className="grid gap-0.5 rounded-card border border-line bg-surface p-2 shadow-raised">
+          {links.map(([id, title]) => (
+            <li key={id}>
+              <a
+                href={`#${id}`}
+                className="flex min-h-11 items-center rounded-control px-3 text-sm font-bold text-muted press hover:bg-accent-soft hover:text-green"
+              >
+                {title}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      <div className="grid grid-cols-1 gap-3 md:gap-5">
+        {member ? (
+          <Identity user={user} />
+        ) : (
+          <Notice
+            title={t.guest.title}
+            action={
+              <LinkButton
+                size="sm"
+                variant="secondary"
+                href={withReturnPath(localePath(locale, "/register"), localePath(locale, "/account"))}
+              >
+                {t.none.register}
+              </LinkButton>
+            }
+          >
+            {t.guest.body}
+          </Notice>
+        )}
+        <div className={partList}>
           {member ? (
             <>
-              <Panel title={t.details.title}>
+              <Fold id="account-details" icon={<UserIcon />} title={t.details.title} openFromTablet>
                 <DetailsForm user={user} />
-              </Panel>
-              <Panel title={t.email.title}>
-                <EmailStatus user={user} />
-              </Panel>
-              <Panel title={t.password.title}>
+              </Fold>
+              <Fold id="account-password" icon={<LockIcon />} title={t.password.title} openFromTablet>
                 <PasswordForm email={user.email ?? ""} />
-              </Panel>
-            </>
-          ) : (
-            <Panel title={feed.title}>
-              <CalendarFeed />
-            </Panel>
-          )}
-        </div>
-        <div className="grid grid-cols-1 content-start gap-5">
-          {member ? (
-            <>
-              <Panel title={t.marketing.title}>
-                <MarketingConsent user={user} />
-              </Panel>
-              <Panel title={feed.title}>
-                <CalendarFeed />
-              </Panel>
+              </Fold>
             </>
           ) : null}
-          <Panel title={t.data.title}>
-            <ExportData />
-          </Panel>
+          <Fold id="account-feed" icon={<CalendarIcon />} title={feed.title} openFromTablet>
+            <CalendarFeed />
+          </Fold>
           {member ? (
-            <Panel title={t.logout.title}>
-              <SignOut />
-            </Panel>
+            <Part id="account-marketing" title={t.marketing.title}>
+              <MarketingConsent user={user} />
+            </Part>
           ) : null}
-          <Panel title={member ? t.remove.title : t.remove.titleGuest}>
-            <DeleteAccount member={member} onDeleted={onDeleted} />
-          </Panel>
+          <ExportData />
+          {member ? <SignOut /> : null}
+          <DeleteAccount member={member} onDeleted={onDeleted} />
         </div>
       </div>
     </div>
   );
 }
 
-function MemberLine({ user }: { user: User }) {
+/** Who this account belongs to, and whether its address is confirmed. */
+function Identity({ user }: { user: User }) {
   const locale = useLocale();
   const t = useMessages("account");
+  const name = user.name ?? user.email ?? "";
   return (
-    <p className="text-sm text-muted">
-      <span className="font-bold text-text">{user.name}</span>
-      {" · "}
-      {fill(t.member, { date: formatInstant(user.createdAt, PLACE_TIME_ZONE, locale, "date") })}
-    </p>
+    <Card as="section" className="flex items-start gap-3 md:gap-5 md:p-6">
+      <span
+        aria-hidden="true"
+        className="grid size-11 shrink-0 place-items-center rounded-full bg-accent-soft text-2xl font-bold text-green md:size-16"
+      >
+        {[...name][0]?.toLocaleUpperCase(locale)}
+      </span>
+      <div className="grid min-w-0 flex-1 gap-1 md:gap-1.5">
+        <p className="text-xl font-bold break-words">{name}</p>
+        <EmailStatus user={user} />
+        <p className="text-sm text-muted">
+          {fill(t.member, { date: formatInstant(user.createdAt, PLACE_TIME_ZONE, locale, "date") })}
+        </p>
+      </div>
+    </Card>
   );
 }

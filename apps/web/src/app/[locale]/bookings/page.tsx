@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { LinkButton } from "@/components/ui/button";
 import { CalendarIcon } from "@/components/ui/icons";
 import { Page, PageHeader } from "@/components/ui/page";
 import { BookingsSkeleton, BookingsView } from "@/features/schedule/components/BookingsView";
+import { OtherPage } from "@/features/schedule/components/OtherPage";
 import { getDictionary, isLocale } from "@/i18n";
 import { MessagesProvider } from "@/lib/messages";
 import { localePath } from "@/lib/routes";
@@ -24,15 +24,17 @@ export default async function BookingsPage({ params }: PageProps<"/[locale]/book
   const t = schedule.bookings;
   return (
     <Page>
-      <PageHeader
-        title={t.title}
-        intro={t.lead}
-        action={
-          <LinkButton variant="secondary" icon={<CalendarIcon />} href={localePath(locale, "/calendar")}>
-            {t.toCalendar}
-          </LinkButton>
-        }
-      />
+      <div className="relative">
+        <PageHeader
+          title={t.title}
+          intro={t.lead}
+          action={
+            <OtherPage icon={<CalendarIcon />} href={localePath(locale, "/calendar")}>
+              {t.toCalendar}
+            </OtherPage>
+          }
+        />
+      </div>
       <MessagesProvider locale={locale} messages={{ schedule, auth }}>
         <Suspense fallback={<BookingsSkeleton />}>
           <BookingsView />

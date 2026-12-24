@@ -3,7 +3,6 @@
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Button, LinkButton } from "@/components/ui/button";
-import { Countdown } from "@/components/ui/countdown";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { BookingsIcon } from "@/components/ui/icons";
@@ -19,12 +18,12 @@ import { fill } from "@/lib/text";
 import type { ScheduleItem } from "../api";
 import { isPending, needingAttention, splitUpcoming, withCalledOff } from "../domain/agenda";
 import { PLACE_TIME_ZONE, addDays, localParts } from "../domain/dates";
-import { completePath } from "../domain/pending-bar";
 import { usePending, useRange, useScopePages } from "../lib/queries";
 import { useMinute } from "../lib/use-minute";
 import { BookingRow } from "./BookingRow";
 import { NextUpCard } from "./NextUpCard";
 import { NothingBooked } from "./NothingBooked";
+import { PendingList } from "./PendingList";
 
 const PAGE_SIZE = 20;
 /** How far ahead staff changes are looked for: further than anything can be booked. */
@@ -36,7 +35,7 @@ export function BookingsView() {
   const past = useSearchParams().get("tab") === "past";
   const path = localePath(locale, "/bookings");
   return (
-    <div className="grid grid-cols-1 gap-6 md:gap-8">
+    <div className="grid grid-cols-1 gap-4 md:gap-8">
       <SegmentedLinks
         label={t.tabs.label}
         items={[
@@ -46,7 +45,7 @@ export function BookingsView() {
       />
       <SessionGate
         loading={<BookingsSkeleton />}
-        none={past ? <NoPastBookings /> : <NothingBooked page="/bookings" />}
+        none={past ? <NoPastBookings /> : <NothingBooked />}
       >
         {past ? <PastBookings /> : <UpcomingBookings />}
       </SessionGate>
@@ -57,32 +56,11 @@ export function BookingsView() {
 export function BookingsSkeleton() {
   const label = useMessages("schedule").bookings.loading;
   return (
-    <LoadingRegion label={label} className="grid gap-4">
-      <Skeleton className="h-64 rounded-panel" />
-      <Skeleton turn={1} className="h-36 rounded-card" />
-      <Skeleton turn={2} className="h-36 rounded-card" />
+    <LoadingRegion label={label} className="grid gap-2.5 md:gap-5">
+      <Skeleton className="h-6 w-32" />
+      <Skeleton turn={1} className="h-80 rounded-card md:h-70" />
+      <Skeleton turn={2} className="h-44 rounded-card" />
     </LoadingRegion>
-  );
-}
-
-function PendingRow({ item, now, onEnd }: { item: ScheduleItem; now: number | null; onEnd: () => void }) {
-  const locale = useLocale();
-  const t = useMessages("schedule");
-  return (
-    <BookingRow
-      item={item}
-      now={now}
-      tone="warn"
-      footer={
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-muted">
-            {t.item.deadline}{" "}
-            {item.deadlineAt ? <Countdown to={item.deadlineAt} announce onEnd={onEnd} className="text-lg text-warn" /> : null}
-          </p>
-          <LinkButton href={localePath(locale, completePath(item))}>{t.bookings.pending.complete}</LinkButton>
-        </div>
-      }
-    />
   );
 }
 
@@ -99,7 +77,7 @@ function NoticeRow({ item, now }: { item: ScheduleItem; now: number | null }) {
       footer={
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="flex-1 basis-60 text-sm">{notice.body}</p>
-          <LinkButton variant="secondary" href={localePath(locale, item.path)}>
+          <LinkButton size="sm" variant="secondary" href={localePath(locale, item.path)}>
             {notice.action}
           </LinkButton>
         </div>
@@ -138,36 +116,30 @@ function UpcomingBookings() {
     upcoming.reload();
     pending.reload();
   };
-  if (!next && unpaid.length === 0 && changed.length === 0) return <NothingBooked page="/bookings" />;
+  if (!next && unpaid.length === 0 && changed.length === 0) return <NothingBooked />;
   const hasMore = upcoming.data.total > pages * PAGE_SIZE;
 
   return (
-    <div className="arrive grid grid-cols-1 gap-10">
+    <div className="arrive grid grid-cols-1 gap-5 md:gap-10">
       {unpaid.length > 0 ? (
-        <Section title={t.pending.title} intro={t.pending.body}>
-          <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:gap-4">
-            {unpaid.map((item) => (
-              <li key={item.id}>
-                <PendingRow item={item} now={now} onEnd={reload} />
-              </li>
-            ))}
-          </ul>
+        <Section title={t.pending.title} intro={<span className="max-md:hidden">{t.pending.body}</span>}>
+          <PendingList items={unpaid} onEnd={reload} />
+        </Section>
+      ) : null}
+      {next ? (
+        <Section title={t.next.title}>
+          <NextUpCard item={next} onStarted={reload} />
         </Section>
       ) : null}
       {changed.length > 0 ? (
         <Section title={t.attention.title} intro={t.attention.body}>
-          <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:gap-4">
+          <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4">
             {changed.map((item) => (
               <li key={item.id}>
                 <NoticeRow item={item} now={now} />
               </li>
             ))}
           </ul>
-        </Section>
-      ) : null}
-      {next ? (
-        <Section title={t.next.title}>
-          <NextUpCard item={next} onStarted={reload} />
         </Section>
       ) : null}
       <SaveWithAccount />
@@ -193,7 +165,7 @@ function UpcomingBookings() {
 
 function BookingList({ items, now }: { items: ScheduleItem[]; now: number | null }) {
   return (
-    <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:gap-4">
+    <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4">
       {items.map((item) => (
         <li key={item.id} className="arrive">
           <BookingRow item={item} now={now} />

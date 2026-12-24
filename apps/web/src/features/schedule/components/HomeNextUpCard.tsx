@@ -7,13 +7,14 @@ import { AlertIcon } from "@/components/ui/icons";
 import { SectionLink } from "@/components/ui/page";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Ticket, TicketCut } from "@/components/ui/ticket";
-import { pick, type Dictionary } from "@/i18n";
+import type { Dictionary } from "@/i18n";
 import { useLocale } from "@/lib/messages";
 import { localePath } from "@/lib/routes";
 import { phaseOf } from "../domain/agenda";
+import { textOf } from "../domain/names";
 import { useNextItem } from "../lib/queries";
 import { useMinute } from "../lib/use-minute";
-import { KindIcon, whereLine } from "./item-parts";
+import { Emblem, whereLine } from "./item-parts";
 
 type Words = Pick<Dictionary["schedule"], "home" | "item" | "notice">;
 
@@ -35,13 +36,15 @@ export function HomeNextUpCard({ t }: { t: Words }) {
     <Ticket as="section" aria-labelledby="home-next-up" className="arrive min-h-59 md:min-h-46 md:flex-row">
       <div className="grid flex-1 content-center justify-items-start gap-1 p-3.5 md:gap-1.5 md:p-6">
         <div className="flex w-full flex-wrap items-center justify-between gap-x-4">
-          <h2 id="home-next-up" className="flex items-center gap-2 text-sm text-green">
-            <KindIcon kind={item.kind} className="size-4.5 text-accent-bright" />
+          <h2 id="home-next-up" className="text-sm text-green">
             {t.home.title}
           </h2>
           <SectionLink href={localePath(locale, "/bookings")}>{t.home.all}</SectionLink>
         </div>
-        <p className="text-xl font-bold">{pick(item.title, locale)}</p>
+        <div className="flex items-center gap-2.5">
+          <Emblem item={item} />
+          <p className="min-w-0 text-xl leading-snug font-bold">{textOf(item.title, locale)}</p>
+        </div>
         <p className="text-sm text-muted">
           <DateTime iso={item.startsAt} timeZone={item.timeZone} locale={locale} format="dateTimeLong" />
           {" · "}

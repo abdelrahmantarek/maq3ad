@@ -5,10 +5,10 @@ import { Button, buttonClass, type ButtonSize, type ButtonVariant } from "@/comp
 import { Dialog } from "@/components/ui/dialog";
 import { CalendarIcon, DownloadIcon, ExternalIcon } from "@/components/ui/icons";
 import { toast } from "@/components/ui/toast";
-import { pick } from "@/i18n";
 import { useLocale, useMessages } from "@/lib/messages";
 import { scheduleApi, type ScheduleItem } from "../api";
 import { googleCalendarUrl } from "../domain/ics";
+import { placeLine, textOf } from "../domain/names";
 import { saveBlob } from "../lib/save-blob";
 
 /** The .ics file of one booking, or of everything upcoming when no item is given. */
@@ -69,14 +69,14 @@ export function CalendarChoices({ item }: { item: ScheduleItem }) {
   const locale = useLocale();
   const t = useMessages("schedule").export;
   const google = googleCalendarUrl({
-    title: pick(item.title, locale),
-    location: `${pick(item.place.name, locale)}, ${pick(item.place.city, locale)}`,
-    description: `${pick(item.subtitle, locale)}\n${item.code}`,
+    title: textOf(item.title, locale),
+    location: placeLine(item, locale),
+    description: `${textOf(item.subtitle, locale)}\n${item.code}`,
     startsAt: item.startsAt,
     endsAt: item.endsAt,
   });
   return (
-    <ul className="grid gap-3">
+    <ul className="grid gap-2.5 md:gap-3">
       <li className="grid gap-1">
         <CalendarFileButton item={item} label={t.file} block />
         <p className="text-xs text-muted">{t.fileHint}</p>

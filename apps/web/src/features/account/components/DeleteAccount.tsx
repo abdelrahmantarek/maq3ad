@@ -15,10 +15,11 @@ import { forgetVisitor } from "@/features/auth/lib/forget-visitor";
 import { useForm } from "@/features/auth/lib/use-form";
 import { KindIcon } from "@/features/schedule/components/item-parts";
 import { PLACE_TIME_ZONE } from "@/features/schedule/domain/dates";
-import { pick } from "@/i18n";
+import { textOf } from "@/features/schedule/domain/names";
 import { isApiError } from "@/lib/api";
 import { useLocale, useMessages } from "@/lib/messages";
 import { accountApi, type DeletionPreview } from "../api";
+import { ActionPart } from "./parts";
 
 type Preview = { data?: DeletionPreview; error?: unknown };
 
@@ -44,9 +45,9 @@ export function DeleteAccount({ member, onDeleted }: { member: boolean; onDelete
 
   return (
     <>
-      <p className="text-sm text-muted">{t.body}</p>
-      <div>
+      <ActionPart id="account-remove" title={member ? t.title : t.titleGuest} body={t.body}>
         <Button
+          size="sm"
           variant="danger"
           icon={<TrashIcon />}
           aria-haspopup="dialog"
@@ -57,7 +58,7 @@ export function DeleteAccount({ member, onDeleted }: { member: boolean; onDelete
         >
           {member ? t.action : t.actionGuest}
         </Button>
-      </div>
+      </ActionPart>
       {present ? (
         <DeleteDialog
           open={open}
@@ -129,7 +130,7 @@ function DeleteDialog({
           <Skeleton turn={2} className="h-20 rounded-control" />
         </LoadingRegion>
       ) : (
-        <form noValidate onSubmit={form.onSubmit} className="arrive grid gap-5">
+        <form noValidate onSubmit={form.onSubmit} className="arrive grid gap-3.5 md:gap-5">
           <Cancellations preview={preview.data} />
           <section className="grid gap-1">
             <h3 className="text-base">{t.erasedTitle}</h3>
@@ -168,10 +169,10 @@ function Cancellations({ preview }: { preview: DeletionPreview }) {
       <h3 className="text-base">{t.cancelsTitle}</h3>
       <ul className="grid gap-2">
         {preview.items.map((item) => (
-          <li key={item.id} className="flex items-start gap-3 rounded-control border border-line-soft bg-surface-2 p-3">
-            <KindIcon kind={item.kind} className={item.kind === "match" ? "mt-0.5 text-accent-text" : "mt-0.5 text-pitch-text"} />
+          <li key={item.id} className="flex items-start gap-3 rounded-control border border-line bg-surface-2 p-3">
+            <KindIcon kind={item.kind} className="mt-0.5 text-green" />
             <div className="grid flex-1 gap-x-4 gap-y-1 sm:grid-cols-[minmax(0,1fr)_auto]">
-              <p className="font-bold">{pick(item.title, locale)}</p>
+              <p className="font-bold">{textOf(item.title, locale)}</p>
               <p className="text-sm font-bold sm:text-end">
                 {item.refundMinor > 0 ? (
                   <>

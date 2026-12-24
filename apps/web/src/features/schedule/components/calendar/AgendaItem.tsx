@@ -1,6 +1,5 @@
 "use client";
 
-import { pick } from "@/i18n";
 import { cx } from "@/lib/cx";
 import { useLocale, useMessages } from "@/lib/messages";
 import { fill } from "@/lib/text";
@@ -8,10 +7,9 @@ import type { ScheduleItem } from "../../api";
 import { endsNextDay, phaseOf } from "../../domain/agenda";
 import { timeLeftText } from "../../domain/countdown";
 import { endTime, startTime } from "../../domain/labels";
-import { ItemStatus, KindIcon, NoticeBadge, whereLine } from "../item-parts";
+import { textOf } from "../../domain/names";
+import { Emblem, ItemStatus, NoticeBadge, whereLine } from "../item-parts";
 import type { Calendar } from "./use-calendar";
-
-export const kindEdge = { match: "bg-accent", pitch: "bg-pitch" } as const;
 
 /** One booking in a day's list: its hours, what and where. Opens the details beside the calendar. */
 export function AgendaItem({
@@ -41,13 +39,13 @@ export function AgendaItem({
       onClick={(event) => calendar.open(event, item)}
       aria-haspopup="dialog"
       className={cx(
-        "relative grid gap-x-3 gap-y-1 overflow-hidden rounded-control border border-line-soft bg-surface-2 py-3 ps-4 pe-3 press-card hover:border-accent-line hover:bg-surface-3",
-        !compact && "grid-cols-[4rem_minmax(0,1fr)] sm:grid-cols-[4.75rem_minmax(0,1fr)]",
-        phase === "ongoing" && "border-accent-line",
-        over && "bg-bg-raised",
+        "relative grid gap-x-3 gap-y-1 border bg-surface press-card",
+        compact
+          ? "rounded-control p-2.5"
+          : "grid-cols-[3.5rem_minmax(0,1fr)] rounded-card p-3 shadow-raised md:grid-cols-[4.75rem_minmax(0,1fr)] md:p-4",
+        countdown || phase === "ongoing" ? "border-line-strong" : "border-line",
       )}
     >
-      <span aria-hidden="true" className={cx("absolute inset-y-0 start-0 w-1", kindEdge[item.kind], over && "opacity-40")} />
       <span className={cx("text-sm tabular-nums", compact ? "flex flex-wrap gap-x-1.5" : "grid content-start")}>
         <time dateTime={item.startsAt} className={cx("font-bold", over && "text-muted")}>
           {startTime(item, locale)}
@@ -55,30 +53,23 @@ export function AgendaItem({
         <span className="text-xs text-muted">
           <span className="sr-only">– </span>
           {endTime(item, locale)}
-          {endsNextDay(item) ? <span className="block text-subtle">{t.calendar.nextDay}</span> : null}
         </span>
       </span>
       <span className="grid min-w-0 content-start gap-1">
-        <span
-          className={cx(
-            "flex items-start gap-1.5 font-bold",
-            compact && "text-sm",
-            over && "text-muted",
-            phase === "void" && "line-through",
-          )}
-        >
-          <KindIcon
-            kind={item.kind}
-            className={cx("mt-1 size-4", item.kind === "match" ? "text-accent-text" : "text-pitch-text")}
-          />
-          <span className="min-w-0">
+        {compact ? <Emblem item={item} size="sm" muted={over} /> : null}
+        <span className={cx("flex flex-wrap items-start gap-x-2 gap-y-1 font-bold", compact && "text-sm", over && "text-muted", phase === "void" && "line-through")}>
+          {compact ? null : <Emblem item={item} size="sm" muted={over} />}
+          <span className="min-w-0 flex-1 basis-24">
             <span className="sr-only">{t.item[item.kind]}: </span>
-            {pick(item.title, locale)}
+            {textOf(item.title, locale)}
           </span>
         </span>
-        <span className="text-xs text-muted">{whereLine(item, locale)}</span>
+        <span className="text-xs text-muted">
+          {whereLine(item, locale)}
+          {endsNextDay(item) ? ` · ${t.calendar.nextDay}` : null}
+        </span>
         {left ? (
-          <span className="text-xs font-bold text-accent-text">{fill(t.item.startsIn, { time: left })}</span>
+          <span className="text-xs font-bold text-green">{fill(t.item.startsIn, { time: left })}</span>
         ) : null}
         {item.notice || !plain ? (
           <span className="mt-0.5 flex flex-wrap gap-1.5">

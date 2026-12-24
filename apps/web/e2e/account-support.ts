@@ -60,6 +60,11 @@ export async function seed(page: Page, { user = null, bookings = false, config }
 }
 
 /** Nothing sticks out sideways, whatever the width. */
+/** On a phone the longer parts of the account wait behind their row; wider screens show them open. */
+export async function openPart(page: Page, name: string): Promise<void> {
+  if (isPhone(page)) await page.locator("#main:visible").getByRole("button", { name, exact: true }).click();
+}
+
 export async function expectNoSideScroll(page: Page): Promise<void> {
   const extra = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(extra).toBeLessThanOrEqual(0);

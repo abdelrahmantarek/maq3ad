@@ -20,7 +20,7 @@ export function DayAgenda({
   now,
   calendar,
   nextId,
-  highlight = false,
+  hint,
   waiting = false,
 }: {
   date: string;
@@ -29,7 +29,8 @@ export function DayAgenda({
   calendar: Calendar;
   /** The visitor's nearest booking gets its time left. */
   nextId?: string;
-  highlight?: boolean;
+  /** Said on a day without bookings: where to find the others. */
+  hint?: string;
   /** Its bookings are still on their way: a day is only called empty once that is known. */
   waiting?: boolean;
 }) {
@@ -41,20 +42,20 @@ export function DayAgenda({
   const heading = dayHeading(date, calendar.today, t.item.relative, locale);
   const page = useTurn<HTMLDivElement>(date);
   return (
-    <section
-      data-day={date}
-      aria-label={heading}
-      className={highlight ? "rounded-card border border-line bg-surface p-3 sm:p-4" : undefined}
-    >
-      <div ref={page} className="grid grid-cols-1 content-start gap-3">
+    <section data-day={date} aria-label={heading}>
+      <div ref={page} className="grid grid-cols-1 content-start gap-2.5 md:gap-3">
         <header className="flex flex-wrap items-baseline justify-between gap-x-3">
-          <h3 className={cx("text-lg", isToday && "text-accent-text")}>{heading}</h3>
+          <h3 className={cx("text-lg md:text-xl", isToday && "text-green")}>{heading}</h3>
           {count > 0 ? <p className="text-xs text-muted">{plural(locale, count, t.calendar.count)}</p> : null}
         </header>
         {items.length === 0 ? (
           <div className="grid gap-3">
             {isToday ? <NowLine now={now} timeZone={PLACE_TIME_ZONE} /> : null}
-            {waiting ? <Skeleton className="h-5 w-40" /> : <p className="arrive text-sm text-muted">{t.calendar.dayEmpty}</p>}
+            {waiting ? (
+              <Skeleton className="h-5 w-40" />
+            ) : (
+              <p className="arrive text-sm text-muted">{[t.calendar.dayEmpty, hint].filter(Boolean).join(" ")}</p>
+            )}
           </div>
         ) : (
           <ol className="grid gap-2.5">

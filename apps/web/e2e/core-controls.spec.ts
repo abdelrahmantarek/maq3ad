@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import ar from "../src/i18n/ar";
 import en from "../src/i18n/en";
-import { expectNoSideScroll, isPhone, memberOf, seed } from "./account-support";
+import { expectNoSideScroll, isPhone, memberOf, openPart, seed } from "./account-support";
 import { choose, nativeOf, openList, valuesOf } from "./select";
 
 /* The site's own select and phone field, on the pages that use them. */
@@ -240,6 +240,7 @@ test.describe("the phone field", () => {
     await seed(page, { user: { ...memberOf("ar"), phone: "+966551234567" }, config: { demo: false } });
     await page.goto("/ar/account");
     const number = page.locator("#main:visible .mqc-phone input");
+    await openPart(page, ar.account.details.title);
     await expect(number).toHaveValue("055 123 4567");
     await number.focus();
     await expect(number).toHaveValue("055 123 4567");
@@ -268,7 +269,9 @@ test.describe("the phone field", () => {
 
   test("shows a whole number beside another field, at every width", async ({ page }) => {
     await seed(page, { user: memberOf("en"), config: { demo: false } });
+    await page.setViewportSize({ width: 320, height: 900 });
     await page.goto("/en/account");
+    await openPart(page, "My details");
     const number = page.locator("#main:visible .mqc-phone input");
     await expect(number).toHaveValue("010 00000000");
     for (const width of widths) {

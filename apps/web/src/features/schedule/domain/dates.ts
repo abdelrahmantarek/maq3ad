@@ -7,8 +7,8 @@
 /** Every fictional place of the site is in this zone; items still carry their own. */
 export const PLACE_TIME_ZONE = "Asia/Riyadh";
 
-/** Saturday, as `Date.getUTCDay()` counts. */
-const FIRST_WEEKDAY = 6;
+/** Sunday, as `Date.getUTCDay()` counts: the first day of the week where the places are. */
+const FIRST_WEEKDAY = 0;
 const DAY_MS = 86_400_000;
 
 const toUtc = (date: string) => Date.parse(`${date}T00:00:00Z`);
@@ -57,7 +57,7 @@ export function weekDates(date: string): string[] {
 
 export type MonthCell = { date: string; inMonth: boolean };
 
-/** Whole weeks, Saturday first, that cover a month (four to six of them). */
+/** Whole weeks, Sunday first, that cover a month (four to six of them). */
 export function monthGrid(date: string): MonthCell[][] {
   const month = monthOf(date);
   const weeks: MonthCell[][] = [];
