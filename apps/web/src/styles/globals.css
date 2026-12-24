@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "@maq3ad/controls/styles.css" layer(components);
 @import "./tokens.css";
 @import "./fallback-fonts.css";
 

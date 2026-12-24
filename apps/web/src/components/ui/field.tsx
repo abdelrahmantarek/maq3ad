@@ -1,9 +1,10 @@
 "use client";
 
+import { PhoneControl, SelectControl, type PhoneControlProps, type SelectControlProps } from "@maq3ad/controls";
 import { useId, type ComponentProps, type ReactNode } from "react";
 import { cx } from "@/lib/cx";
-import { useMessages } from "@/lib/messages";
-import { AlertIcon, ChevronDownIcon, LockIcon } from "./icons";
+import { useLocale, useMessages } from "@/lib/messages";
+import { AlertIcon, LockIcon } from "./icons";
 
 /** What every field accepts besides its native attributes. */
 export type FieldProps = {
@@ -168,7 +169,14 @@ export function Textarea({
   );
 }
 
-/** The native select: <option> children, the phone's own picker, no custom list. */
+export type SelectProps = Omit<SelectControlProps, "title" | "labels" | "rootClassName"> &
+  Omit<FieldProps, "label"> & { label: string };
+
+/**
+ * One choice out of a list, written with <option> children like the native element. The list
+ * opens under the field on a wide screen and as a sheet from the bottom on a phone; a long one
+ * gets a search box.
+ */
 export function Select({
   label,
   hint,
@@ -177,23 +185,65 @@ export function Select({
   hideLabel,
   id: givenId,
   className,
+  required,
   children,
   ...rest
-}: ComponentProps<"select"> & FieldProps) {
+}: SelectProps) {
   const { id, aria } = useField({ hint, error }, givenId);
+  const t = useMessages("common");
   return (
     <FieldShell {...{ id, label, hint, error, optional, hideLabel }}>
-      <span className="relative block">
-        <select
-          {...rest}
-          {...aria}
-          required={rest.required ?? !optional}
-          className={cx(control, controlBorder(Boolean(error)), "appearance-none pe-11", className)}
-        >
-          {children}
-        </select>
-        <ChevronDownIcon className="pointer-events-none absolute end-3.5 top-1/2 size-5 -translate-y-1/2 text-muted" />
-      </span>
+      <SelectControl
+        {...rest}
+        {...aria}
+        required={required ?? !optional}
+        title={label}
+        labels={{ search: t.ui.search, empty: t.ui.noResults, close: t.actions.close }}
+        className={cx(control, controlBorder(Boolean(error)), className)}
+      >
+        {children}
+      </SelectControl>
+    </FieldShell>
+  );
+}
+
+export type PhoneInputProps = Omit<
+  PhoneControlProps,
+  "labels" | "locale" | "className" | "countryClassName" | "rootClassName"
+> &
+  FieldProps;
+
+/**
+ * A phone number with its country. The value is one text, "+966 050 123 4567": the country's
+ * code and the number as typed; `normalizePhone` turns it into what is stored.
+ */
+export function PhoneInput({ label, hint, error, optional, hideLabel, id: givenId, required, ...rest }: PhoneInputProps) {
+  const { id, aria } = useField({ hint, error }, givenId);
+  const t = useMessages("common");
+  const locale = useLocale();
+  const border = controlBorder(Boolean(error));
+  return (
+    <FieldShell {...{ id, label, hint, error, optional, hideLabel }}>
+      <PhoneControl
+        {...rest}
+        {...aria}
+        locale={locale}
+        required={required ?? !optional}
+        labels={{
+          country: t.ui.country,
+          countryHint: t.ui.countryHint,
+          search: t.ui.countrySearch,
+          empty: t.ui.noResults,
+          close: t.actions.close,
+        }}
+        // Physical sides: the field reads left to right in both languages.
+        countryClassName={cx(
+          "min-h-12 rounded-l-control border border-r-0 bg-bg-raised pl-3 pr-2.5 text-base text-text",
+          "transition-[border-color,background-color] hover:bg-surface-2 disabled:opacity-60",
+          border,
+        )}
+        className={cx(control, readOnly, border, "rounded-l-none")}
+      />
     </FieldShell>
   );
 }

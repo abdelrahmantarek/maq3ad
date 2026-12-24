@@ -25,7 +25,7 @@ public sealed class PitchCatalogueTests(TestApp app) : PitchTest(app), IClassFix
         Assert.Equal(new SlotPrice(45_000, 2_250, PeakTotal), summary.Peak);
         Assert.Equal(OffPeakTotal, summary.FromTotalMinor);
         Assert.Equal(5, summary.FeeRatePercent);
-        Assert.Equal("EGP", summary.Currency);
+        Assert.Equal("SAR", summary.Currency);
         Assert.Equal((false, OffPeakTotal), slots.Where(slot => slot.LocalStart == "16:00").Select(slot => (slot.Peak, slot.TotalMinor)).Single());
         Assert.Equal((true, PeakTotal), slots.Where(slot => slot.LocalStart == "17:00").Select(slot => (slot.Peak, slot.TotalMinor)).Single());
         Assert.All(slots, slot => Assert.Equal(slot.PriceMinor + slot.FeeMinor, slot.TotalMinor));

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useId, useState, useSyncExternalStore } from "react";
-import { Input } from "@/components/ui/field";
+import { Input, PhoneInput } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
 import { RichText } from "@/components/ui/rich-text";
 import type { Dictionary } from "@/i18n";
@@ -133,19 +133,13 @@ export function ContactFields({ form }: { form: ContactForm }) {
           onChange={(event) => form.change("name", event.target.value)}
           onBlur={() => form.check("name")}
         />
-        <Input
+        <PhoneInput
           id={`${form.id}-phone`}
           label={t.phone}
           name="phone"
-          type="tel"
-          inputMode="tel"
-          autoComplete="tel"
-          dir="ltr"
-          maxLength={40}
           value={form.value.phone}
-          hint={t.phoneHint}
           error={form.errors.phone}
-          onChange={(event) => form.change("phone", event.target.value)}
+          onChange={(value) => form.change("phone", value)}
           onBlur={() => form.check("phone")}
         />
       </div>

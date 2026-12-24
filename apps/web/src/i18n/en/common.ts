@@ -61,6 +61,11 @@ const common: typeof ar = {
     page: "Page {page}",
     pageOf: "Page {page} of {count}",
     choose: "Choose",
+    search: "Search",
+    noResults: "No results",
+    country: "Country",
+    countryHint: "Search by name or calling code",
+    countrySearch: "Search for a country",
   },
 
   errors: {
@@ -100,7 +105,6 @@ const common: typeof ar = {
     title: "Contact details",
     name: "Name",
     phone: "Phone number",
-    phoneHint: "For example 01012345678",
     demoTitle: "This demo doesn't ask for your details",
     demoNotice: "The booking is made under a sample name and phone number that the site picks, and you will see them on it. We don't keep your name or phone. Read the {privacy}.",
     privacy: "We use your name and phone only to manage this booking. Read the {privacy}.",
@@ -108,7 +112,7 @@ const common: typeof ar = {
     nameRequired: "Enter a name.",
     nameLength: "A name has 2 to 80 characters.",
     phoneRequired: "Enter a phone number.",
-    phoneInvalid: "That number isn't valid. Write it like 01012345678, or with a country code like +20.",
+    phoneInvalid: "That number isn't valid. Choose the country, then write the number as it is written there.",
   },
 
   consent: {

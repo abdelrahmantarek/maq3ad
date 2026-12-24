@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useLayoutEffect, useState } from "react";
 import { ConsentCheckbox, useConsentForm } from "@/components/booking/consent-checkbox";
 import { Button } from "@/components/ui/button";
-import { Checkbox, Input } from "@/components/ui/field";
+import { Checkbox, Input, PhoneInput } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
 import { toast } from "@/components/ui/toast";
 import { isApiError } from "@/lib/api";
@@ -90,6 +90,7 @@ export function RegisterForm() {
 
   if (user?.kind === "member" && !leaving) return <SignedInPanel user={user} />;
   const taken = isApiError(form.failure?.error, "email_taken");
+  const phone = form.field("phone");
   return (
     <div className="grid grid-cols-1 gap-6">
       {demo ? (
@@ -139,16 +140,29 @@ export function RegisterForm() {
           label={t.fields.password}
           hint={demo ? `${t.fields.passwordHint} ${t.demo.passwordWarning}` : t.fields.passwordHint}
         />
-        <Input
-          {...form.field("phone")}
-          {...(demo ? { value: formatPhone(sample.phone), readOnly: true, locked: true } : {})}
-          type="tel"
-          inputMode="tel"
-          autoComplete="tel"
-          dir="ltr"
-          optional
-          label={t.fields.phone}
-        />
+        {demo ? (
+          <Input
+            {...phone}
+            value={formatPhone(sample.phone)}
+            type="tel"
+            dir="ltr"
+            optional
+            readOnly
+            locked
+            label={t.fields.phone}
+          />
+        ) : (
+          <PhoneInput
+            id={phone.id}
+            name={phone.name}
+            value={phone.value}
+            error={phone.error}
+            onChange={(value) => phone.onChange({ target: { value } })}
+            onBlur={phone.onBlur}
+            optional
+            label={t.fields.phone}
+          />
+        )}
         <div className="grid gap-1 border-t border-line-soft pt-3">
           <ConsentCheckbox form={consent} />
           <Checkbox

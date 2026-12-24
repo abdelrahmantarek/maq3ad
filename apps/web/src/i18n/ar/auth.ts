@@ -132,7 +132,7 @@ const auth = {
     nameTooLong: "الاسم طويل جدًا.",
     emailInvalid: "اكتب بريدًا صحيحًا، مثل name@example.com",
     emailDemoOnly: "النسخة التجريبية تقبل بريدًا على example.com فقط.",
-    phoneInvalid: "اكتب رقمًا صحيحًا، مثل 01001234567",
+    phoneInvalid: "الرقم غير صحيح. اختر الدولة ثم اكتب الرقم كما يُكتب داخلها.",
     passwordTooShort: "كلمة المرور أقصر من ٨ أحرف.",
     passwordTooLong: "كلمة المرور أطول من ١٢٨ حرفًا.",
     passwordNeedsLetter: "أضف حرفًا واحدًا على الأقل.",

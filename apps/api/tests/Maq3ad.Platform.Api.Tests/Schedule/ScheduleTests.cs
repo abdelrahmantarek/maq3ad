@@ -25,7 +25,7 @@ public sealed class ScheduleApp() : TestApp(new TestAppSettings
             kind, id, $"MQ-{id.ToString("N")[..6].ToUpperInvariant()}", status, new Localized("الصقور ضد النجوم", title),
             new Localized("الدوري، الجولة 3", "League, round 3"),
             new SchedulePlace(new Localized("استاد الواحة", "Oasis Stadium"), new Localized("القاهرة", "Cairo")),
-            start, start.AddHours(hours), "Africa/Cairo", 2, 25_000, "EGP",
+            start, start.AddHours(hours), "Africa/Cairo", 2, 25_000, "SAR",
             deadlineInMinutes is { } minutes ? Now.AddMinutes(minutes) : null, notice, $"/bookings/tickets/{id}");
         Services.GetRequiredService<FakeBookings>().Items.Add((client.UserId, item));
         return item;

@@ -41,8 +41,14 @@ export function onPhoneRules(listener: () => void): () => void {
 const separators = /[\s().\-\u200e\u200f\u202a-\u202e\u2066-\u2069]/g;
 /** What the server stores: a plus sign and 8 to 15 digits. */
 const stored = /^\+[1-9]\d{7,14}$/;
-/** Egyptian numbers are checked more closely than by length: a mobile has exactly 10 digits. */
-const egyptian = /^\+20(1[0125]\d{8}|[2-9]\d{7,8})$/;
+/**
+ * The two home countries are checked more closely than by a possible length, with or without
+ * the numbering plans: a Saudi mobile has exactly nine digits, an Egyptian one exactly ten.
+ */
+const home: Readonly<Record<string, RegExp>> = {
+  "966": /^\+966(5\d{8}|[1-46-9]\d{8,9})$/,
+  "20": /^\+20(1[0125]\d{8}|[2-9]\d{7,8})$/,
+};
 /** Plans that keep the leading zero when the number is written with the country's code. */
 const keepsZero = new Set(["39", "378", "225", "242"]);
 
@@ -131,7 +137,8 @@ export function toE164(value: string, country: string): string | null {
     number = roughly(candidate, country);
   }
   if (!number || !stored.test(number)) return null;
-  return number.startsWith("+20") && !egyptian.test(number) ? null : number;
+  const strict = home[leadingCode(number.slice(1))?.code ?? ""];
+  return strict && !strict.test(number) ? null : number;
 }
 
 /**

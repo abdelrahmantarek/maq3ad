@@ -163,7 +163,7 @@ export function PhoneControl({
     labels,
     searchable: true,
     disabled: disabled || readOnly,
-    width: 320,
+    width: 352,
     tall: true,
     tick: "end",
   });

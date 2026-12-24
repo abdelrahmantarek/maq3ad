@@ -169,7 +169,8 @@ public sealed class PitchPanelBookingTests(TestApp app) : PitchTest(app), IClass
         var seen = await ReadAsync(guest, booking.Id);
         Assert.Equal(("cancelled", 2 * OffPeakTotal), (seen.Status, seen.RefundedMinor));
         Assert.Equal(("cancelledByStaff", "Flooded", false), (seen.ChangeNotice!.Kind, seen.ChangeNotice.Reason, seen.ChangeNotice.NeedsAnswer));
-        Assert.DoesNotContain("Flooded", string.Join(' ', await AuditAsync(staff)));
+        // The reason is the customer's to read, not the log's.
+        Assert.Equal([$"pitchBooking.cancel {booking.Code} {Money.Text(2 * OffPeakTotal)} refunded"], await AuditAsync(staff));
         (await staff.PostAsync(path, new { reason = "Again", version = seen.Version, requestId = Id() })).ExpectProblem(409, "booking_not_cancellable");
     }
 
@@ -233,6 +234,8 @@ public sealed class PitchPanelBookingTests(TestApp app) : PitchTest(app), IClass
 
         var cancelled = await staff.PostAsync($"pitch-bookings/{made.Text("id")}/cancel", new { reason = "Rain", version = paid.Number("version"), requestId = Id() });
         Assert.Equal((OffPeakTotal, false), (cancelled.Number("refundedMinor"), cancelled.At("paid").GetBoolean()));
+        var (code, amount) = (made.Text("code"), Money.Text(OffPeakTotal));
+        Assert.Equal([$"pitchBooking.markPaid {code} {amount}", $"pitchBooking.cancel {code} {amount} refunded"], (await AuditAsync(staff)).Skip(1));
     }
 
     [Fact]

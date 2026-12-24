@@ -156,7 +156,7 @@ public sealed class OrdersPanelService(
                 order, OrderActor.Staff(staffId, reason), OrderNotices.CancelledByStaff(reason, now), token);
             await audit.RecordAsync(
                 "ticketOrder.cancel", Subject, orderId, order.Code,
-                $"{order.Seats.Count} seats, {TicketingRules.AmountText(order.RefundedMinor ?? 0)} refunded", token);
+                $"{order.Seats.Count} seats, {Money.Text(order.RefundedMinor ?? 0)} refunded", token);
             await ledger.TouchAsync(order.MatchId, token);
             return true;
         }, cancellationToken);

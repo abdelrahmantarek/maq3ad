@@ -85,8 +85,8 @@ internal static class PitchesCatalogue
     public static Guid IdOf(string kind, string slug) =>
         new(SHA256.HashData(Encoding.UTF8.GetBytes($"maq3ad/{kind}/{slug}")).AsSpan(0, 16));
 
-    /// <param name="price">Off-peak price of an hour in whole pounds, as the catalogue lists it.</param>
-    /// <param name="peakPrice">Peak price of an hour in whole pounds.</param>
+    /// <param name="price">Off-peak price of an hour in whole riyals, as the catalogue lists it.</param>
+    /// <param name="peakPrice">Peak price of an hour in whole riyals.</param>
     private static Pitch Pitch(
         int order, string slug, string facility, Localized name, string sport, string surface, bool indoor, int players,
         int price, int peakPrice, string opens, string closes, Localized description) => new()

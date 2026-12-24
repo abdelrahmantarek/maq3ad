@@ -15,8 +15,8 @@ the file is changed first. Types are written in TypeScript notation.
   `YYYY-MM-DD` and wall-clock times `HH:mm`, both meant in the time zone of the place
   (`timeZone`, an IANA id). The server is the clock: every response that carries a deadline
   also carries `serverTime`, and clients count down against it, not against the device clock.
-- Money is an integer in the smallest currency unit (`…Minor`, piastres) plus `currency`
-  (`"EGP"`). No decimals anywhere. The server computes every price; a client never sends one
+- Money is an integer in the smallest currency unit (`…Minor`, halalas) plus `currency`
+  (`"SAR"`). No decimals anywhere. The server computes every price; a client never sends one
   and never adds prices up. Wherever a price is shown to a customer the figure to show is the
   **total** (`totalMinor` = price + service fee); the split is secondary detail.
 - Ids are UUID strings. Human references use the alphabet `ABCDEFGHJKLMNPQRSTUVWXYZ23456789`:
@@ -25,6 +25,11 @@ the file is changed first. Types are written in TypeScript notation.
 - Lists: `Paged<T> = { items: T[]; total: number; page: number; pageSize: number }`,
   `page` starts at 1, `pageSize` defaults to 20 and is capped at 100.
 - Rows of another customer answer `404`, never `403`.
+- Phone numbers are stored and answered in E.164. Every field and search that takes one also
+  takes `00` in place of `+`, spaces and dashes, Arabic digits, and a mobile number written
+  locally: Saudi `05XXXXXXXX` (→ `+9665XXXXXXXX`) and Egyptian `01XXXXXXXXX` (→ `+201XXXXXXXXX`).
+  Any other number needs its country code. What cannot be read as a phone number is the field
+  error `invalid_phone`.
 - Personal data never travels in a URL: searches by name, phone or e-mail are `POST` bodies.
 
 ### Errors
@@ -130,7 +135,7 @@ type Contact = { name: string; phone: string };
 | `PATCH /me` | `{ name?, phone?, locale?, marketingConsent? }` | `{ user: User }` |
 | `POST /me/password` | `{ currentPassword, newPassword }` | `204` with a new session cookie; other sessions and the calendar link are revoked |
 | `GET /me/export` | – | a JSON download with everything stored about the user, consents included |
-| `GET /me/deletion-preview` | – | `{ items: { kind: 'match' \| 'pitch'; id; code; title: Localized; startsAt; refundMinor: number }[]; totalRefundMinor: number; currency: 'EGP' }` |
+| `GET /me/deletion-preview` | – | `{ items: { kind: 'match' \| 'pitch'; id; code; title: Localized; startsAt; refundMinor: number }[]; totalRefundMinor: number; currency: 'SAR' }` |
 | `DELETE /me` | `{ confirm: "DELETE", password?: string }` | `204` |
 
 `DELETE /me` works for guests and members, immediately. Upcoming bookings are cancelled
@@ -167,7 +172,7 @@ type MatchSummary = {
   salesStatus: SalesStatus; salesOpenAt: string; salesCloseAt: string;
   fromTotalMinor: number | null;      // cheapest seat still available, fee included
   seatsLeft: number | null;           // a plain number, null unless on sale
-  currency: 'EGP';
+  currency: 'SAR';
 };
 
 type MatchCategory = {
@@ -238,7 +243,7 @@ seat is held (`holdMinutes`, 10) and never extended by later changes or by reloa
 ```ts
 type SeatLine = { seat: number; block: string; row: number; number: number; categoryId: number;
                   priceMinor: number; feeMinor: number; totalMinor: number };
-type Pricing = { subtotalMinor: number; feesMinor: number; totalMinor: number; currency: 'EGP' };
+type Pricing = { subtotalMinor: number; feesMinor: number; totalMinor: number; currency: 'SAR' };
 type TicketHold = {
   matchId: string; seats: SeatLine[]; expiresAt: string; pricing: Pricing;
   cancelDeadlineAt: string;
@@ -272,7 +277,7 @@ seat. Two customers can never hold or own the same seat of a match: the database
 type OrderStatus = 'pendingPayment' | 'confirmed' | 'cancelled' | 'expired';
 type PaymentInfo = { id: string; provider: 'demo' | 'onSite';
                      status: 'pending' | 'succeeded' | 'refunded' | 'cancelled';
-                     amountMinor: number; currency: 'EGP'; attempts: number };
+                     amountMinor: number; currency: 'SAR'; attempts: number };
 type Ticket = { id: string; code: string; seat: SeatLine; status: 'valid' | 'used' | 'cancelled';
                 usedAt: string | null };
 // Something staff did that the customer must be told about, since the site is the only channel.
@@ -339,7 +344,7 @@ type PitchSummary = {
   sport: Sport; surface: Surface; indoor: boolean; players: number;
   offPeak: SlotPrice; peak: SlotPrice;             // per slot
   fromTotalMinor: number;                          // the lower of the two totals
-  feeRatePercent: number; currency: 'EGP';
+  feeRatePercent: number; currency: 'SAR';
 };
 
 type PitchDetail = PitchSummary & {
@@ -442,7 +447,7 @@ type ScheduleItem = {
   place: { name: Localized; city: Localized };
   startsAt: string; endsAt: string; timeZone: string;   // a match lasts 120 minutes
   quantity: number;            // tickets or slots
-  totalMinor: number; currency: 'EGP';
+  totalMinor: number; currency: 'SAR';
   deadlineAt: string | null;   // hold or payment deadline while unpaid
   notice: ChangeNotice['kind'] | null;   // a new date only while it needs an answer; a cancellation by staff stays
   path: string;                // site path without the locale, e.g. "/bookings/tickets/<id>"
@@ -607,7 +612,7 @@ type PanelPitch = PitchSummary & {
   version: number;
 };
 type PitchesOverview = {
-  from: string; to: string; currency: 'EGP';
+  from: string; to: string; currency: 'SAR';
   totals: { bookings: number; revenueMinor: number; cancelled: number; noShow: number;
             occupancyPercent: number };       // booked slot-hours over open slot-hours
   byDay: { date: string; bookings: number; revenueMinor: number }[];
@@ -641,7 +646,7 @@ type MatchSales = {
   byDay: { date: string; tickets: number; revenueMinor: number }[];
 };
 type MatchesOverview = {
-  upcoming: number; ticketsSold: number; revenueMinor: number; currency: 'EGP';
+  upcoming: number; ticketsSold: number; revenueMinor: number; currency: 'SAR';
   byMatch: { matchId: string; title: Localized; kickoffAt: string; sold: number; seatCount: number;
              revenueMinor: number }[];
   byDay: { date: string; tickets: number; revenueMinor: number }[];
@@ -716,7 +721,7 @@ type AuditEntry = {
   id: string; at: string; actor: { id: string; name: string; role: 'admin' | 'staff' };
   action: string;                                       // e.g. "pitchBooking.move", "customer.revealPhone"
   subject: { kind: string; id: string; code: string | null };   // ids, never names
-  summary: string | null;
+  summary: string | null;                               // plain English; amounts read "3150.00 SAR"
 };
 type PanelStaff = { id: string; name: string; email: string; role: 'admin' | 'staff'; active: boolean;
                     twoFactorEnabled: boolean; lastLoginAt: string | null };

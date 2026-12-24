@@ -79,6 +79,19 @@
   --mq-pulse: 1.6s;
 }
 
+/* The lists under fields, their sheets and the phone number, in this site's colours. */
+:root {
+  --mqc-surface: var(--mq-surface-2);
+  --mqc-text: var(--mq-text);
+  --mqc-muted: var(--mq-muted);
+  --mqc-line: var(--mq-line);
+  --mqc-accent: var(--mq-accent-text);
+  --mqc-hover: var(--mq-accent-soft);
+  --mqc-overlay: var(--mq-overlay);
+  --mqc-shadow: var(--mq-shadow-overlay);
+  --mqc-sheet-radius: var(--mq-radius-panel);
+}
+
 @media (width >= 48rem) {
   :root {
     --mq-header-row: 4.25rem;
