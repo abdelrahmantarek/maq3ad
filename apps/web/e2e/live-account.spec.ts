@@ -21,6 +21,7 @@ import {
   password,
   press,
 } from "./live-account-support";
+import { openPart } from "./account-support";
 import { refuseNext } from "./refusal";
 import { like } from "./tickets-helpers";
 
@@ -174,6 +175,7 @@ test("bookings and the calendar show what the server holds, in both kinds", asyn
   await expect(panel.getByText(schedule.item.code, { exact: true })).toHaveCount(0);
   await page.goto(`/${lang}/calendar?view=list`);
 
+  await main.getByRole("button", { name: like(schedule.calendar.sync) }).click();
   const [download] = await Promise.all([
     page.waitForEvent("download"),
     main.getByRole("link", { name: schedule.export.file }).click(),
@@ -280,6 +282,7 @@ test("the account is changed, downloaded and deleted without asking anybody", as
   await typeAndLeave(page, lang, (await bookPitch(page, "held", { daysAhead: 5 })).id);
   await page.goto(`/${lang}/account`);
 
+  await openPart(page, account.details.title);
   await main.getByLabel(auth.fields.phone).fill("+201000000001");
   expect(await press(main.getByRole("button", { name: account.details.save }), "/me")).toBe(200);
   const marketing = main.getByRole("checkbox");
@@ -289,10 +292,13 @@ test("the account is changed, downloaded and deleted without asking anybody", as
   await marketing.uncheck();
   await expect(page.getByText(account.marketing.turnedOff)).toBeVisible();
   await page.reload();
+  await openPart(page, account.details.title);
   await expect(main.getByLabel(auth.fields.phone)).toHaveValue(/100 ?000 ?0001$/);
   await expect(marketing).not.toBeChecked();
 
   // A new password: still signed in here, and the calendar link is shown as the server has it.
+  await openPart(page, schedule.feed.title);
+  await openPart(page, account.password.title);
   await main.getByRole("button", { name: schedule.feed.create }).click();
   await expect(main.getByLabel(schedule.feed.url)).toHaveValue(/\.ics$/);
   await main.getByLabel(auth.fields.currentPassword).fill(password);
@@ -302,6 +308,7 @@ test("the account is changed, downloaded and deleted without asking anybody", as
   if (!active) await expect(main.getByText(schedule.feed.inactive)).toBeVisible();
   await expect(main.getByLabel(schedule.feed.url)).toHaveCount(active ? 1 : 0);
   await page.reload();
+  await openPart(page, account.details.title);
   await expect(main.getByLabel(auth.fields.phone)).toHaveValue(/100 ?000 ?0001$/);
   await expect(main.getByText(schedule.ended.title)).toHaveCount(0);
 

@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
-import { guest, memberOf, memberPassword, seed } from "./account-support";
+import { guest, memberOf, memberPassword, openPart, seed } from "./account-support";
 import { choose } from "./select";
 
 /** The answer to what was just done is in view, clear of the bars, and the focus is on it. */
@@ -15,6 +15,7 @@ test("a member edits the details, and the language choice carries over to the si
   await seed(page, { user: memberOf("ar") });
   await page.goto("/ar/account");
   const main = page.locator("#main:visible");
+  await openPart(page, "بياناتي");
   await expect(main.getByLabel("الاسم")).not.toBeEditable();
   await main.getByRole("button", { name: "احفظ التغييرات" }).click();
   await expect(main.getByText("لا توجد تغييرات لحفظها")).toBeVisible();
@@ -28,6 +29,7 @@ test("the password changes only with the current one", async ({ page }) => {
   await seed(page, { user: memberOf("en") });
   await page.goto("/en/account");
   const main = page.locator("#main:visible");
+  await openPart(page, "Password");
   await main.getByLabel("Current password").fill("wrong-pass-1");
   await main.getByLabel("New password").fill("another-pass-2");
   await main.getByRole("button", { name: "Change password" }).click();
@@ -48,6 +50,8 @@ test("a new password turns the calendar link off, and the page says so without a
   await seed(page, { user: memberOf("ar") });
   await page.goto("/ar/account");
   const main = page.locator("#main:visible");
+  await openPart(page, "كلمة المرور");
+  await openPart(page, "رابط الاشتراك في التقويم");
   await expect(main.getByText(/يوقف رابط التقويم.*فأنشئ رابطًا جديدًا بعدها/)).toBeVisible();
   await main.getByRole("button", { name: "أنشئ الرابط" }).click();
   const link = main.getByLabel("رابط الاشتراك");
@@ -105,6 +109,7 @@ test("the calendar link is shown once, renewed after a warning and turned off", 
   await seed(page, { user: guest });
   await page.goto("/en/account");
   const main = page.locator("#main:visible");
+  await openPart(page, "Calendar subscription link");
   await expect(main.getByText(/Anyone with this link can see your bookings/)).toBeVisible();
   await main.getByRole("button", { name: "Create the link" }).click();
   const link = main.getByLabel("Subscription link");
@@ -117,6 +122,7 @@ test("the calendar link is shown once, renewed after a warning and turned off", 
   await expect(link).not.toHaveValue(first);
 
   await page.reload();
+  await openPart(page, "Calendar subscription link");
   await expect(main.getByText(/Link active since/)).toBeVisible();
   await expect(main.getByLabel("Subscription link")).toHaveCount(0);
   await main.getByRole("button", { name: "Turn the link off" }).click();
