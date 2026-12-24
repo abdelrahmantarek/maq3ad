@@ -1,6 +1,7 @@
 import { latinDigits } from '../../../lib/format'
 import { checkVersion, fail, found, mockCall, once, pageOf, writeAudit } from '../../../mock/db'
 import { cancelOrder, settleOrders, toOrder, toOrderDetail } from '../../../mock/matchDesk'
+import { amountNote, contactProblems, phoneMatches } from '../../../mock/rules'
 import type { StoredOrder } from '../../../mock/state'
 import type { OrdersApi } from './types'
 
@@ -11,7 +12,6 @@ export const mock: OrdersApi = {
     mockCall('staff', (db) => {
       settleOrders(db)
       const text = latinDigits(input.q ?? '').trim().toLowerCase()
-      const digits = text.replace(/\D/g, '')
       const items = db.orders.all().filter((o) => {
         if (input.status?.length && !input.status.includes(o.status)) return false
         if (input.matchId && o.matchId !== input.matchId) return false
@@ -20,7 +20,7 @@ export const mock: OrdersApi = {
           o.code.toLowerCase().includes(text) ||
           o.tickets.some((t) => t.code.toLowerCase().includes(text)) ||
           (o.person?.name.toLowerCase().includes(text) ?? false) ||
-          (digits.length >= 4 && (o.person?.phone.includes(digits.replace(/^0/, '')) ?? false))
+          phoneMatches(o.person?.phone, input.q ?? '')
         )
       })
       return pageOf(items.sort((a, b) => b.createdAt - a.createdAt).map((o) => toOrder(db, o)), input.page, input.pageSize)
@@ -36,7 +36,7 @@ export const mock: OrdersApi = {
         if (!input.reason.trim()) fail(400, 'validation_failed')
         if (order.status !== 'confirmed' && order.status !== 'pendingPayment') fail(409, 'order_not_cancellable')
         const updated = cancelOrder(db, order, actor.name, input.reason)
-        writeAudit(db, actor, 'ticketOrder.cancel', subject(updated), input.reason)
+        writeAudit(db, actor, 'ticketOrder.cancel', subject(updated), `${updated.seatLines.length} seats, ${amountNote(updated.refundedMinor ?? 0)} refunded`)
         return toOrderDetail(db, updated)
       }),
     ),
@@ -48,5 +48,18 @@ export const mock: OrdersApi = {
       if (!phone) fail(404, 'not_found')
       writeAudit(db, actor, 'ticketOrder.revealPhone', subject(order))
       return { phone }
+    }),
+
+  correctContact: (id, { version, ...contact }) =>
+    mockCall('staff', (db, actor) => {
+      const order = found(db.orders.get(id))
+      const errors = contactProblems(contact)
+      if (errors.length > 0) fail(400, 'validation_failed', undefined, errors)
+      checkVersion(order.version, version)
+      if (!order.person) return fail(409, 'contact_erased')
+      const person = { ...order.person, name: contact.name.trim(), phone: contact.phone }
+      const updated = db.orders.put({ ...order, person, version: order.version + 1 })
+      writeAudit(db, actor, 'ticketOrder.correctContact', subject(updated))
+      return toOrderDetail(db, updated)
     }),
 }

@@ -3,7 +3,7 @@ import { addDays, addMonths, daysBetween, DEFAULT_ZONE, localDate } from '../../
 import { fail, found, isoOf, mockCall, once, writeAudit } from '../../../mock/db'
 import { hashOf } from '../../../mock/hash'
 import { clashes, ENDED, isBlocked, pitchesOf, rangeOf, settle, SOLD, spanOfBlock, toEvent, toResource } from '../../../mock/pitchDesk'
-import { overlaps } from '../../../mock/rules'
+import { overlaps, spanNote } from '../../../mock/rules'
 import type { CalendarApi, PanelCalendar } from './types'
 
 export const mock: CalendarApi = {
@@ -58,7 +58,7 @@ export const mock: CalendarApi = {
     mockCall('staff', (db, actor) =>
       once(db, requestId, input, () => {
         settle(db)
-        found(db.pitches.get(input.pitchId))
+        const pitch = found(db.pitches.get(input.pitchId))
         const span = { start: Date.parse(input.startsAt), end: Date.parse(input.endsAt) }
         if (!(span.end > span.start) || !input.reason.trim()) fail(400, 'validation_failed')
         if (span.end <= Date.now()) fail(422, 'slot_in_past')
@@ -66,7 +66,7 @@ export const mock: CalendarApi = {
         if (taken.length > 0) fail(409, 'slot_unavailable', { bookings: taken.map((b) => b.code) })
         if (isBlocked(db, input.pitchId, span)) fail(409, 'slot_unavailable', { bookings: [] })
         const block = db.blocks.put({ id: newRequestId(), ...input, createdBy: actor.name })
-        writeAudit(db, actor, 'pitchBlock.create', { kind: 'pitchBlock', id: block.id, code: null }, input.reason)
+        writeAudit(db, actor, 'pitchBlock.create', { kind: 'pitchBlock', id: block.id, code: null }, spanNote(pitch.slug, span.start, span.end, pitch.facility.timeZone))
         return block
       }),
     ),

@@ -6,7 +6,7 @@ export const mock: PitchesApi = {
   list: (signal) => mockCall('staff', (db) => db.pitches.all().map(toPanelPitch), signal),
 
   update: (id, { version, ...changes }) =>
-    mockCall('staff', (db, actor) => {
+    mockCall('admin', (db, actor) => {
       const pitch = found(db.pitches.get(id))
       checkVersion(pitch.version, version)
       if ([changes.priceMinor, changes.peakPriceMinor].some((p) => p !== undefined && (p <= 0 || !Number.isInteger(p)))) {

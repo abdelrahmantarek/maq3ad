@@ -35,6 +35,9 @@ export type PanelPitch = {
   active: boolean
   openingHours: OpeningHours[]
   peakRules: PeakRule[]
+  /** Consecutive slots one booking may take, and how many days ahead it may be. */
+  maxSlots: number
+  bookAheadDays: number
   version: number
 }
 

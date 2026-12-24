@@ -43,6 +43,11 @@ export function lookStyle(look: Look): CSSProperties {
   }
 }
 
+/** Who a booking is for. There is nobody yet while it is held, and nobody any more once the contact is erased. */
+export function bookedBy(b: Pick<PanelBookingEvent, 'status' | 'customer'>, t: Dictionary): string {
+  return b.customer?.name ?? (b.status === 'held' ? t.calendar.heldName : t.customer.anonymous)
+}
+
 export function stateText(b: Pick<PanelBookingEvent, 'status' | 'paid'>, t: Dictionary): string {
   return b.status === 'confirmed' ? t.calendar.states[b.paid ? 'paid' : 'unpaid'] : t.calendar.states[b.status]
 }

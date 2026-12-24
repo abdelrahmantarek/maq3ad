@@ -7,12 +7,13 @@ import { ActionError, Note, SkeletonRows } from '../../../components/ui/States'
 import { toast } from '../../../components/ui/toast'
 import { isApiError } from '../../../lib/api'
 import { serverNow } from '../../../lib/clock'
+import type { Localized } from '../../../lib/contract'
 import { parseMoney } from '../../../lib/format'
 import { useText } from '../../../lib/prefs'
 import { DEFAULT_ZONE, HOUR, isDateKey, isoSeconds, localDate, localMinutes, parseTime, timeText, toInstant } from '../../../lib/time'
 import { useAction } from '../../../lib/useAction'
 import { useQuery } from '../../../lib/useQuery'
-import { matchesApi, type MatchCategory, type MatchChanges, type PanelMatch } from '../api'
+import { matchesApi, type MatchChanges, type PanelMatch } from '../api'
 
 /** A date and a time as typed, in the stadium's time zone. */
 type When = { date: string; time: string }
@@ -25,6 +26,9 @@ const instantOf = (when: When, zone: string): number | null =>
   isDateKey(when.date) && /^\d{2}:\d{2}$/.test(when.time) ? toInstant(when.date, parseTime(when.time), zone) : null
 
 const MATCH_LENGTH = 2 * HOUR
+
+/** A seat category to price; one that was never priced has no price yet. */
+type Priced = { id: number; name: Localized; priceMinor?: number }
 
 /** Creates a match, or changes the date, sales window and prices of one. */
 export function MatchForm({
@@ -39,39 +43,43 @@ export function MatchForm({
   onConflict?: () => void
 }) {
   const { t, of } = useText()
-  const zone = match?.stadium.timeZone ?? DEFAULT_ZONE
-  // The categories belong to the stadium; an existing match of the panel names them.
   const setup = useQuery(match ? null : 'match-setup', async (signal) => {
-    const [teams, competitions, stadiums, sample] = await Promise.all([
+    const [teams, competitions, stadiums] = await Promise.all([
       matchesApi.teams(signal),
       matchesApi.competitions(signal),
       matchesApi.stadiums(signal),
-      matchesApi.list({ pageSize: 1 }, signal),
     ])
-    return { teams, competitions, stadiums, categories: sample.items[0]?.categories ?? [] }
+    return { teams, competitions, stadiums }
   })
-  const categories: MatchCategory[] = match?.categories ?? setup.data?.categories ?? []
 
   const [competitionId, setCompetition] = useState('')
   const [homeTeamId, setHome] = useState('')
   const [awayTeamId, setAway] = useState('')
-  const [stadium, setStadium] = useState('')
+  const [stadiumChoice, setStadium] = useState('')
+  const stadium = setup.data?.stadiums.find((s) => s.id === stadiumChoice) ?? setup.data?.stadiums[0]
+  const zone = match?.stadium.timeZone ?? stadium?.timeZone ?? DEFAULT_ZONE
+  const categories: Priced[] = match?.categories ?? stadium?.categories ?? []
   const [roundAr, setRoundAr] = useState('')
   const [roundEn, setRoundEn] = useState('')
   const [kickoff, setKickoff] = useState<When>(match ? whenOf(match.kickoffAt, zone) : { date: '', time: '20:00' })
   const [opens, setOpens] = useState<When>(whenOf(match?.salesOpenAt ?? isoSeconds(serverNow()), zone))
-  const [closes, setCloses] = useState<When>(match ? whenOf(match.salesCloseAt, zone) : { date: '', time: '' })
+  const [typedClose, setTypedClose] = useState<When | null>(null)
   const [prices, setPrices] = useState<Record<number, string>>({})
   const [reason, setReason] = useState('')
   const [checked, setChecked] = useState(false)
 
-  const stadiumId = stadium || (setup.data?.stadiums[0]?.id ?? '')
+  const stadiumId = stadium?.id ?? ''
   const kickoffAt = instantOf(kickoff, zone)
   const opensAt = instantOf(opens, zone)
-  // Sales of a new match end at kick-off unless another time is typed.
-  const closesAt = closes.date || closes.time ? instantOf(closes, zone) : kickoffAt
-  const priceText = (c: MatchCategory) => prices[c.id] ?? String(c.priceMinor / 100)
-  const priceOf = (c: MatchCategory) => parseMoney(priceText(c)) || null
+  // Until another time is typed the server decides: an hour before a new match, and along with one that moves.
+  const usualClose = match
+    ? Date.parse(match.salesCloseAt) + (kickoffAt === null ? 0 : kickoffAt - Date.parse(match.kickoffAt))
+    : kickoffAt
+  const closeTyped = typedClose !== null && (match !== undefined || !!typedClose.date || !!typedClose.time)
+  const closesAt = closeTyped ? instantOf(typedClose, zone) : usualClose
+  const closes = typedClose ?? (match && usualClose !== null ? whenOf(isoSeconds(usualClose), zone) : { date: '', time: '' })
+  const priceText = (c: Priced) => prices[c.id] ?? (c.priceMinor === undefined ? '' : String(c.priceMinor / 100))
+  const priceOf = (c: Priced) => parseMoney(priceText(c)) || null
 
   const moved = match !== undefined && kickoffAt !== null && kickoffAt !== Date.parse(match.kickoffAt)
   const need = (value: string) => (checked && !value ? t.form.required : null)
@@ -108,7 +116,7 @@ export function MatchForm({
           round: roundAr.trim() ? { ar: roundAr.trim(), en: roundEn.trim() } : undefined,
           kickoffAt: iso(kickoffAt),
           salesOpenAt: iso(opensAt),
-          salesCloseAt: iso(closesAt),
+          salesCloseAt: closeTyped ? iso(closesAt) : undefined,
           prices: priced,
         })
       }
@@ -118,7 +126,7 @@ export function MatchForm({
         changes.reason = reason.trim()
       }
       if (opensAt !== Date.parse(match.salesOpenAt)) changes.salesOpenAt = iso(opensAt)
-      if (closesAt !== Date.parse(match.salesCloseAt)) changes.salesCloseAt = iso(closesAt)
+      if (closeTyped && closesAt !== Date.parse(match.salesCloseAt)) changes.salesCloseAt = iso(closesAt)
       const changed = priced.filter((p, i) => p.priceMinor !== categories[i].priceMinor)
       if (changed.length > 0) changes.prices = changed
       return Object.keys(changes).length === 1 ? Promise.resolve(match) : matchesApi.update(match.id, changes)
@@ -137,11 +145,11 @@ export function MatchForm({
     onSaved(saved)
   }
 
-  const whenFields = (label: string, value: When, set: (when: When) => void, error: string | null | false, optional = false) => (
+  const whenFields = (label: string, value: When, set: (when: When) => void, error: string | null | false, hint?: string) => (
     <fieldset className="min-w-0">
       <legend className="mb-1 text-sm font-medium text-ink-2">
         {label}
-        {optional && <span className="font-normal text-muted"> ({t.form.optional})</span>}
+        {hint && <span className="font-normal text-muted"> ({t.form.optional})</span>}
       </legend>
       <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-2">
         <input
@@ -161,7 +169,7 @@ export function MatchForm({
           className="min-h-11 min-w-0 rounded-lg border border-line-strong/70 bg-surface px-3 aria-invalid:border-bad"
         />
       </div>
-      {error && <p className="mt-1 text-sm text-bad">{error}</p>}
+      {error ? <p className="mt-1 text-sm text-bad">{error}</p> : hint && <p className="mt-1 text-sm text-muted">{hint}</p>}
     </fieldset>
   )
   const options = (items: { id: string; name: { ar: string; en: string } }[]) => (
@@ -251,7 +259,7 @@ export function MatchForm({
               {whenFields(t.orders.panel.kickoff, kickoff, setKickoff, kickoffError)}
             </div>
             {whenFields(t.matches.form.salesOpen, opens, setOpens, windowError)}
-            {whenFields(t.matches.form.salesClose, closes, setCloses, null, !match)}
+            {whenFields(t.matches.form.salesClose, closes, setTypedClose, null, match ? undefined : t.matches.form.salesCloseHint)}
           </div>
 
           {moved && (
@@ -271,7 +279,7 @@ export function MatchForm({
           <fieldset>
             <legend className="font-semibold">{t.matches.form.prices}</legend>
             <p className="mb-3 text-sm text-muted">{t.matches.form.pricesHint}</p>
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
               {categories.map((c) => (
                 <TextField
                   key={c.id}

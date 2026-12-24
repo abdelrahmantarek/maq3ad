@@ -35,6 +35,7 @@ export default function CustomersPage() {
       <SearchBox
         className="mb-4 max-w-xl"
         label={t.customers.searchLabel}
+        hint={t.customers.searchHint}
         value={text}
         onChange={(value) => {
           setText(value)

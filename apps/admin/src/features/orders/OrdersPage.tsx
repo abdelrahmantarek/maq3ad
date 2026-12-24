@@ -38,6 +38,7 @@ export default function OrdersPage() {
         <SearchBox
           className="col-span-full lg:col-span-1"
           label={t.orders.searchLabel}
+          hint={t.customer.phoneSearch}
           value={text}
           onChange={(value) => {
             setText(value)

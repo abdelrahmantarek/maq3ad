@@ -1,6 +1,34 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test } from './support'
 
+test('a phone number is found whole or by its last four digits, and an e-mail only whole', async ({ page, panel, t }) => {
+  await panel.signIn('admin', '/customers')
+  const search = page.getByRole('searchbox')
+  await expect(search).toHaveAccessibleDescription(t.customers.searchHint)
+  const row = page.locator('#main tbody tr').filter({ hasText: '@' }).first()
+  await row.getByRole('button').click()
+  await panel.button(t.customers.reveal).click()
+  const email = (await page.locator('a[href^="mailto:"]').getAttribute('href'))!.replace('mailto:', '')
+  const phone = (await page.locator('a[href^="tel:"]').getAttribute('href'))!.replace('tel:', '')
+  const rows = page.locator('#main tbody tr')
+  for (const section of ['customers', 'bookings', 'orders'] as const) {
+    await panel.go(`/${section}`)
+    await expect(page.getByRole('heading', { level: 1, name: t[section].title })).toBeVisible()
+    await search.fill(phone.slice(-4))
+    await expect(rows.first()).toBeVisible()
+    await search.fill(phone.slice(-6))
+    await expect(page.getByText(t.states.empty, { exact: true })).toBeVisible()
+    await search.fill(phone.replace('+2', ''))
+    await expect(rows.first()).toBeVisible()
+  }
+  await panel.go('/customers')
+  await expect(page.getByRole('heading', { level: 1, name: t.customers.title })).toBeVisible()
+  await search.fill(email.slice(1))
+  await expect(page.getByText(t.states.empty, { exact: true })).toBeVisible()
+  await search.fill(email.toUpperCase())
+  await expect(rows).toHaveCount(1)
+})
+
 test('a customer is masked until shown, exported on request and erased for good', async ({ page, panel, t }) => {
   await panel.signIn('admin', '/customers')
   const table = page.getByRole('table', { name: t.customers.title })
@@ -24,12 +52,12 @@ test('a customer is masked until shown, exported on request and erased for good'
   await panel.button(t.customers.erase.action).click()
   const dialog = panel.dialog(t.customers.erase.title)
   await panel.button(t.customers.erase.reasons[0], dialog).click()
-  const word = dialog.getByLabel(panel.fill(t.customers.erase.confirmLabel, { word: t.customers.erase.word }), { exact: true })
+  const word = dialog.getByLabel(panel.fill(t.erase.confirmLabel, { word: t.erase.word }), { exact: true })
   await word.fill('something else')
-  await panel.button(t.customers.erase.submit, dialog).click()
-  await expect(dialog.getByText(t.customers.erase.mismatch)).toBeVisible()
-  await word.fill(t.customers.erase.word)
-  await panel.button(t.customers.erase.submit, dialog).click()
+  await panel.button(t.erase.submit, dialog).click()
+  await expect(dialog.getByText(t.erase.mismatch)).toBeVisible()
+  await word.fill(t.erase.word)
+  await panel.button(t.erase.submit, dialog).click()
   await panel.toast(t.customers.erase.done)
   await expect(page).toHaveURL(/\/customers$/)
   const { audit } = await panel.read()

@@ -13,8 +13,9 @@ const hook = {
     const db = database()
     return {
       pitches: db.pitches.all(),
-      bookings: db.bookings.all().map(({ id, code, pitchId, status, start, end, slots, version }) => ({
+      bookings: db.bookings.all().map(({ id, code, pitchId, status, start, end, slots, version, person }) => ({
         id, code, pitchId, status, start, end, slots, version,
+        contact: !person ? 'none' : person.id === null ? 'guest' : 'account',
       })),
       matches: db.matches.all().map(({ id, kickoff, cancelled }) => ({ id, kickoff, cancelled })),
       tickets: db.orders.all().flatMap((o) => o.tickets.map((t) => ({ code: t.code, status: t.status, matchId: o.matchId, order: o.code }))),
@@ -59,6 +60,12 @@ const hook = {
     const db = database()
     const booking = db.bookings.get(id)
     if (booking) db.bookings.put({ ...booking, note: 'Changed elsewhere', version: booking.version + 1 })
+  },
+  /** An account gets a temporary password while its owner is signed in. */
+  handPassword(email: string): void {
+    const db = database()
+    const staff = db.staff.all().find((s) => s.email === email)
+    if (staff) db.staff.put({ ...staff, mustChangePassword: true })
   },
   failNext: failNextWrite,
   callsInFlight,

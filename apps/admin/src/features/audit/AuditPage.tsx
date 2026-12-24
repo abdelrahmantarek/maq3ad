@@ -4,6 +4,7 @@ import { SelectField, TextField } from '../../components/ui/Field'
 import { OwnText } from '../../components/ui/OwnText'
 import { Results } from '../../components/ui/Results'
 import { Page } from '../../components/ui/States'
+import { isolate } from '../../lib/format'
 import { useText, useTitle } from '../../lib/prefs'
 import { DEFAULT_ZONE, isDateKey } from '../../lib/time'
 import { useFilters } from '../../lib/useFilters'
@@ -17,6 +18,30 @@ const paths: Record<string, (id: string) => string> = {
   ticketOrder: (id) => `/orders?open=${id}`,
   match: (id) => `/matches/${id}`,
   customer: (id) => `/customers/${id}`,
+}
+
+/** The only entries whose text somebody typed. */
+const REASONS = ['customer.erase', 'pitchBooking.eraseContact']
+
+/** Notes of the server are for whoever looks into an incident; they stay as written, and say so. */
+function Details({ entry }: { entry: AuditEntry }) {
+  const { t } = useText()
+  if (!entry.summary) return null
+  const typed = REASONS.includes(entry.action)
+  return (
+    <span className="block text-sm">
+      <span className="block text-ink-2">{typed ? t.audit.reason : t.audit.technical}</span>
+      {typed ? (
+        <span className="block" dir="auto">
+          {entry.summary}
+        </span>
+      ) : (
+        <code className="inline-block max-w-full font-mono text-[0.8125rem] wrap-anywhere" dir="ltr">
+          {entry.summary}
+        </code>
+      )}
+    </span>
+  )
 }
 
 export default function AuditPage() {
@@ -58,8 +83,6 @@ export default function AuditPage() {
       </span>
     )
   }
-  const outcomes = t.gate.results as Record<string, { title: string }>
-  const summary = (e: AuditEntry) => e.summary && (outcomes[e.summary]?.title ?? e.summary)
 
   return (
     <Page title={t.audit.title} intro={t.audit.intro}>
@@ -97,25 +120,28 @@ export default function AuditPage() {
                 cell: (e) => <time dateTime={e.at}>{instant(e.at, DEFAULT_ZONE, 'dateTime')}</time>,
               },
               { key: 'actor', head: t.audit.columns.actor, cell: (e) => <OwnText className="max-w-40 font-medium">{e.actor.name}</OwnText> },
-              { key: 'action', head: t.audit.columns.action, cell: actionOf },
-              { key: 'subject', head: t.audit.columns.subject, cell: subject },
               {
-                key: 'summary',
-                head: t.audit.columns.summary,
-                className: 'max-lg:hidden text-sm text-ink-2',
-                cell: (e) => e.summary && <span dir="auto">{summary(e)}</span>,
+                key: 'action',
+                head: t.audit.columns.action,
+                cell: (e) => (
+                  <>
+                    {actionOf(e)}
+                    {/* A tablet has no room for the last column. */}
+                    <span className="mt-1 block lg:hidden">
+                      <Details entry={e} />
+                    </span>
+                  </>
+                ),
               },
+              { key: 'subject', head: t.audit.columns.subject, cell: subject },
+              { key: 'summary', head: t.audit.columns.summary, className: 'max-lg:hidden', cell: (e) => <Details entry={e} /> },
             ]}
             phone={(e) => (
               <div className="grid grid-cols-1 gap-1">
                 <p className="font-medium">{actionOf(e)}</p>
                 <p className="text-sm">{subject(e)}</p>
-                {e.summary && (
-                  <p className="text-sm text-ink-2" dir="auto">
-                    {summary(e)}
-                  </p>
-                )}
-                <p className="text-sm text-ink-2">{join(e.actor.name, instant(e.at, DEFAULT_ZONE, 'dateTime'))}</p>
+                <Details entry={e} />
+                <p className="text-sm text-ink-2">{join(isolate(e.actor.name), instant(e.at, DEFAULT_ZONE, 'dateTime'))}</p>
               </div>
             )}
           />

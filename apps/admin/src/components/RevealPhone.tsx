@@ -5,7 +5,15 @@ import { Button } from './ui/Button'
 import { ActionError } from './ui/States'
 
 /** Shows the masked number until someone needs it. Each reveal is written to the audit log by the server. */
-export function RevealPhone({ masked, reveal }: { masked: string; reveal: () => Promise<{ phone: string }> }) {
+export function RevealPhone({
+  masked,
+  reveal,
+  onShown,
+}: {
+  masked: string
+  reveal: () => Promise<{ phone: string }>
+  onShown?: (phone: string) => void
+}) {
   const { t } = useText()
   const [phone, setPhone] = useState<string | null>(null)
   const action = useAction(reveal)
@@ -26,7 +34,9 @@ export function RevealPhone({ masked, reveal }: { masked: string; reveal: () => 
           busy={action.busy}
           onClick={async () => {
             const result = await action.start()
-            if (result) setPhone(result.phone)
+            if (!result) return
+            setPhone(result.phone)
+            onShown?.(result.phone)
           }}
         >
           {t.actions.reveal}

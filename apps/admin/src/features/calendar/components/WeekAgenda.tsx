@@ -1,7 +1,7 @@
 import { Icon } from '../../../components/ui/Icon'
 import { useText } from '../../../lib/prefs'
 import type { PanelBookingEvent } from '../../bookings/api'
-import { lookIcon, lookOf, lookStyle, stateText } from '../../bookings/look'
+import { bookedBy, lookIcon, lookOf, lookStyle, stateText } from '../../bookings/look'
 import type { PanelBlock } from '../api'
 import type { Board } from '../model'
 
@@ -62,7 +62,7 @@ export function WeekAgenda({
                       type="button"
                       onClick={() => onBooking(item.booking)}
                       aria-label={join(
-                        item.booking.customer?.name ?? t.calendar.heldName,
+                        bookedBy(item.booking, t),
                         of(column.resource.name),
                         range(item.booking.startsAt, item.booking.endsAt, zone),
                         stateText(item.booking, t),
@@ -73,7 +73,9 @@ export function WeekAgenda({
                       <Icon name={lookIcon[lookOf(item.booking)]} />
                       <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3">
                         <span className="min-w-0 flex-[1_1_8.5rem]">
-                          <span className="block truncate font-semibold">{item.booking.customer?.name ?? t.calendar.heldName}</span>
+                          <span className="block truncate font-semibold">
+                            <bdi>{bookedBy(item.booking, t)}</bdi>
+                          </span>
                           <span className="text-sm">{range(item.booking.startsAt, item.booking.endsAt, zone)}</span>
                         </span>
                         <span className="text-sm">{stateText(item.booking, t)}</span>

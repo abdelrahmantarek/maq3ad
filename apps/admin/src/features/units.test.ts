@@ -4,6 +4,7 @@ import { dictionaries } from '../i18n'
 import type { TextTools } from '../lib/prefs'
 import { formatDay, formatInstant } from '../lib/format'
 import { isStrong } from './auth/password'
+import { bookedBy } from './bookings/look'
 import { normalizeCode } from './gate/code'
 import { hoursLines } from './pitches/hoursText'
 
@@ -15,6 +16,16 @@ describe('codes at the gate', () => {
 
   it('leaves the signed token of a QR code exactly as it was read', () => {
     expect(normalizeCode('MQT1.aBc.x-Y_z')).toBe('MQT1.aBc.x-Y_z')
+  })
+})
+
+describe('who a booking is for', () => {
+  const t = dictionaries.en
+  it('tells a customer still choosing from one whose contact was erased', () => {
+    expect(bookedBy({ status: 'held', customer: null }, t)).toBe(t.calendar.heldName)
+    for (const status of ['confirmed', 'completed', 'cancelled'] as const) {
+      expect(bookedBy({ status, customer: null }, t)).toBe(t.customer.anonymous)
+    }
   })
 })
 

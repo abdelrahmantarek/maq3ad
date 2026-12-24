@@ -1,4 +1,4 @@
-import { newRequestId } from '../lib/api/client'
+import { newRequestId, noticeRefusal } from '../lib/api/client'
 import { ApiError } from '../lib/api/problem'
 import type { HistoryActor, Role } from '../lib/contract'
 import { DEFAULT_ZONE, isoSeconds, localDate } from '../lib/time'
@@ -226,9 +226,18 @@ let calls = 0
 /** How many answers are still on their way; tests measure a page only when there are none. */
 export const callsInFlight = () => calls
 
+/** `account` is any complete session, also one that still has a temporary password. */
+type Access = 'public' | 'account' | Role
+
+/** The refusals that close the panel are noticed here, as the API client does with real answers. */
+function refuse(status: number, code: string): never {
+  noticeRefusal(code)
+  fail(status, code)
+}
+
 /** Answers like the server would: after a moment, only to a complete session, with a copy of the data. */
 export async function mockCall<T>(
-  access: 'public' | Role,
+  access: Access,
   run: (db: MockDb, actor: StoredStaff) => T | Promise<T>,
   signal?: AbortSignal,
 ): Promise<T> {
@@ -241,7 +250,7 @@ export async function mockCall<T>(
 }
 
 async function answer<T>(
-  access: 'public' | Role,
+  access: Access,
   run: (db: MockDb, actor: StoredStaff) => T | Promise<T>,
   signal?: AbortSignal,
 ): Promise<T> {
@@ -253,9 +262,10 @@ async function answer<T>(
   const db = database()
   const actor = db.session ? db.staff.get(db.session.staffId) : undefined
   if (access !== 'public') {
-    if (!db.session || !actor || !actor.active) fail(401, 'unauthenticated')
-    if (db.session.step !== 'complete') fail(401, 'two_factor_required')
+    if (!db.session || !actor || !actor.active) refuse(401, 'unauthenticated')
+    if (db.session.step !== 'complete') refuse(401, 'two_factor_required')
     if (access === 'admin' && actor.role !== 'admin') fail(403, 'forbidden')
+    if (access !== 'account' && actor.mustChangePassword) refuse(403, 'password_change_required')
   }
   const result = await run(db, actor as StoredStaff)
   if (broken) fail(broken.status, broken.code)

@@ -154,7 +154,7 @@ export function buildBoard(data: PanelCalendar, dates: string[], now: number, pi
   return { axis, columns, night }
 }
 
-export type DropProblem = 'unavailable' | 'closed' | 'past' | 'inactive'
+export type DropProblem = 'unavailable' | 'closed' | 'past' | 'inactive' | 'sport'
 export type Target = { column: string; pitchId: string; date: string; start: number; at: number }
 
 /** The slot under the pointer, whether or not the booking may go there. */
@@ -166,7 +166,8 @@ export function targetAt(column: BoardColumn, minute: number, timeZone: string):
 }
 
 /** What the person dragging should know before letting go. The server decides in the end. */
-export function dropProblem(column: BoardColumn, start: number, booking: PanelBookingEvent): DropProblem | null {
+export function dropProblem(column: BoardColumn, start: number, booking: PanelBookingEvent, from?: CalendarResource): DropProblem | null {
+  if (from && (from.sport !== column.resource.sport || from.slotMinutes !== column.resource.slotMinutes)) return 'sport'
   const span = { start, end: start + booking.slots * column.resource.slotMinutes }
   if (!column.resource.active) return 'inactive'
   if (!column.hours || span.start < column.hours.start || span.end > column.hours.end) return 'closed'

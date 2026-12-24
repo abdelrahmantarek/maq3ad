@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Button, Spinner } from '../../components/ui/Button'
 import { errorText } from '../../lib/errorText'
-import { isAbort, onSignedOut } from '../../lib/api'
+import { isAbort, onSessionRefused } from '../../lib/api'
 import { syncClock } from '../../lib/clock'
 import { useText } from '../../lib/prefs'
 import { authApi, type PanelSession } from './api'
 import { EntryFrame } from './components/EntryFrame'
+import { ReplacePassword } from './components/ReplacePassword'
 import { SignIn } from './components/SignIn'
 import { SessionContext, type Session } from './session'
 
@@ -15,9 +16,15 @@ type State =
   | { status: 'signedOut'; ended: boolean }
   | { status: 'signedIn'; session: PanelSession }
 
+const withPasswordChange = (state: State, mustChangePassword: boolean): State =>
+  state.status === 'signedIn' && state.session.user
+    ? { ...state, session: { ...state.session, user: { ...state.session.user, mustChangePassword } } }
+    : state
+
 /**
  * Nothing of the panel is mounted (or even downloaded) until the server says the session is
- * complete, second factor included. The address stays, so signing in continues where it was.
+ * complete, second factor included, and a temporary password has been replaced. The address
+ * stays, so signing in continues where it was.
  */
 export function SessionGate({ children }: { children: ReactNode }) {
   const { t } = useText()
@@ -41,7 +48,16 @@ export function SessionGate({ children }: { children: ReactNode }) {
     return () => controller.abort()
   }, [check])
 
-  useEffect(() => onSignedOut(() => setState((s) => (s.status === 'signedIn' ? { status: 'signedOut', ended: true } : s))), [])
+  useEffect(
+    () =>
+      onSessionRefused((refusal) =>
+        setState((s) => {
+          if (refusal === 'passwordChange') return withPasswordChange(s, true)
+          return s.status === 'signedIn' ? { status: 'signedOut', ended: true } : s
+        }),
+      ),
+    [],
+  )
 
   useEffect(() => {
     // A page brought back by the browser's Back button may belong to a session that has ended.
@@ -65,7 +81,13 @@ export function SessionGate({ children }: { children: ReactNode }) {
     }
   }, [state])
 
-  if (session) return <SessionContext.Provider value={session}>{children}</SessionContext.Provider>
+  if (session) {
+    return (
+      <SessionContext.Provider value={session}>
+        {session.user.mustChangePassword ? <ReplacePassword onDone={() => setState((s) => withPasswordChange(s, false))} /> : children}
+      </SessionContext.Provider>
+    )
+  }
 
   if (state.status === 'signedOut') {
     return (

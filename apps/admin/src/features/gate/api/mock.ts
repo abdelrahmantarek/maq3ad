@@ -23,7 +23,7 @@ export const mock: GateApi = {
       if (result === 'admitted') {
         db.orders.put({ ...order, tickets: order.tickets.map((t) => (t === ticket ? { ...t, status: 'used', usedAt } : t)) })
       }
-      writeAudit(db, actor, 'ticket.checkIn', { kind: 'ticket', id: ticket.id, code: ticket.code }, result)
+      writeAudit(db, actor, 'ticket.checkIn', { kind: 'ticket', id: ticket.id, code: ticket.code })
       const category = seatCategories.find((c) => c.id === ticket.seat.categoryId) ?? seatCategories[0]
       return {
         result,

@@ -3,6 +3,7 @@ import { CourtPlan } from '../../components/ui/CourtPlan'
 import { DataTable } from '../../components/ui/DataTable'
 import { Badge, LoadError, Page, SkeletonRows } from '../../components/ui/States'
 import { useText, useTitle } from '../../lib/prefs'
+import { useSession } from '../auth/session'
 import type { PanelPitch } from './api'
 import { EditPitch } from './components/EditPitch'
 import { hoursLines } from './hoursText'
@@ -13,6 +14,8 @@ export default function PitchesPage() {
   const { t, of, join, money, fill } = text
   useTitle(t.pitches.title)
   const query = usePitches()
+  // Prices and hours are the admins' to change; the server refuses anyone else.
+  const canEdit = useSession().user.role === 'admin'
   const [editing, setEditing] = useState<string | null>(null)
   const pitch = query.data?.find((p) => p.id === editing)
 
@@ -22,6 +25,13 @@ export default function PitchesPage() {
     </Badge>
   )
   const kind = (p: PanelPitch) => join(t.sports[p.sport], t.pitches.surfaces[p.surface], p.indoor ? t.pitches.indoor : t.pitches.outdoor)
+  const prices = (p: PanelPitch) => (
+    <span className="block text-sm">
+      <span className="text-ink-2">{t.pitches.offPeak}</span> <span className="font-semibold">{money(p.offPeak.totalMinor)}</span>
+      <br />
+      <span className="text-ink-2">{t.pitches.peak}</span> <span className="font-semibold">{money(p.peak.totalMinor)}</span>
+    </span>
+  )
   const hours = (p: PanelPitch) => (
     <span className="grid gap-0.5 text-sm">
       {hoursLines(p.openingHours, text).map((line) => (
@@ -33,14 +43,14 @@ export default function PitchesPage() {
   )
 
   return (
-    <Page title={t.pitches.title} intro={t.pitches.intro}>
+    <Page title={t.pitches.title} intro={canEdit ? t.pitches.intro : t.pitches.introReadOnly}>
       {!query.data && query.error !== null && <LoadError error={query.error} onRetry={query.reload} />}
       {!query.data && query.error === null && <SkeletonRows />}
       {query.data && (
         <DataTable
           label={t.pitches.title}
           rows={query.data}
-          open={(p) => setEditing(p.id)}
+          open={canEdit ? (p) => setEditing(p.id) : undefined}
           openLabel={(p) => fill(t.pitches.edit.title, { name: of(p.name) })}
           columns={[
             {
@@ -61,15 +71,22 @@ export default function PitchesPage() {
             { key: 'kind', head: t.pitches.sport, className: 'max-lg:hidden text-sm text-ink-2', cell: kind },
             { key: 'hours', head: t.pitches.hours, cell: hours },
             {
+              // A tablet has no room for two columns of prices beside the full names.
+              key: 'prices',
+              head: t.pitches.prices,
+              className: 'lg:hidden tabular whitespace-nowrap',
+              cell: prices,
+            },
+            {
               key: 'offPeak',
               head: t.pitches.offPeak,
-              className: 'tabular whitespace-nowrap',
+              className: 'max-lg:hidden tabular whitespace-nowrap',
               cell: (p) => <span className="font-medium">{money(p.offPeak.totalMinor)}</span>,
             },
             {
               key: 'peak',
               head: t.pitches.peak,
-              className: 'tabular whitespace-nowrap',
+              className: 'max-lg:hidden tabular whitespace-nowrap',
               cell: (p) => <span className="font-medium">{money(p.peak.totalMinor)}</span>,
             },
             { key: 'state', head: t.bookings.status, cell: state },
@@ -84,11 +101,7 @@ export default function PitchesPage() {
                 </div>
               </div>
               <div className="flex flex-wrap items-end justify-between gap-2">
-                <p className="text-sm">
-                  <span className="text-ink-2">{t.pitches.offPeak}</span> <span className="font-semibold">{money(p.offPeak.totalMinor)}</span>
-                  <br />
-                  <span className="text-ink-2">{t.pitches.peak}</span> <span className="font-semibold">{money(p.peak.totalMinor)}</span>
-                </p>
+                {prices(p)}
                 {state(p)}
               </div>
               {hours(p)}
@@ -96,7 +109,7 @@ export default function PitchesPage() {
           )}
         />
       )}
-      {pitch && (
+      {canEdit && pitch && (
         <EditPitch
           key={`${pitch.id}:${pitch.version}`}
           pitch={pitch}

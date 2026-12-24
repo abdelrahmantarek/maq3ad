@@ -85,6 +85,8 @@ export type StoredStaff = {
   secret: string | null
   twoFactorEnabled: boolean
   recoveryCodes: string[]
+  /** Still has the password an admin handed over. */
+  mustChangePassword: boolean
   lastLoginAt: number | null
 }
 

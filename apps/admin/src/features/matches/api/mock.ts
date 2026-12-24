@@ -1,9 +1,10 @@
 import { newRequestId } from '../../../lib/api/client'
 import { addDays, DEFAULT_ZONE, HOUR, localDate } from '../../../lib/time'
 import { competitions, SEAT_COUNT, seatCategories, stadium, teams } from '../../../mock/catalogue'
-import { checkVersion, fail, found, mockCall, once, pageOf, writeAudit } from '../../../mock/db'
+import { checkVersion, fail, found, mockCall, once, pageOf, writeAudit, type MockDb } from '../../../mock/db'
 import { chance } from '../../../mock/hash'
 import { admittedOf, cancelOrder, salesOf, settleOrders, toPanelMatch } from '../../../mock/matchDesk'
+import { amountNote } from '../../../mock/rules'
 import type { StoredMatch } from '../../../mock/state'
 import type { MatchesApi, MatchSales } from './types'
 
@@ -11,6 +12,11 @@ const subject = (id: string) => ({ kind: 'match', id, code: null })
 
 function kickoffInPast(): never {
   return fail(400, 'validation_failed', undefined, [{ field: 'kickoffAt', code: 'out_of_range', message: '' }])
+}
+
+/** The stadium has one pitch: two matches need two hours between their kick-offs. */
+function keepApart(db: MockDb, kickoff: number, except?: string) {
+  if (db.matches.all().some((m) => m.id !== except && !m.cancelled && Math.abs(m.kickoff - kickoff) < 2 * HOUR)) fail(409, 'stadium_busy')
 }
 
 /** Spreads the sold seats over the days on sale, more of them close to the match. */
@@ -59,6 +65,7 @@ export const mock: MatchesApi = {
       if (kickoff <= Date.now()) kickoffInPast()
       const home = found(teams.find((t) => t.id === input.homeTeamId))
       const away = found(teams.find((t) => t.id === input.awayTeamId))
+      keepApart(db, kickoff)
       const match = db.matches.put({
         id: newRequestId(),
         slug: `${home.slug}-v-${away.slug}-${localDate(kickoff, DEFAULT_ZONE)}`,
@@ -68,7 +75,7 @@ export const mock: MatchesApi = {
         awayId: away.id,
         kickoff,
         salesOpen: input.salesOpenAt ? Date.parse(input.salesOpenAt) : Date.now(),
-        salesClose: input.salesCloseAt ? Date.parse(input.salesCloseAt) : kickoff,
+        salesClose: input.salesCloseAt ? Date.parse(input.salesCloseAt) : kickoff - HOUR,
         salesPaused: false,
         cancelled: false,
         prices: seatCategories.map((c) => {
@@ -90,12 +97,13 @@ export const mock: MatchesApi = {
       if (kickoff !== match.kickoff) {
         if (!changes.reason?.trim()) fail(400, 'validation_failed', undefined, [{ field: 'reason', code: 'required', message: '' }])
         if (kickoff <= Date.now()) kickoffInPast()
+        keepApart(db, kickoff, id)
       }
       const updated = db.matches.put({
         ...match,
         kickoff,
         salesOpen: changes.salesOpenAt ? Date.parse(changes.salesOpenAt) : match.salesOpen,
-        salesClose: changes.salesCloseAt ? Date.parse(changes.salesCloseAt) : match.salesClose,
+        salesClose: changes.salesCloseAt ? Date.parse(changes.salesCloseAt) : match.salesClose + kickoff - match.kickoff,
         salesPaused: changes.salesPaused ?? match.salesPaused,
         prices: match.prices.map((p) => ({
           ...p,
@@ -104,7 +112,7 @@ export const mock: MatchesApi = {
         version: match.version + 1,
       })
       const action = kickoff !== match.kickoff ? 'match.reschedule' : changes.salesPaused !== undefined ? (changes.salesPaused ? 'match.pauseSales' : 'match.resumeSales') : 'match.update'
-      writeAudit(db, actor, action, subject(id), changes.reason ?? null)
+      writeAudit(db, actor, action, subject(id), Object.keys(changes).filter((key) => key !== 'version' && key !== 'reason').join('; '))
       return toPanelMatch(db, updated)
     }),
 
@@ -115,13 +123,10 @@ export const mock: MatchesApi = {
         checkVersion(match.version, input.version)
         if (match.cancelled || match.kickoff + 2 * HOUR < Date.now()) fail(409, 'match_not_editable')
         if (!input.reason.trim()) fail(400, 'validation_failed')
-        for (const order of db.orders.all()) {
-          if (order.matchId === id && (order.status === 'confirmed' || order.status === 'pendingPayment')) {
-            cancelOrder(db, order, actor.name, input.reason)
-          }
-        }
+        const open = db.orders.all().filter((o) => o.matchId === id && (o.status === 'confirmed' || o.status === 'pendingPayment'))
+        const refunded = open.reduce((sum, order) => sum + (cancelOrder(db, order, actor.name, input.reason).refundedMinor ?? 0), 0)
         const updated = db.matches.put({ ...match, cancelled: true, version: match.version + 1 })
-        writeAudit(db, actor, 'match.cancel', subject(id), input.reason)
+        writeAudit(db, actor, 'match.cancel', subject(id), `${open.length} orders, ${amountNote(refunded)} refunded`)
         return toPanelMatch(db, updated)
       }),
     ),
@@ -151,5 +156,9 @@ export const mock: MatchesApi = {
 
   teams: (signal) => mockCall('staff', () => teams, signal),
   competitions: (signal) => mockCall('staff', () => competitions, signal),
-  stadiums: (signal) => mockCall('staff', () => [stadium], signal),
+  stadiums: (signal) => mockCall(
+      'staff',
+      () => [{ ...stadium, categories: seatCategories.map(({ id, name, color, seats }) => ({ id, name, color, seats })) }],
+      signal,
+    ),
 }

@@ -2,7 +2,7 @@ import { latinDigits } from '../../../lib/format'
 import { fail, found, isoOf, isoOrNull, mockCall, pageOf, writeAudit, type MockDb } from '../../../mock/db'
 import { cancelOrder, toOrder, toOrderDetail } from '../../../mock/matchDesk'
 import { LIVE, toBooking, toEvent } from '../../../mock/pitchDesk'
-import { maskEmail, maskPhone } from '../../../mock/rules'
+import { maskEmail, maskPhone, phoneMatches } from '../../../mock/rules'
 import type { StoredCustomer } from '../../../mock/state'
 import type { CustomersApi, PanelCustomer } from './types'
 
@@ -27,15 +27,14 @@ export const mock: CustomersApi = {
   search: (input, signal) =>
     mockCall('admin', (db) => {
       const text = latinDigits(input.q ?? '').trim().toLowerCase()
-      const digits = text.replace(/\D/g, '').replace(/^0/, '')
       const items = db.customers
         .all()
         .filter(
           (c) =>
             !text ||
             (c.name?.toLowerCase().includes(text) ?? false) ||
-            (c.email?.includes(text) ?? false) ||
-            (digits.length >= 4 && (c.phone?.includes(digits) ?? false)),
+            c.email?.toLowerCase() === text ||
+            phoneMatches(c.phone, input.q ?? ''),
         )
         .sort((a, b) => (b.lastActivityAt ?? 0) - (a.lastActivityAt ?? 0))
       const page = pageOf(items, input.page, input.pageSize)
@@ -94,6 +93,6 @@ export const mock: CustomersApi = {
         })
       }
       db.customers.remove(id)
-      writeAudit(db, actor, 'customer.erase', subject(id))
+      writeAudit(db, actor, 'customer.erase', subject(id), reason.trim())
     }),
 }

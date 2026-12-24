@@ -1,9 +1,8 @@
 import type { Locator } from '@playwright/test'
-import { localMinutes, timeText, toInstant } from '../src/lib/time'
+import { HOUR, localDate, localMinutes, MINUTE, timeText, toInstant } from '../src/lib/time'
 import { expect, NOW, test, TODAY, TOMORROW, type Panel } from './support'
 
 const zone = 'Africa/Cairo'
-const HOUR = 3_600_000
 const clock = (at: number) => timeText(localMinutes(at, zone))
 
 type Booking = Awaited<ReturnType<Panel['read']>>['bookings'][number]
@@ -14,7 +13,8 @@ const slot = (panel: Panel, pitchId: string, at: number, date = TODAY) => column
 
 /** A paid booking later today, and free hours in the same pitch and in another one. */
 async function scene(panel: Panel, slots = 1) {
-  const { bookings } = await panel.read()
+  const { bookings, pitches } = await panel.read()
+  const sportOf = (id: string) => pitches.find((p) => p.id === id)!.sport
   const from = Date.parse(NOW) + HOUR
   const until = toInstant(TODAY, 22 * 60, zone)
   const today = bookings.filter((b) => b.status === 'confirmed' && b.start >= from && b.end <= until && b.slots === slots)
@@ -27,9 +27,10 @@ async function scene(panel: Panel, slots = 1) {
       .map((s) => toInstant(TODAY, Number(s.time.slice(0, 2)) * 60, zone))
       .filter((at) => at >= from && at < until)
   for (const booking of today) {
-    const other = free.map((s) => s.pitchId).find((id) => id !== booking.pitchId && starts(id).length > 1)
+    const other = free.map((s) => s.pitchId).find((id) => id !== booking.pitchId && sportOf(id) === sportOf(booking.pitchId) && starts(id).length > 1)
     if (starts(booking.pitchId).length > 0 && other) {
-      return { booking, near: starts(booking.pitchId)[0], other: { pitchId: other, starts: starts(other) }, all: today }
+      const foreign = free.map((s) => s.pitchId).find((id) => sportOf(id) !== sportOf(booking.pitchId) && starts(id).length > 0)!
+      return { booking, near: starts(booking.pitchId)[0], other: { pitchId: other, starts: starts(other) }, foreign: { pitchId: foreign, starts: starts(foreign) } }
     }
   }
   throw new Error('The seed has no booking to move')
@@ -66,8 +67,9 @@ test('a day shows every pitch, moves by day and comes back to today', async ({ p
   await expect(page.locator(`[data-column$="|${TOMORROW}"]`)).toHaveCount(pitches.length)
   await panel.button(t.calendar.today).click()
   await expect(page.locator(`[data-column$="|${TODAY}"]`)).toHaveCount(pitches.length)
-  await page.getByLabel(t.calendar.facility, { exact: true }).selectOption({ index: 1 })
-  await expect(page.locator('[data-column]')).toHaveCount(1)
+  const { id } = pitches[0].facility
+  await page.getByLabel(t.calendar.facility, { exact: true }).selectOption(id)
+  await expect(page.locator('[data-column]')).toHaveCount(pitches.filter((p) => p.facility.id === id).length)
 })
 
 test('a week starts on Saturday and a month leads to its days', async ({ page, panel, t }) => {
@@ -95,8 +97,8 @@ test('staff book for a customer and the server sets the price', async ({ page, p
   await expect(dialog.getByText(t.form.required)).toBeVisible()
   await expect(dialog.getByText(t.form.invalidPhone)).toBeVisible()
   await expect(dialog.getByText(t.bookings.create.informedRequired)).toBeVisible()
-  await dialog.getByLabel(t.bookings.create.name, { exact: true }).fill('Test Player')
-  await dialog.getByLabel(t.bookings.create.phone, { exact: true }).fill('٠١٠٠٠٠٠٧٧٨٨')
+  await dialog.getByLabel(t.contact.name, { exact: true }).fill('Test Player')
+  await dialog.getByLabel(t.contact.phone, { exact: true }).fill('٠١٠٠٠٠٠٧٧٨٨')
   await dialog.getByLabel(t.bookings.create.paid, { exact: true }).check()
   await dialog.getByLabel(t.bookings.create.informed, { exact: true }).check()
   await panel.button(t.bookings.create.submit, dialog).click()
@@ -120,13 +122,13 @@ test('an hour taken meanwhile is refused with its reason and nothing is booked t
   await slot(panel, other.pitchId, other.starts[0]).click()
   await page.getByRole('menuitem', { name: t.calendar.slotMenu.book }).click()
   const dialog = panel.dialog(t.bookings.create.title)
-  await dialog.getByLabel(t.bookings.create.name, { exact: true }).fill('Test Player')
-  await dialog.getByLabel(t.bookings.create.phone, { exact: true }).fill('01000007788')
+  await dialog.getByLabel(t.contact.name, { exact: true }).fill('Test Player')
+  await dialog.getByLabel(t.contact.phone, { exact: true }).fill('01000007788')
   await dialog.getByLabel(t.bookings.create.informed, { exact: true }).check()
   await page.evaluate(([id, at]) => window.__mqMock!.bookFromSite(id as string, at as number), [other.pitchId, other.starts[0]])
   await panel.button(t.bookings.create.submit, dialog).click()
   await expect(dialog.getByText(t.errors.slot_unavailable)).toBeVisible()
-  await expect(dialog.getByLabel(t.bookings.create.name, { exact: true })).toHaveValue('Test Player')
+  await expect(dialog.getByLabel(t.contact.name, { exact: true })).toHaveValue('Test Player')
   // The answer is lost on the way back; pressing again must find the first booking, not make a second.
   await dialog.getByLabel(t.bookings.create.start, { exact: true }).selectOption({ label: panel.time(other.starts[1]) })
   const before = (await panel.read()).bookings.length
@@ -172,12 +174,20 @@ test('a move the server refuses puts the booking back', async ({ page, panel, t 
 })
 
 test('a taken hour shows it cannot take the booking, and Escape drops it', async ({ page, panel, t }) => {
-  const { booking, all, other } = await scene(panel)
-  const taken = all.find((b) => b.id !== booking.id)!
+  const { booking, near, other, foreign } = await scene(panel)
+  // Somebody takes a free hour of the same pitch on the site; the board shows it with its next reading.
+  const code = await page.evaluate(([id, start]) => window.__mqMock!.bookFromSite(id as string, start as number), [booking.pitchId, near])
+  const taken = (await panel.read()).bookings.find((b) => b.code === code)!
+  await expect(card(panel, taken.id)).toBeVisible({ timeout: 20_000 })
   await dragTo(panel, booking, card(panel, taken.id), false)
   await expect(page.locator('[data-ghost]')).toHaveAttribute('data-ghost', 'unavailable')
   await page.mouse.up()
   await panel.toast(t.calendar.drag.unavailable)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await dragTo(panel, booking, slot(panel, foreign.pitchId, foreign.starts[0]), false)
+  await expect(page.locator('[data-ghost]')).toHaveAttribute('data-ghost', 'sport')
+  await page.mouse.up()
+  await panel.toast(t.calendar.drag.sport)
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await dragTo(panel, booking, slot(panel, other.pitchId, other.starts[0]), false)
   await page.keyboard.press('Escape')
@@ -265,4 +275,63 @@ test('a change made at another desk is not overwritten', async ({ page, panel, t
   await panel.button(/./, dialog.locator('footer')).last().click()
   await expect(dialog.getByText(t.errors.version_conflict)).toBeVisible()
   expect((await panel.read()).bookings.find((b) => b.id === booking.id)!.status).toBe('confirmed')
+})
+
+test('the details of a hold follow when its time runs out', async ({ page, panel, t }) => {
+  const held = (await panel.read()).bookings.find((b) => b.status === 'held')!
+  await panel.go(`/calendar?date=${localDate(held.start, zone)}&booking=${held.id}`)
+  const details = panel.dialog(t.bookings.panel.title)
+  await expect(details).toContainText(t.bookings.statuses.held)
+  await page.clock.fastForward('15:00')
+  await expect(details).toContainText(t.bookings.statuses.expired)
+  await expect(card(panel, held.id)).toHaveCount(0)
+})
+
+test('whether they came is recorded from the start of a booking until a day after its end', async ({ page, panel, t }) => {
+  const now = Date.parse(NOW)
+  const { bookings } = await panel.read()
+  const next = bookings.filter((b) => b.status === 'confirmed' && b.start > now).sort((a, b) => a.start - b.start)[0]
+  await panel.go(`/calendar?date=${localDate(next.start, zone)}&booking=${next.id}`)
+  const details = panel.dialog(t.bookings.panel.title)
+  const { complete, noShow } = t.bookings.actions
+  const until = panel.fill(t.bookings.panel.attendBy, { time: panel.time(next.end + 24 * HOUR, 'dateTime') })
+  await expect(details).toContainText(next.code)
+  await expect(panel.button(noShow, details)).toHaveCount(0)
+  await page.clock.fastForward(next.start - now + 5 * MINUTE)
+  await expect(panel.button(noShow, details)).toBeVisible()
+  await expect(panel.button(complete, details)).toBeVisible()
+  await expect(details).toContainText(until)
+
+  // It completes by itself at its end, and staff can still say that nobody came.
+  await page.clock.fastForward(next.end - next.start)
+  await expect(details).toContainText(t.bookings.statuses.completed)
+  await expect(details).toContainText(until)
+  await panel.button(noShow, details).click()
+  await panel.button(t.bookings.noShowConfirm.submit).click()
+  await panel.toast(t.bookings.attended.noShow)
+  await expect(details).toContainText(t.bookings.statuses.noShow)
+  await expect(panel.button(noShow, details)).toHaveCount(0)
+  await expect(panel.button(complete, details)).toHaveCount(0)
+})
+
+test('attendance is recorded once, and not after its time', async ({ page, panel, t }) => {
+  const now = Date.parse(NOW)
+  const recent = (await panel.read()).bookings
+    .filter((b) => b.status === 'completed' && b.end + 24 * HOUR > now + HOUR)
+    .sort((a, b) => a.end - b.end)
+  expect(recent.length).toBeGreaterThan(1)
+  const details = panel.dialog(t.bookings.panel.title)
+  const { complete, noShow } = t.bookings.actions
+
+  await panel.go(`/calendar?date=${localDate(recent[1].start, zone)}&booking=${recent[1].id}`)
+  await panel.button(complete, details).click()
+  await panel.toast(t.bookings.attended.completed)
+  await expect(panel.button(noShow, details)).toHaveCount(0)
+  await expect(details.getByRole('listitem').first()).toContainText(t.bookings.attended.completed)
+
+  await panel.go(`/calendar?date=${localDate(recent[0].start, zone)}&booking=${recent[0].id}`)
+  await expect(panel.button(noShow, details)).toBeVisible()
+  await page.clock.fastForward(recent[0].end + 24 * HOUR - now + 5000)
+  await expect(panel.button(noShow, details)).toHaveCount(0)
+  await expect(details).toContainText(t.bookings.statuses.completed)
 })

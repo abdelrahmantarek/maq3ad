@@ -2,10 +2,9 @@ import { SelectField, TextField } from '../../../components/ui/Field'
 import { serverNow } from '../../../lib/clock'
 import { errorText } from '../../../lib/errorText'
 import { useText } from '../../../lib/prefs'
-import { addDays, DEFAULT_ZONE, localDate } from '../../../lib/time'
+import { addDays, localDate } from '../../../lib/time'
 import type { Slot } from '../../calendar/model'
 import type { PanelPitch } from '../../pitches/api'
-import { BOOK_AHEAD_DAYS } from '../limits'
 
 export type Time = { pitchId: string; date: string; at: number | null }
 
@@ -16,6 +15,7 @@ export function TimeFields({
   pitches,
   starts,
   zone,
+  daysAhead,
   loading,
   loadError,
   missing,
@@ -25,6 +25,8 @@ export function TimeFields({
   pitches: PanelPitch[]
   starts: Slot[]
   zone: string
+  /** The last day that can be booked, counted from today; unknown until the server has said. */
+  daysAhead: number | undefined
   loading: boolean
   loadError: unknown
   missing: boolean
@@ -60,7 +62,7 @@ export function TimeFields({
         type="date"
         required
         min={today}
-        max={addDays(localDate(serverNow(), DEFAULT_ZONE), BOOK_AHEAD_DAYS)}
+        max={daysAhead === undefined ? undefined : addDays(today, daysAhead)}
         value={value.date}
         onChange={(e) => e.target.value && onChange({ ...value, date: e.target.value, at: null })}
       />

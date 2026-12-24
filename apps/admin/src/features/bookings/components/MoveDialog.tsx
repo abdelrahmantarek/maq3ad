@@ -44,6 +44,9 @@ export function MoveDialog({
   })
   const [reason, setReason] = useState('')
   const [checked, setChecked] = useState(false)
+  const pitch = pitches.data?.find((p) => p.id === time.pitchId)
+  // The amount stays as it is, so a booking only goes where the same thing is played.
+  const sport = pitches.data?.find((p) => p.id === booking.pitchId)?.sport
   const free = useStarts(time.pitchId, time.date)
   const starts = free.starts(booking.slots, booking).filter((s) => s.at !== Date.parse(booking.startsAt) || time.pitchId !== booking.pitchId)
   const refusal = (error: unknown) => `${t.bookings.move.rejected} ${errorText(error, t)}`
@@ -122,9 +125,10 @@ export function MoveDialog({
         <TimeFields
           value={time}
           onChange={setTime}
-          pitches={pitches.data ?? []}
+          pitches={pitches.data?.filter((p) => p.sport === sport) ?? []}
           starts={starts}
           zone={zone}
+          daysAhead={pitch?.bookAheadDays}
           loading={free.loading}
           loadError={free.error}
           missing={checked}
@@ -133,9 +137,15 @@ export function MoveDialog({
           value={reason}
           onChange={setReason}
           suggestions={t.bookings.move.reasons}
+          hint={booking.customer?.id ? undefined : t.form.reasonStaffOnly}
           error={checked && !reason.trim() ? t.form.reasonRequired : null}
         />
-        <Note tone="plain">{t.bookings.move.priceNote}</Note>
+        <p className="text-sm text-ink-2">{t.bookings.move.priceNote}</p>
+        {booking.customer && (
+          <Note tone="warn" icon="warning">
+            {booking.customer.id ? t.bookings.move.tell : t.bookings.move.tellNoAccount}
+          </Note>
+        )}
         {move.error !== null && !move.busy && (
           <ActionError error={move.error} text={isNetworkError(move.error) ? undefined : refusal(move.error)} />
         )}

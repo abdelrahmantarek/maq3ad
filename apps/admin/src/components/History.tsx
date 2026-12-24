@@ -1,3 +1,4 @@
+import { isolate } from '../lib/format'
 import { useText } from '../lib/prefs'
 import type { HistoryEntry } from '../lib/contract'
 
@@ -24,7 +25,7 @@ export function History<S extends string>({
             />
             <p className="font-medium">{name(entry)}</p>
             <p className="text-sm text-ink-2">
-              {join(entry.actorName ?? t.actors[entry.actor], instant(entry.at, zone, 'dateTimeFull'))}
+              {join(entry.actorName ? isolate(entry.actorName) : t.actors[entry.actor], instant(entry.at, zone, 'dateTimeFull'))}
             </p>
             {entry.reason && <p className="mt-0.5 text-sm">{entry.reason}</p>}
           </li>

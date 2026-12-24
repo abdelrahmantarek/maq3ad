@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
+import { EraseDialog } from '../../components/EraseDialog'
 import { Button } from '../../components/ui/Button'
 import { Icon } from '../../components/ui/Icon'
 import { ActionError, Badge, Fact, Facts, LoadError, SkeletonRows } from '../../components/ui/States'
@@ -12,7 +13,6 @@ import { BookingBadge } from '../bookings/components/BookingBadge'
 import { orderTone } from '../orders/look'
 import { usePitches } from '../pitches/usePitches'
 import { customersApi } from './api'
-import { EraseCustomer } from './components/EraseCustomer'
 import { downloadJson } from './download'
 
 export default function CustomerPage() {
@@ -28,6 +28,8 @@ export default function CustomerPage() {
   const [contact, setContact] = useState<{ email: string | null; phone: string | null } | null>(null)
   const exporting = useAction(() => customersApi.export(id))
   const c = query.data
+  // A guest has no profile: their name and phone are only on what they booked.
+  const booked = c && [...c.pitchBookings, ...c.ticketOrders].find((item) => item.customer)?.customer
   const pitchOf = (pitchId: string) => pitches.data?.find((p) => p.id === pitchId)
 
   const value = (full: string | null | undefined, masked: string | null, link: string) =>
@@ -56,13 +58,13 @@ export default function CustomerPage() {
             <section className="grid gap-4 rounded-xl border border-line bg-surface p-5">
               <header className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <h1 className="text-2xl leading-tight font-semibold" dir="auto">
-                  {c.name ?? t.customers.unnamed}
+                  {c.name ?? booked?.name ?? t.customers.unnamed}
                 </h1>
                 <Badge tone={c.kind === 'member' ? 'accent' : 'plain'}>{t.customers.kinds[c.kind]}</Badge>
               </header>
               <Facts>
                 <Fact term={t.customers.email}>{value(contact?.email, c.emailMasked, 'mailto')}</Fact>
-                <Fact term={t.customers.phone}>{value(contact?.phone, c.phoneMasked, 'tel')}</Fact>
+                <Fact term={t.customers.phone}>{value(contact?.phone, c.phoneMasked ?? booked?.phoneMasked ?? null, 'tel')}</Fact>
                 <Fact term={t.customers.columns.since}>{instant(c.createdAt, DEFAULT_ZONE, 'date')}</Fact>
                 {c.lastActivityAt && (
                   <Fact term={t.customers.columns.lastActivity}>{instant(c.lastActivityAt, DEFAULT_ZONE, 'dateTime')}</Fact>
@@ -150,9 +152,10 @@ export default function CustomerPage() {
         </div>
       )}
       {c && erasing && (
-        <EraseCustomer
-          id={id}
+        <EraseDialog
+          texts={t.customers.erase}
           name={c.name ?? t.customers.unnamed}
+          erase={(reason) => customersApi.erase(id, reason)}
           onClose={() => setErasing(false)}
           onDone={() => void navigate('/customers', { replace: true })}
         />
