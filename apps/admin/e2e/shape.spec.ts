@@ -26,6 +26,28 @@ test('the details of a booking never cover its column', async ({ page, panel, t 
   }
 })
 
+test('a chosen booking comes out from under the names of the pitches', async ({ page, panel, t }) => {
+  await panel.signIn('staff')
+  const { bookings } = await panel.read()
+  const now = Date.parse(NOW)
+  const early = bookings.filter((b) => b.status === 'completed' && b.end > now - 2 * HOUR && b.end <= now)
+  expect(early.length).toBeGreaterThan(1)
+  for (const width of [1440, 1024, 768]) {
+    await page.setViewportSize({ width, height: 900 })
+    for (const booking of early) {
+      await panel.go('/pitches')
+      await panel.go('/calendar')
+      const card = page.locator(`[data-item="${booking.id}"]`)
+      // Pressed from the script: a press of the mouse would scroll to the card first.
+      await card.evaluate((el: HTMLElement) => el.click())
+      await expect(panel.dialog(t.bookings.panel.title)).toBeVisible()
+      const names = page.locator('section:has([data-column]) [data-head]').first()
+      const [of, over] = await Promise.all([card, names].map(async (x) => (await x.boundingBox())!))
+      expect(of.y, `at ${width}`).toBeGreaterThanOrEqual(over.y + over.height)
+    }
+  }
+})
+
 test('the calendar shows the whole name of a facility', async ({ page, panel }) => {
   await panel.signIn('staff')
   const { pitches } = await panel.read()
