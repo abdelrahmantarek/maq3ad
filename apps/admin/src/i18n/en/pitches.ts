@@ -100,12 +100,14 @@ export const pitches: typeof ar = {
   area: {
     label: 'Area',
     create: 'New area',
-    edit: 'Rename area',
-    editTitle: 'Rename {name}',
+    edit: 'Edit area',
+    editTitle: 'Edit {name}',
     name: 'Area name',
-    shared: 'The name changes for every facility in this area.',
+    city: 'City',
+    cityHint: 'Customers filter by city, so spell it as in the other areas of that city.',
+    shared: 'What you change here shows for every facility in this area.',
     submit: 'Add area',
     created: '{name} added',
-    saved: 'The area is now called {name}',
+    saved: 'Changes to {name} saved',
   },
 }

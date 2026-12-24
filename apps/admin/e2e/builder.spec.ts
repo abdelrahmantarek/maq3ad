@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test'
 import { stadiumTexts } from '../src/i18n/stadiums'
 import { expect, test, type Panel } from './support'
 
-const trial = { name: { ar: 'استاد التجربة', en: 'Trial Stadium' }, city: { ar: 'مدينة الواحة', en: 'Oasis City' } }
+const trial = { name: { ar: 'استاد التجربة', en: 'Trial Stadium' }, city: { ar: 'الرياض', en: 'Riyadh' } }
 
 const heading = (page: Page, name: string) => page.getByRole('heading', { level: 2, name, exact: true })
 const block = (page: Page, panel: Panel, label: string) =>

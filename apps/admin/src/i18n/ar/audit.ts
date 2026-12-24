@@ -25,7 +25,7 @@ export const audit = {
     'pitchBlock.create': 'حجب وقتًا',
     'pitchBlock.delete': 'أزال حجبًا',
     'area.create': 'أضاف منطقة',
-    'area.update': 'غيّر اسم منطقة',
+    'area.update': 'عدّل منطقة',
     'facility.create': 'أضاف منشأة',
     'facility.update': 'عدّل منشأة',
     'pitch.create': 'أضاف ملعبًا',

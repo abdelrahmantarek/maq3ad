@@ -34,7 +34,7 @@ async function build(page: Page, panel: Panel, desk: Server, template: (typeof t
   await expect(heading(page, s.builder.categories.title)).toBeVisible()
   await next(panel)
   for (const [label, text] of [
-    [s.details.nameAr, name.ar], [s.details.nameEn, name.en], [s.details.cityAr, 'مدينة الواحة'], [s.details.cityEn, 'Oasis City'],
+    [s.details.nameAr, name.ar], [s.details.nameEn, name.en], [s.details.cityAr, 'الرياض'], [s.details.cityEn, 'Riyadh'],
   ]) await page.getByLabel(label, { exact: true }).fill(text)
   const capacity = await page.locator('form [role="status"]').last().textContent()
   await panel.button(s.builder.preview.create).click()
