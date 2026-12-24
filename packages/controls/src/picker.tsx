@@ -2,6 +2,7 @@
 
 import {
   memo,
+  useEffect,
   useId,
   useLayoutEffect,
   useRef,
@@ -161,6 +162,8 @@ export function usePicker({
   /** The row the keyboard is on has to be brought into view after the next render. */
   const follow = useRef(false);
   const typed = useRef({ text: "", at: 0 });
+  /** Whether the button was last used from the keyboard: decides where a sheet puts it. */
+  const byKeys = useRef(false);
 
   const shown = query ? items.filter((item) => searchMatches(item.key ?? searchKey(item.label), query)) : items;
   const current =
@@ -268,6 +271,7 @@ export function usePicker({
 
   function onTriggerKey(event: KeyboardEvent<HTMLElement>): void {
     if (disabled || event.nativeEvent.isComposing) return;
+    byKeys.current = true;
     if (view.open) {
       onListKey(event);
       return;
@@ -311,12 +315,27 @@ export function usePicker({
     if (item && !item.disabled && item !== current) setActive(item.value);
   }
 
+  useEffect(() => {
+    const button = trigger.current;
+    if (!button) return;
+    const pointed = () => {
+      byKeys.current = false;
+    };
+    button.addEventListener("pointerdown", pointed);
+    return () => button.removeEventListener("pointerdown", pointed);
+  }, [trigger]);
+
   // Shows the list and, under a field, keeps it there while the page moves.
   useLayoutEffect(() => {
     const element = panel.current;
     if (!view.open || !element) return;
     if (isDialog(element)) {
-      if (!element.open) element.showModal();
+      if (!element.open) {
+        element.showModal();
+        // From the keyboard a sheet goes on in its search box. A touch lands on the list
+        // instead, so that no keyboard comes up over it.
+        (byKeys.current && searchable ? search.current : list.current)?.focus({ preventScroll: true });
+      }
       return () => shut(element);
     }
 

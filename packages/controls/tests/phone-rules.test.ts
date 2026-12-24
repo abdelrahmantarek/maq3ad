@@ -108,6 +108,9 @@ function accepts(): void {
     expect(toE164("+966 +2", "SA")).toBeNull();
     expect(toE164("+966 05x 123 4567", "SA")).toBeNull();
     expect(toE164("hello", "SA")).toBeNull();
+    expect(toE164("12345", "SA")).toBeNull();
+    expect(toE164("+966 05012345", "SA")).toBeNull();
+    expect(toE164("+966 050123456789", "SA")).toBeNull();
     expect(toE164("+20 101 234 567", "SA")).toBeNull();
     expect(toE164("+20 0161234567", "SA")).toBeNull();
     expect(toE164("+999 123456789", "SA")).toBeNull();
@@ -133,9 +136,8 @@ describe("with the numbering plans", () => {
   accepts();
 
   it("refuses a number of the wrong length for its country", () => {
-    expect(toE164("+966 05012345", "SA")).toBeNull();
-    expect(toE164("+966 050123456789", "SA")).toBeNull();
     expect(toE164("+44 77009006", "SA")).toBeNull();
+    expect(toE164("+1 41655501", "SA")).toBeNull();
   });
 
   it("writes a whole number the way its country does", () => {
