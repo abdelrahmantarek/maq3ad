@@ -13,11 +13,16 @@ const variants: Record<ButtonVariant, string> = {
   danger: "bg-danger-solid text-text hover:bg-danger-hover rounded-control",
 };
 
-/* `sm` looks smaller but keeps a 44px touch area through its invisible ::after. */
+/*
+ * `sm`, and `md` on a phone, look smaller but keep a 44px touch area through their invisible
+ * ::after. A phone draws `md` 40px high and `lg` 44px; from `md` up they are 44px and 52px.
+ */
 const sizes: Record<ButtonSize, string> = {
   sm: "min-h-9 px-3 py-1 text-sm after:absolute after:inset-x-0 after:-inset-y-1",
-  md: "min-h-11 px-5 py-2 text-base",
-  lg: "min-h-13 px-7 py-2.5 text-lg",
+  md:
+    "min-h-10 px-4 py-1.5 text-base max-md:after:absolute max-md:after:inset-x-0 max-md:after:-inset-y-0.5 " +
+    "md:min-h-11 md:px-5 md:py-2",
+  lg: "min-h-11 px-5 py-2 text-lg md:min-h-13 md:px-7 md:py-2.5",
 };
 
 const shared =

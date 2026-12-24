@@ -35,7 +35,7 @@ export function FaceOff({
 function Side({ team, locale, size }: { team: Team; locale: Locale; size: "md" | "lg" }) {
   return (
     <span className="grid min-w-0 content-start justify-items-center gap-3 self-start">
-      <TeamCrest team={team} locale={locale} className={size === "lg" ? "size-16 sm:size-24" : "size-14 sm:size-16"} />
+      <TeamCrest team={team} locale={locale} className={size === "lg" ? "size-14 sm:size-24" : "size-12 sm:size-16"} />
       <span>{team.name[locale]}</span>
     </span>
   );

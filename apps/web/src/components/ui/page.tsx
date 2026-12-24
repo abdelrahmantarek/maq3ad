@@ -28,7 +28,7 @@ export function Page({
         data-immersive={immersive ? "" : undefined}
         className={cx(
           "w-full flex-1 outline-none",
-          width !== "bleed" && "shell pt-6 pb-16 md:pt-10 md:pb-24",
+          width !== "bleed" && "shell pt-5 pb-12 md:pt-10 md:pb-24",
           width === "prose" && "[&>*]:mx-auto [&>*]:max-w-prose",
           width === "narrow" && "[&>*]:mx-auto [&>*]:max-w-narrow",
           className,
@@ -55,10 +55,10 @@ export function PageHeader({
   back?: ReactNode;
 }) {
   return (
-    <header className="mb-6 grid gap-2 md:mb-9">
+    <header className="mb-5 grid gap-2 md:mb-9">
       {back}
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
-        <div className="grid gap-2">
+        <div className="grid gap-1.5 md:gap-2">
           <h1 className="text-3xl">{title}</h1>
           {intro ? <p className="max-w-prose text-muted">{intro}</p> : null}
         </div>
@@ -85,7 +85,7 @@ export function Section({
   children: ReactNode;
 }) {
   return (
-    <section id={id} className={cx("grid gap-5 md:gap-7", className)}>
+    <section id={id} className={cx("grid gap-4 md:gap-7", className)}>
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
         <div className="grid gap-1">
           <h2 className="text-2xl">{title}</h2>

@@ -6,8 +6,9 @@ import { cx } from "@/lib/cx";
 
 const track = "flex max-w-full gap-1 overflow-x-auto rounded-control border border-line bg-bg-raised p-1";
 const item =
-  "relative inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-xs px-4 text-sm font-bold " +
-  "whitespace-nowrap transition-colors after:absolute after:inset-x-0 after:-inset-y-0.5";
+  "relative inline-flex min-h-9 flex-1 items-center justify-center gap-2 rounded-xs px-3.5 text-sm font-bold " +
+  "whitespace-nowrap transition-colors after:absolute after:inset-x-0 after:-inset-y-1 " +
+  "md:min-h-10 md:px-4 md:after:-inset-y-0.5";
 const idle = "text-muted hover:text-text";
 const chosen = "bg-surface-3 text-text";
 

@@ -27,12 +27,23 @@ All raw values live in `src/styles/tokens.css`. Only the project's own scale com
 | Accent | `bg-accent` `text-accent-ink` (text on it) `text-accent-text` `bg-accent-soft` `border-accent-line` |
 | Pitch | `bg-pitch` `text-pitch-text` `bg-pitch-soft` |
 | States | `warn` `danger` `success` `info`, each with `-soft`; `warn-line` `danger-line` `danger-solid` |
-| Type | `text-xs` to `text-4xl` (fluid from `xl` up), `font-normal` and `font-bold` only |
+| Type | `text-xs` to `text-4xl`: a phone's scale below `md`, the page's from `md` up; `font-normal` and `font-bold` only |
 | Corners | `rounded-xs` `rounded-control` `rounded-card` `rounded-panel` `rounded-seat` `rounded-full` |
 | Shadows | `shadow-raised` `shadow-overlay` `shadow-lit` |
 | Breakpoints | `sm` 480, `md` 768 (header replaces the bottom bar), `lg` 1024, `xl` 1280 |
 
-In plain CSS use the variables (`var(--mq-surface)`, `var(--mq-base)`, `var(--mq-ease)`).
+A phone is held close and shows little, so below `md` everything takes the sizes of an app: text
+runs at 14px (`text-base`), small print at 12 and 13, headings at 16 to 20 and the largest at 22
+to 26; a button is 40px high (the large one 44), a field 44, and the bars are lower. From `md` up
+the same classes give the sizes of a page read on a desk: 16px text, 44px buttons, 48px fields, a
+52px large button. The two scales are the
+`--mq-text-*` and `--mq-leading-*` variables in `tokens.css`; a size is never written into a
+component, and `text-[…]` is only for a label that must not grow with the scale. What a finger
+presses stays 44px or more on every width, even where the control is drawn smaller (a segment,
+a small button): its room to press reaches past its edge.
+
+In plain CSS use the variables (`var(--mq-surface)`, `var(--mq-base)`, `var(--mq-ease)`), and
+`var(--mq-text-base)` with `var(--mq-leading-base)` for a size of the scale.
 Motion durations become `0s` with reduced motion, so never write a raw duration.
 Spacing uses Tailwind's numeric scale. Named widths: `max-w-prose` `max-w-narrow` `max-w-shell`;
 `max-w-md` and friends do not exist, use `max-w-112` (numbers are quarter rems).
@@ -102,7 +113,8 @@ import { Page, PageHeader, Section } from "@/components/ui/page";
 | `ActionBar` | Total and main button: sticks above the bottom bar on phones, an ordinary block from `md` up |
 
 Sizes to respect: sticky things start at `top-(--mq-header-h)`; the phone's bottom bar takes
-`--mq-bottom-inset`. A full-height screen is `h-[calc(100dvh-var(--mq-header-h))]` with
+`--mq-bottom-inset`. The header row, the payment bar and the bottom bar are lower on a phone
+(`--mq-header-row`, `--mq-pending-h`, `--mq-nav-h`): use the variables, never their numbers. A full-height screen is `h-[calc(100dvh-var(--mq-header-h))]` with
 `immersive`.
 
 The bottom bar hides while a text field has the focus, since an open keyboard would lift it into
@@ -141,7 +153,9 @@ height while it loads for visitors who have a session.
 <IconButton label={t.close} icon={<CloseIcon />} onClick={close} />
 ```
 
-`variant`: `primary` (default), `secondary`, `ghost`, `danger`. `size`: `sm`, `md`, `lg`.
+`variant`: `primary` (default), `secondary`, `ghost`, `danger`. `size`: `sm` (36px), `md` (40px
+on a phone, 44px from `md` up), `lg` (44px on a phone, 52px from `md` up). What is drawn under
+44px still takes a finger on 44px.
 `block` fills the width. `busy` shows a spinner, keeps size and focus, and ignores presses.
 Use `LinkButton` whenever the address changes. `buttonClass(variant, size)` dresses other
 elements. `type` is `"button"` unless you pass `type="submit"`.
@@ -157,7 +171,10 @@ elements. `type` is `"button"` unless you pass `type="submit"`.
 <PhoneInput label={t.phone} name="phone" value={phone} onChange={setPhone} error={errors.phone} />
 ```
 
-`label` is required on all; `hideLabel` keeps it for screen readers only. `error` marks the
+`label` is required on all; `hideLabel` keeps it for screen readers only. Filters that name
+themselves by their first choice ("All teams") hide it, so that a row of them stays short on a
+phone. Fields are 44px high on a phone and 48px from `md` up; on the iPhone their text stays at
+16px, because Safari zooms the page into a smaller field and does not zoom back. `error` marks the
 field, ties the message to it and announces it. Fields are required unless `optional`.
 `start` puts an icon inside an `Input`, `end` one `<IconButton>` (show the password, clear the
 search); `locked` with `readOnly` shows a lock. Native

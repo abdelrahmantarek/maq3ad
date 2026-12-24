@@ -84,7 +84,8 @@ function Browser({ season, filters }: { season: Season; filters: MatchFilters })
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_21rem] lg:items-start lg:gap-8 xl:grid-cols-[1fr_24rem]">
       <div className="@container grid gap-4">
-        {/* The columns follow the room there is, so that no team, competition or month is cut short. */}
+        {/* The columns follow the room there is, so that no team, competition or month is cut short.
+            Each list names itself by its first choice: a phone shows no label above it. */}
         <form
           role="search"
           aria-label={t.filters.label}
@@ -94,6 +95,7 @@ function Browser({ season, filters }: { season: Season; filters: MatchFilters })
           <div className="@min-[25.5rem]:col-span-2 @min-[38.5rem]:col-span-1">
             <Select
               label={t.filters.team}
+              hideLabel="phone"
               value={filters.team ?? ""}
               onChange={(event) => change({ team: event.target.value || null, day: null })}
             >
@@ -103,6 +105,7 @@ function Browser({ season, filters }: { season: Season; filters: MatchFilters })
           </div>
           <Select
             label={t.filters.competition}
+            hideLabel="phone"
             value={filters.competition ?? ""}
             onChange={(event) => change({ competition: event.target.value || null, day: null })}
           >
@@ -111,6 +114,7 @@ function Browser({ season, filters }: { season: Season; filters: MatchFilters })
           </Select>
           <Select
             label={t.filters.month}
+            hideLabel="phone"
             value={filters.month ?? ""}
             onChange={(event) => {
               setTurnedTo(null);

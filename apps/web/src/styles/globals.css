@@ -19,8 +19,8 @@
     display: flex;
     flex-direction: column;
     font-family: var(--font-sans);
-    font-size: var(--text-base);
-    line-height: var(--text-base--line-height);
+    font-size: var(--mq-text-base);
+    line-height: var(--mq-leading-base);
     font-synthesis: none;
     -webkit-font-smoothing: antialiased;
     overflow-wrap: break-word;
@@ -73,6 +73,21 @@
   /* A modal dialog freezes the page behind it, and releases it however it closes. */
   html:has(dialog:modal) {
     overflow: hidden;
+  }
+}
+
+/*
+ * Safari on the iPhone zooms the whole page into a field whose text is under 16px, and does not
+ * zoom back. Only there the fields keep that size; elsewhere they follow the phone's type scale.
+ * Outside every layer, so that no utility class makes the text smaller again.
+ */
+@supports (-webkit-touch-callout: none) {
+  @media (width < 48rem) {
+    input:not([type="checkbox"], [type="radio"]),
+    select,
+    textarea {
+      font-size: 1rem;
+    }
   }
 }
 
@@ -301,14 +316,16 @@ body:has(:read-write:focus:not([style*="display: none"] *)) [data-shell="bottom-
 .mq-hero-art {
   position: relative;
   overflow: hidden;
-  height: min(87.5vw, 42svh);
+  /* A phone keeps the first screen for the words and the two ways in: a third of it at most. */
+  height: min(62vw, 32svh);
   mask-image: linear-gradient(to top, transparent, #000 13%);
 }
 
 .mq-hero-frame {
   position: absolute;
   inset-inline: 0;
-  bottom: 0;
+  /* In a phone's low box the picture sinks a little into the fade: the far touchline stays in it. */
+  bottom: -0.75rem;
   aspect-ratio: 8 / 7;
 }
 
@@ -341,6 +358,10 @@ body:has(:read-write:focus:not([style*="display: none"] *)) [data-shell="bottom-
 @media (width >= 48rem) {
   .mq-hero-art {
     height: min(80vw, 58svh);
+  }
+
+  .mq-hero-frame {
+    bottom: 0;
   }
 }
 

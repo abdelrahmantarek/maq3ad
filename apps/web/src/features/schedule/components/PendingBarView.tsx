@@ -19,7 +19,7 @@ import { useMinute } from "../lib/use-minute";
 import "./pending-bar.css";
 
 const never = () => () => {};
-const frame = "h-14 border-b border-warn-line bg-surface-2 shadow-raised";
+const frame = "h-(--mq-pending-h) border-b border-warn-line bg-surface-2 shadow-raised";
 
 /**
  * Nothing at all for a visitor without a session or without unpaid bookings, and never a
