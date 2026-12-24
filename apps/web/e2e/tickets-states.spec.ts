@@ -443,6 +443,8 @@ test.describe("a booking", () => {
 
     await expect(main(page).getByText(tickets.order.cancelledTitle)).toBeVisible();
     await expect(main(page).getByText(like(tickets.order.refunded))).toBeVisible();
+    // The button was far down the page; what came of it is at the top.
+    await expect(main(page).getByText(tickets.order.cancelledTitle)).toBeInViewport({ ratio: 1 });
     // A cancelled ticket has no code left to show.
     await expect(main(page).getByRole("article")).toHaveCount(2);
     await expect(main(page).getByRole("article").getByRole("img")).toHaveCount(0);

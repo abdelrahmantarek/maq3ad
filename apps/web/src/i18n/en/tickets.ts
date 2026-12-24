@@ -89,7 +89,7 @@ const tickets: typeof ar = {
   checkout: {
     title: "Complete your booking",
     back: "Back to the seats",
-    intro: "The price you see is all you pay, service fee included.",
+    intro: "The price you see is the final price, service fee included.",
     summary: "Your tickets",
     match: "Match",
     competition: "Competition",

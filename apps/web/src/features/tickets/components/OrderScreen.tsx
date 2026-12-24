@@ -109,6 +109,7 @@ function OrderView({
   const locale = useLocale();
   const now = useNow();
   const [cancelling, setCancelling] = useState(false);
+  const [givenUp, setGivenUp] = useState(false);
   // Straight from the payment the page opens with the good news; later visits are quiet.
   const justPaid = useJustPaid(order.id);
   const [openedAs] = useState(order.status);
@@ -138,6 +139,11 @@ function OrderView({
       />
     </div>
   );
+
+  // What came of cancelling is told at the top; the button that did it is far below, and gone.
+  useEffect(() => {
+    if (givenUp) window.scrollTo({ top: 0 });
+  }, [givenUp]);
 
   return (
     <Page>
@@ -257,7 +263,10 @@ function OrderView({
           order={order}
           open={cancelling && live}
           onClose={() => setCancelling(false)}
-          onDone={onChange}
+          onDone={(next) => {
+            onChange(next);
+            setGivenUp(true);
+          }}
           onOutdated={onOutdated}
         />
       ) : null}
