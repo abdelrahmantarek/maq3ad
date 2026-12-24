@@ -22,7 +22,7 @@ function Fact({ icon, children }: { icon: ReactNode; children: ReactNode }) {
 export function PitchHeader({ pitch, locale, t }: { pitch: PitchDetail; locale: Locale; t: Dictionary["pitches"] }) {
   const cover = pitch.indoor ? t.covers.indoor : t.covers.outdoor;
   return (
-    <header className="grid gap-4 md:gap-5">
+    <header className="grid gap-2 md:gap-5">
       <Link
         href={localePath(locale, "/pitches")}
         transitionTypes={["back"]}
@@ -31,16 +31,16 @@ export function PitchHeader({ pitch, locale, t }: { pitch: PitchDetail; locale: 
         <ArrowStartIcon className="size-4" />
         {t.detail.allPitches}
       </Link>
-      <div className="grid gap-4 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:items-center md:gap-8">
+      <div className="grid gap-3 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:items-center md:gap-8">
         <Shared name={`pitch-${pitch.slug}`} picture>
           <PitchArt
             sport={pitch.sport}
             surface={pitch.surface}
             sizes="(min-width: 80rem) 30rem, (min-width: 48rem) 40vw, 94vw"
-            className="aspect-[2/1] rounded-card md:aspect-[5/3]"
+            className="aspect-[5/2] rounded-card md:aspect-[5/3]"
           />
         </Shared>
-        <div className="grid gap-3 md:gap-4">
+        <div className="grid gap-2 md:gap-4">
           <h1 className="text-3xl md:text-4xl">{pitch.name[locale]}</h1>
           <ul className="flex flex-wrap gap-x-5 gap-y-1.5">
             <Fact icon={<PitchIcon className="size-4" />}>

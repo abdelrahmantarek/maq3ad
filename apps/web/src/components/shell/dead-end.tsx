@@ -27,15 +27,15 @@ export function DeadEnd(props: Props) {
 export function DeadEndTicket({ title, text, alert = false, missing = false, children }: Props) {
   return (
     <Ticket className="w-full max-w-narrow text-center">
-      <div className="grid justify-items-center gap-6 px-5 pt-8 pb-7 md:px-10 md:pt-12 md:pb-9">
+      <div className="grid justify-items-center gap-4 px-4 pt-6 pb-5 md:gap-6 md:px-10 md:pt-12 md:pb-9">
         <EmptySeats missing={missing} />
-        <div role={alert ? "alert" : undefined} className="grid gap-3">
+        <div role={alert ? "alert" : undefined} className="grid gap-1.5 md:gap-3">
           <h1 className="text-3xl">{title}</h1>
           <p className="text-muted">{text}</p>
         </div>
       </div>
       <TicketCut />
-      <div className="flex flex-wrap justify-center gap-3 px-5 pt-5 pb-6">{children}</div>
+      <div className="flex flex-wrap justify-center gap-2.5 px-4 py-4 md:gap-3 md:px-5 md:pt-5 md:pb-6">{children}</div>
     </Ticket>
   );
 }

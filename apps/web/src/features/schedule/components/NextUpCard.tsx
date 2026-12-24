@@ -31,8 +31,8 @@ export function NextUpCard({
   const ongoing = now !== null && phaseOf(item, now) === "ongoing";
   const Heading = headingLevel === 2 ? "h2" : "h3";
   return (
-    <article className="grid grid-cols-1 items-center gap-5 rounded-panel border border-line-strong bg-surface p-5 md:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] md:gap-8 md:p-7">
-      <div className="grid gap-2">
+    <article className="grid grid-cols-1 items-center gap-4 rounded-panel border border-line-strong bg-surface p-4 md:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] md:gap-8 md:p-7">
+      <div className="grid gap-1.5 md:gap-2">
         <div className="flex flex-wrap gap-1.5">
           <KindBadge kind={item.kind} />
           {ongoing ? <ItemStatus item={item} now={now} /> : null}
@@ -43,11 +43,11 @@ export function NextUpCard({
           {pick(item.subtitle, locale)} · {quantity(item)}
         </p>
         <p className="flex items-start gap-2">
-          <ClockIcon className="mt-1 text-accent-text" />
+          <ClockIcon className="mt-0.5 text-accent-text md:mt-1" />
           <DateTime iso={item.startsAt} timeZone={item.timeZone} locale={locale} format="dateTimeLong" showZone />
         </p>
         <p className="flex items-start gap-2 text-muted">
-          <MapPinIcon className="mt-1 text-accent-text" />
+          <MapPinIcon className="mt-0.5 text-accent-text md:mt-1" />
           <span>
             {pick(item.place.name, locale)}
             {locale === "ar" ? "، " : ", "}
@@ -55,8 +55,8 @@ export function NextUpCard({
           </span>
         </p>
       </div>
-      <div className="grid grid-cols-1 gap-4">
-        {ongoing ? null : <Countdown to={item.startsAt} variant="board" className="max-w-none" onEnd={onStarted} />}
+      <div className="grid grid-cols-1 gap-3 md:gap-4">
+        {ongoing ? null : <Countdown to={item.startsAt} variant="board" className="max-w-none md:max-w-none" onEnd={onStarted} />}
         <div className="flex flex-wrap justify-center gap-2.5">
           <LinkButton href={localePath(locale, item.path)} className="flex-1 sm:whitespace-nowrap">
             {t.bookings.next.details}

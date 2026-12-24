@@ -21,10 +21,10 @@ export function AuthLayout({
 }) {
   return (
     <Page>
-      <div className="mx-auto grid max-w-narrow grid-cols-1 gap-6 md:max-w-110 md:rounded-panel md:border md:border-line md:bg-surface md:p-8">
+      <div className="mx-auto grid max-w-narrow grid-cols-1 gap-5 md:max-w-110 md:gap-6 md:rounded-panel md:border md:border-line md:bg-surface md:p-8">
         <MessagesProvider locale={locale} messages={{ auth }}>
-          <header className="grid grid-cols-1 justify-items-center gap-2 text-center">
-            <SeatMark className="mb-1 size-12" />
+          <header className="grid grid-cols-1 justify-items-center gap-1 text-center md:gap-2">
+            <SeatMark className="size-10 md:mb-1 md:size-12" />
             <h1 className="text-3xl text-green md:text-2xl">{title}</h1>
             <p className="w-full text-muted">{lead}</p>
           </header>

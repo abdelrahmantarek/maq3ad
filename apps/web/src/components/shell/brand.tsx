@@ -24,7 +24,7 @@ export function Brand({ locale, name }: { locale: Locale; name: string }) {
       href={localePath(locale)}
       className="-ms-1 inline-flex min-h-11 items-center gap-2 rounded-control px-1 text-xl font-bold text-green"
     >
-      <SeatMark className="size-8" />
+      <SeatMark className="size-7 md:size-8" />
       <span className="@max-[17.75rem]:sr-only md:@max-[40rem]:sr-only">{name}</span>
     </Link>
   );

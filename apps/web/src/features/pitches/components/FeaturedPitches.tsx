@@ -13,7 +13,7 @@ export function FeaturedPitches({
   t: Dictionary["pitches"];
 }) {
   return (
-    <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
+    <ul className="grid gap-3 sm:grid-cols-2 md:gap-4 lg:grid-cols-3 lg:gap-5">
       {pitches.map((pitch, index) => (
         <li
           key={pitch.id}

@@ -55,7 +55,7 @@ export function VerifyEmail() {
   }
 
   return (
-    <div className="arrive grid gap-4">
+    <div className="arrive grid gap-3.5 md:gap-4">
       {typeof state === "object" ? (
         <Notice tone="danger" live>
           {state.failure}

@@ -31,7 +31,7 @@ export function Notice({
   return (
     <div
       role={live ? (tone === "danger" || tone === "warn" ? "alert" : "status") : undefined}
-      className={cx("flex items-start gap-3 rounded-control border px-4 py-3.5", live && "drop", looks[tone].box, className)}
+      className={cx("flex items-start gap-2.5 rounded-control border px-3.5 py-2.5 md:gap-3 md:px-4 md:py-3.5", live && "drop", looks[tone].box, className)}
     >
       {looks[tone].icon}
       <div className="grid flex-1 gap-1 text-sm">

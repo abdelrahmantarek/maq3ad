@@ -45,7 +45,7 @@ export function NextMatches({ season }: { season: Snapshot<MatchSummary[]> | nul
           <ErrorState error={error} onRetry={reload} busy={busy} />
         ) : (
           <LoadingRegion label={common.ui.loading}>
-            <Skeleton className="h-120 w-full rounded-card lg:h-56" />
+            <Skeleton className="h-108 w-full rounded-card md:h-120 lg:h-56" />
           </LoadingRegion>
         )}
       </Section>
@@ -73,14 +73,14 @@ export function NextMatches({ season }: { season: Snapshot<MatchSummary[]> | nul
     </Link>
   );
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-14 md:gap-16">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-10 md:gap-16">
       <section id="matches" aria-labelledby="next-match" className="grid gap-3">
         <Featured match={next} />
         {later.length > 0 ? null : <div className="justify-self-end">{all}</div>}
       </section>
       {later.length > 0 ? (
         <Section title={t.home.more} action={all} reveal>
-          <ul className="grid gap-4 md:grid-cols-2 md:gap-5">
+          <ul className="grid gap-3 md:grid-cols-2 md:gap-5">
             {later.slice(0, 4).map((match, index) => (
               <li key={match.id} {...rise(index)}>
                 <MatchCard match={match} />
@@ -116,8 +116,8 @@ function Featured({ match }: { match: MatchSummary }) {
         <p className="font-normal text-green-muted">{roundName(match, locale, t)}</p>
       </TicketHeader>
       {/* The teams walk on from the sides: clipped, or they would widen a narrow page while they wait. */}
-      <div className="grid items-center gap-5 overflow-x-clip px-4 pt-5 pb-6 sm:px-6 lg:col-start-1 lg:row-start-2 lg:grid-cols-[minmax(0,1fr)_19rem] lg:gap-8 lg:py-7">
-        <div className="grid gap-4">
+      <div className="grid items-center gap-3.5 overflow-x-clip px-3.5 pt-4 pb-4 md:gap-5 md:px-6 md:pt-5 md:pb-6 lg:col-start-1 lg:row-start-2 lg:grid-cols-[minmax(0,1fr)_19rem] lg:gap-8 lg:py-7">
+        <div className="grid gap-2.5 md:gap-4">
           <FaceOff
             match={match}
             locale={locale}
@@ -136,7 +136,7 @@ function Featured({ match }: { match: MatchSummary }) {
               className="font-bold text-text"
             />{" "}
             {zoneName(timeZone, locale)}
-            <span aria-hidden="true"> · </span>
+            <span aria-hidden="true" className="max-sm:hidden"> · </span>
             <span className="max-sm:block">{match.stadium.name[locale]}</span>
           </p>
         </div>
@@ -146,7 +146,7 @@ function Featured({ match }: { match: MatchSummary }) {
       </div>
       <TicketCut from="lg" className="lg:col-start-2 lg:row-span-2 lg:row-start-1" />
       <div
-        className="grid content-center gap-3 px-4 pt-5 pb-4 sm:max-lg:grid-cols-[1fr_auto_auto] sm:max-lg:items-center sm:px-6 lg:col-start-3 lg:row-start-2 lg:py-6"
+        className="grid content-center gap-2.5 p-3.5 sm:max-lg:grid-cols-[1fr_auto_auto] sm:max-lg:items-center md:gap-3 md:px-6 md:pt-5 md:pb-4 lg:col-start-3 lg:row-start-2 lg:py-6"
         {...rise(6)}
       >
         {status === "onSale" ? (

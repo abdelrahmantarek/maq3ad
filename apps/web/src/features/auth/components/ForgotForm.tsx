@@ -27,7 +27,7 @@ export function ForgotForm() {
   const t = useMessages("auth").forgot;
   const { status, demo } = useSession();
   return (
-    <div className="grid grid-cols-1 gap-6">
+    <div className="grid grid-cols-1 gap-5 md:gap-6">
       {status === "loading" ? <Skeleton className="h-36 rounded-card" /> : demo ? <StartOver /> : <AskForLink />}
       <OtherWay to="/login">{t.back}</OtherWay>
     </div>
@@ -83,7 +83,7 @@ function AskForLink() {
     );
   }
   return (
-    <form noValidate onSubmit={form.onSubmit} className="arrive grid gap-4">
+    <form noValidate onSubmit={form.onSubmit} className="arrive grid gap-3.5 md:gap-4">
       <Input
         {...form.field("email")}
         type="email"

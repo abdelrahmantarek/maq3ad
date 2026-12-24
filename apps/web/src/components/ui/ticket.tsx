@@ -20,7 +20,7 @@ export function TicketHeader({ className, children, ...rest }: ComponentProps<"d
       {...rest}
       className={cx(
         // One pixel wider than the card on three sides: the strip is the ticket's own edge there.
-        "on-green -mx-px -mt-px flex min-h-9 flex-wrap items-center justify-between gap-x-4 rounded-t-card px-4 py-1.5 text-sm font-bold sm:px-5",
+        "on-green -mx-px -mt-px flex min-h-8 flex-wrap items-center justify-between gap-x-4 rounded-t-card px-3.5 py-1 text-sm font-bold md:min-h-9 md:px-5 md:py-1.5",
         className,
       )}
     >
@@ -48,12 +48,12 @@ export function TicketSkeleton({ picture = false, className }: { picture?: boole
   return (
     <Ticket className={className}>
       {picture ? <Skeleton className="-mx-px -mt-px aspect-[21/10] rounded-t-card rounded-b-none" /> : null}
-      <div className="grid flex-1 content-start gap-3 p-4">
+      <div className="grid flex-1 content-start gap-3 p-3.5 md:p-4">
         <Skeleton className="h-6 w-3/5" />
         <Skeleton className="h-5 w-4/5" />
       </div>
       <TicketCut />
-      <div className="p-4">
+      <div className="p-3.5 md:p-4">
         <Skeleton className="h-6 w-2/5" />
       </div>
     </Ticket>

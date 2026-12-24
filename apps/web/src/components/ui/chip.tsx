@@ -58,7 +58,7 @@ export function ChipToggle({
       aria-pressed={pressed}
       className={cx(
         shape,
-        "min-h-10 px-3.5 text-sm press after:absolute after:inset-x-0 after:-inset-y-0.5 disabled:opacity-45",
+        "min-h-9 px-3 text-sm press after:absolute after:inset-x-0 after:top-1/2 after:h-11 after:-translate-y-1/2 disabled:opacity-45 md:min-h-10 md:px-3.5",
         pressed ? looks.green : cx(looks.plain, "hover:border-line-strong hover:bg-surface-2"),
         className,
       )}

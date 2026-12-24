@@ -4,7 +4,7 @@ const frame = "M3.5 14.5a2 2 0 0 1 4 0V19h17v-4.5a2 2 0 0 1 4 0v8a3.5 3.5 0 0 1-
 /** A row of the site's own seats with one missing: the picture of the 404 and crash pages. */
 export function EmptySeats({ missing = true }: { missing?: boolean }) {
   return (
-    <svg viewBox="0 0 168 30" aria-hidden="true" focusable="false" className="h-auto w-64 max-w-full">
+    <svg viewBox="0 0 168 30" aria-hidden="true" focusable="false" className="h-auto w-44 max-w-full md:w-64">
       {[0, 1, 2, 3, 4].map((place) => (
         <g key={place} transform={`translate(${place * 34})`}>
           {missing && place === 2 ? (

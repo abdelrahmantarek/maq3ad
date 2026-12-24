@@ -70,19 +70,19 @@ function Board({ left, className }: { left: number | null; className?: string })
     <div
       role="timer"
       dir="ltr"
-      className={cx("flex w-full max-w-76 items-start justify-center gap-1 text-center sm:gap-1.5", className)}
+      className={cx("flex w-full max-w-64 items-start justify-center gap-1 text-center sm:gap-1.5 md:max-w-76", className)}
     >
       {cells.map((cell, index) => (
         <Fragment key={cell.label}>
           {index > 0 ? (
-            <span aria-hidden="true" className="font-score pt-1.5 text-2xl leading-9 text-text">
+            <span aria-hidden="true" className="font-score pt-1 text-xl leading-7 text-text md:pt-1.5 md:text-2xl md:leading-9">
               :
             </span>
           ) : null}
-          <span className="grid min-w-0 flex-1 gap-1">
+          <span className="grid min-w-0 flex-1 gap-0.5 md:gap-1">
             <bdi
               dir="ltr"
-              className="rounded-control bg-board py-1.5 font-score text-[1.75rem] leading-9 text-board-ink md:text-[2rem]"
+              className="rounded-control bg-board py-1 font-score text-[1.375rem] leading-7 text-board-ink md:py-1.5 md:text-[2rem] md:leading-9"
             >
               <Digits text={cell.value === undefined ? "––" : formatNumber(cell.value, locale, 2)} />
             </bdi>

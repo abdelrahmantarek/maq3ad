@@ -67,11 +67,11 @@ export function MatchView({
   const upcoming = status !== "finished" && status !== "cancelled";
 
   return (
-    <div className="grid gap-8 lg:gap-12">
-      <div className="-mb-6 grid lg:-mb-10">
+    <div className="grid gap-6 md:gap-8 lg:gap-12">
+      <div className="-mb-5 grid md:-mb-6 lg:-mb-10">
         <BackLink href={localePath(locale, "/matches")}>{t.title}</BackLink>
       </div>
-      <section className="grid gap-6 rounded-panel border border-line-soft bg-surface px-4 py-7 sm:px-8 sm:py-10">
+      <section className="grid gap-4 rounded-panel border border-line-soft bg-surface px-3.5 py-4 sm:px-8 md:gap-6 md:py-10">
         <p className="text-center text-sm text-muted">{roundName(match, locale, t)}</p>
         <FaceOff
           match={match}
@@ -79,7 +79,7 @@ export function MatchView({
           versus={fill(t.versus, { home: "", away: "" }).trim()}
           entrance={firstPage ? "load" : undefined}
         />
-        <div className="mx-auto grid w-full max-w-88 gap-2 text-center">
+        <div className="mx-auto grid w-full max-w-88 gap-1.5 text-center md:gap-2">
           {upcoming ? (
             <>
               <p className="text-sm text-muted">{t.detail.kickoffIn}</p>
@@ -89,7 +89,7 @@ export function MatchView({
             <p className="font-bold">{t.status[status]}</p>
           )}
         </div>
-        <dl className="mx-auto flex flex-wrap justify-center gap-x-10 gap-y-4 text-sm">
+        <dl className="mx-auto flex flex-wrap justify-center gap-x-10 gap-y-2.5 text-sm md:gap-y-4">
           <Fact icon={<CalendarIcon />} label={t.detail.when}>
             {when(match.kickoffAt)} {zoneName(timeZone, locale)}
           </Fact>
@@ -102,17 +102,18 @@ export function MatchView({
         </dl>
       </section>
 
-      <div className="grid gap-8 lg:grid-cols-[1fr_22rem] lg:items-start">
-        <div className="grid gap-8">
-          <section className="grid gap-4">
+      {/* No box of its own on a phone: the bar with the price sticks within the whole page then. */}
+      <div className="max-md:contents md:grid md:gap-8 lg:grid-cols-[1fr_22rem] lg:items-start">
+        <div className="grid gap-6 md:gap-8">
+          <section className="grid gap-3 md:gap-4">
             <div className="grid gap-1">
               <h2 className="text-2xl">{t.detail.categories}</h2>
               <p className="text-sm text-muted">{t.detail.categoriesIntro}</p>
             </div>
-            <div className="grid gap-6 md:grid-cols-2 md:items-center">
+            <div className="grid gap-4 md:grid-cols-2 md:items-center md:gap-6">
               <ul className="grid divide-y divide-line-soft">
                 {match.categories.map((category) => (
-                  <li key={category.id} className="flex items-center gap-3 py-3">
+                  <li key={category.id} className="flex items-center gap-3 py-2 md:py-3">
                     <svg viewBox="0 0 12 12" aria-hidden="true" className="size-4 shrink-0">
                       <rect width="12" height="12" rx="3" fill={category.color} />
                     </svg>
@@ -130,7 +131,7 @@ export function MatchView({
             </div>
           </section>
 
-          <section className="grid gap-4">
+          <section className="grid gap-3 md:gap-4">
             <h2 className="text-2xl">{t.detail.rules}</h2>
             <ul className="grid gap-2.5 text-sm text-muted">
               <Rule icon={<SeatIcon />}>{plural(locale, match.policy.maxSeatsPerCustomer, t.detail.maxSeats)}</Rule>
@@ -165,12 +166,12 @@ export function MatchView({
 export function MatchSkeleton() {
   const common = useMessages("common");
   return (
-    <div className="grid gap-8 lg:gap-12">
-      <div className="-mb-6 grid lg:-mb-10">
+    <div className="grid gap-6 md:gap-8 lg:gap-12">
+      <div className="-mb-5 grid md:-mb-6 lg:-mb-10">
         <BackLink href={localePath(useLocale(), "/matches")}>{common.nav.matches}</BackLink>
       </div>
-      <LoadingRegion label={common.ui.loading} className="grid gap-8">
-        <Skeleton className="h-112 w-full rounded-panel" />
+      <LoadingRegion label={common.ui.loading} className="grid gap-6 md:gap-8">
+        <Skeleton className="h-108 w-full rounded-panel md:h-112" />
         <Skeleton turn={1} className="h-96 w-full rounded-card" />
       </LoadingRegion>
     </div>

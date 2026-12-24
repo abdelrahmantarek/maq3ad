@@ -287,6 +287,61 @@ test.describe("the sign-in pages", () => {
   });
 });
 
+test.describe("the phone's scale", () => {
+  test.beforeEach(({ page }) => test.skip(!isPhone(page), "from tablets up the pages have the sizes of a desk"));
+
+  test("keeps text, headings, buttons and pictures small", async ({ page }) => {
+    test.slow();
+    await page.setViewportSize({ width: 360, height: 640 });
+    const match = "/matches/oasis-falcons-marsa-stars";
+    for (const path of ["", "/matches", match, "/pitches/nakheel-5", "/bookings", "/login", "/register", "/privacy", "/nope"]) {
+      await page.goto(`/ar${path}`);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      const found = await page.evaluate(() => {
+        const seen = { text: 0, heading: 0, button: 0, picture: 0 };
+        const words = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        while (words.nextNode()) {
+          const parent = words.currentNode.parentElement!;
+          if (!words.currentNode.textContent!.trim() || !parent.checkVisibility() || parent.closest(".font-score")) continue;
+          const { fontSize, fontWeight } = getComputedStyle(parent);
+          if (parent.closest("h1, h2, h3")) seen.heading = Math.max(seen.heading, parseFloat(fontSize));
+          else if (Number(fontWeight) < 700) seen.text = Math.max(seen.text, parseFloat(fontSize));
+        }
+        for (const button of document.querySelectorAll("main .bg-accent.press, main .bg-green.press")) {
+          seen.button = Math.max(seen.button, button.getBoundingClientRect().height);
+        }
+        for (const picture of document.querySelectorAll("main img")) {
+          const { top, height } = picture.getBoundingClientRect();
+          if (top < innerHeight) seen.picture = Math.max(seen.picture, height / innerHeight);
+        }
+        return seen;
+      });
+      expect(found.text, `text on ${path}`).toBeLessThanOrEqual(14);
+      expect(found.heading, `headings on ${path}`).toBeLessThanOrEqual(26);
+      expect(found.button, `buttons on ${path}`).toBeLessThanOrEqual(44.5);
+      expect(found.picture, `pictures on ${path}`).toBeLessThanOrEqual(1 / 3);
+    }
+  });
+
+  test("still gives a finger 44px on what it draws smaller", async ({ page }) => {
+    await page.goto("/en/ui-kit");
+    const small = page.locator(
+      ":is(#buttons, #badges) :is(a, button):enabled:not([aria-label]), #buttons a, #choices :is([role=tab], label:has([type=radio].sr-only), a)",
+    );
+    expect(await small.count()).toBeGreaterThan(10);
+    for (const control of await small.all()) {
+      const missed = await control.evaluate((element) => {
+        element.scrollIntoView({ block: "center" });
+        const box = element.getBoundingClientRect();
+        const [x, y] = [box.left + box.width / 2, box.top + box.height / 2];
+        // Just inside the 44px, over the control's own edge where it is drawn lower than that.
+        return [y - 21.5, y + 21.5].filter((edge) => !element.contains(document.elementFromPoint(x, edge)));
+      });
+      expect(missed, await control.innerText()).toEqual([]);
+    }
+  });
+});
+
 test.describe("unknown addresses", () => {
   for (const [locale, t] of [
     ["ar", ar],

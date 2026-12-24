@@ -50,7 +50,7 @@ export function UiKit({ s }: { s: Samples }) {
   const [dialog, setDialog] = useState<"center" | "side" | null>(null);
 
   return (
-    <div className="grid gap-14">
+    <div className="grid gap-9 md:gap-14">
       <Section id="type" title={s.sections.type}>
         <div className="grid gap-3">
           <p className="text-4xl font-bold">{s.headline}</p>
@@ -230,26 +230,26 @@ export function UiKit({ s }: { s: Samples }) {
             <h3 className="text-sm">{s.cardTitle}</h3>
             <span className="font-normal text-green-muted">{s.badge}</span>
           </TicketHeader>
-          <p className="p-5 md:col-start-1 md:row-start-2">{s.ticketText}</p>
+          <p className="p-3.5 md:col-start-1 md:row-start-2 md:p-5">{s.ticketText}</p>
           <TicketCut from="md" className="md:col-start-2 md:row-span-2 md:row-start-1" />
-          <div className="grid content-center gap-3 p-5 md:col-start-3 md:row-start-2">
+          <div className="grid content-center gap-2.5 p-3.5 md:gap-3 md:p-5 md:col-start-3 md:row-start-2">
             <Price minor={26250} locale={locale} className="text-center text-xl font-bold text-success" />
             <Button>{s.primary}</Button>
           </div>
         </Ticket>
         <div className="grid gap-4 md:grid-cols-3">
           <CardLink href="#tickets" padded={false} className="flex flex-col">
-            <div className="grid gap-1 p-4">
+            <div className="grid gap-1 p-3.5 md:p-4">
               <h3 className="text-lg">{s.cardTitle}</h3>
               <p className="text-sm text-muted">{s.cardText}</p>
             </div>
             <TicketCut />
-            <Price minor={26250} locale={locale} className="p-4 font-bold text-success" />
+            <Price minor={26250} locale={locale} className="p-3.5 font-bold text-success md:p-4" />
           </CardLink>
           <LoadingRegion label={t.ui.loading}>
             <TicketSkeleton />
           </LoadingRegion>
-          <div className="on-green scallop-t rounded-b-card p-4 pt-6">{s.onGreen}</div>
+          <div className="on-green scallop-t rounded-b-card p-3.5 pt-5 md:p-4 md:pt-6">{s.onGreen}</div>
         </div>
       </Section>
 
@@ -397,7 +397,7 @@ function BookingParts({ s }: { s: Samples }) {
       {(iso, restart) => (
         <Section id="booking" title={s.sections.booking}>
           <div className="grid items-start gap-6 lg:grid-cols-[1.35fr_1fr]">
-            <Card className="grid gap-6">
+            <Card className="grid gap-5 md:gap-6">
               <HoldTimer expiresAt={iso} kind="hold" />
               <ContactFields form={contact} />
               <ConsentCheckbox form={consent} />
@@ -412,7 +412,7 @@ function BookingParts({ s }: { s: Samples }) {
               </Button>
               <CancellationNotice kind="pitch" totalMinor={126000} deadline={iso} timeZone={cairo} cancellable={false} />
             </Card>
-            <Card className="grid gap-6">
+            <Card className="grid gap-5 md:gap-6">
               <PriceSummary
                 pricing={pricing}
                 lines={[{ key: "a", label: s.lines[0], detail: s.lineDetail, totalMinor: 126000 }]}

@@ -75,7 +75,7 @@ function NewPassword({ secret, onOutcome }: { secret: LinkSecret; onOutcome: (ou
     },
   });
   return (
-    <form noValidate onSubmit={form.onSubmit} className="arrive grid gap-4">
+    <form noValidate onSubmit={form.onSubmit} className="arrive grid gap-3.5 md:gap-4">
       <PasswordInput
         {...form.field("newPassword")}
         autoComplete="new-password"

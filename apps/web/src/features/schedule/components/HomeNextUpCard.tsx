@@ -27,12 +27,12 @@ export function HomeNextUpCard({ t }: { t: Words }) {
   const next = useNextItem();
   const item = next.data?.item;
   if (now === null || item === null || (item === undefined && !next.loading)) return null;
-  if (item === undefined) return <Skeleton className="mb-14 h-84 rounded-card md:h-52" />;
+  if (item === undefined) return <Skeleton className="mb-10 h-66 rounded-card md:mb-14 md:h-52" />;
   const phase = phaseOf(item, now);
   if (phase === "ended" || phase === "void") return null;
 
   return (
-    <Ticket as="section" aria-labelledby="home-next-up" className="arrive mb-14 min-h-84 md:min-h-52">
+    <Ticket as="section" aria-labelledby="home-next-up" className="arrive mb-10 min-h-66 md:mb-14 md:min-h-52">
       <TicketHeader>
         <h2 id="home-next-up" className="flex items-center gap-2 text-sm">
           <KindIcon kind={item.kind} className="size-4" />
@@ -46,7 +46,7 @@ export function HomeNextUpCard({ t }: { t: Words }) {
         </Link>
       </TicketHeader>
       <div className="flex flex-1 flex-col md:flex-row">
-        <div className="grid flex-1 content-center justify-items-start gap-1.5 p-4 sm:p-6">
+        <div className="grid flex-1 content-center justify-items-start gap-1 p-3.5 md:gap-1.5 md:p-6">
           <p className="text-xl font-bold">{pick(item.title, locale)}</p>
           <p className="text-sm text-muted">
             <DateTime iso={item.startsAt} timeZone={item.timeZone} locale={locale} format="dateTimeLong" />
@@ -66,7 +66,7 @@ export function HomeNextUpCard({ t }: { t: Words }) {
         {phase === "ongoing" ? null : (
           <>
             <TicketCut from="md" />
-            <div className="grid place-items-center p-4 md:w-88 md:px-6">
+            <div className="grid place-items-center p-3.5 md:w-88 md:px-6 md:py-4">
               <Countdown to={item.startsAt} variant="board" onEnd={next.reload} />
             </div>
           </>

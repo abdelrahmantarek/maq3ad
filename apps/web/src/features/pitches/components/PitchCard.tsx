@@ -76,12 +76,12 @@ export function PitchCard({
         <PitchArt
           sport={pitch.sport}
           surface={pitch.surface}
-          className="-mx-px -mt-px aspect-[21/10] rounded-t-card"
+          className="-mx-px -mt-px aspect-[5/2] rounded-t-card md:aspect-[21/10]"
         />
       </Shared>
       <TicketCut className="[--mq-cut-dash:transparent]" />
-      <div className="flex flex-1 flex-col gap-3 p-4 pt-3 sm:p-5 sm:pt-3">
-        <div className="grid gap-1">
+      <div className="flex flex-1 flex-col gap-2.5 p-3.5 pt-2 md:gap-3 md:p-5 md:pt-3">
+        <div className="grid gap-0.5 md:gap-1">
           <Heading className="text-lg">{pitch.name[locale]}</Heading>
           <p className="text-sm text-muted">
             {t.sports[pitch.sport]}
@@ -100,7 +100,7 @@ export function PitchCard({
             {plural(locale, pitch.players, t.playersUpTo)}
           </li>
         </ul>
-        <div className="mt-auto grid gap-3 border-t border-line pt-3">
+        <div className="mt-auto grid gap-2.5 border-t border-line pt-2.5 md:gap-3 md:pt-3">
           <PitchPrice pitch={pitch} locale={locale} t={t} />
           <span className={buttonClass("green", "md", "w-full group-hover:bg-green-hover")}>{t.card.book}</span>
         </div>

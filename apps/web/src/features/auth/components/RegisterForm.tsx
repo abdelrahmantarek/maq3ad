@@ -94,7 +94,7 @@ export function RegisterForm() {
   const taken = isApiError(form.failure?.error, "email_taken");
   const phone = form.field("phone");
   return (
-    <div className="grid grid-cols-1 gap-6">
+    <div className="grid grid-cols-1 gap-5 md:gap-6">
       {demo ? (
         <Notice
           tone="warn"
@@ -116,7 +116,7 @@ export function RegisterForm() {
           <span role="status">{filled ? ` ${t.demo.filled}` : ""}</span>
         </Notice>
       ) : null}
-      <form noValidate onSubmit={form.onSubmit} className="grid gap-4">
+      <form noValidate onSubmit={form.onSubmit} className="grid gap-3.5 md:gap-4">
         <Input
           {...form.field("name")}
           {...(demo ? { value: sample.name, readOnly: true, locked: true, hint: t.demo.locked } : {})}

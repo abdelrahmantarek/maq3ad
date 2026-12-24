@@ -19,12 +19,12 @@ export function AuthAnswer({
   action?: ReactNode;
 }) {
   return (
-    <Card className="arrive grid grid-cols-1 gap-5 text-center md:border-0 md:p-0">
-      <div role={live ? "status" : undefined} className="grid gap-2">
+    <Card className="arrive grid grid-cols-1 gap-4 text-center md:gap-5 md:border-0 md:p-0">
+      <div role={live ? "status" : undefined} className="grid gap-1 md:gap-2">
         <h2 className="text-xl">{title}</h2>
         <p className="text-muted">{children}</p>
       </div>
-      {action ? <div className="grid gap-3">{action}</div> : null}
+      {action ? <div className="grid gap-2.5 md:gap-3">{action}</div> : null}
     </Card>
   );
 }

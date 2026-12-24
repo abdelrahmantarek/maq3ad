@@ -36,18 +36,18 @@ export function Footer({ locale, t }: { locale: Locale; t: Dictionary["common"] 
       data-shell="footer"
       className="on-green scallop-t pb-(--mq-bottom-inset)"
     >
-      <div className="shell grid gap-10 pt-12 pb-10 md:pt-16 md:pb-14 lg:grid-cols-[1.4fr_2fr]">
-        <div className="grid content-start gap-3">
+      <div className="shell grid gap-7 pt-10 pb-7 md:gap-10 md:pt-16 md:pb-14 lg:grid-cols-[1.4fr_2fr]">
+        <div className="grid content-start gap-2 md:gap-3">
           <p className="flex items-center gap-2.5 text-xl font-bold">
-            <SeatMark className="size-8" onGreen />
+            <SeatMark className="size-7 md:size-8" onGreen />
             {t.siteName}
           </p>
           <p className="max-w-72 text-sm text-green-muted">{t.footer.note}</p>
         </div>
-        <nav aria-label={t.footer.label} className="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3">
+        <nav aria-label={t.footer.label} className="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-3 md:gap-y-8">
           {groups.map((group) => (
             <div key={group.title} className="last:col-span-2 sm:last:col-span-1">
-              <h2 className="mb-1.5 text-sm">{group.title}</h2>
+              <h2 className="mb-0.5 text-sm md:mb-1.5">{group.title}</h2>
               <ul>
                 {group.links.map(([path, label]) => (
                   <li key={path}>

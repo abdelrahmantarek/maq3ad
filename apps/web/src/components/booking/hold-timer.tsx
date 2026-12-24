@@ -43,7 +43,7 @@ function Timer({ expiresAt, kind, onExpire, expiredAction, compact = false, clas
     <div
       className={cx(
         "flex items-center gap-2.5 text-sm",
-        !compact && "on-green min-h-12 justify-between rounded-control px-4 py-1.5",
+        !compact && "on-green min-h-11 justify-between rounded-control px-3.5 py-1 md:min-h-12 md:px-4 md:py-1.5",
         className,
       )}
     >
