@@ -1,3 +1,4 @@
+using Maq3ad.Platform.Api.Matches;
 using Maq3ad.Platform.Api.Auth;
 using Maq3ad.Platform.Api.Tests.Harness;
 using Maq3ad.Platform.Api.Ticketing;
@@ -54,6 +55,8 @@ public sealed class GateTests(TicketingApp app) : IClassFixture<TicketingApp>
         await CancelAsync(partly.Id);
         await CancelAsync(unused.Id);
         Assert.Equal(new CheckInStats(3, 3), await StatsAsync());
+        // The page of the match's sales tells the same number as the gate.
+        Assert.Equal(3, (await gate.GetAsync($"matches/{match}/sales")).Read<MatchSales>().CheckedIn);
 
         // For the customer and at the gate they are cancelled all the same.
         Assert.All((await app.FindAsync(guest, used.Id)).Tickets, ticket =>

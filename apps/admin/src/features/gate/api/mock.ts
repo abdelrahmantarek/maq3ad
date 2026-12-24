@@ -47,6 +47,6 @@ export const mock: GateApi = {
       // Whoever went in is inside, also after their order was cancelled.
       const left = db.orders.all().filter((o) => o.matchId === matchId && o.status === 'cancelled')
       const inside = left.reduce((n, o) => n + usedIn(o), 0)
-      return { admitted: admittedOf(db, match) + inside, total: salesOf(db, match).reduce((n, c) => n + c.sold, inside) }
+      return { admitted: admittedOf(db, match), total: salesOf(db, match).reduce((n, c) => n + c.sold, inside) }
     }, signal),
 }

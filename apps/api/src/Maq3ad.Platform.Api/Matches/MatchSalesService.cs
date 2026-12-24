@@ -43,7 +43,7 @@ public sealed class MatchSalesService(
             })
             .ToDictionaryAsync(group => group.Key, cancellationToken);
         var checkedIn = await db.Tickets.CountAsync(
-            ticket => ticket.MatchId == matchId && ticket.Status == TicketStatuses.Used, cancellationToken);
+            ticket => ticket.MatchId == matchId && ticket.UsedAt != null, cancellationToken);
 
         var layout = await layouts.GetAsync(db, match.LayoutKey, match.LayoutVersion, cancellationToken);
         var categories = match.Layout.Categories.OrderBy(category => category.CategoryId)

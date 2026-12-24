@@ -155,7 +155,7 @@ export function cancelOrder(db: MockDb, order: StoredOrder, actorName: string, r
 
 /** Tickets already through the gate: those scanned here plus a fixed share of the seeded crowd. */
 export function admittedOf(db: MockDb, match: StoredMatch): number {
-  const used = db.orders.all().flatMap((o) => (o.matchId === match.id ? o.tickets : [])).filter((t) => t.status === 'used').length
+  const used = db.orders.all().flatMap((o) => (o.matchId === match.id ? o.tickets : [])).filter((t) => t.usedAt !== null).length
   const now = Date.now()
   const share = match.kickoff < now ? 0.91 : gatesOpenAt(match, GATES_OPEN_HOURS) <= now ? 0.34 : 0
   return used + Math.round(match.prices.reduce((n, p) => n + p.seededSold, 0) * share)
