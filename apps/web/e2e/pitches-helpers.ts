@@ -14,8 +14,8 @@ test.setTimeout(60_000);
 /** Next keeps the page before this one in the document, hidden: only count what is seen. */
 export const seen = (page: Page, selector: string): Locator => page.locator(selector).filter({ visible: true });
 
-/** Wednesday 20 January 2027, 10:00 in Cairo. */
-export const now = "2027-01-20T10:00:00+02:00";
+/** Wednesday 20 January 2027, 10:00 in Riyadh. */
+export const now = "2027-01-20T10:00:00+03:00";
 export const pitch = { slug: "nakheel-5", ar: "ملاعب النخيل", en: "Nakheel Pitches" };
 export const weekday = "2027-01-24";
 

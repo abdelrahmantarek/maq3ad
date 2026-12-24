@@ -109,7 +109,7 @@ const match = (home: string, away: string, competition: string, kickoffAt: strin
     away: { slug: away },
     competition: { slug: competition },
     kickoffAt,
-    stadium: { timeZone: "Africa/Cairo" },
+    stadium: { timeZone: "Asia/Riyadh" },
   }) as MatchSummary;
 
 describe("filters", () => {

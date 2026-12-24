@@ -106,7 +106,7 @@ function order(spec: OrderSpec, now: number): TicketOrder {
         id: "stadium-grand-oasis",
         slug: "grand-oasis",
         name: { ar: "ملعب الواحة الكبير", en: "Grand Oasis Stadium" },
-        city: { ar: "مدينة الواحة", en: "Oasis City" },
+        city: { ar: "الرياض", en: "Riyadh" },
         timeZone: PLACE_TIME_ZONE,
       },
       kickoffAt: iso(spec.kickoff),

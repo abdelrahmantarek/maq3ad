@@ -16,7 +16,7 @@ export function roundName(match: Pick<MatchSummary, "competition" | "round">, lo
   return match.round ? fill(t.roundOf, { competition, round: match.round[locale] }) : competition;
 }
 
-/** "Grand Oasis Stadium, Oasis City" */
+/** "Grand Oasis Stadium, Riyadh" */
 export function placeName(stadium: MatchSummary["stadium"], locale: Locale, t: { placeOf: string }): string {
   return fill(t.placeOf, { stadium: stadium.name[locale], city: stadium.city[locale] });
 }
