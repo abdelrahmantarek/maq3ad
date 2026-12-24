@@ -6,7 +6,8 @@ source for how they look and behave.
 - **`SelectControl`** is written like a native select, with `<option>` children
   and an `onChange` that receives the usual event. Its list opens under the
   field on a wide screen and as a sheet from the bottom on a phone. A list of
-  eight options or more gets a search box.
+  eight options or more gets a search box, and its sheet keeps the height it
+  opened with while it is searched.
 - **`PhoneControl`** is a phone number with its country: a button with the flag
   and the calling code, then the number as it is written inside that country.
   The list of countries is searched by name in Arabic and English and by code.

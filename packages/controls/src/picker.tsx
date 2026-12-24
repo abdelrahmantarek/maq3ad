@@ -164,6 +164,8 @@ export function usePicker({
   const typed = useRef({ text: "", at: 0 });
   /** Whether the button was last used from the keyboard: decides where a sheet puts it. */
   const byKeys = useRef(false);
+  /** Whether the row in use was reached with keys: only then is it outlined. */
+  const [keyed, setKeyed] = useState(false);
 
   const shown = query ? items.filter((item) => searchMatches(item.key ?? searchKey(item.label), query)) : items;
   const current =
@@ -175,6 +177,7 @@ export function usePicker({
     if (disabled || view.open) return;
     setQuery(seed);
     setActive(seed ? null : value);
+    setKeyed(byKeys.current);
     follow.current = true;
     setView({ open: true, sheet: wantsSheet(), used: true });
   }
@@ -224,6 +227,7 @@ export function usePicker({
 
   function onListKey(event: KeyboardEvent<HTMLElement>): void {
     if (event.nativeEvent.isComposing) return;
+    setKeyed(true);
     const inSearch = event.target === search.current;
     switch (event.key) {
       case "ArrowDown":
@@ -312,7 +316,9 @@ export function usePicker({
   function onHover(event: ReactPointerEvent<HTMLElement>): void {
     if (event.pointerType !== "mouse") return;
     const item = rowOf(event.target);
-    if (item && !item.disabled && item !== current) setActive(item.value);
+    if (!item || item.disabled) return;
+    setKeyed(false);
+    if (item !== current) setActive(item.value);
   }
 
   useEffect(() => {
@@ -331,7 +337,11 @@ export function usePicker({
     if (!view.open || !element) return;
     if (isDialog(element)) {
       if (!element.open) {
+        element.style.height = "";
         element.showModal();
+        // A list that is searched keeps the height it opened with: a sheet that shrinks with
+        // every letter jumps under the finger.
+        if (searchable) element.style.height = `${element.offsetHeight}px`;
         // From the keyboard a sheet goes on in its search box. A touch lands on the list
         // instead, so that no keyboard comes up over it.
         (byKeys.current && searchable ? search.current : list.current)?.focus({ preventScroll: true });
@@ -357,7 +367,9 @@ export function usePicker({
       const left = Math.min(Math.max(rtl ? box.right - wide : box.left, edge), pageWidth - edge - wide);
       const below = pageHeight - box.bottom - gap - edge;
       const above = box.top - gap - edge;
-      const up = below < Math.min(natural, 384) && above > below;
+      // The list stays under its field while a good part of it fits there: above the field it
+      // covers what the page shows there.
+      const up = below < Math.min(natural, 280) && above > below;
       element.style.width = `${wide}px`;
       element.style.left = `${left}px`;
       element.style.maxHeight = `${Math.max(144, Math.min(up ? above : below, 384))}px`;
@@ -442,6 +454,7 @@ export function usePicker({
             onChange={(event) => {
               setQuery(event.target.value);
               setActive(null);
+              setKeyed(true);
               follow.current = true;
             }}
             onKeyDown={onListKey}
@@ -456,6 +469,7 @@ export function usePicker({
         aria-activedescendant={activeId}
         tabIndex={view.sheet ? 0 : -1}
         hidden={shown.length === 0}
+        data-keys={keyed ? "" : undefined}
         className="mqc-list"
         // The keyboard stays where it is while the mouse chooses.
         onMouseDown={(event) => event.preventDefault()}
