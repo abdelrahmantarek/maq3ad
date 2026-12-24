@@ -72,7 +72,9 @@ test('an order with used tickets is cancelled only by somebody who says they kno
 
   await panel.go('/orders')
   await page.getByRole('searchbox').fill(code)
-  await page.getByRole('table', { name: t.orders.title }).locator('tbody tr').getByRole('button').click()
+  const found = page.getByRole('table', { name: t.orders.title }).locator('tbody tr')
+  await expect(found).toHaveCount(1)
+  await found.getByRole('button').click()
   const details = panel.dialog(t.orders.panel.title)
   await panel.button(t.orders.cancel.action, details).click()
   const dialog = panel.dialog(t.orders.cancel.title)
@@ -105,7 +107,9 @@ test('a ticket used while the order is being cancelled is told before anything h
   await panel.signIn('staff', '/orders?status=confirmed')
   const [[ticket]] = (await ordersTonight(panel)).orders
   await page.getByRole('searchbox').fill(ticket.code)
-  await page.getByRole('table', { name: t.orders.title }).locator('tbody tr').getByRole('button').click()
+  const found = page.getByRole('table', { name: t.orders.title }).locator('tbody tr')
+  await expect(found).toHaveCount(1)
+  await found.getByRole('button').click()
   await panel.button(t.orders.cancel.action, panel.dialog(t.orders.panel.title)).click()
   const dialog = panel.dialog(t.orders.cancel.title)
   await panel.button(t.orders.cancel.reasons[0], dialog).click()
