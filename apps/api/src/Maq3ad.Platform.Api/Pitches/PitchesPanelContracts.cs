@@ -40,8 +40,26 @@ public sealed record MonthDay(DateOnly Date, int Bookings, long RevenueMinor, in
 
 public sealed record PanelMonth(string TimeZone, IReadOnlyList<MonthDay> Days);
 
+/// <summary>A step of a booking, or with an <paramref name="Event"/> something that left its status as it was.</summary>
 public sealed record BookingHistoryEntry(
-    DateTimeOffset At, string? From, string To, string Actor, string? ActorName, string? Reason);
+    DateTimeOffset At, string? From, string To, string Actor, string? ActorName, string? Reason, string? Event = null);
+
+/// <summary>Something the audit log knows about a booking.</summary>
+internal readonly record struct AuditedStep(DateTimeOffset At, string Action, string? ActorName);
+
+public static class BookingEvents
+{
+    public const string Paid = "paid";
+    public const string ContactCorrected = "contactCorrected";
+    public const string ChangeAccepted = "changeAccepted";
+
+    /// <summary>What the audit log alone knows about a booking and staff want to see on it, by its action there.</summary>
+    internal static readonly IReadOnlyDictionary<string, string> Audited = new Dictionary<string, string>
+    {
+        ["pitchBooking.markPaid"] = Paid,
+        ["pitchBooking.correctContact"] = ContactCorrected,
+    };
+}
 
 public sealed record PanelPitchRef(Guid Id, Localized Name, Localized Facility);
 

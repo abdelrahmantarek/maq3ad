@@ -243,6 +243,12 @@ public sealed class PitchBookingHistory
     [PersonalData]
     public string? Reason { get; set; }
 
+    /// <summary>
+    /// True when the customer agreed to a time staff had moved the booking to. No step leads there, so it comes from
+    /// nowhere; the only other rows without a <see cref="From"/> are the first ones, and no customer starts confirmed.
+    /// </summary>
+    public bool AcceptsChange => Actor == Actors.Customer && From is null && To == PitchBookingStatus.Confirmed;
+
     /// <summary>True for a decision of staff on whether the customer came. The clock's own completion is none.</summary>
     public bool DecidesAttendance => Actor == Actors.Staff && To is PitchBookingStatus.Completed or PitchBookingStatus.NoShow;
 }

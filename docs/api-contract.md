@@ -550,7 +550,8 @@ type PanelCalendar = {
 };
 type BookingHistory = { at: string; from: PitchBookingStatus | null; to: PitchBookingStatus;
                         actor: 'customer' | 'staff' | 'system'; actorName: string | null;
-                        reason: string | null }[];
+                        reason: string | null;
+                        event: 'paid' | 'contactCorrected' | 'changeAccepted' | null }[];
 type PanelBooking = PanelBookingEvent & {
   pitch: { id: string; name: Localized; facility: Localized }; timeZone: string;
   pricing: Pricing; players: number | null; payment: PaymentInfo | null;
@@ -591,9 +592,14 @@ Attendance (`complete`, `no-show`) is recorded once by a member of staff, from t
 confirmed booking until 24 hours after its end, and never touches the payment. A booking that
 became `completed` by itself at its end still counts as not recorded: `no-show` turns it into
 `noShow`, `complete` keeps it `completed` as the decision of staff. `attendanceOpenUntil` is
-the only thing a client needs to look at to offer the two. In `history`, a row whose `from`
-equals its `to` is a move when both are `confirmed`, and attendance confirmed by staff when
-both are `completed`.
+the only thing a client needs to look at to offer the two.
+
+In `history`, a row with an `event` tells something that changed no status: money taken at the
+desk later on (`paid`), a corrected contact (`contactCorrected`, without any values) or the
+customer agreeing to a time staff had moved the booking to (`changeAccepted`). Its `from` and
+`to` are the status of that moment. Any other row whose `from` equals its `to` is a move when
+both are `confirmed`, and attendance confirmed by staff when both are `completed`. The first two
+events come from the audit log and stay as long as its entries do.
 
 Data rights at the desk, for people who booked without an account or have lost their session.
 `PATCH …/contact` corrects the name and phone of this one booking, whatever its status; the

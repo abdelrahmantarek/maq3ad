@@ -163,9 +163,12 @@ export const mock: BookingsApi = {
     ),
 
   markPaid: (id, version) =>
-    transition(id, version, 'pitchBooking.markPaid', (b) => {
+    transition(id, version, 'pitchBooking.markPaid', (b, _db, actor) => {
       if (!['confirmed', 'completed'].includes(b.status) || b.payment?.status === 'succeeded') fail(409, 'already_paid')
-      return { payment: payment(b.id, b.pricing.totalMinor, 'succeeded', 'onSite') }
+      return {
+        payment: payment(b.id, b.pricing.totalMinor, 'succeeded', 'onSite'),
+        history: [...b.history, { ...staffStep(actor, b.status, b.status), event: 'paid' }],
+      }
     }),
 
   complete: (id, version) => attended(id, version, 'completed', 'pitchBooking.complete'),
@@ -181,11 +184,14 @@ export const mock: BookingsApi = {
     }),
 
   correctContact: (id, { version, ...contact }) =>
-    transition(id, version, 'pitchBooking.correctContact', (b) => {
+    transition(id, version, 'pitchBooking.correctContact', (b, _db, actor) => {
       const errors = contactProblems(contact)
       if (errors.length > 0) fail(400, 'validation_failed', undefined, errors)
       if (!b.person) return fail(409, 'contact_erased')
-      return { person: { ...b.person, name: contact.name.trim(), phone: contact.phone } }
+      return {
+        person: { ...b.person, name: contact.name.trim(), phone: contact.phone },
+        history: [...b.history, { ...staffStep(actor, b.status, b.status), event: 'contactCorrected' }],
+      }
     }),
 
   eraseContact: (id, reason) =>

@@ -1,4 +1,4 @@
-import { expect, test } from './support'
+import { expect, NOW, test } from './support'
 
 test('bookings are filtered in the address and searched without it', async ({ page, panel, t }) => {
   await panel.signIn('staff', '/bookings')
@@ -80,4 +80,37 @@ test('the riyal sign stands on the left of every amount and is read out as a wor
     expect(left).toBe(true)
     expect(text).toMatch(new RegExp(`^[\\d٠-٩.,٫٬]+ ${t.money.currency}$`))
   }
+})
+
+test('the history of a booking tells what changed no status', async ({ page, panel, t }) => {
+  await panel.signIn('staff', '/bookings')
+  const { bookings } = await panel.read()
+  const booking = bookings.find((b) => b.status === 'confirmed' && b.start > Date.parse(NOW) + 3_600_000 && b.contact === 'guest' && !b.paid)!
+  await panel.go(`/bookings?open=${booking.id}`)
+  const details = panel.dialog(t.bookings.panel.title)
+  const history = details.locator('section').filter({ has: page.getByRole('heading', { name: t.history }) })
+  await expect(history.locator('li').first()).toBeVisible()
+  const steps = await history.locator('li').count()
+
+  await panel.button(t.contact.correct, details).click()
+  const form = panel.dialog(t.contact.correct)
+  await form.getByLabel(t.contact.name, { exact: true }).fill('Nadia Example')
+  await form.getByLabel(t.contact.phone, { exact: true }).fill('+201000004321')
+  await panel.button(t.contact.submit, form).click()
+  await expect(form).toHaveCount(0)
+  await panel.button(t.bookings.actions.markPaid, details).click()
+  await panel.button(t.bookings.paid.submit, panel.dialog(t.bookings.paid.title)).click()
+  await panel.toast(t.bookings.paid.done)
+  await page.evaluate((id) => window.__mqMock!.acceptChange(id), booking.id)
+  await panel.go('/bookings')
+  await expect(details).toHaveCount(0)
+  await panel.go(`/bookings?open=${booking.id}`)
+
+  const { events } = t.bookings.panel
+  await expect(history.locator('li')).toHaveCount(steps + 3)
+  // Newest first, and never which name or number it was.
+  for (const [i, text] of [events.changeAccepted, events.paid, events.contactCorrected].entries()) {
+    await expect(history.locator('li').nth(i)).toContainText(text)
+  }
+  await expect(history).not.toContainText('Nadia')
 })

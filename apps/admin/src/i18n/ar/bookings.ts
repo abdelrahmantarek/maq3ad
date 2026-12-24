@@ -28,6 +28,7 @@ export const bookings = {
     attendBy: 'سجّل الحضور أو الغياب حتى {time}. إن لم يُسجَّل بقي الحجز مكتملًا.',
     openInCalendar: 'فتح في الكاليندر',
     moved: 'نُقل الموعد',
+    events: { paid: 'سُجّل الدفع', contactCorrected: 'صُحّحت بيانات التواصل', changeAccepted: 'قبل العميل الموعد الجديد' },
     refunded: 'أُعيد للعميل {amount}',
   },
   actions: {

@@ -30,6 +30,7 @@ export const bookings: typeof ar = {
     attendBy: 'Record whether they came until {time}. Left alone, the booking counts as completed.',
     openInCalendar: 'Open in the calendar',
     moved: 'Time changed',
+    events: { paid: 'Payment recorded', contactCorrected: 'Contact corrected', changeAccepted: 'Customer accepted the new time' },
     refunded: '{amount} refunded to the customer',
   },
   actions: {

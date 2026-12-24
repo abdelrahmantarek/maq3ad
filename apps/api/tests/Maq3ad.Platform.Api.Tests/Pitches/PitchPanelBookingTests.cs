@@ -105,6 +105,42 @@ public sealed class PitchPanelBookingTests(TestApp app) : PitchTest(app), IClass
     }
 
     [Fact]
+    public async Task The_history_tells_what_changed_no_status_and_nothing_personal()
+    {
+        var (staff, guest) = (await App.StaffAsync(StaffRoles.Staff), await App.GuestAsync());
+        var made = await staff.PostAsync("pitch-bookings", ManualBody(await PitchAsync(), Ten));
+        made.Expect(201);
+        var path = $"pitch-bookings/{made.Text("id")}";
+        App.Clock.Advance(TimeSpan.FromMinutes(1));
+        var corrected = await staff.PatchAsync(
+            $"{path}/contact", new { name = "Nadia Example", phone = "+447700900333", version = made.Number("version") });
+        corrected.Expect(200);
+        App.Clock.Advance(TimeSpan.FromMinutes(1));
+        var paid = await staff.PostAsync($"{path}/mark-paid", new { version = corrected.Number("version") });
+        paid.Expect(200);
+
+        Assert.Equal(
+            ["confirmed - staff Test staff", "confirmed contactCorrected staff Test staff", "confirmed paid staff Test staff"], Told(paid));
+        Assert.DoesNotContain("Nadia", paid.At("history").GetRawText());
+        Assert.InRange(paid.At("history")[2].At("at").GetDateTimeOffset(), App.Now.AddSeconds(-30), App.Now);
+
+        var booking = await ConfirmAsync(guest, await PitchAsync(), Ten);
+        (await staff.PostAsync($"pitch-bookings/{booking.Id}/move", MoveBody(Ten.AddHours(1), booking.Version))).Expect(200);
+        (await guest.PostAsync($"pitch-bookings/{booking.Id}/accept-change", new { requestId = Id() })).Expect(200);
+        var seen = await staff.GetAsync($"pitch-bookings/{booking.Id}");
+        Assert.Equal(["confirmed - staff Test staff", "confirmed changeAccepted customer "], Told(seen).TakeLast(2));
+        Assert.Equal(["confirmed > confirmed by staff", "confirmed > confirmed by customer"], Steps(seen).TakeLast(2));
+
+        // A new time the customer picks is a move of their own and no answer.
+        (await guest.PostAsync($"pitch-bookings/{booking.Id}/reschedule",
+            new { startsAt = Ten.AddHours(3), version = seen.Number("version"), requestId = Id() })).Expect(200);
+        Assert.Equal("confirmed - customer ", Told(await staff.GetAsync($"pitch-bookings/{booking.Id}")).Last());
+
+        static List<string> Told(ApiResponse response) => [.. response.At("history").EnumerateArray().Select(row =>
+            $"{row.At("to").GetString()} {row.At("event").GetString() ?? "-"} {row.At("actor").GetString()} {row.At("actorName").GetString()}")];
+    }
+
+    [Fact]
     public async Task A_customer_who_was_moved_may_cancel_after_the_deadline_until_they_accept()
     {
         var pitch = await PitchAsync();
