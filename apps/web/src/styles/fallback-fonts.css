@@ -5,8 +5,8 @@
  * whose fonts are missing is skipped.
  *
  * size-adjust is how wide something is in Alexandria divided by how wide it is in the device's
- * font, for each weight: the site's own words in src/i18n, the Arabic digits, and the space,
- * which are apart because their proportions differ from the letters'. ascent-override and
+ * font, for each weight: the site's own words in src/i18n, the digits, and the space, which are
+ * apart because their proportions differ from the letters'. ascent-override and
  * descent-override are Alexandria's 0.968 and 0.251 divided by it. Measure again if the site's
  * font changes; e2e/core-font.spec.ts notices when they stop fitting.
  */
@@ -90,6 +90,18 @@
   size-adjust: 97.2%;
   ascent-override: 99.6%;
   descent-override: 25.8%;
+  line-gap-override: 0%;
+}
+
+/* The digits 0 to 9, after the letters they are otherwise drawn with. */
+@font-face {
+  font-family: "Alexandria Desktop";
+  font-weight: 400;
+  src: local("Arial"), local("ArialMT");
+  unicode-range: U+0030-0039;
+  size-adjust: 106.8%;
+  ascent-override: 90.6%;
+  descent-override: 23.5%;
   line-gap-override: 0%;
 }
 
@@ -214,5 +226,40 @@
   size-adjust: 108.4%;
   ascent-override: 89.3%;
   descent-override: 23.2%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Alexandria Android";
+  font-weight: 400;
+  src: local("Roboto"), local("Roboto-Regular");
+  unicode-range: U+0030-0039;
+  size-adjust: 105.8%;
+  ascent-override: 91.5%;
+  descent-override: 23.7%;
+  line-gap-override: 0%;
+}
+
+/*
+ * The scoreboard's figures (font-score) are all 0.498 of their size wide; Arial Bold's are 0.556
+ * and Roboto Bold's 0.575. Ascent and descent of Barlow Condensed are 1 and 0.2.
+ */
+@font-face {
+  font-family: "Score Desktop";
+  font-weight: 100 900;
+  src: local("Arial Bold"), local("Arial-BoldMT");
+  unicode-range: U+0020-007E, U+2013;
+  size-adjust: 89.6%;
+  ascent-override: 111.6%;
+  descent-override: 22.3%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Score Android";
+  font-weight: 100 900;
+  src: local("Roboto Bold"), local("Roboto-Bold");
+  unicode-range: U+0020-007E, U+2013;
+  size-adjust: 86.7%;
+  ascent-override: 115.3%;
+  descent-override: 23.1%;
   line-gap-override: 0%;
 }

@@ -1,0 +1,118 @@
+/*
+ * The shape of a ticket: a card in two parts with a line to tear along, and a half circle
+ * bitten out of each end of that line. The line is a real element between the two parts
+ * (components/ui/ticket.tsx), not a mask over the card: a mask would also cut the focus ring
+ * and the printed shadow, and the card's own ::before and ::after stay free for other use.
+ * The bites are drawn in the colour of what lies behind the ticket (--mq-behind).
+ */
+
+@utility cut-x {
+  position: relative;
+  flex: none;
+  align-self: stretch;
+  width: auto;
+  height: 1.5px;
+  padding: 0 calc(var(--mq-notch) + 0.375rem);
+  background: repeating-linear-gradient(to right, var(--mq-cut-dash, var(--mq-line-control)) 0 6px, transparent 6px 11px)
+    content-box;
+
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    width: calc(var(--mq-notch) + 1px);
+    height: calc(var(--mq-notch) * 2);
+    translate: 0 -50%;
+    border: solid var(--mq-cut-edge, var(--mq-line));
+    background: var(--mq-behind);
+  }
+
+  &::before {
+    inset: 50% auto auto -1px;
+    border-width: 1px 1px 1px 0;
+    border-radius: 0 var(--mq-notch) var(--mq-notch) 0;
+  }
+
+  &::after {
+    inset: 50% -1px auto auto;
+    border-width: 1px 0 1px 1px;
+    border-radius: var(--mq-notch) 0 0 var(--mq-notch);
+  }
+}
+
+/* The same line standing up, for a ticket that lies on its side: `cut-x lg:cut-y`. */
+@utility cut-y {
+  position: relative;
+  flex: none;
+  align-self: stretch;
+  width: 1.5px;
+  height: auto;
+  padding: calc(var(--mq-notch) + 0.375rem) 0;
+  background: repeating-linear-gradient(to bottom, var(--mq-cut-dash, var(--mq-line-control)) 0 6px, transparent 6px 11px)
+    content-box;
+
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    width: calc(var(--mq-notch) * 2);
+    height: calc(var(--mq-notch) + 1px);
+    translate: -50% 0;
+    border: solid var(--mq-cut-edge, var(--mq-line));
+    background: var(--mq-behind);
+  }
+
+  &::before {
+    inset: -1px auto auto 50%;
+    border-width: 0 1px 1px;
+    border-radius: 0 0 var(--mq-notch) var(--mq-notch);
+  }
+
+  &::after {
+    inset: auto auto -1px 50%;
+    border-width: 1px 1px 0;
+    border-radius: var(--mq-notch) var(--mq-notch) 0 0;
+  }
+}
+
+/* Small bites along the two sides, or along the top: the edge of a sheet of tickets. */
+@utility scallop-x {
+  position: relative;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0 -1px;
+    pointer-events: none;
+    background-image:
+      radial-gradient(circle at 0 50%, var(--mq-behind) 0.25rem, transparent 0.28rem),
+      radial-gradient(circle at 100% 50%, var(--mq-behind) 0.25rem, transparent 0.28rem);
+    background-position:
+      left top,
+      right top;
+    background-repeat: no-repeat round;
+    background-size: 0.375rem 0.875rem;
+  }
+}
+
+@utility scallop-t {
+  position: relative;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -1px 0 auto;
+    height: 0.5rem;
+    pointer-events: none;
+    background: radial-gradient(circle at 50% 0, var(--mq-behind) 0.34rem, transparent 0.38rem) top / 1.125rem 100% round
+      no-repeat;
+  }
+}
+
+/* A block of green: what the keyboard is on is ringed in white there. */
+@utility on-green {
+  --mq-focus: var(--mq-green-ink);
+
+  background-color: var(--mq-green);
+  color: var(--mq-green-ink);
+}

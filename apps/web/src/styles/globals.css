@@ -2,6 +2,7 @@
 @import "@maq3ad/controls/styles.css" layer(components);
 @import "./tokens.css";
 @import "./fallback-fonts.css";
+@import "./ticket.css";
 @import "./motion.css";
 
 @layer base {
@@ -62,13 +63,19 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--mq-accent-text);
+    outline: 2px solid var(--mq-focus);
     outline-offset: 2px;
   }
 
+  /* A field that is typed in is ringed in the colour of what to do next. */
+  :is(input:not([type="checkbox"], [type="radio"]), textarea):focus-visible {
+    outline-color: var(--mq-accent);
+    outline-offset: -1px;
+  }
+
   ::selection {
-    background: var(--mq-accent);
-    color: var(--mq-accent-ink);
+    background: var(--mq-green);
+    color: var(--mq-green-ink);
   }
 
   /* A modal dialog freezes the page behind it, and releases it however it closes. */
@@ -87,7 +94,7 @@
 
 /* An inline link inside running text. */
 @utility link {
-  color: var(--mq-accent-text);
+  color: var(--mq-green);
   text-decoration-line: underline;
   text-decoration-color: var(--mq-accent-line);
   text-underline-offset: 0.3em;
@@ -95,7 +102,7 @@
   transition: text-decoration-color var(--mq-fast) var(--mq-ease);
 
   &:hover {
-    text-decoration-color: currentColor;
+    text-decoration-color: var(--mq-accent-bright);
   }
 }
 
@@ -103,13 +110,6 @@
 @utility flip-rtl {
   &:dir(rtl) {
     scale: -1 1;
-  }
-}
-
-/* Room for text next to a picture: desktops, and phones on their side. */
-@custom-variant beside {
-  @media (width >= 64rem), (width >= 40rem) and (height < 26rem) {
-    @slot;
   }
 }
 
@@ -127,7 +127,7 @@
 
 /* --i is its turn among its neighbours: a row of them breathes as one wave. */
 @utility skeleton {
-  background: var(--mq-surface-2);
+  background: var(--mq-surface-3);
   animation: mq-pulse var(--mq-pulse) ease-in-out calc(var(--mq-step) * var(--i, 0)) infinite alternate;
 }
 
@@ -139,7 +139,7 @@
 
 @keyframes mq-pulse {
   to {
-    opacity: 0.45;
+    opacity: 0.5;
   }
 }
 
@@ -277,6 +277,16 @@ body:has([data-immersive]) {
   }
 }
 
+/*
+ * A bar with the page's action sits on the phone's navigation. The capsule then stops floating:
+ * the two are one white block, and nothing of the page shows between them.
+ */
+@media (width < 48rem) {
+  body:has(main .above-nav) [data-shell="bottom-nav"] {
+    background: var(--mq-bg-raised);
+  }
+}
+
 /* --------------------------------------------- the phone's bar and typing */
 
 /*
@@ -324,97 +334,59 @@ body:has(:read-write:focus:not([style*="display: none"] *)) [data-shell="bottom-
  * below the header, and what is scrolled or focused into view, has to clear both.
  */
 :root:has([data-pending-bar]):not(:has([data-immersive])) {
-  scroll-padding-block-start: calc(var(--mq-header-row) + var(--mq-pending-h) + 1rem);
+  scroll-padding-block-start: calc(var(--mq-header-row) + var(--mq-offline-h) + var(--mq-pending-h) + 1rem);
 
   & #main {
-    --mq-header-h: calc(var(--mq-header-row) + var(--mq-pending-h));
+    --mq-header-h: calc(var(--mq-header-row) + var(--mq-offline-h) + var(--mq-pending-h));
   }
+}
+
+/* No connection: one more row at the top of the header, above everything that sticks to it. */
+:root:has([data-offline-bar]) {
+  --mq-offline-h: 2.5rem;
 }
 
 /* --------------------------------------------------------- home page hero */
 
 /*
- * The picture is 8:7 and its lit seat sits at 50% 81%. The frame keeps that shape at every
- * size, so the glow stays on the seat; the art box crops the frame from the top.
+ * On a phone a ticket: the stadium above the tear line, the words below it. From tablets up the
+ * picture is the whole ticket and the words lie on it, over a shade dark enough for white text
+ * wherever the picture is bright.
  */
 .mq-hero-art {
-  position: relative;
   overflow: hidden;
-  height: min(87.5vw, 42svh);
-  mask-image: linear-gradient(to top, transparent, #000 13%);
+  /* Over the ticket's own border on three sides: the picture is its edge there. */
+  margin: -1px -1px 0;
+  aspect-ratio: 25 / 14;
+  background: var(--mq-green);
+  border-radius: var(--mq-radius-panel) var(--mq-radius-panel) 0 0;
 }
 
 .mq-hero-frame {
   position: absolute;
-  inset-inline: 0;
-  bottom: 0;
-  aspect-ratio: 8 / 7;
+  inset: 0;
 }
 
-.mq-hero-glow {
-  position: absolute;
-  left: 50%;
-  top: 80%;
-  width: 26%;
-  aspect-ratio: 1;
-  translate: -50% -50%;
-  background: radial-gradient(closest-side, rgb(45 212 191 / 0.5), rgb(20 184 166 / 0.14) 55%, transparent);
-  mix-blend-mode: screen;
-}
-
-/* The seat's light comes on once, after the floodlights: see styles/motion.css. */
-@keyframes mq-light {
-  from {
-    opacity: 0;
-    scale: 0.4;
-  }
-}
-
-/* Tablets held upright have the height to show the whole stadium. */
 @media (width >= 48rem) {
-  .mq-hero-art {
-    height: min(80vw, 58svh);
-  }
-}
-
-/* The `beside` layout: text on the reading side, the stadium fading in from behind it. */
-@media (width >= 64rem), (width >= 40rem) and (height < 26rem) {
   .mq-hero {
-    --fade: to right;
+    --mq-notch: 1rem;
 
-    min-height: min(clamp(33rem, 50vw, 43rem), max(17rem, 100svh - 6rem));
-
-    &:dir(rtl) {
-      --fade: to left;
-    }
+    min-height: clamp(18rem, 29.4vw, 22rem);
   }
 
   .mq-hero-art {
     position: absolute;
-    inset-block: 0;
-    inset-inline-end: max(0px, (100% - 96rem) / 2);
-    width: min(62vw, 60rem);
-    height: auto;
-    mask-image:
-      linear-gradient(to top, transparent, #000 13%, #000 90%, transparent),
-      linear-gradient(var(--fade), transparent, #000 42%);
-    mask-composite: intersect;
+    inset: 0;
+    margin: 0;
+    aspect-ratio: auto;
+    border-radius: var(--mq-radius-panel);
   }
-}
 
-/* A phone on its side: a narrower picture, so the text stays clear of the pitch. */
-@media (width >= 40rem) and (height < 26rem) {
-  .mq-hero-art {
-    width: 52vw;
-  }
-}
-
-/* Wider than the picture's column: it fades out on the far side too. */
-@media (width >= 96rem) {
-  .mq-hero-art {
-    mask-image:
-      linear-gradient(to top, transparent, #000 13%, #000 90%, transparent),
-      linear-gradient(var(--fade), transparent, #000 42%, #000 82%, transparent);
+  .mq-hero-frame::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--mq-hero-shade);
   }
 }
 

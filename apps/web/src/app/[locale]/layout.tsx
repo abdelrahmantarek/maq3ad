@@ -6,7 +6,7 @@ import { Footer } from "@/components/shell/footer";
 import { BottomNav, Header } from "@/components/shell/header";
 import { Toaster } from "@/components/ui/toast";
 import { dirOf, getDictionary, isLocale, locales } from "@/i18n";
-import { alexandria } from "@/lib/fonts";
+import { fontVariables } from "@/lib/fonts";
 import { MessagesProvider } from "@/lib/messages";
 import { SessionProvider } from "@/lib/session";
 import { siteUrl } from "@/lib/site";
@@ -20,8 +20,8 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#05080f",
-  colorScheme: "dark",
+  themeColor: "#f5f2eb",
+  colorScheme: "light",
 };
 
 export async function generateMetadata({ params }: LayoutProps<"/[locale]">): Promise<Metadata> {
@@ -43,7 +43,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[lo
   if (!isLocale(locale)) notFound();
   const { common } = await getDictionary(locale);
   return (
-    <html lang={locale} dir={dirOf(locale)} className={alexandria.variable}>
+    <html lang={locale} dir={dirOf(locale)} className={fontVariables}>
       <body>
         <MessagesProvider locale={locale} messages={{ common }}>
           <SessionProvider>

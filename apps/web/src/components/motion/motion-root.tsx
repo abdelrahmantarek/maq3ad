@@ -38,8 +38,7 @@ const turnOf = (element: Element) => {
 
 /**
  * The site's only motion script. It adds what CSS cannot do alone: holding what starts below
- * the screen (`data-reveal`) until it is scrolled to, and the light under a mouse
- * (`data-spot`). Pages are complete without it: nothing is hidden before it has run, no
+ * the screen (`data-reveal`) until it is scrolled to. Pages are complete without it: nothing is hidden before it has run, no
  * class or attribute is changed, and with reduced motion it does nothing at all.
  */
 export function MotionRoot() {
@@ -137,55 +136,11 @@ export function MotionRoot() {
     // Paper has no scroll position: print everything.
     window.addEventListener("beforeprint", () => [...held.keys()].forEach((anchor) => release(anchor, false)), { signal });
 
-    // ---- A light under the mouse, on whatever has data-spot.
-    let spotFrame = 0;
-    if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
-      let lit: HTMLElement | null = null;
-      let last: PointerEvent | null = null;
-      const dim = () => {
-        lit?.style.removeProperty("--so");
-        lit = null;
-      };
-      /** What the mouse is over: the lit thing itself, or the one inside what holds it. */
-      const under = (event: PointerEvent) => {
-        if (!(event.target instanceof Element)) return null;
-        const host = event.target.closest<HTMLElement>("[data-spot], [data-spot-within]");
-        if (!host || host.hasAttribute("data-spot")) return host;
-        return host.querySelector<HTMLElement>("[data-spot]");
-      };
-      const place = () => {
-        spotFrame = 0;
-        if (!last) return;
-        let target = under(last);
-        const box = target?.getBoundingClientRect();
-        const x = box ? last.clientX - box.left : -1;
-        const y = box ? last.clientY - box.top : -1;
-        if (!box || x < 0 || y < 0 || x > box.width || y > box.height) target = null;
-        if (lit !== target) dim();
-        if (!target) return;
-        target.style.setProperty("--sx", `${Math.round(x)}px`);
-        target.style.setProperty("--sy", `${Math.round(y)}px`);
-        target.style.setProperty("--so", "1");
-        lit = target;
-      };
-      document.addEventListener(
-        "pointermove",
-        (event) => {
-          if (event.pointerType !== "mouse") return;
-          last = event;
-          spotFrame ||= requestAnimationFrame(place);
-        },
-        { passive: true, signal },
-      );
-      document.documentElement.addEventListener("pointerleave", dim, { signal });
-    }
-
     return () => {
       stop.abort();
       added.disconnect();
       seen.disconnect();
       cancelAnimationFrame(frame);
-      cancelAnimationFrame(spotFrame);
       for (const list of held.values()) for (const animation of list) animation.cancel();
     };
   }, []);
