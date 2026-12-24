@@ -28,15 +28,64 @@ function inSequence(weekdays: number[]): Weekday[] {
   return start > 0 ? [...days.slice(start), ...days.slice(0, start)] : days;
 }
 
-/** Peak rules in display order, with "every day" and "all day" recognised. */
-export function describePeak(rules: PeakRule[]): PeakPeriod[] {
-  return rules.map((rule) => ({
-    everyDay: weekOrder.every((day) => rule.weekdays.includes(day)),
-    weekdays: inSequence(rule.weekdays),
-    allDay: rule.from === "00:00" && (rule.to === "24:00" || rule.to === "00:00"),
-    from: rule.from,
-    to: rule.to,
-  }));
+const day = 24 * 60;
+const minutesOf = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
+const timeOf = (minutes: number) =>
+  [Math.floor(minutes / 60), minutes % 60].map((part) => String(part).padStart(2, "0")).join(":");
+
+type Span = { from: number; to: number };
+
+/** When a pitch is open on a weekday, in minutes; the hours after midnight belong to the next day. */
+function openSpans(hours: OpeningHours[], weekday: number): Span[] {
+  const of = (which: number) => {
+    const entry = hours.find((item) => item.weekday === which);
+    if (!entry) return null;
+    const [from, closes] = [minutesOf(entry.opens), minutesOf(entry.closes)];
+    return { from, to: closes > from ? closes : day + closes };
+  };
+  const before = of((weekday + 6) % 7);
+  const own = of(weekday);
+  const spans = [
+    ...(before && before.to > day ? [{ from: 0, to: before.to - day }] : []),
+    ...(own ? [{ from: own.from, to: Math.min(own.to, day) }] : []),
+  ];
+  // A pitch that never closes is open in one stretch.
+  return spans.length === 2 && spans[0]!.to >= spans[1]!.from ? [{ from: 0, to: day }] : spans;
+}
+
+/**
+ * Peak rules in display order, kept to the hours the pitch is open: a rule may run to midnight
+ * on a pitch that closes at ten. "Every day" and "all day" are recognised, and what falls
+ * outside the opening hours altogether is left out.
+ */
+export function describePeak(rules: PeakRule[], hours: OpeningHours[]): PeakPeriod[] {
+  const openDays = weekOrder.filter((weekday) => openSpans(hours, weekday).length > 0);
+  return rules.flatMap((rule) => {
+    const ruled = { from: minutesOf(rule.from), to: minutesOf(rule.to) || day };
+    // Days whose peak is the same share a line.
+    const lines = new Map<string, { span: Span; allDay: boolean; weekdays: Weekday[] }>();
+    for (const weekday of openDays) {
+      if (!rule.weekdays.includes(weekday)) continue;
+      const open = openSpans(hours, weekday);
+      const peak = open
+        .map((span) => ({ from: Math.max(span.from, ruled.from), to: Math.min(span.to, ruled.to) }))
+        .filter((span) => span.from < span.to);
+      const allDay = open.every((span) => span.from >= ruled.from && span.to <= ruled.to);
+      for (const span of allDay ? [{ from: 0, to: day }] : peak) {
+        const key = `${allDay}:${span.from}:${span.to}`;
+        const line = lines.get(key);
+        if (line) line.weekdays.push(weekday);
+        else lines.set(key, { span, allDay, weekdays: [weekday] });
+      }
+    }
+    return [...lines.values()].map(({ span, allDay, weekdays }) => ({
+      everyDay: weekdays.length === openDays.length && weekOrder.every((weekday) => rule.weekdays.includes(weekday)),
+      weekdays: inSequence(weekdays),
+      allDay,
+      from: timeOf(span.from),
+      to: timeOf(span.to),
+    }));
+  });
 }
 
 /** A Sunday far from any clock change, used to format weekday names and wall-clock times. */
