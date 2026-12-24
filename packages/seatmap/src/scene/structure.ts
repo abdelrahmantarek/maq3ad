@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import type { BowlShape } from '../domain/shape';
-import { facadeTexture, goal, PITCH, pitchPlaneSize, pitchTexture } from './builders';
+import { PITCH, type BowlShape } from '../domain/shape';
+import { facadeTexture, goal, pitchPlaneSize, pitchTexture } from './builders';
 import { ellipseBand } from './curveBand';
 import { palette } from './palette';
 

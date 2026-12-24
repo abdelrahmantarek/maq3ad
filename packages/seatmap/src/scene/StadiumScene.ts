@@ -4,7 +4,7 @@ import { SEAT_FREE, SEAT_MINE, SEAT_SOLD, type Block, type Layout } from '../dom
 import { hash01 } from '../domain/rng';
 import type { BowlShape } from '../domain/shape';
 import { ledTexture, Scoreboard } from './builders';
-import { ellipseBand } from './curveBand';
+import { blockBand } from './curveBand';
 import { buildEnvironment } from './environment';
 import {
   BLOCK_LIMITS,
@@ -344,13 +344,12 @@ export class StadiumScene {
   }
 
   private buildBlockHits(): void {
-    const { a, b } = this.venue.bowl;
     for (const block of this.layout.blocks) {
-      const pad = 0.012;
-      const geo = ellipseBand(
-        a + block.innerOffset, b + block.innerOffset, block.yMin + 0.9,
-        a + block.outerOffset, b + block.outerOffset, block.yMax + 1.3,
-        block.t0 + pad, block.t1 - pad, 6,
+      const geo = blockBand(
+        block.at,
+        { offset: block.innerOffset, y: block.yMin + 0.9 },
+        { offset: block.outerOffset, y: block.yMax + 1.3 },
+        block.margin,
       );
       const mesh = new THREE.Mesh(
         geo,
