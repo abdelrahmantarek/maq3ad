@@ -17,6 +17,7 @@ export const errors: typeof ar = {
   invalid_slot_start: 'A booking has to begin when a slot begins.',
   too_many_slots: 'That is more hours than one booking may have.',
   pitch_inactive: 'This pitch is not taking bookings.',
+  pitch_has_bookings: 'The length of a slot cannot change while the pitch has a booking that has not ended.',
   booking_not_payable: 'A payment cannot be recorded for this booking as it stands.',
   booking_not_cancellable: 'This booking cannot be cancelled as it stands.',
   order_not_cancellable: 'This order cannot be cancelled as it stands.',

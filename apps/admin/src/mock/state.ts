@@ -30,7 +30,7 @@ export type StoredBooking = {
   version: number
 }
 
-export type StoredPitch = PitchSeed & { version: number }
+export type StoredPitch = PitchSeed & { slotMinutes: number; maxSlots: number; version: number }
 
 export type StoredMatch = {
   id: string

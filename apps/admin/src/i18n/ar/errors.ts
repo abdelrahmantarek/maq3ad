@@ -16,6 +16,7 @@ export const errors = {
   invalid_slot_start: 'يجب أن يبدأ الحجز مع بداية خانة.',
   too_many_slots: 'عدد الساعات أكبر من المسموح للحجز الواحد.',
   pitch_inactive: 'هذا الملعب موقوف عن الحجز.',
+  pitch_has_bookings: 'لا تتغير مدة الخانة ما دام على الملعب حجز لم ينتهِ.',
   booking_not_payable: 'لا يمكن تسجيل دفع لهذا الحجز في حالته الحالية.',
   booking_not_cancellable: 'لا يمكن إلغاء هذا الحجز في حالته الحالية.',
   order_not_cancellable: 'لا يمكن إلغاء هذا الطلب في حالته الحالية.',

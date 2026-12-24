@@ -1,8 +1,10 @@
 import type { SeatLine, Ticket } from '../features/orders/api/types'
+import type { Area, Facility } from '../features/pitches/api/types'
 import type { PaymentInfo, Pricing } from '../lib/contract'
 import { addDays, DEFAULT_ZONE, HOUR, localDate, localMinutes, MINUTE, toInstant, weekdayOf } from '../lib/time'
-import { competitions, pitchSeeds, samplePeople, seatCategories, teams } from './catalogue'
+import { areaSeeds, competitions, facilitySeeds, pitchSeeds, samplePeople, seatCategories, teams } from './catalogue'
 import { chance, hashOf, pick, reference, uuid } from './hash'
+import { MAX_SLOTS } from './limits'
 import { isPeak, priceOf, SLOT_MINUTES, spanNote, spanOf } from './rules'
 import type {
   Person,
@@ -17,6 +19,8 @@ import type {
 } from './state'
 
 export type Seed = {
+  areas: Area[]
+  facilities: Facility[]
   pitches: StoredPitch[]
   bookings: StoredBooking[]
   blocks: StoredBlock[]
@@ -438,7 +442,7 @@ function audit(now: number, team: StoredStaff[], list: StoredBooking[], buyers: 
 /** Everything the mock starts with. The same `now` and secrets always give the same data. */
 export function createSeed(now: number, secrets: string[]): Seed {
   const people = customers(now)
-  const pitches = pitchSeeds.map((p) => ({ ...p, version: 1 }))
+  const pitches = pitchSeeds.map((p) => ({ ...p, slotMinutes: SLOT_MINUTES, maxSlots: MAX_SLOTS, version: 1 }))
   const blocked = blocks(now, pitches)
   const settled = bookings(now, pitches, people, blocked)
   const open = unfinished(now, pitches, people, settled, blocked)
@@ -447,6 +451,8 @@ export function createSeed(now: number, secrets: string[]): Seed {
   const sold = orders(now, games, people)
   const team = staff(now, secrets)
   return {
+    areas: areaSeeds,
+    facilities: facilitySeeds,
     pitches,
     bookings: list,
     blocks: blocked,
