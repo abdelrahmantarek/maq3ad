@@ -206,6 +206,47 @@ test.describe("the phone field", () => {
     await expect(number).not.toHaveAttribute("aria-invalid", "true");
   });
 
+  test("a number left before the numbering plans arrive is still written properly", async ({ page }) => {
+    let arrive = () => {};
+    const waiting = new Promise<void>((resolve) => (arrive = resolve));
+    let held = 0;
+    await page.route("**/_next/static/**/*.js", async (route) => {
+      const response = await route.fetch();
+      if ((await response.text()).includes("country_calling_codes")) {
+        held += 1;
+        await waiting;
+      }
+      await route.fulfill({ response });
+    });
+    const { number } = await openPhone(page, "en");
+    // The home countries need no plans at all.
+    await number.fill("+966501234567");
+    await number.blur();
+    await expect(number).toHaveValue("050 123 4567");
+    // Any other country waits for them, unless somebody is typing.
+    await number.fill("+14165550123");
+    await number.blur();
+    await expect(number).toHaveValue("4165550123");
+    expect(held).toBeGreaterThan(0);
+    arrive();
+    await expect(number).toHaveValue("(416) 555-0123");
+    // The caret is where the box was left, at the end.
+    await number.focus();
+    await page.keyboard.press("Backspace");
+    await expect(number).toHaveValue("(416) 555-012");
+  });
+
+  test("a saved number reads the same before the field is touched and after", async ({ page }) => {
+    await seed(page, { user: { ...memberOf("ar"), phone: "+966551234567" }, config: { demo: false } });
+    await page.goto("/ar/account");
+    const number = page.locator("#main:visible .mqc-phone input");
+    await expect(number).toHaveValue("055 123 4567");
+    await number.focus();
+    await expect(number).toHaveValue("055 123 4567");
+    await number.blur();
+    await expect(number).toHaveValue("055 123 4567");
+  });
+
   test("a number that cannot be one is marked, until it is put right", async ({ page }) => {
     const { number } = await openPhone(page, "ar");
     await number.fill("050 123 45");
@@ -229,7 +270,7 @@ test.describe("the phone field", () => {
     await seed(page, { user: memberOf("en"), config: { demo: false } });
     await page.goto("/en/account");
     const number = page.locator("#main:visible .mqc-phone input");
-    await expect(number).toHaveValue("100 000 0000");
+    await expect(number).toHaveValue("010 00000000");
     for (const width of widths) {
       await page.setViewportSize({ width, height: 900 });
       expect(await number.evaluate(hidden), `at ${width}`).toBeLessThanOrEqual(0);

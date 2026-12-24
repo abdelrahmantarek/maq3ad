@@ -144,8 +144,9 @@ export function BookingArea({ pitch, children }: { pitch: PitchDetail; children:
 
   const longestDay = Math.max(...pitch.openingHours.map(({ opens, closes }) => hoursBetween(opens, closes)), 1);
 
+  // On a phone these are parts of the page's own column, for the bar at the end: see ActionBar.
   return (
-    <div className="grid gap-8 md:grid-cols-[minmax(0,1fr)_18rem] md:gap-x-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-x-10">
+    <div className="grid gap-8 max-md:contents md:grid-cols-[minmax(0,1fr)_18rem] md:gap-x-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-x-10">
       <section aria-labelledby="schedule-title" data-pitch={pitch.id} className="grid content-start gap-4">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4">
           <h2 id="schedule-title" ref={heading} tabIndex={-1} className="scroll-mt-24 text-2xl outline-none">

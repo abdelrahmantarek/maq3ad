@@ -11,6 +11,7 @@ import {
   phaseOf,
   splitUpcoming,
   summarize,
+  withCalledOff,
 } from "./agenda";
 import { fromPitchBooking, fromTicketOrder, inScope } from "./derive";
 
@@ -77,6 +78,28 @@ describe("schedule items from bookings", () => {
     expect(upcoming).toContain(cancelled);
     expect(inScope(items, "past", Date.parse(cancelled.endsAt))).toContain(cancelled);
     expect(splitUpcoming(upcoming, now).rest).not.toContain(cancelled);
+  });
+});
+
+describe("past and cancelled bookings", () => {
+  const past = inScope(items, "past", now);
+  const called = byCode("MQ-SMPL-AAA6");
+
+  it("have what staff cancelled from the moment they cancel it, once and in its place", () => {
+    expect(past).not.toContain(called);
+    const shown = withCalledOff(past, items, now);
+    expect(shown.filter((item) => item.id === called.id)).toEqual([called]);
+    expect(shown).toHaveLength(past.length + 1);
+    expect(shown.map((item) => item.startsAt)).toEqual([...shown.map((item) => item.startsAt)].sort().reverse());
+    // The server lists it here itself once its time is over.
+    const later = Date.parse(called.endsAt);
+    expect(withCalledOff(inScope(items, "past", later), items, later).filter((item) => item.id === called.id)).toHaveLength(1);
+  });
+
+  it("have nothing that will still take place, moved or not", () => {
+    const codes = withCalledOff([], items, now).map((item) => item.code);
+    expect(codes).toEqual([called.code]);
+    expect(splitUpcoming([called], now)).toEqual({ next: null, rest: [] });
   });
 });
 

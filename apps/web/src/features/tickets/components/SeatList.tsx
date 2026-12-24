@@ -116,178 +116,183 @@ export function SeatList({
   );
 
   return (
-    <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_23rem] lg:items-start">
-      <div className="grid gap-6">
-        <RadioGroup
-          label={t.category}
-          value={String(category)}
-          onChange={(value) => {
-            setCategory(Number(value));
-            setBlockIndex(null);
-            setRow(null);
-          }}
-          options={match.categories.map((item) => ({
-            value: String(item.id),
-            label: (
-              <span className="flex flex-wrap items-center gap-x-3">
-                <svg viewBox="0 0 12 12" aria-hidden="true" className="size-3.5 shrink-0">
-                  <rect width="12" height="12" rx="3" fill={item.color} />
-                </svg>
-                {item.name[locale]}
-                <Price minor={item.totalMinor} currency={match.currency} locale={locale} />
-              </span>
-            ),
-            hint: free(
-              layout.blocks
-                .filter((other) => other.category === item.id)
-                .reduce((sum, other) => sum + countFree(status, other.seatStart, other.seatCount), 0),
-            ),
-          }))}
-        />
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Select
-            label={t.block}
-            value={block ? String(block.index) : ""}
-            onChange={(event) => {
-              setBlockIndex(event.target.value ? Number(event.target.value) : null);
+    <>
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_23rem] lg:items-start">
+        <div className="grid gap-6">
+          <RadioGroup
+            label={t.category}
+            value={String(category)}
+            onChange={(value) => {
+              setCategory(Number(value));
+              setBlockIndex(null);
               setRow(null);
             }}
-          >
-            <option value="">{t.chooseBlock}</option>
-            {blocks.map((item) => {
-              const left = countFree(status, item.seatStart, item.seatCount);
-              return (
-                <option key={item.index} value={item.index} disabled={left === 0}>
-                  {fill("away" in item && item.away ? t.awayOption : t.blockOption, {
-                    block: blockText(item.label, locale),
-                    free: free(left),
-                  })}
-                </option>
-              );
-            })}
-          </Select>
-          <Select
-            label={t.row}
-            value={seats ? String(seats[0]) : ""}
-            disabled={!block}
-            onChange={(event) => setRow(event.target.value ? Number(event.target.value) : null)}
-          >
-            <option value="">{t.chooseRow}</option>
-            {block?.rows.map(([number, start, count]) => {
-              const left = countFree(status, start, count);
-              return (
-                <option key={number} value={number} disabled={left === 0}>
-                  {fill(t.rowOption, { row: formatNumber(number, locale), free: free(left) })}
-                </option>
-              );
-            })}
-          </Select>
-        </div>
+            options={match.categories.map((item) => ({
+              value: String(item.id),
+              label: (
+                <span className="flex flex-wrap items-center gap-x-3">
+                  <svg viewBox="0 0 12 12" aria-hidden="true" className="size-3.5 shrink-0">
+                    <rect width="12" height="12" rx="3" fill={item.color} />
+                  </svg>
+                  {item.name[locale]}
+                  <Price minor={item.totalMinor} currency={match.currency} locale={locale} />
+                </span>
+              ),
+              hint: free(
+                layout.blocks
+                  .filter((other) => other.category === item.id)
+                  .reduce((sum, other) => sum + countFree(status, other.seatStart, other.seatCount), 0),
+              ),
+            }))}
+          />
 
-        {block && seats ? (
-          <fieldset className="grid gap-3">
-            <legend className="mb-1 font-bold">
-              {fill(messages.blockRow, {
-                block: blockText(block.label, locale),
-                row: formatNumber(seats[0], locale),
-              })}
-            </legend>
-            <p role="status" className="text-sm text-muted">
-              {plural(locale, room - chosen.length, room === chosen.length ? { ...t.room, other: t.room.zero } : t.room)}
-            </p>
-            <ul className="grid grid-cols-[repeat(auto-fill,minmax(2.875rem,1fr))] gap-2">
-              {Array.from({ length: seats[2] }, (_, i) => {
-                const seat = seats[1] + i;
-                const held = basket.includes(seat);
-                const open = status[seat] === SEAT_FREE;
-                const on = chosen.includes(seat);
-                const state = held ? t.inBasket : status[seat] === SEAT_MINE ? t.yours : open ? "" : t.taken;
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Select
+              label={t.block}
+              value={block ? String(block.index) : ""}
+              onChange={(event) => {
+                setBlockIndex(event.target.value ? Number(event.target.value) : null);
+                setRow(null);
+              }}
+            >
+              <option value="">{t.chooseBlock}</option>
+              {blocks.map((item) => {
+                const left = countFree(status, item.seatStart, item.seatCount);
                 return (
-                  <li key={seat}>
-                    <SeatBox
-                      name={fill(state ? t.seatState : t.seat, { number: formatNumber(i + 1, locale), state })}
-                      number={formatNumber(i + 1, locale)}
-                      look={held ? "held" : on ? "picked" : open ? "free" : "taken"}
-                      disabled={!open || held || busy || (!on && chosen.length >= room)}
-                      onChange={() => {
-                        setPicked(on ? chosen.filter((other) => other !== seat) : [...chosen, seat]);
-                        if (!on) setLost([]);
-                      }}
-                    />
-                  </li>
+                  <option key={item.index} value={item.index} disabled={left === 0}>
+                    {fill("away" in item && item.away ? t.awayOption : t.blockOption, {
+                      block: blockText(item.label, locale),
+                      free: free(left),
+                    })}
+                  </option>
                 );
               })}
-            </ul>
-            <ul aria-hidden="true" className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-muted">
-              {(["free", "picked", "held", "taken"] as const).map((look) => (
-                <li key={look} className="flex items-center gap-2">
-                  <span className={cx("grid size-5 place-items-center rounded-xs", looks[look])}>
-                    {look === "held" ? <CheckIcon className="size-3" /> : look === "taken" ? <CloseIcon className="size-3" /> : null}
-                  </span>
-                  {{ free: t.legendFree, picked: t.legendPicked, held: t.legendHeld, taken: t.legendTaken }[look]}
-                </li>
-              ))}
-            </ul>
-          </fieldset>
-        ) : null}
-        <div className="max-w-112 max-lg:hidden">
-          {lostNotice}
-          {holdButton}
-        </div>
-      </div>
-
-      <aside aria-label={t.basket} className="grid gap-4 lg:sticky lg:top-[calc(var(--mq-header-h)+1.5rem)]">
-        <Card className="grid gap-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-lg">{t.basket}</h2>
-            {hold?.expiresAt ? (
-              <span className="inline-flex items-center gap-1.5 text-sm text-accent-text">
-                <ClockIcon className="size-4" />
-                <span className="sr-only">{messages.seats.heldFor}</span>
-                <Countdown key={hold.expiresAt} to={hold.expiresAt} announce />
-              </span>
-            ) : null}
+            </Select>
+            <Select
+              label={t.row}
+              value={seats ? String(seats[0]) : ""}
+              disabled={!block}
+              onChange={(event) => setRow(event.target.value ? Number(event.target.value) : null)}
+            >
+              <option value="">{t.chooseRow}</option>
+              {block?.rows.map(([number, start, count]) => {
+                const left = countFree(status, start, count);
+                return (
+                  <option key={number} value={number} disabled={left === 0}>
+                    {fill(t.rowOption, { row: formatNumber(number, locale), free: free(left) })}
+                  </option>
+                );
+              })}
+            </Select>
           </div>
-          {hold ? (
-            <>
-              <ul className="grid divide-y divide-line-soft">
-                {hold.seats.map((line) => {
-                  const name = nameOf(line.seat);
+
+          {block && seats ? (
+            <fieldset className="grid gap-3">
+              <legend className="mb-1 font-bold">
+                {fill(messages.blockRow, {
+                  block: blockText(block.label, locale),
+                  row: formatNumber(seats[0], locale),
+                })}
+              </legend>
+              <p role="status" className="text-sm text-muted">
+                {plural(locale, room - chosen.length, room === chosen.length ? { ...t.room, other: t.room.zero } : t.room)}
+              </p>
+              <ul className="grid grid-cols-[repeat(auto-fill,minmax(2.875rem,1fr))] gap-2">
+                {Array.from({ length: seats[2] }, (_, i) => {
+                  const seat = seats[1] + i;
+                  const held = basket.includes(seat);
+                  const open = status[seat] === SEAT_FREE;
+                  const on = chosen.includes(seat);
+                  const state = held ? t.inBasket : status[seat] === SEAT_MINE ? t.yours : open ? "" : t.taken;
                   return (
-                    <li key={line.seat} className="flex flex-wrap items-center justify-between gap-x-2 py-1">
-                      <span className="text-sm">{name}</span>
-                      <span className="ms-auto flex items-center gap-1 text-sm">
-                        <Price minor={line.totalMinor} currency={match.currency} locale={locale} />
-                        <IconButton
-                          label={fill(t.remove, { seat: name })}
-                          icon={<TrashIcon className="size-4" />}
-                          disabled={busy}
-                          onClick={() =>
-                            change(
-                              basket.filter((seat) => seat !== line.seat),
-                              t.removed,
-                            )
-                          }
-                        />
-                      </span>
+                    <li key={seat}>
+                      <SeatBox
+                        name={fill(state ? t.seatState : t.seat, { number: formatNumber(i + 1, locale), state })}
+                        number={formatNumber(i + 1, locale)}
+                        look={held ? "held" : on ? "picked" : open ? "free" : "taken"}
+                        disabled={!open || held || busy || (!on && chosen.length >= room)}
+                        onChange={() => {
+                          setPicked(on ? chosen.filter((other) => other !== seat) : [...chosen, seat]);
+                          if (!on) setLost([]);
+                        }}
+                      />
                     </li>
                   );
                 })}
               </ul>
-              <BasketTotal match={match} totalMinor={hold.pricing.totalMinor} />
-              <LinkButton href={checkoutHref} size="lg" block className="max-lg:hidden">
-                {t.checkout}
-              </LinkButton>
-            </>
-          ) : (
-            <p className="text-sm text-muted">{t.basketEmpty}</p>
-          )}
-        </Card>
-      </aside>
+              <ul aria-hidden="true" className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-muted">
+                {(["free", "picked", "held", "taken"] as const).map((look) => (
+                  <li key={look} className="flex items-center gap-2">
+                    <span className={cx("grid size-5 place-items-center rounded-xs", looks[look])}>
+                      {look === "held" ? <CheckIcon className="size-3" /> : look === "taken" ? <CloseIcon className="size-3" /> : null}
+                    </span>
+                    {{ free: t.legendFree, picked: t.legendPicked, held: t.legendHeld, taken: t.legendTaken }[look]}
+                  </li>
+                ))}
+              </ul>
+            </fieldset>
+          ) : null}
+          <div className="max-w-112 max-lg:hidden">
+            {lostNotice}
+            {holdButton}
+          </div>
+        </div>
 
-      {/* On phones the next step stays under the thumb: keep what is ticked, or go on. */}
-      <div className="above-nav sticky z-20 -mx-(--mq-gutter) border-t border-line bg-bg-raised px-(--mq-gutter) py-3 lg:hidden">
+        <aside aria-label={t.basket} className="grid gap-4 lg:sticky lg:top-[calc(var(--mq-header-h)+1.5rem)]">
+          <Card className="grid gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-lg">{t.basket}</h2>
+              {hold?.expiresAt ? (
+                <span className="inline-flex items-center gap-1.5 text-sm text-accent-text">
+                  <ClockIcon className="size-4" />
+                  <span className="sr-only">{messages.seats.heldFor}</span>
+                  <Countdown key={hold.expiresAt} to={hold.expiresAt} announce />
+                </span>
+              ) : null}
+            </div>
+            {hold ? (
+              <>
+                <ul className="grid divide-y divide-line-soft">
+                  {hold.seats.map((line) => {
+                    const name = nameOf(line.seat);
+                    return (
+                      <li key={line.seat} className="flex flex-wrap items-center justify-between gap-x-2 py-1">
+                        <span className="text-sm">{name}</span>
+                        <span className="ms-auto flex items-center gap-1 text-sm">
+                          <Price minor={line.totalMinor} currency={match.currency} locale={locale} />
+                          <IconButton
+                            label={fill(t.remove, { seat: name })}
+                            icon={<TrashIcon className="size-4" />}
+                            disabled={busy}
+                            onClick={() =>
+                              change(
+                                basket.filter((seat) => seat !== line.seat),
+                                t.removed,
+                              )
+                            }
+                          />
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+                <BasketTotal match={match} totalMinor={hold.pricing.totalMinor} />
+                <LinkButton href={checkoutHref} size="lg" block className="max-lg:hidden">
+                  {t.checkout}
+                </LinkButton>
+              </>
+            ) : (
+              <p className="text-sm text-muted">{t.basketEmpty}</p>
+            )}
+          </Card>
+        </aside>
+      </div>
+
+      {/*
+        On phones the next step stays under the thumb: keep what is ticked, or go on. It is a
+        child of the page itself, so that it can stick there from the top of the page on.
+      */}
+      <div className="above-nav sticky z-20 -mx-(--mq-gutter) mt-8 border-t border-line bg-bg-raised px-(--mq-gutter) py-3 lg:hidden">
         {lostNotice}
         {hold && chosen.length === 0 ? (
           <LinkButton href={checkoutHref} size="lg" block>
@@ -297,7 +302,7 @@ export function SeatList({
           holdButton
         )}
       </div>
-    </div>
+    </>
   );
 }
 

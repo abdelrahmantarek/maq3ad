@@ -1,4 +1,13 @@
+import { checkoutPath } from "@/features/pitches/domain/booking";
 import type { ScheduleItem } from "../api/types";
+
+/**
+ * Where an unpaid booking is finished. A pitch has a page for that; the page of the booking
+ * itself would only ask for the same press again.
+ */
+export function completePath(item: Pick<ScheduleItem, "kind" | "id" | "path">): string {
+  return item.kind === "pitch" ? checkoutPath(item.id) : item.path;
+}
 
 /**
  * Whether the open page already counts down for one of these bookings, so that a reminder on

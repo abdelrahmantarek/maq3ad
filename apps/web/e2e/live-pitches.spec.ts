@@ -90,7 +90,7 @@ test("on a phone the payment is on screen at once, and a second booking knows wh
 
   await holdHours(page, "ar");
   await expect(name).toHaveValue(typed ? "زائر تجريبي" : /.+/);
-  await expect(seen(page, "input[name=phone]")).toHaveValue(typed ? "100 000 0000" : /.+/);
+  await expect(seen(page, "input[name=phone]")).toHaveValue(typed ? "010 00000000" : /.+/);
 });
 
 test("an hour taken by somebody else in the meantime is refused, and the hours are read again", async ({

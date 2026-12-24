@@ -14,6 +14,7 @@ import { useLocale, useMessages } from "@/lib/messages";
 import { localePath } from "@/lib/routes";
 import type { ScheduleItem } from "../../api";
 import { dayOf, isPending, phaseOf } from "../../domain/agenda";
+import { completePath } from "../../domain/pending-bar";
 import { CalendarChoices } from "../AddToCalendar";
 import { ItemStatus, KindBadge, TimeRange, useQuantityText } from "../item-parts";
 
@@ -47,7 +48,7 @@ export function ItemPanel({
       title={shown ? pick(shown.title, locale) : t.calendar.details}
       footer={
         shown ? (
-          <LinkButton href={localePath(locale, shown.path)} className="flex-1">
+          <LinkButton href={localePath(locale, pending ? completePath(shown) : shown.path)} className="flex-1">
             {pending ? t.item.complete : t.item.open}
           </LinkButton>
         ) : undefined
@@ -103,10 +104,12 @@ function Details({ item, now, pending }: { item: ScheduleItem; now: number; pend
           <span className="block text-sm text-muted">{pick(item.place.city, locale)}</span>
         </Fact>
         <Fact term={t.item.quantity}>{quantity(item)}</Fact>
-        <Fact term={t.item.total}>
-          <Price minor={item.totalMinor} currency={item.currency} locale={locale} className="font-bold" />{" "}
-          <span className="text-sm text-muted">{t.item.totalNote}</span>
-        </Fact>
+        {item.status === "expired" ? null : (
+          <Fact term={t.item.total}>
+            <Price minor={item.totalMinor} currency={item.currency} locale={locale} className="font-bold" />{" "}
+            <span className="text-sm text-muted">{t.item.totalNote}</span>
+          </Fact>
+        )}
         {/* A basket of seats gets its reference when it becomes an order. */}
         {item.code ? (
           <Fact term={t.item.code}>

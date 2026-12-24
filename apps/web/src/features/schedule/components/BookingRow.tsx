@@ -77,8 +77,15 @@ export function BookingRow({
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 sm:grid sm:content-between sm:justify-items-end sm:text-end">
             <ItemStatus item={item} now={now} />
             <p className="text-sm text-muted">
-              {quantity(item)} · <Price minor={item.totalMinor} currency={item.currency} locale={locale} className="font-bold text-text" />
-              <span className="sr-only"> {t.item.totalNote}</span>
+              {quantity(item)}
+              {/* An amount beside a hold that was never completed would read as money paid. */}
+              {item.status === "expired" ? null : (
+                <>
+                  {" · "}
+                  <Price minor={item.totalMinor} currency={item.currency} locale={locale} className="font-bold text-text" />
+                  <span className="sr-only"> {t.item.totalNote}</span>
+                </>
+              )}
             </p>
           </div>
         </div>

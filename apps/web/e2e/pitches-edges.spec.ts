@@ -22,6 +22,8 @@ import {
   toPayment,
   words,
 } from "./pitches-helpers";
+import en from "../src/i18n/en/common";
+import { seed } from "./account-support";
 import { choose as chooseOption, nativeOf } from "./select";
 import type { Page } from "@playwright/test";
 
@@ -226,6 +228,28 @@ test.describe("checkout", () => {
     expect((await stored(page))[0]).toMatchObject({ status: "confirmed", payment: { attempts: 2, status: "succeeded" } });
   });
 
+  test("everything missing at the checkout is said at once, with the focus on the first", async ({ page }) => {
+    await seed(page, { user: null, config: { demo: false } });
+    await openPitch(page, "en");
+    await hold(page, "en");
+    await seen(page, "textarea[name=note]").fill("x".repeat(201));
+    await page.getByRole("button", { name: words.en.toPayment }).click();
+    const main = page.locator("#main:visible");
+    for (const text of [en.contact.nameRequired, en.contact.phoneRequired, en.consent.termsRequired]) {
+      await expect(main.getByText(text)).toBeVisible();
+    }
+    await expect(main.locator("input[name=name]")).toBeFocused();
+
+    await main.locator("input[name=name]").fill("Demo Visitor");
+    await main.locator("input[type=tel]").fill("050 123 4567");
+    await page.getByRole("button", { name: words.en.toPayment }).click();
+    await expect(seen(page, "textarea[name=note]")).toBeFocused();
+    await seen(page, "textarea[name=note]").fill("");
+    await page.getByRole("button", { name: words.en.toPayment }).click();
+    await expect(seen(page, "input[name=terms]")).toBeFocused();
+    expect((await stored(page))[0]?.status).toBe("held");
+  });
+
   test("the note is limited to 200 characters and says so", async ({ page }) => {
     await openPitch(page, "en");
     await hold(page, "en");
@@ -255,6 +279,19 @@ test.describe("checkout", () => {
     await expect(ended).toBeFocused();
     await expect(ended).toBeInViewport();
     expect(await live(page)).toHaveLength(0);
+
+    // It was never a booking: neither its page nor the list calls it one, or shows an amount.
+    const { id } = (await stored(page))[0]!;
+    const main = page.locator("#main:visible");
+    await page.goto(`/ar/bookings/pitches/${id}`);
+    await expect(main.getByText("لم يكتمل", { exact: true })).toBeVisible();
+    await expect(main.getByRole("heading", { level: 1, name: "لم يكتمل هذا الحجز" })).toBeVisible();
+    await expect(main.getByText("ريال سعودي")).toHaveCount(0);
+    await page.goto("/ar/bookings?tab=past");
+    const row = main.getByRole("article");
+    await expect(row).toContainText("لم يكتمل");
+    await expect(row).not.toContainText("ملغى");
+    await expect(row.getByText("ريال سعودي")).toHaveCount(0);
   });
 
   test("the time runs out behind the open question: the question goes with it", async ({ page }) => {

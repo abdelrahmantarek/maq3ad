@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { LinkButton } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -25,28 +25,43 @@ import { PasswordForm } from "./PasswordForm";
 import { SignOut } from "./SignOut";
 
 export function AccountView() {
-  const locale = useLocale();
-  const t = useMessages("account").remove;
   const [deleted, setDeleted] = useState(false);
   useLayoutEffect(() => () => setDeleted(false), []);
 
-  if (deleted) {
-    return (
-      <div role="status">
-        <EmptyState
-          icon={<CheckIcon />}
-          title={t.doneTitle}
-          action={<LinkButton href={localePath(locale)}>{t.home}</LinkButton>}
-        >
-          {t.doneBody}
-        </EmptyState>
-      </div>
-    );
-  }
+  if (deleted) return <Deleted />;
   return (
     <SessionGate loading={<AccountSkeleton />} none={<NothingStored />}>
       <Sections onDeleted={() => setDeleted(true)} />
     </SessionGate>
+  );
+}
+
+/**
+ * All that is left after deleting. The button for it is at the end of a long page: without a
+ * move to the top the visitor would be looking at the footer, unsure whether it happened.
+ */
+function Deleted() {
+  const locale = useLocale();
+  const t = useMessages("account").remove;
+  const message = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const title = message.current?.querySelector<HTMLElement>("h2");
+    if (title) {
+      title.tabIndex = -1;
+      title.focus({ preventScroll: true });
+    }
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, []);
+  return (
+    <div ref={message} role="status">
+      <EmptyState
+        icon={<CheckIcon />}
+        title={t.doneTitle}
+        action={<LinkButton href={localePath(locale)}>{t.home}</LinkButton>}
+      >
+        {t.doneBody}
+      </EmptyState>
+    </div>
   );
 }
 

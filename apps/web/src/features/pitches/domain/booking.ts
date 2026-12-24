@@ -25,6 +25,14 @@ export function unpaidDeadline(booking: PitchBooking): string | null {
   return null;
 }
 
+/**
+ * A hold that ended before it became a booking: its time ran out, or it was given up. One that
+ * staff ended is a cancellation like any other, with a notice that says so.
+ */
+export function neverConfirmed(booking: Pick<PitchBooking, "status" | "confirmedAt" | "changeNotice">): boolean {
+  return booking.confirmedAt === null && booking.changeNotice === null && checkoutStep(booking.status) === "ended";
+}
+
 /** The unpaid booking of a pitch that can still be finished, if the customer has one. */
 export function openBookingOf(bookings: PitchBooking[], pitchId: string, now: number): PitchBooking | null {
   return (

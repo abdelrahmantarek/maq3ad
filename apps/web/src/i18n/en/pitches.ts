@@ -143,7 +143,7 @@ const pitches: typeof ar = {
 
   summary: {
     title: "Your booking",
-    empty: "Tap the hour you want to start, then choose how long, or tap the next hour.",
+    empty: "Pick the hour you want to start, then choose how long, or pick the next hour.",
     duration: "Duration in hours",
     durationUnavailable: "The following hours are not available",
     period: "{from} to {to}",
@@ -230,6 +230,8 @@ const pitches: typeof ar = {
     cancelledTitle: "This booking was cancelled",
     cancelledRefund: "The whole amount was refunded: {total} (demo).",
     cancelledFree: "Nothing was charged.",
+    incompleteTitle: "This booking was not completed",
+    incompleteText: "It was given up before it was confirmed, so the hours are available again and nothing was charged.",
     expiredTitle: "This booking ran out of time",
     expiredText: "It was not completed in time, so the hours are available again and nothing was charged.",
     heldTitle: "Finish your booking",
