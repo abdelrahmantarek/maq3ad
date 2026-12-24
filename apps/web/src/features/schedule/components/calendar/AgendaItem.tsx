@@ -42,7 +42,7 @@ export function AgendaItem({
         "relative grid gap-x-3 gap-y-1 border bg-surface press-card",
         compact
           ? "rounded-control p-2.5"
-          : "grid-cols-[4.25rem_minmax(0,1fr)] rounded-card p-3 shadow-raised md:grid-cols-[4.75rem_minmax(0,1fr)] md:p-4",
+          : "grid-cols-[3.5rem_minmax(0,1fr)] rounded-card p-3 shadow-raised md:grid-cols-[4.75rem_minmax(0,1fr)] md:p-4",
         countdown || phase === "ongoing" ? "border-line-strong" : "border-line",
       )}
     >
@@ -57,9 +57,9 @@ export function AgendaItem({
       </span>
       <span className="grid min-w-0 content-start gap-1">
         {compact ? <Emblem item={item} size="sm" muted={over} /> : null}
-        <span className={cx("flex items-start gap-2 font-bold", compact && "text-sm", over && "text-muted", phase === "void" && "line-through")}>
+        <span className={cx("flex flex-wrap items-start gap-x-2 gap-y-1 font-bold", compact && "text-sm", over && "text-muted", phase === "void" && "line-through")}>
           {compact ? null : <Emblem item={item} size="sm" muted={over} />}
-          <span className="min-w-0">
+          <span className="min-w-0 flex-1 basis-24">
             <span className="sr-only">{t.item[item.kind]}: </span>
             {textOf(item.title, locale)}
           </span>

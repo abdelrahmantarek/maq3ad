@@ -52,7 +52,7 @@ export function NextUpCard({
       </div>
       <TicketCut />
       <ItemFoot item={item}>
-        <div className="flex w-full flex-wrap gap-2 md:ms-4 md:w-auto md:gap-2.5">
+        <div className="flex w-full flex-wrap gap-2 md:w-auto md:gap-2.5">
           <LinkButton href={localePath(locale, item.path)} className="flex-1 whitespace-nowrap">
             {t.bookings.next.details}
           </LinkButton>

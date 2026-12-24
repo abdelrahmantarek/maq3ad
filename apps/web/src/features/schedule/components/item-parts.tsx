@@ -98,7 +98,7 @@ export function TimeRange({ item, className }: { item: ScheduleItem; className?:
   const t = useMessages("schedule");
   return (
     <span className={className}>
-      <time dateTime={item.startsAt}>
+      <time dateTime={item.startsAt} className="whitespace-nowrap">
         {fill(t.item.range, { from: startTime(item, locale), to: endTime(item, locale) })}
       </time>
       {endsNextDay(item) ? <span className="text-subtle"> · {t.calendar.nextDay}</span> : null}
@@ -131,7 +131,7 @@ export function ItemFacts({ item }: { item: ScheduleItem }) {
 export function ItemFoot({ item, children }: { item: ScheduleItem; children?: ReactNode }) {
   const t = useMessages("schedule").item;
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-3 px-3 py-2.5 md:px-5 md:py-4">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-3 px-3 py-2.5 md:gap-x-7 md:px-5 md:py-4">
       {item.code ? (
         <p className="grid flex-1">
           <span className="text-xs text-muted">{t.code}</span>
@@ -142,7 +142,7 @@ export function ItemFoot({ item, children }: { item: ScheduleItem; children?: Re
       ) : null}
       {/* An amount beside a hold that was never completed would read as money paid. */}
       {neverConfirmed(item) ? null : (
-        <p className="grid justify-items-end text-xs text-muted">
+        <p className="ms-auto grid justify-items-end text-xs text-muted">
           <ItemTotal item={item} className="text-lg md:text-xl" />
           {t.totalNote}
         </p>

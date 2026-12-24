@@ -133,7 +133,7 @@ function UpcomingBookings() {
       ) : null}
       {changed.length > 0 ? (
         <Section title={t.attention.title} intro={t.attention.body}>
-          <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:gap-4">
+          <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4">
             {changed.map((item) => (
               <li key={item.id}>
                 <NoticeRow item={item} now={now} />
@@ -165,7 +165,7 @@ function UpcomingBookings() {
 
 function BookingList({ items, now }: { items: ScheduleItem[]; now: number | null }) {
   return (
-    <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:gap-4">
+    <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4">
       {items.map((item) => (
         <li key={item.id} className="arrive">
           <BookingRow item={item} now={now} />

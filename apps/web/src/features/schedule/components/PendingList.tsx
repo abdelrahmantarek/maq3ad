@@ -22,11 +22,11 @@ export function PendingList({ items, onEnd }: { items: readonly ScheduleItem[]; 
   return (
     <ul className="grid divide-y divide-dashed divide-warn-line rounded-card border border-warn-line bg-warn-soft px-3 md:px-5">
       {items.map((item) => (
-        <li key={item.id} className="flex items-center gap-2.5 py-2 md:gap-5 md:py-3.5">
+        <li key={item.id} className="flex flex-wrap items-center justify-between gap-x-2.5 gap-y-1.5 py-2 md:gap-x-5 md:py-3.5">
           <span className="max-md:hidden">
             <Emblem item={item} />
           </span>
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 basis-34">
             <h3 className="text-sm md:text-lg">
               <Link href={localePath(locale, item.path)} className="hover:underline hover:underline-offset-4">
                 {textOf(item.title, locale)}

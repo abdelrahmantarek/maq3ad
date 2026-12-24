@@ -73,8 +73,9 @@ function AccountSkeleton() {
     <LoadingRegion label={t.loading} className="grid gap-3 md:grid-cols-[13rem_minmax(0,1fr)] md:gap-8 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-10">
       <Skeleton className="h-80 rounded-card max-md:hidden" />
       <div className="grid gap-3 md:gap-5">
-        <Skeleton className="h-28 rounded-card" />
-        <Skeleton turn={1} className="h-80 rounded-card" />
+        <Skeleton className="h-34 rounded-card md:h-40" />
+        <Skeleton turn={1} className="h-80 rounded-card md:h-104" />
+        <Skeleton turn={2} className="h-72 rounded-card max-md:hidden" />
       </div>
     </LoadingRegion>
   );

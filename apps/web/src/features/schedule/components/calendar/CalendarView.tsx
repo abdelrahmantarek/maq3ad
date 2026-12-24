@@ -118,7 +118,7 @@ function CalendarBoard({ now, who }: { now: number; /** Nobody has anything book
                   />
                   {month ? null : <OtherDays {...views} />}
                 </div>
-                <Zone />
+                {waiting ? null : <Zone />}
               </div>
             )}
           </div>
