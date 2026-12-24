@@ -2,10 +2,12 @@ import { test } from "@playwright/test";
 import {
   acceptTerms,
   amount,
+  backToStadium,
   basketCount,
   book,
   declineButton,
   expect,
+  findBestSeats,
   goToCheckout,
   keepBestSeats,
   keepButton,
@@ -38,15 +40,13 @@ test.describe("choosing seats", () => {
   test("a seat somebody else was faster to get is refused, and another can be had", async ({ page }) => {
     await mock(await serverTab(page), (server) => server.scenario({ takeNextHold: 1 }));
     await openStadium(page, "en");
-    await picker(page, "[data-action=best-overall]").click();
+    await findBestSeats(page);
     const place = await picker(page, "[data-part=card] h2").textContent();
     await picker(page, "[data-part=card] [data-action=toggle-seat]").click();
     await expect(picker(page, "[data-part=toast]")).toBeVisible();
     await expect(basketCount(page)).toHaveText("0");
     await expect(picker(page, "[data-part=card] [data-action=toggle-seat]")).toHaveCount(0);
-    while ((await main(page).locator(".sm").getAttribute("data-mode")) !== "stadium") {
-      await picker(page, "[data-part=backBtn]").click();
-    }
+    await backToStadium(page);
     await keepBestSeats(page);
     expect(await picker(page, "[data-part=card] h2").textContent()).not.toBe(place);
   });

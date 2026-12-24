@@ -4,12 +4,15 @@ import {
   amount,
   basketCount,
   expect,
+  findBestSeats,
   goToCheckout,
   keepBestSeats,
   like,
   main,
   onBooking,
   onCheckout,
+  openBasket,
+  openList,
   openMatch,
   openStadium,
   payButton,
@@ -38,7 +41,7 @@ for (const lang of ["ar", "en"] as Lang[]) {
 
     await keepBestSeats(page, 2);
     const each = await amount(picker(page, "[data-part=card] .sm-price"));
-    await picker(page, "[data-part=basketBtn]").click();
+    await openBasket(page);
     const basket = await amount(picker(page, "[data-part=total]"));
     expect(basket).toBe(2 * each);
     await picker(page, "[data-part=drawer] [data-action=checkout]").click();
@@ -101,7 +104,7 @@ for (const lang of ["ar", "en"] as Lang[]) {
     await main(page).getByRole("button", { name: t.tickets.seats.as3d }).click();
     await stadiumReady(page);
     await expect(basketCount(page)).toHaveText("2");
-    await picker(page, "[data-action=tool]").click();
+    await openList(page);
 
     const next = main(page).getByRole("link", { name: t.tickets.list.checkout }).filter({ visible: true });
     await next.focus();
@@ -121,22 +124,42 @@ test("seats are chosen with a finger: closer first, then seat by seat", async ({
   await openStadium(page, "ar");
   await pickWithFinger(page, 2);
   const root = main(page).locator(".sm");
-  await picker(page, "[data-action=confirm-seats]").tap();
+  await picker(page, "[data-action=see-view]").tap();
   await expect(root).toHaveAttribute("data-mode", "seat");
   await picker(page, "[data-part=card] [data-action=toggle-seat]").tap();
   await expect(basketCount(page)).toHaveText("2");
   const each = await amount(picker(page, "[data-part=card] .sm-price"));
 
-  // One step back at a time: the view, the block, the stadium.
-  await picker(page, "[data-part=backBtn]").tap();
+  // One step back at a time: the view, the seats, their block, the stadium.
+  await picker(page, "[data-part=card] [data-action=go-block]").tap();
   await expect(root).toHaveAttribute("data-mode", "block");
-  await picker(page, "[data-part=backBtn]").tap();
+  await expect(picker(page, "[data-action=enter]")).toHaveCount(0);
+  await page.goBack();
+  await expect(picker(page, "[data-action=enter]")).toBeVisible();
+  await page.goBack();
   await expect(root).toHaveAttribute("data-mode", "stadium");
 
-  await picker(page, "[data-part=basketBtn]").tap();
+  await openBasket(page);
   await picker(page, "[data-part=drawer] [data-action=checkout]").tap();
   await onCheckout(page, "ar");
   expect(await amount(total(page, "ar"))).toBe(2 * each);
+});
+
+test("the phone's bar goes back step by step, and leaves from the whole stadium", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "the bar of a phone");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  // Opened directly: there is no page before this one.
+  await openStadium(page, "ar");
+  const root = main(page).locator(".sm");
+  const back = page.locator('[data-page="inner"]').getByRole("link", { name: texts.ar.common.actions.back });
+  await pickWithFinger(page, 1);
+  await back.tap();
+  await expect(picker(page, "[data-action=clear-selection]")).toHaveCount(0);
+  await expect(root).toHaveAttribute("data-mode", "block");
+  await back.tap();
+  await expect(root).toHaveAttribute("data-mode", "stadium");
+  await back.tap();
+  await expect(page).toHaveURL(new RegExp(`/ar/matches/${openMatch}$`));
 });
 
 test("the seats of a paid booking are the visitor's own from then on", async ({ page }) => {
@@ -149,6 +172,6 @@ test("the seats of a paid booking are the visitor's own from then on", async ({ 
   await onBooking(page);
   await openStadium(page, "en");
   await expect(basketCount(page)).toHaveText("0");
-  await picker(page, "[data-action=best-overall]").click();
+  await findBestSeats(page);
   await expect(picker(page, "[data-part=card] h2")).not.toHaveText(seat!);
 });

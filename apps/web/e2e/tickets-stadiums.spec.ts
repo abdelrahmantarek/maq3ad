@@ -54,16 +54,19 @@ for (const lang of ["ar", "en"] as Lang[]) {
   test(`${lang}: a block that is not on sale says so and offers nothing`, async ({ page }) => {
     await openStadium(page, lang, slug);
     const card = picker(page, "[data-part=card]");
+    // On a phone it is one of the round buttons over the picture.
+    const best = picker(page, "[data-action=best-seat]").filter({ visible: true });
     const open = (block: { index: number }) =>
       picker(page, `[data-action=map-block][data-block="${block.index}"]`).dispatchEvent("click");
     await open(closedBlock);
     await expect(card).toContainText(closedBlock.name);
     await expect(card).toContainText({ ar: "غير معروض للبيع", en: "Not on sale" }[lang]);
-    await expect(card.locator(".sm-price, [data-action=best-seat]")).toHaveCount(0);
+    await expect(card.locator(".sm-price")).toHaveCount(0);
+    await expect(best).toHaveCount(0);
     await open(awayBlock);
     await expect(card).toContainText(awayBlock.name);
     await expect(card).toContainText({ ar: "جمهور الضيف", en: "Visiting supporters" }[lang]);
-    await expect(card.locator("[data-action=best-seat]")).toBeEnabled();
+    await expect(best).toBeEnabled();
   });
 
   test(`${lang}: the list knows the rebuilt stadium too`, async ({ page }) => {

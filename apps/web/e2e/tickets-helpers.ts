@@ -95,12 +95,56 @@ export async function stadiumReady(page: Page): Promise<void> {
 
 export const basketCount = (page: Page): Locator => picker(page, "[data-part=basketCount]");
 
+/** A button of the picker that can be seen; the one on a sheet while that is open. */
+const button = (page: Page, action: string): Locator => picker(page, `[data-action=${action}]`).filter({ visible: true }).last();
+
+/** What a phone has on the sheet of options, and larger screens beside the stadium. */
+async function openOptions(page: Page): Promise<void> {
+  const more = picker(page, "[data-action=more]");
+  if (await more.isVisible()) await more.click();
+}
+
+/** Shows the visitor the best `seats` neighbours. */
+export async function findBestSeats(page: Page, seats = 1): Promise<void> {
+  if (seats > 1 || !(await button(page, "best-overall").isVisible())) await openOptions(page);
+  for (let i = 1; i < seats; i++) await picker(page, '[data-action=party][data-step="1"]').filter({ visible: true }).click();
+  await button(page, "best-overall").click();
+}
+
 /** Lets the finder pick `seats` neighbours in the 3D stadium and keeps them. */
 export async function keepBestSeats(page: Page, seats = 1): Promise<void> {
-  for (let i = 1; i < seats; i++) await picker(page, '[data-action=party][data-step="1"]').first().click();
-  await picker(page, "[data-action=best-overall]").click();
+  await findBestSeats(page, seats);
   await picker(page, "[data-part=card] [data-action=toggle-seat]").click();
   await expect(basketCount(page)).toHaveText(String(seats));
+}
+
+/** The same seats as a list, from the stadium. */
+export async function openList(page: Page): Promise<void> {
+  await openOptions(page);
+  await button(page, "tool").click();
+}
+
+/** The basket with its amounts: on a phone behind the bar, on larger screens always there. */
+export async function openBasket(page: Page): Promise<void> {
+  const summary = picker(page, "[data-part=basketBtn]");
+  if (await summary.isVisible()) await summary.click();
+  await expect(picker(page, "[data-part=drawer]")).toBeVisible();
+}
+
+/** One step back in the picker: with its own button, or on a phone the way every page goes back. */
+export async function stepBack(page: Page): Promise<void> {
+  const back = picker(page, "[data-part=backBtn]");
+  if (await back.isVisible()) await back.click();
+  else await page.goBack();
+}
+
+export async function backToStadium(page: Page): Promise<void> {
+  const root = main(page).locator(".sm");
+  while ((await root.getAttribute("data-mode")) !== "stadium") {
+    const before = await page.evaluate(() => JSON.stringify(window.history.state));
+    await stepBack(page);
+    await expect.poll(() => page.evaluate(() => JSON.stringify(window.history.state))).not.toBe(before);
+  }
 }
 
 /**
@@ -112,7 +156,9 @@ export async function pickWithFinger(page: Page, seats: number): Promise<void> {
   const box = (await main(page).locator(".sm-scene canvas").boundingBox())!;
   const tap = (x: number, y: number) => page.touchscreen.tap(box.x + box.width * x, box.y + box.height * y);
   const root = main(page).locator(".sm");
-  const picks = picker(page, ".sm-picks .sm-pick");
+  // One seat is named in the title of the bar, several are listed below it.
+  const picked = async () =>
+    (await picker(page, ".sm-picks .sm-pick").count()) || (await picker(page, "[data-action=clear-selection]").count());
   const became = (check: () => Promise<boolean>) =>
     expect
       .poll(check, { timeout: 1500, intervals: [50, 100] })
@@ -122,8 +168,9 @@ export async function pickWithFinger(page: Page, seats: number): Promise<void> {
         () => false,
       );
 
-  for (const y of [0.47, 0.44, 0.5, 0.41, 0.53]) {
-    await tap(0.5, y);
+  // Held upright, the stadium is shown lengthwise: there are stands left of the pitch.
+  for (const y of [0.5, 0.46, 0.54, 0.42, 0.58]) {
+    await tap(0.2, y);
     if (await became(async () => (await root.getAttribute("data-mode")) === "block")) break;
   }
   await expect(root).toHaveAttribute("data-mode", "block");
@@ -133,17 +180,17 @@ export async function pickWithFinger(page: Page, seats: number): Promise<void> {
   await page.waitForTimeout(300);
   await tap(0.5, 0.42);
   await page.waitForTimeout(500);
-  await expect(picks).toHaveCount(0);
+  expect(await picked()).toBe(0);
   const spots = [0.42, 0.3, 0.54, 0.36, 0.48, 0.6].flatMap((y) =>
     [0.5, 0.24, 0.76, 0.37, 0.63, 0.12, 0.88].map((x) => [x, y] as const),
   );
   for (const [x, y] of spots) {
-    const before = await picks.count();
+    const before = await picked();
     if (before >= seats) break;
     await tap(x, y);
-    await became(async () => (await picks.count()) > before);
+    await became(async () => (await picked()) > before);
   }
-  await expect(picks).toHaveCount(seats);
+  expect(await picked()).toBe(seats);
 }
 
 async function layoutOf(page: Page, slug: string) {
@@ -201,7 +248,7 @@ export const listBasket = (page: Page, lang: Lang): Locator =>
 
 /** From the 3D stadium to the checkout. */
 export async function goToCheckout(page: Page, lang: Lang): Promise<void> {
-  await picker(page, "[data-part=card] [data-action=checkout]").click();
+  await button(page, "checkout").click();
   await onCheckout(page, lang);
 }
 

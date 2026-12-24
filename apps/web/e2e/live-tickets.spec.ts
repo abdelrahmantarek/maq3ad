@@ -1,8 +1,10 @@
 import { test } from "@playwright/test";
 import {
   amount,
+  backToStadium,
   basketCount,
   expect,
+  findBestSeats,
   goToCheckout,
   keepButton,
   like,
@@ -10,6 +12,7 @@ import {
   main,
   onBooking,
   onCheckout,
+  openBasket,
   openStadium,
   payButton,
   picker,
@@ -49,7 +52,7 @@ for (const [n, lang] of (["ar", "en"] as Lang[]).entries()) {
     await page.reload();
     await stadiumReady(page);
     await expect(basketCount(page)).toHaveText("2");
-    await picker(page, "[data-part=basketBtn]").click();
+    await openBasket(page);
     expect(await amount(picker(page, "[data-part=total]"))).toBe(2 * each);
     await picker(page, "[data-part=drawer] [data-action=checkout]").click();
 
@@ -102,13 +105,12 @@ test("seats chosen with a finger are the ones the server keeps", async ({ page, 
   await openStadium(page, "ar", match.slug);
   await pickWithFinger(page, 2);
   const held = page.waitForResponse((r) => r.request().method() === "PUT" && r.url().endsWith("/hold"));
-  await picker(page, "[data-action=confirm-seats]").tap();
+  await picker(page, "[data-action=see-view]").tap();
   await picker(page, "[data-part=card] [data-action=toggle-seat]").tap();
   const hold = await (await held).json();
   expect(hold.seats).toHaveLength(2);
   await expect(basketCount(page)).toHaveText("2");
-  await picker(page, "[data-part=card] [data-action=checkout]").tap();
-  await onCheckout(page, "ar");
+  await goToCheckout(page, "ar");
   expect(await amount(total(page, "ar"))).toBe(hold.pricing.totalMinor);
 });
 
@@ -118,7 +120,7 @@ test("two visitors want the same seats: the slower one is told and gets others",
   await Promise.all([openStadium(page, "en", match.slug), openStadium(other, "en", match.slug)]);
   const seat = (visitor: typeof page) => picker(visitor, "[data-part=card] h2");
   // Both ask at the same moment, before either could see the other's basket.
-  await Promise.all([page, other].map((visitor) => picker(visitor, "[data-action=best-overall]").click()));
+  await Promise.all([page, other].map((visitor) => findBestSeats(visitor)));
   expect(await seat(page).textContent()).toBe(await seat(other).textContent());
   const wanted = await seat(page).textContent();
   await picker(other, "[data-part=card] [data-action=toggle-seat]").click();
@@ -128,9 +130,7 @@ test("two visitors want the same seats: the slower one is told and gets others",
   await expect(picker(page, "[data-part=toast]")).toBeVisible();
   await expect(basketCount(page)).toHaveText("0");
 
-  while ((await main(page).locator(".sm").getAttribute("data-mode")) !== "stadium") {
-    await picker(page, "[data-part=backBtn]").click();
-  }
+  await backToStadium(page);
   await keepSeats(page);
   expect(await seat(page).textContent()).not.toBe(wanted);
   await other.context().close();
@@ -278,7 +278,7 @@ test("an account's limit of seats counts what it has already ordered", async ({ 
   await payButton(page, "en").click();
   await onBooking(page);
   await openStadium(page, "en", match.slug);
-  await picker(page, "[data-action=best-overall]").click();
+  await findBestSeats(page);
   await picker(page, "[data-part=card] [data-action=toggle-seat]").click();
   await expect(picker(page, "[data-part=toast]")).toContainText("already booked 6");
   await expect(basketCount(page)).toHaveText("0");

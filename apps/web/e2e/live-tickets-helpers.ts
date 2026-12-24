@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, request, type APIRequestContext, type Page } from "@playwright/test";
-import { acceptTerms, basketCount, main, picker, type Lang } from "./tickets-helpers";
+import { acceptTerms, backToStadium, basketCount, findBestSeats, main, picker, type Lang } from "./tickets-helpers";
 
 /*
  * Tests named live-* play against the real server instead of the mock:
@@ -57,15 +57,13 @@ export function watchApi(page: Page): string[] {
  * get the best ones, which is said and leaves the next best: so it is tried again.
  */
 export async function keepSeats(page: Page, seats = 1): Promise<void> {
-  for (let i = 1; i < seats; i++) await picker(page, '[data-action=party][data-step="1"]').first().click();
   for (let attempt = 0; attempt < 4; attempt++) {
-    await picker(page, "[data-action=best-overall]").click();
+    // The number of seats stays as it was set for the first attempt.
+    await findBestSeats(page, attempt === 0 ? seats : 1);
     const answer = page.waitForResponse((r) => r.request().method() === "PUT" && r.url().endsWith("/hold"));
     await picker(page, "[data-part=card] [data-action=toggle-seat]").click();
     if ((await answer).ok()) break;
-    while ((await main(page).locator(".sm").getAttribute("data-mode")) !== "stadium") {
-      await picker(page, "[data-part=backBtn]").click();
-    }
+    await backToStadium(page);
   }
   await expect(basketCount(page)).toHaveText(String(seats));
 }
