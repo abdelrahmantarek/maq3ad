@@ -75,6 +75,8 @@ export function mayStepBack(from: string, to: string | null | undefined): boolea
   if (!to) return false;
   const here = pageBar(from);
   const there = pageBar(to);
+  // Choosing seats goes in steps on one page: the stadium, a block, a seat and the view from it.
+  if (from === to) return here.kind === "inner" && here.name === "seats";
   if (withoutLocale(from) === withoutLocale(to)) return false;
   if (here.kind === "inner" && here.name === "booking") return false;
   return !(there.kind === "inner" && ["login", "register", "password", "verify"].includes(there.name));
