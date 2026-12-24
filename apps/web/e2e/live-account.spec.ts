@@ -294,9 +294,8 @@ test("the account is changed, downloaded and deleted without asking anybody", as
   await expect(main.getByLabel(schedule.feed.url)).toHaveValue(/\.ics$/);
   await main.getByLabel(auth.fields.currentPassword).fill(password);
   await main.getByLabel(auth.fields.newPassword).fill(renewed);
-  const asked = page.waitForResponse((answer) => answer.url().endsWith("/me/calendar-feed"));
   expect(await press(main.getByRole("button", { name: account.password.submit }), "/me/password")).toBe(204);
-  const { active } = (await (await asked).json()) as { active: boolean };
+  const { active } = (await (await call(page, "GET", "/api/app/v1/me/calendar-feed")).json()) as { active: boolean };
   if (!active) await expect(main.getByText(schedule.feed.inactive)).toBeVisible();
   await expect(main.getByLabel(schedule.feed.url)).toHaveCount(active ? 1 : 0);
   await page.reload();
