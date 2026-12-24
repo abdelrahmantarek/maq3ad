@@ -4,6 +4,7 @@ import text from '../layouts/grand-oasis.json?raw';
 import { venue } from '../src/config/venue';
 import { buildLayout, type Layout } from '../src/domain/layout';
 import { rebuildLayout, type StadiumLayout } from '../src/domain/layoutExport';
+import { stadiumMap } from '../src/domain/stadiumMap';
 
 /**
  * Tickets are sold for the seats of this stadium by their index, and the view from a seat was
@@ -46,6 +47,14 @@ describe('the seats of grand-oasis', () => {
       pos: await sha256(rounded(layout.pos)),
       rotY: await sha256(rounded(layout.rotY)),
     }).toEqual(FINGERPRINT);
+  });
+
+  it('look the same from above', async () => {
+    const { viewBox, blocks } = stadiumMap(file);
+    expect(viewBox).toBe('-129 -109 258 218');
+    expect(await sha256(blocks.map((b) => `${b.index} ${b.label} ${b.category} ${b.points}`).join('\n'))).toBe(
+      'a7e1a9137cfdcaac86d0f074e8d1cfb0fc5728c80ad9784a6878d04e5346f99d',
+    );
   });
 
   it('keep the names of their blocks', () => {

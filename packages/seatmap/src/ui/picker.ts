@@ -9,8 +9,9 @@ import {
   type Block,
   type Layout,
 } from '../domain/layout';
-import { rebuildLayout, type StadiumLayout } from '../domain/layoutExport';
+import { rebuildLayout, type StoredLayout } from '../domain/layoutExport';
 import { toggleSeat } from '../domain/selection';
+import { isBowl } from '../domain/shape';
 import { mapOf } from '../domain/stadiumMap';
 import { viewScore } from '../domain/viewScore';
 import { createI18n, type I18n, type Lang, type Localized } from '../i18n';
@@ -41,7 +42,7 @@ export interface SeatPickerOptions {
   lang: Lang;
   /** Availability and the basket. The caller creates it and closes it. */
   session: SeatSession;
-  stadium: { name: Localized; layout: StadiumLayout };
+  stadium: { name: Localized; layout: StoredLayout };
   match: {
     /** Competition and round. */
     label: Localized;
@@ -719,7 +720,7 @@ export function mountSeatPicker(container: HTMLElement, options: SeatPickerOptio
 
   function buildMinimap(): void {
     const svg = part('minimap') as unknown as SVGSVGElement;
-    const { viewBox, blocks } = mapOf(stadium.layout.shape, layout);
+    const { viewBox, blocks } = mapOf(stadium.layout.shape, layout.blocks);
     svg.setAttribute('viewBox', viewBox);
     svg.innerHTML =
       `<rect x="-52.5" y="-34" width="105" height="68" rx="2" class="sm-map-pitch"/>` +
@@ -859,6 +860,8 @@ export function mountSeatPicker(container: HTMLElement, options: SeatPickerOptio
 
   async function start(): Promise<boolean> {
     if (!webglAvailable()) return fail('webgl', null);
+    const { shape } = stadium.layout;
+    if (!isBowl(shape)) return fail('layout', new Error('Only bowls can be drawn so far'));
     try {
       layout = rebuildLayout(stadium.layout);
     } catch (error) {
@@ -891,7 +894,7 @@ export function mountSeatPicker(container: HTMLElement, options: SeatPickerOptio
         part('scene'),
         layout,
         {
-          ...stadium.layout.shape,
+          ...shape,
           categories: options.categories,
           home: match.home,
           away: match.away,
