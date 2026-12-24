@@ -23,8 +23,8 @@ export const words = {
   ar: {
     book: "احجز هذا الوقت",
     toPayment: "تابع إلى الدفع التجريبي",
-    pay: /^ادفع .*تجريبي/,
-    decline: "جرّب حالة رفض الدفع",
+    pay: /^تأكيد الحجز/,
+    decline: "محاكاة الرفض",
     booked: "ملعبك محجوز",
     cancel: "إلغاء الحجز",
     cancelConfirm: "نعم، ألغِ الحجز",
@@ -34,8 +34,8 @@ export const words = {
   en: {
     book: "Book this time",
     toPayment: "Continue to the demo payment",
-    pay: /^Pay .*demo/,
-    decline: "Try a declined payment",
+    pay: /^Confirm booking/,
+    decline: "Simulate a refusal",
     booked: "Your pitch is booked",
     cancel: "Cancel booking",
     cancelConfirm: "Yes, cancel it",

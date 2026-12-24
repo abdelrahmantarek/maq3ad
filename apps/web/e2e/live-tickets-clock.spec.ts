@@ -82,7 +82,7 @@ test.describe("deadlines", () => {
     await goToCheckout(page, "en");
     await fillCheckout(page, "en");
     await declineButton(page, "en").click();
-    await expect(main(page).getByText(common.pay.declinedTitle)).toBeVisible();
+    await expect(main(page).getByText(common.confirm.declinedTitle)).toBeVisible();
     await main(page).getByRole("link", { name: tickets.checkout.orderDetails }).click();
     const id = await onBooking(page);
     await advanceClock(page, 285);

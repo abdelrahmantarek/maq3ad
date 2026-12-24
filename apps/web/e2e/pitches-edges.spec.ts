@@ -188,7 +188,7 @@ test.describe("checkout", () => {
     await openPitch(page, "ar");
     await hold(page, "ar");
     await toPayment(page, "ar");
-    await expect(page.getByRole("heading", { name: "الدفع التجريبي" })).toBeFocused();
+    await expect(page.getByRole("heading", { name: "تأكيد الحجز" })).toBeFocused();
     await expectWithinReach(payButton(page, "ar"));
 
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
@@ -207,7 +207,7 @@ test.describe("checkout", () => {
     await page.goto("/en/pitches");
     await page.goto(checkout);
     await expect(payButton(page, "en")).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Demo payment" })).not.toBeFocused();
+    await expect(page.getByRole("heading", { name: "Confirm your booking" })).not.toBeFocused();
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
   });
 
@@ -216,7 +216,7 @@ test.describe("checkout", () => {
     await hold(page, "en");
     await toPayment(page, "en");
     await page.getByRole("button", { name: words.en.decline }).click();
-    await expect(page.getByText("The demo payment was declined")).toBeVisible();
+    await expect(page.getByText("The booking was not confirmed")).toBeVisible();
     expect((await stored(page))[0]).toMatchObject({ status: "pendingPayment", payment: { attempts: 1 } });
     await payButton(page, "en").evaluate((button: HTMLButtonElement) => {
       button.click();

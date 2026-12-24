@@ -2,6 +2,9 @@ import { expect, test, type Page } from "@playwright/test";
 import ar from "../src/i18n/ar/common";
 import arAuth from "../src/i18n/ar/auth";
 import en from "../src/i18n/en/common";
+import arHome from "../src/i18n/ar/home";
+import enHome from "../src/i18n/en/home";
+import { plainTitle } from "../src/components/ui/words";
 
 const isPhone = (page: Page) => (page.viewportSize()?.width ?? 0) < 768;
 
@@ -26,7 +29,7 @@ test.describe("language", () => {
 
   test("switching keeps the page and its filters, and is remembered", async ({ page, context }) => {
     await page.goto("/ar/privacy?x=1");
-    await page.getByRole("link", { name: ar.nav.languageHint }).click();
+    await page.getByRole("link", { name: ar.nav.languageHint }).last().click();
     await expect(page).toHaveURL(/\/en\/privacy\?x=1$/);
     await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
     await expect(page.getByRole("heading", { level: 1, name: en.footer.privacy })).toBeVisible();
@@ -40,7 +43,7 @@ test.describe("language", () => {
     for (const path of ["/privacy?x=1", "/matches/no-such-match?x=1"]) {
       await context.clearCookies();
       await page.goto(`/ar${path}`);
-      await page.getByRole("link", { name: ar.nav.languageHint }).click();
+      await page.getByRole("link", { name: ar.nav.languageHint }).last().click();
       await expect(page).toHaveURL(`/en${path}`);
       expect((await context.cookies()).find(({ name }) => name === "mq_locale")?.value).toBe("en");
     }
@@ -223,33 +226,11 @@ test.describe("navigation", () => {
   });
 });
 
-test.describe("demo notice", () => {
-  test("folds into a badge that follows the visitor, and is back on the next visit", async ({ page }) => {
-    await page.goto("/ar");
-    const notice = page.getByRole("complementary", { name: ar.demo.region });
-    await expect(notice).toContainText(ar.demo.strip);
-    await notice.getByRole("button", { name: ar.demo.collapse }).click();
-    await expect(notice).toBeHidden();
-    const badge = page.getByRole("button", { name: ar.demo.expand });
-    await expect(badge).toBeVisible();
-
-    await page.getByRole("contentinfo").getByRole("link", { name: ar.footer.terms }).click();
-    await expect(page).toHaveURL(/\/ar\/terms$/);
-    await expect(badge).toBeVisible();
-    await badge.click();
-    await expect(notice).toBeVisible();
-
-    await notice.getByRole("button", { name: ar.demo.collapse }).click();
-    await page.reload();
-    await expect(notice).toBeVisible();
-  });
-});
-
 test.describe("no connection", () => {
-  test("a bar over the header says so, and nothing can be paid until it is back", async ({ page, context }) => {
+  test("a bar over the header says so, and nothing can be confirmed until it is back", async ({ page, context }) => {
     await page.goto("/en/ui-kit");
     const bar = page.getByRole("banner").or(page.getByRole("status")).getByText(en.errors.offline);
-    const pay = page.getByRole("button", { name: /^Pay .*no charge/ }).first();
+    const pay = page.getByRole("button", { name: /^Confirm booking/ }).first();
     await expect(pay).toBeEnabled();
     await expect(bar).toHaveCount(0);
 
@@ -307,7 +288,7 @@ test.describe("the phone's scale", () => {
           if (parent.closest("h1, h2, h3")) seen.heading = Math.max(seen.heading, parseFloat(fontSize));
           else if (Number(fontWeight) < 700) seen.text = Math.max(seen.text, parseFloat(fontSize));
         }
-        for (const button of document.querySelectorAll("main .bg-accent.press, main .bg-green.press")) {
+        for (const button of document.querySelectorAll("main .action.press")) {
           seen.button = Math.max(seen.button, button.getBoundingClientRect().height);
         }
         for (const picture of document.querySelectorAll("main img")) {
@@ -316,9 +297,9 @@ test.describe("the phone's scale", () => {
         }
         return seen;
       });
-      expect(found.text, `text on ${path}`).toBeLessThanOrEqual(14);
-      expect(found.heading, `headings on ${path}`).toBeLessThanOrEqual(26);
-      expect(found.button, `buttons on ${path}`).toBeLessThanOrEqual(44.5);
+      expect(found.text, `text on ${path}`).toBeLessThanOrEqual(13);
+      expect(found.heading, `headings on ${path}`).toBeLessThanOrEqual(23);
+      expect(found.button, `buttons on ${path}`).toBeLessThanOrEqual(40.5);
       expect(found.picture, `pictures on ${path}`).toBeLessThanOrEqual(1 / 3);
     }
   });
@@ -343,9 +324,9 @@ test.describe("the phone's scale", () => {
 });
 
 test.describe("unknown addresses", () => {
-  for (const [locale, t] of [
-    ["ar", ar],
-    ["en", en],
+  for (const [locale, t, home] of [
+    ["ar", ar, arHome],
+    ["en", en, enHome],
   ] as const) {
     test(`answer 404 inside the site, in the right language (${locale})`, async ({ page }) => {
       const response = await page.goto(`/${locale}/no/such/page`);
@@ -353,16 +334,15 @@ test.describe("unknown addresses", () => {
       await expect(page.getByRole("heading", { level: 1, name: t.errors.notFoundTitle })).toBeVisible();
       await page.getByRole("main").getByRole("link", { name: t.errors.notFoundAction }).click();
       await expect(page).toHaveURL(new RegExp(`/${locale}$`));
-      await expect(page.getByRole("heading", { level: 1, name: t.tagline })).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1, name: plainTitle(home.hero.title) })).toBeVisible();
     });
   }
 });
 
-test("the header fits with larger text, also with the demo notice folded into it", async ({ page }) => {
+test("the header fits with larger text", async ({ page }) => {
   for (const locale of ["ar", "en"]) {
     await page.goto(`/${locale}/terms`);
     await page.addStyleTag({ content: "html { font-size: 130% !important }" });
-    await page.locator("[data-shell=demo-strip]").getByRole("button").click();
     for (const width of [320, 360, 390, 768, 1024, 1100, 1296, 1440]) {
       await page.setViewportSize({ width, height: 800 });
       const extra = await page.evaluate(() => {

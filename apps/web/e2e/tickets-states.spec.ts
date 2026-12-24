@@ -136,7 +136,7 @@ test.describe("checkout", () => {
 
     await acceptTerms(page);
     await declineButton(page, "en").click();
-    await expect(main(page).getByText(common.pay.declinedTitle)).toBeVisible();
+    await expect(main(page).getByText(common.confirm.declinedTitle)).toBeVisible();
     expect((await orders(page)).map((order) => order.status)).toEqual(["pendingPayment"]);
 
     await page.reload();
@@ -157,10 +157,10 @@ test.describe("checkout", () => {
     await acceptTerms(page);
     await mock(page, (server) => server.scenario({ dropNext: ["createOrder"], latencyMs: 300 }));
     await payButton(page, "en").dblclick();
-    await expect(main(page).getByText(common.pay.failed)).toBeVisible();
+    await expect(main(page).getByText(common.confirm.failed)).toBeVisible();
     await mock(page, (server) => server.scenario({ dropNext: ["payDemo"], latencyMs: 300 }));
     await payButton(page, "en").dblclick();
-    await expect(main(page).getByText(common.pay.failed)).toBeVisible();
+    await expect(main(page).getByText(common.confirm.failed)).toBeVisible();
     await payButton(page, "en").click();
     const id = await onBooking(page);
     expect(await orders(page)).toMatchObject([{ id, status: "confirmed" }]);
@@ -208,7 +208,7 @@ test.describe("checkout", () => {
     await goToCheckout(page, "en");
     await acceptTerms(page);
     await declineButton(page, "en").click();
-    await expect(main(page).getByText(common.pay.declinedTitle)).toBeVisible();
+    await expect(main(page).getByText(common.confirm.declinedTitle)).toBeVisible();
     const [order] = await orders(page);
     const checkout = await page.context().newPage();
     await checkout.goto(`/en/checkout/tickets/${openMatch}`);
@@ -233,7 +233,7 @@ test.describe("checkout", () => {
     await goToCheckout(page, "en");
     await acceptTerms(page);
     await declineButton(page, "en").click();
-    await expect(main(page).getByText(common.pay.declinedTitle)).toBeVisible();
+    await expect(main(page).getByText(common.confirm.declinedTitle)).toBeVisible();
     await main(page).getByRole("link", { name: tickets.checkout.orderDetails }).click();
     await onBooking(page);
     await main(page).getByRole("link", { name: tickets.order.pay }).click();
