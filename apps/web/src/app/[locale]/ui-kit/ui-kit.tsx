@@ -16,7 +16,7 @@ import { DateTime } from "@/components/ui/date-time";
 import { Dialog } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
-import { Checkbox, Input, RadioGroup, Select, Textarea } from "@/components/ui/field";
+import { Checkbox, Input, PhoneInput, RadioGroup, Select, Textarea } from "@/components/ui/field";
 import * as icons from "@/components/ui/icons";
 import { Notice } from "@/components/ui/notice";
 import { Section } from "@/components/ui/page";
@@ -41,6 +41,7 @@ export function UiKit({ s }: { s: Samples }) {
   const t = useMessages("common");
   const [failing, setFailing] = useState(true);
   const [shown, setShown] = useState(false);
+  const [phone, setPhone] = useState("");
   const [view, setView] = useState<"month" | "list">("month");
   const [slot, setSlot] = useState<"evening" | "morning">("evening");
   const [dialog, setDialog] = useState<"center" | "side" | null>(null);
@@ -111,6 +112,13 @@ export function UiKit({ s }: { s: Samples }) {
               <option key={sport}>{sport}</option>
             ))}
           </Select>
+          <Select label={s.team} defaultValue="" optional>
+            <option value="">{s.anyTeam}</option>
+            {s.teams.map((team) => (
+              <option key={team}>{team}</option>
+            ))}
+          </Select>
+          <PhoneInput label={s.phone} value={phone} onChange={setPhone} optional />
           <Input label={s.search} hideLabel placeholder={s.search} start={<icons.SearchIcon />} type="search" optional />
           <Input label={s.locked} value="+44 7700 900000" dir="ltr" readOnly locked />
           <Input

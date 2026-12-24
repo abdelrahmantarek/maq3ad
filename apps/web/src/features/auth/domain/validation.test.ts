@@ -35,7 +35,9 @@ describe("account fields", () => {
 
   it("lets the phone be empty, but not wrong", () => {
     expect(checkOptionalPhone("  ")).toBeNull();
-    expect(checkOptionalPhone("0100 123 4567")).toBeNull();
+    expect(checkOptionalPhone("+966 050 123 4567")).toBeNull();
+    expect(checkOptionalPhone("+20 0100 123 4567")).toBeNull();
+    expect(checkOptionalPhone("+966 12")).toBe("phoneInvalid");
     expect(checkOptionalPhone("12")).toBe("phoneInvalid");
   });
 });

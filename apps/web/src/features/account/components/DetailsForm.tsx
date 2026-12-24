@@ -3,7 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Input, Select } from "@/components/ui/field";
+import { Input, PhoneInput, Select } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
 import { toast } from "@/components/ui/toast";
 import { checkName, checkOptionalPhone, cleanText, limits } from "@/features/auth/domain/validation";
@@ -53,6 +53,7 @@ export function DetailsForm({ user }: { user: User }) {
     },
   });
 
+  const phone = form.field("phone");
   return (
     <form noValidate onSubmit={form.onSubmit} className="grid gap-4">
       <p className="text-sm text-muted">{t.lead}</p>
@@ -66,17 +67,20 @@ export function DetailsForm({ user }: { user: User }) {
           hint={demo ? demoText.locked : undefined}
           label={fields.name}
         />
-        <Input
-          {...form.field("phone")}
-          type="tel"
-          inputMode="tel"
-          autoComplete="tel"
-          dir="ltr"
-          optional
-          readOnly={demo}
-          locked={demo}
-          label={fields.phone}
-        />
+        {demo ? (
+          <Input {...phone} type="tel" dir="ltr" optional readOnly locked label={fields.phone} />
+        ) : (
+          <PhoneInput
+            id={phone.id}
+            name={phone.name}
+            value={phone.value}
+            error={phone.error}
+            onChange={(value) => phone.onChange({ target: { value } })}
+            onBlur={phone.onBlur}
+            optional
+            label={fields.phone}
+          />
+        )}
       </div>
       <Select {...form.field("locale")} label={t.locale} hint={t.localeHint}>
         <option value="ar" lang="ar">

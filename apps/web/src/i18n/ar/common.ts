@@ -59,6 +59,11 @@ const common = {
     page: "صفحة {page}",
     pageOf: "صفحة {page} من {count}",
     choose: "اختر",
+    search: "بحث",
+    noResults: "لا نتائج",
+    country: "الدولة",
+    countryHint: "ابحث باسم الدولة أو بمفتاحها",
+    countrySearch: "ابحث عن دولة",
   },
 
   errors: {
@@ -98,7 +103,6 @@ const common = {
     title: "بيانات التواصل",
     name: "الاسم",
     phone: "رقم الهاتف",
-    phoneHint: "مثال: 01012345678",
     demoTitle: "لا نطلب بياناتك في هذا العرض",
     demoNotice: "سيُسجَّل الحجز باسم ورقم هاتف تجريبيين يختارهما الموقع، وستراهما على الحجز. لا نحفظ اسمك ولا هاتفك. اقرأ {privacy}.",
     privacy: "نستخدم اسمك وهاتفك لإدارة هذا الحجز فقط. اقرأ {privacy}.",
@@ -106,7 +110,7 @@ const common = {
     nameRequired: "اكتب الاسم.",
     nameLength: "الاسم من حرفين إلى ٨٠ حرفًا.",
     phoneRequired: "اكتب رقم الهاتف.",
-    phoneInvalid: "الرقم غير صحيح. اكتبه مثل 01012345678 أو بمفتاح الدولة مثل +20.",
+    phoneInvalid: "الرقم غير صحيح. اختر الدولة ثم اكتب الرقم كما يُكتب داخلها.",
   },
 
   consent: {

@@ -134,7 +134,7 @@ const auth: typeof ar = {
     nameTooLong: "This name is too long.",
     emailInvalid: "Enter a valid address, such as name@example.com",
     emailDemoOnly: "The demo only accepts addresses on example.com.",
-    phoneInvalid: "Enter a valid number, such as 01001234567",
+    phoneInvalid: "That number isn't valid. Choose the country, then write the number as it is written there.",
     passwordTooShort: "The password is shorter than 8 characters.",
     passwordTooLong: "The password is longer than 128 characters.",
     passwordNeedsLetter: "Add at least one letter.",
