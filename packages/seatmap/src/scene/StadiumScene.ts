@@ -5,6 +5,7 @@ import { onLight } from '../colour';
 import { hash01 } from '../domain/rng';
 import { seatingOf, type StadiumShape } from '../domain/shape';
 import { ledTexture, Scoreboard } from './builders';
+import { Company } from './company';
 import { blockBand } from './curveBand';
 import { buildEnvironment } from './environment';
 import {
@@ -94,6 +95,8 @@ const DETAIL_RADIUS = 27;
 const DETAIL_SEATS = 4000;
 /** Seats this close to each other are moved between, not flown to (m). */
 const BESIDE = 6;
+/** Supporters this close to the visitor's seat are drawn in more detail (m). */
+const COMPANY = 4.5;
 /** Supporters who can still arrive while the stadium is open. */
 const SPARE_CROWD = 4096;
 
@@ -149,6 +152,11 @@ export class StadiumScene {
   private readonly cursor: THREE.InstancedMesh;
   private readonly crowdMaterial = new THREE.MeshLambertMaterial();
   private readonly crowdGroup = new THREE.Group();
+  private readonly company = new Company(this.crowdGroup, this.crowdMaterial);
+  /** Places in the crowd of those the company stands in for. */
+  private gathered: number[] = [];
+  /** All of the crowd is waiting to be drawn anew: marking parts of it would leave the rest out. */
+  private crowdPending = false;
   private readonly crowdColors: THREE.Color[][];
   private readonly crowd: { bodies: THREE.InstancedMesh; heads: THREE.InstancedMesh; seats: number[] };
   private readonly detail: SeatDetail;
@@ -340,6 +348,9 @@ export class StadiumScene {
     const bodies = new THREE.InstancedMesh(openBox(0.36, 0.52, 0.24, 0.42), this.crowdMaterial, capacity);
     const heads = new THREE.InstancedMesh(openBox(0.23, 0.25, 0.23, 0.95), this.crowdMaterial, capacity);
     heads.instanceMatrix = bodies.instanceMatrix;
+    bodies.instanceMatrix.onUpload(() => {
+      this.crowdPending = false;
+    });
     bodies.frustumCulled = false;
     heads.frustumCulled = false;
     this.crowdGroup.add(bodies, heads);
@@ -351,17 +362,56 @@ export class StadiumScene {
   }
 
   private seatPerson({ bodies, heads }: { bodies: THREE.InstancedMesh; heads: THREE.InstancedMesh }, k: number, seat: number): void {
+    const { shirt, skin } = this.lookOf(seat);
     this.placeInSeat(bodies, k, seat);
-    heads.setColorAt(k, SKIN[Math.floor(hash01(11, seat) * SKIN.length)]);
+    heads.setColorAt(k, skin);
+    bodies.setColorAt(k, shirt);
+  }
+
+  /** What somebody in this seat looks like: always the same. */
+  private lookOf(seat: number): { shirt: THREE.Color; skin: THREE.Color; hair: number } {
     const r = hash01(7, seat);
     const [home, away, neutral] = this.crowdColors;
-    const palette = this.layout.blocks[this.layout.seatBlock[seat]].away ? away : home;
-    bodies.setColorAt(k, r < 0.72 ? palette[r < 0.5 ? 0 : 1] : neutral[Math.floor(r * 97) % neutral.length]);
+    const colors = this.layout.blocks[this.layout.seatBlock[seat]].away ? away : home;
+    return {
+      shirt: r < 0.72 ? colors[r < 0.5 ? 0 : 1] : neutral[Math.floor(r * 97) % neutral.length],
+      skin: SKIN[Math.floor(hash01(11, seat) * SKIN.length)],
+      hair: hash01(13, seat),
+    };
+  }
+
+  /** Has the people around a seat stand out from the crowd in detail; around no seat, -1, all go back into it. */
+  private gather(around: number): void {
+    const { bodies, seats } = this.crowd;
+    const { pos } = this.layout;
+    const matrix = bodies.instanceMatrix;
+    const place = (mesh: THREE.InstancedMesh, k: number, seat: number) => this.placeInSeat(mesh, k, seat);
+    const touched = new Set(this.gathered);
+    for (const k of this.gathered) if (k < seats.length) place(bodies, k, seats[k]);
+    this.gathered = [];
+    if (around >= 0) {
+      const [x, y, z] = [pos[around * 3], pos[around * 3 + 1], pos[around * 3 + 2]];
+      const near: [k: number, distance: number][] = [];
+      seats.forEach((seat, k) => {
+        const distance = Math.hypot(pos[seat * 3] - x, pos[seat * 3 + 1] - y, pos[seat * 3 + 2] - z);
+        if (distance < COMPANY) near.push([k, distance]);
+      });
+      this.gathered = near.sort((a, b) => a[1] - b[1]).slice(0, Company.most).map(([k]) => k);
+    }
+    this.company.seat(this.gathered.map((k) => seats[k]), place, (seat) => this.lookOf(seat));
+    for (const k of this.gathered) {
+      matrix.array.fill(0, k * 16, k * 16 + 15);
+      touched.add(k);
+    }
+    // The crowd is large, and only a few of it have moved.
+    if (!this.crowdPending) for (const k of touched) matrix.addUpdateRange(k * 16, 16);
+    if (touched.size > 0) matrix.needsUpdate = true;
   }
 
   /** Lets supporters in or out of seats that were sold or given back. */
   private updateCrowd(changed: readonly number[]): void {
     const { bodies, heads, seats } = this.crowd;
+    this.gather(-1);
     const leaving = new Set(changed.filter((seat) => !this.occupied(seat)));
     for (let k = seats.length - 1; k >= 0 && leaving.size > 0; k--) {
       if (!leaving.delete(seats[k])) continue;
@@ -376,7 +426,10 @@ export class StadiumScene {
       seats.push(seat);
     }
     bodies.count = heads.count = seats.length;
+    if (this.mode === 'seat') this.gather(this.activeSeat);
+    this.crowdPending = true;
     for (const { instanceMatrix, instanceColor } of [bodies, heads]) {
+      instanceMatrix.clearUpdateRanges();
       instanceMatrix.needsUpdate = true;
       if (instanceColor) instanceColor.needsUpdate = true;
     }
@@ -611,6 +664,7 @@ export class StadiumScene {
     this.selection = [];
     this.clearHover();
     this.crowdGroup.visible = true;
+    this.gather(-1);
     this.flyTo(homePosition(this.camera.aspect, this.home), this.home.look.clone(), ORBIT_FOV, () => {
       this.showDetail(-1);
       this.settleOrbit(this.home.look);
@@ -689,6 +743,7 @@ export class StadiumScene {
     this.activeBlock = block;
     this.selection = [];
     this.crowdGroup.visible = true;
+    this.gather(index);
     if (changed) this.showDetail(block);
     else this.paintDetail();
     this.clearHover();

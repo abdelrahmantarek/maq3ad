@@ -64,6 +64,7 @@ export const palette = {
 
   crowd: {
     skin: ['#f1c7a5', '#d9a47a', '#b97f56', '#8a5a3b', '#5f3d28'],
+    hair: ['#1d1815', '#2c211b', '#4a3527', '#77695c'],
     /** Clothes of the supporters who don't wear their team's colours. */
     neutral: ['#cbd5e1', '#64748b', '#e2e8f0', '#94a3b8'],
     /**
