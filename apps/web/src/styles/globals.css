@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./tokens.css";
+@import "./fallback-fonts.css";
 
 @layer base {
   html {
@@ -236,6 +237,46 @@ body:has([data-immersive]) {
   }
 }
 
+/* --------------------------------------------- the phone's bar and typing */
+
+/*
+ * An open keyboard lifts the bottom bar into the middle of the form (Safari on iPhone), so
+ * the bar is gone while a field is being typed in. `:read-write` is exactly those fields:
+ * no checkbox, no select, no locked field. A page that was left stays in the document,
+ * hidden, and a field in it does not count. The room kept for the bar does not change.
+ *
+ * It comes back a moment after the field is left: at once, it would slide under the finger
+ * that is pressing the button there, and take the press.
+ */
+[data-shell="bottom-nav"] {
+  transition:
+    opacity var(--mq-fast) linear 250ms,
+    visibility 0s 250ms;
+}
+
+body:has(:read-write:focus:not([style*="display: none"] *)) [data-shell="bottom-nav"] {
+  visibility: hidden;
+  opacity: 0;
+  transition: none;
+}
+
+/*
+ * The account button shows its name by the width of the screen. With larger text the header
+ * runs out of room before the screen does, so there the button stays the icon it is on tablets.
+ */
+@container (width < 58rem) {
+  [data-shell="header"] [aria-controls="account-menu"] {
+    justify-content: center;
+    width: 2.75rem;
+    border-color: transparent;
+    padding-inline: 0;
+  }
+
+  [data-shell="header"] [aria-controls="account-menu"] > :not(:first-child) {
+    display: none;
+  }
+}
+
 /* ------------------------------------------------ bar for unpaid bookings */
 
 /*
@@ -353,7 +394,13 @@ body:has([data-immersive]) {
   view-transition-name: mq-bottom-nav;
 }
 
+/*
+ * React shrinks this layer to no width, to keep the page clickable. With both sides pinned, a
+ * right-to-left page keeps the right one: everything in the layer is then drawn off the screen,
+ * and Arabic pages go blank for the whole change. Only the left side may hold it.
+ */
 ::view-transition {
+  right: auto;
   pointer-events: none;
 }
 

@@ -22,7 +22,7 @@ export type ContactForm = {
   id: string;
   value: Contact;
   errors: Errors;
-  /** Demo mode: the fields hold sample details and cannot be edited. */
+  /** Demo mode: nothing is asked for, and `value` is a sample that belongs to nobody. */
   locked: boolean;
   change: (field: Field, value: string) => void;
   /** Checks one field when the visitor leaves it. */
@@ -99,13 +99,28 @@ export function useContactForm(): ContactForm {
   };
 }
 
-/** Name and phone for a booking. Pass it the result of `useContactForm()`. */
+/**
+ * Name and phone for a booking. Pass it the result of `useContactForm()`. In demo mode it says
+ * what will happen instead: the server picks the name and the phone, so none are shown here
+ * that the booking would then contradict.
+ */
 export function ContactFields({ form }: { form: ContactForm }) {
   const t = useMessages("common").contact;
   const locale = useLocale();
+  const privacy = (
+    <Link className="link" href={localePath(locale, "/privacy")} target="_blank">
+      {t.privacyLink}
+    </Link>
+  );
+  if (form.locked) {
+    return (
+      <Notice title={t.demoTitle}>
+        <RichText text={t.demoNotice} values={{ privacy }} />
+      </Notice>
+    );
+  }
   return (
     <div className="grid gap-4">
-      {form.locked ? <Notice>{t.demoNotice}</Notice> : null}
       <div className="grid gap-4 sm:grid-cols-2">
         <Input
           id={`${form.id}-name`}
@@ -114,8 +129,6 @@ export function ContactFields({ form }: { form: ContactForm }) {
           autoComplete="name"
           maxLength={80}
           value={form.value.name}
-          readOnly={form.locked}
-          locked={form.locked}
           error={form.errors.name}
           onChange={(event) => form.change("name", event.target.value)}
           onBlur={() => form.check("name")}
@@ -129,26 +142,15 @@ export function ContactFields({ form }: { form: ContactForm }) {
           autoComplete="tel"
           dir="ltr"
           maxLength={40}
-          value={form.locked ? formatPhone(form.value.phone) : form.value.phone}
-          readOnly={form.locked}
-          locked={form.locked}
-          hint={form.locked ? undefined : t.phoneHint}
+          value={form.value.phone}
+          hint={t.phoneHint}
           error={form.errors.phone}
           onChange={(event) => form.change("phone", event.target.value)}
           onBlur={() => form.check("phone")}
         />
       </div>
       <p className="text-xs text-muted">
-        <RichText
-          text={t.privacy}
-          values={{
-            privacy: (
-              <Link className="link" href={localePath(locale, "/privacy")} target="_blank">
-                {t.privacyLink}
-              </Link>
-            ),
-          }}
-        />
+        <RichText text={t.privacy} values={{ privacy }} />
       </p>
     </div>
   );

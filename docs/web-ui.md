@@ -4,7 +4,7 @@ What `apps/web` offers to every feature. Import components by file, for example
 `import { Button } from "@/components/ui/button"`; there is no barrel file.
 Every component in every state: `/ar/ui-kit` and `/en/ui-kit` (mock mode only).
 
-Contents: [Look](#look) · [Page frame](#page-frame) · [Components](#components) ·
+Contents: [Look](#look) · [Font and pictures](#font-and-pictures) · [Page frame](#page-frame) · [Components](#components) ·
 [Booking parts](#booking-parts) · [Texts](#texts) · [Session](#session) ·
 [Server clock](#server-clock) · [Formatting](#formatting) ·
 [Loading, empty, error](#loading-empty-error) · [Caching in Next 16](#caching-in-next-16) ·
@@ -43,6 +43,25 @@ Utilities: `shell` (centred column), `link` (link in running text), `flip-rtl` (
 RTL: write `ms-` `me-` `ps-` `pe-` `start-` `end-` `text-start`, never left and right.
 `<ChevronEndIcon>` and `<ArrowEndIcon>` already point with the reading direction.
 
+## Font and pictures
+
+**Alexandria**, one family drawn for Arabic and Latin together, by Mohamed Gaber and Julieta
+Ulanovsky. Copyright 2022 The Alexandria Project Authors, under the
+[SIL Open Font License 1.1](https://github.com/google/fonts/blob/main/ofl/alexandria/OFL.txt),
+which allows commercial use and serving it from our own address (checked on 2026-12-24).
+`next/font` downloads it from Google Fonts while building; the font files are not in the
+repository, and visitors get them from this site only.
+
+Until it arrives the page is drawn in a font the device already has, scaled in
+`styles/fallback-fonts.css` to Alexandria's widths, so that lines break in the same places and
+nothing moves. Those numbers belong to this font and these two weights: a new font or weight
+needs new ones. `e2e/core-font.spec.ts` watches over it.
+
+**The stadium on the home page** (`src/assets/hero-stadium.jpg`) and the pictures for shared links
+(`public/og`) are our own: drawn once with three.js from the geometry of the made-up stadium in
+`packages/seatmap`, with one seat lit. No photograph, no real stadium and nothing by anybody
+else is in them.
+
 ## Page frame
 
 The root layout provides header, bottom bar, footer, demo strip, toasts, session and the
@@ -67,6 +86,11 @@ import { Page, PageHeader, Section } from "@/components/ui/page";
 Sizes to respect: sticky things start at `top-(--mq-header-h)`; the phone's bottom bar takes
 `--mq-bottom-inset`. A full-height screen is `h-[calc(100dvh-var(--mq-header-h))]` with
 `immersive`.
+
+The bottom bar hides while a text field has the focus, since an open keyboard would lift it into
+the form. The rule is in `globals.css` and covers every field that can be typed in; its room stays
+reserved, so nothing moves. Pages change softly inside the site only (`PageTransition`, already in
+`Page`); the first load does not animate.
 
 Wide screens are designed as a website: columns, a side column for the summary, dialogs in
 the centre. Do not stretch the phone layout.
@@ -194,7 +218,7 @@ async function submit() {
 
 | Component | Props and behaviour |
 |---|---|
-| `useContactForm()` + `ContactFields` | Demo mode: sample details, locked, with a notice. Otherwise prefilled from the user and kept for the tab until `clear()`. `validate()` returns the phone in E.164 |
+| `useContactForm()` + `ContactFields` | Demo mode: no fields, only a notice that the booking gets a sample name and phone picked by the server; `validate()` returns a stand-in. Otherwise prefilled from the user and kept for the tab until `clear()`. `validate()` returns the phone in E.164 |
 | `useConsentForm()` + `ConsentCheckbox` | Empty box for terms, cancellation and age; a second one when `legal.transferConsentRequired`. `validate()` returns the contract's `acceptance`. Registration uses it too |
 | `CancellationNotice` | `kind`: `"tickets"` or `"pitch"`, `totalMinor`, `deadline` (`cancelDeadlineAt`), `timeZone`, `cancellable` (`cancellableAfterPayment`), `hoursBefore` (pitches). Place it right above the pay button |
 | `PriceSummary` | `lines: { key, label, detail, totalMinor }[]`, `pricing` from the API, `title` |
@@ -265,7 +289,8 @@ The device's clock is never trusted. The API client corrects the offset from eve
 that carries `serverTime`; nothing to do in features.
 
 - `useNow()` in components: milliseconds, every second, and `null` until the page is live.
-  Render reserved space for `null`.
+  Render reserved space for `null`. A component that counts to a moment passes it,
+  `useNow(expiresAt)`, so that ten minutes that begin now never read 10:01.
 - `serverNow()` in event handlers and mocks. Never while rendering.
 
 Countdowns show only real deadlines from the API.
@@ -383,7 +408,8 @@ this origin only: no foreign scripts, fonts, images, frames or requests. Two thi
   data as inline scripts. A nonce needs a render per request and cannot be combined with
   prerendered shells; hashes would change with every page and every revalidation. Inline
   event handlers stay blocked (`script-src-attr 'none'`), and nothing in the site uses
-  `dangerouslySetInnerHTML`; keep it that way.
+  `dangerouslySetInnerHTML`; keep it that way. The site has one inline script of its own,
+  `lib/language-script.ts`: a constant, with nothing from a visitor or the API in it.
 - Workers and images may come from `blob:` (3D scene, downloads). Anything else that a
   library asks for is a reason to look for another library.
 

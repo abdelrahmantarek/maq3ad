@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { expect, it } from "vitest";
 import ar from "@/i18n/ar";
 import en from "@/i18n/en";
-import { statedRules, type LegalDocument } from "./legal";
+import { sampleContact, statedRules, type LegalDocument } from "./legal";
 
 const pages = ["terms", "privacy", "cancellation", "cookies", "contact"] as const;
 const links = ["terms", "privacy", "cancellation", "cookies", "contact", "bookings", "account"];
@@ -45,4 +45,9 @@ it("lists every cookie and storage key found in the code", () => {
     const listed = texts.legal.cookies.sections.flatMap((s) => s.table?.rows.map((row) => row[0]) ?? []);
     expect(listed).toEqual(expect.arrayContaining([...new Set(used), "mq_session"]));
   }
+});
+
+it("shows no phone number that could be somebody's", () => {
+  // Set aside for fiction, and the range the server's demo mode draws from.
+  for (const { phone } of Object.values(sampleContact)) expect(phone).toMatch(/^\+447700900\d{3}$/);
 });

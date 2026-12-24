@@ -23,7 +23,7 @@ export function Brand({ locale, name }: { locale: Locale; name: string }) {
       className="-ms-1 inline-flex min-h-11 items-center gap-2 rounded-control px-1 text-xl font-bold"
     >
       <SeatMark className="size-7 md:size-8" />
-      <span className="@max-[17rem]:sr-only md:@max-[40rem]:sr-only">{name}</span>
+      <span className="@max-[17.75rem]:sr-only md:@max-[40rem]:sr-only">{name}</span>
     </Link>
   );
 }

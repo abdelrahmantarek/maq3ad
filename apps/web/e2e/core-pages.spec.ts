@@ -75,6 +75,17 @@ test("strangers cannot clear the cache, and the address is not a page", async ({
   expect(answer.headers()["cache-control"]).toBe("no-store");
 });
 
+test("the staff panel and the development tools have no address on this site", async ({ request }) => {
+  const closed = ["/api/dev/mailbox", "/api/dev/totp", "/api/panel/v1/auth/session", "/api/health/ready"];
+  for (const path of [...closed, "/api/app/%2e%2e/dev/mailbox", "/api/app/v1/../../panel/v1/auth/session"]) {
+    const answer = await request.get(path);
+    expect(answer.status(), path).toBe(404);
+    // The site's own answer, not one that the API gave.
+    expect(answer.headers()["content-security-policy"], path).toContain("script-src 'self'");
+  }
+  expect((await request.post("/api/panel/v1/auth/login", { data: {} })).status()).toBe(404);
+});
+
 test("browsing sets no cookie, stores nothing and asks no other site for anything", async ({ page, context }) => {
   const foreign: string[] = [];
   const problems: string[] = [];
@@ -94,7 +105,9 @@ test("browsing sets no cookie, stores nothing and asks no other site for anythin
   expect(foreign).toEqual([]);
   expect(problems).toEqual([]);
   expect(await context.cookies()).toEqual([]);
-  expect(await page.evaluate(() => [localStorage.length, sessionStorage.length])).toEqual([0, 0]);
+  // `mq-mock:` is the pretend server's memory; the real site has none.
+  const stored = await page.evaluate(() => [...Object.keys(localStorage), ...Object.keys(sessionStorage)]);
+  expect(stored.filter((key) => !key.startsWith("mq-mock:"))).toEqual([]);
 });
 
 test.describe("search engines", () => {
@@ -140,4 +153,49 @@ test("every page carries the security headers", async ({ request }) => {
   expect(headers["x-content-type-options"]).toBe("nosniff");
   expect(headers["referrer-policy"]).toBe("strict-origin-when-cross-origin");
   expect(headers["x-powered-by"]).toBeUndefined();
+});
+
+test("a page that does not exist says so in the tab too, in its language", async ({ page }) => {
+  for (const [locale, dict] of languages) {
+    const response = await page.goto(`/${locale}/no-such-page`);
+    expect(response?.status()).toBe(404);
+    await expect(page).toHaveTitle(`${dict.common.errors.notFoundName} | ${dict.common.siteName}`);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(dict.common.errors.notFoundTitle);
+  }
+});
+
+test("a page that fails keeps the site around it and tells nothing about the failure", async ({ page }) => {
+  for (const [locale, dict] of languages) {
+    await page.goto(`/${locale}/ui-kit/crash`);
+    const main = page.getByRole("main");
+    await expect(main.getByRole("heading", { level: 1 })).toHaveText(dict.common.errors.crashTitle);
+    await expect(main.getByRole("button", { name: dict.common.actions.retry })).toBeVisible();
+    await expect(page.getByRole("banner")).toBeVisible();
+    expect(await page.content()).not.toContain("as it should");
+  }
+});
+
+test("even a broken frame leaves a page that can be tried again", async ({ page }) => {
+  // A name the header cannot draw: the layout itself fails, and with it everything around the page.
+  await page.addInitScript(() => localStorage.setItem("mq-mock:user", '{"id":"1","kind":"member","name":{"not":"text"}}'));
+  for (const [locale, dict] of languages) {
+    await page.goto(`/${locale}/terms`);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(dict.common.errors.crashTitle);
+    await expect(page.locator("html")).toHaveAttribute("dir", locale === "ar" ? "rtl" : "ltr");
+    await expect(page).toHaveTitle(dict.common.errors.crashTitle);
+    await expect(page.getByRole("button", { name: dict.common.actions.retry })).toBeVisible();
+  }
+});
+
+test("the demo asks for no name or phone, and promises none in particular", async ({ page }) => {
+  for (const [locale, dict] of languages) {
+    await page.goto(`/${locale}/ui-kit`);
+    await expect(page.getByText(dict.common.contact.demoTitle)).toBeVisible();
+    await expect(page.locator("[name=name], [name=phone]")).toHaveCount(0);
+  }
+  // A deployment that keeps real details asks for them.
+  await page.evaluate(() => localStorage.setItem("mq-mock:session-config", '{"demo":false}'));
+  await page.reload();
+  await expect(page.locator("[name=phone]")).toBeEditable();
+  await expect(page.getByText(en.common.contact.demoTitle)).toHaveCount(0);
 });

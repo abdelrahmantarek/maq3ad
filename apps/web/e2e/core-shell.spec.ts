@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import ar from "../src/i18n/ar/common";
+import arAuth from "../src/i18n/ar/auth";
 import en from "../src/i18n/en/common";
 
 const isPhone = (page: Page) => (page.viewportSize()?.width ?? 0) < 768;
@@ -32,6 +33,18 @@ test.describe("language", () => {
     const cookie = (await context.cookies()).find(({ name }) => name === "mq_locale");
     expect(cookie).toMatchObject({ value: "en", sameSite: "Lax" });
   });
+
+  test("the link knows the page and its filters before the application has loaded", async ({ page, context }) => {
+    await page.route(/_next\/static\/.*\.js/, (route) => route.abort());
+    // The second address is one that no page was prerendered for: its link says /en on its own.
+    for (const path of ["/privacy?x=1", "/matches/no-such-match?x=1"]) {
+      await context.clearCookies();
+      await page.goto(`/ar${path}`);
+      await page.getByRole("link", { name: ar.nav.languageHint }).click();
+      await expect(page).toHaveURL(`/en${path}`);
+      expect((await context.cookies()).find(({ name }) => name === "mq_locale")?.value).toBe("en");
+    }
+  });
 });
 
 test.describe("navigation", () => {
@@ -54,6 +67,122 @@ test.describe("navigation", () => {
     expect(bar!.y + bar!.height).toBeCloseTo(page.viewportSize()!.height, 0);
     expect(last!.y + last!.height).toBeLessThanOrEqual(bar!.y);
   });
+
+  test("the phone's bar is out of the way while a field is typed in", async ({ page }) => {
+    test.skip(!isPhone(page), "phones only");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/ar/login");
+    const nav = page.locator("[data-shell=bottom-nav]");
+    const height = () => page.evaluate(() => document.documentElement.scrollHeight);
+    const email = page.getByLabel(arAuth.fields.email);
+    await expect(nav).toBeVisible();
+    const before = await height();
+
+    await email.focus();
+    await expect(nav).toBeHidden();
+    expect(await height()).toBe(before);
+    await page.getByLabel(arAuth.fields.password, { exact: true }).focus();
+    await expect(nav).toBeHidden();
+
+    await page.locator(":focus").blur();
+    await expect(nav).toBeVisible();
+    expect(await height()).toBe(before);
+
+    // Leaving the page from a field brings it back as well.
+    await email.focus();
+    await expect(nav).toBeHidden();
+    await page.getByRole("link", { name: ar.siteName }).first().click();
+    await expect(page).toHaveURL(/\/ar$/);
+    await expect(nav).toBeVisible();
+  });
+
+  test("only fields that open a keyboard hide the phone's bar", async ({ page }) => {
+    test.skip(!isPhone(page), "phones only");
+    await page.goto("/en/ui-kit");
+    const nav = page.locator("[data-shell=bottom-nav]");
+    const main = page.locator("#main");
+    for (const field of ["input[type=search]", "input[type=password]", "textarea"]) {
+      await main.locator(field).first().focus();
+      await expect(nav, field).toBeHidden();
+    }
+    for (const field of ["input[type=checkbox]", "input[type=radio]", "select", "input[readonly]", "button"]) {
+      await main.locator(`${field}:not(:disabled)`).first().focus();
+      await expect(nav, field).toBeVisible();
+    }
+  });
+
+  test("pages change softly inside the site, and a first load does not animate", async ({ page }) => {
+    await page.goto("/en/matches");
+    const href = await page.locator('#main a[href^="/en/matches/"]').first().getAttribute("href");
+    const { pathname } = new URL(href!, page.url());
+    // React's script for late sections acts on these marks, and drops a rejected promise when the
+    // tab is hidden.
+    for (const path of [pathname, `${pathname}/seats`, pathname.replace("/matches/", "/checkout/tickets/")]) {
+      const html = await (await page.request.get(path)).text();
+      expect(/ vt-(enter|exit|share)="/.test(html), path).toBe(false);
+    }
+
+    await page.evaluate(() => {
+      const start = document.startViewTransition.bind(document);
+      document.startViewTransition = (...args) => {
+        document.documentElement.dataset.moved = "";
+        return start(...args);
+      };
+    });
+    await page.getByRole("contentinfo").getByRole("link", { name: en.footer.terms }).click();
+    await expect(page).toHaveURL(/\/en\/terms$/);
+    await expect(page.locator("html")).toHaveAttribute("data-moved");
+  });
+
+  for (const locale of ["ar", "en"] as const) {
+    test(`nothing goes blank half way through a page change (${locale})`, async ({ page }) => {
+      await page.goto(`/${locale}/privacy`);
+      await page.evaluate(() => {
+        const start = document.startViewTransition.bind(document);
+        document.startViewTransition = (...args) => {
+          const transition = start(...args);
+          // Held at the point where the old page has gone and the new one is in.
+          void transition.ready.then(() => {
+            for (const animation of document.getAnimations()) {
+              animation.pause();
+              animation.currentTime = 200;
+            }
+            document.documentElement.dataset.held = "";
+          });
+          return transition;
+        };
+      });
+      const { nav } = { ar, en }[locale];
+      await page.getByRole("navigation", { name: nav.main }).getByRole("link", { name: nav.matches }).click();
+      await expect(page.locator("html")).toHaveAttribute("data-held");
+
+      const picture = (await page.screenshot({ animations: "allow" })).toString("base64");
+      const lit = await page.evaluate(async (data) => {
+        const image = new Image();
+        image.src = `data:image/png;base64,${data}`;
+        await image.decode();
+        const canvas = new OffscreenCanvas(innerWidth, innerHeight);
+        const context = canvas.getContext("2d")!;
+        context.drawImage(image, 0, 0, innerWidth, innerHeight);
+        const count = (top: number, bottom: number) => {
+          const { data: dots } = context.getImageData(0, top, innerWidth, bottom - top);
+          let bright = 0;
+          for (let i = 0; i < dots.length; i += 4) if (dots[i]! + dots[i + 1]! + dots[i + 2]! > 330) bright++;
+          return bright;
+        };
+        const header = document.querySelector("[data-shell=header]")!.getBoundingClientRect();
+        const bar = document.querySelector("[data-shell=bottom-nav]")!.getBoundingClientRect();
+        return {
+          header: count(Math.ceil(header.top), Math.floor(header.bottom)),
+          page: count(Math.ceil(header.bottom) + 4, Math.floor(bar.height ? bar.top : innerHeight)),
+          bar: bar.height ? count(Math.ceil(bar.top) + 2, innerHeight) : null,
+        };
+      }, picture);
+      expect(lit.header).toBeGreaterThan(100);
+      expect(lit.page).toBeGreaterThan(100);
+      if (isPhone(page)) expect(lit.bar).toBeGreaterThan(100);
+    });
+  }
 
   test("the site's frame comes back after an immersive page", async ({ page }) => {
     await page.goto("/en/ui-kit");
@@ -130,4 +259,44 @@ test.describe("unknown addresses", () => {
       await expect(page.getByRole("heading", { level: 1, name: t.tagline })).toBeVisible();
     });
   }
+});
+
+test("the header fits with larger text, also with the demo notice folded into it", async ({ page }) => {
+  for (const locale of ["ar", "en"]) {
+    await page.goto(`/${locale}/terms`);
+    await page.addStyleTag({ content: "html { font-size: 130% !important }" });
+    await page.locator("[data-shell=demo-strip]").getByRole("button").click();
+    for (const width of [320, 360, 390, 768, 1024, 1100, 1296, 1440]) {
+      await page.setViewportSize({ width, height: 800 });
+      const extra = await page.evaluate(() => {
+        const row = document.querySelector("[data-shell=header] .shell > div")!;
+        return [document.documentElement.scrollWidth - window.innerWidth, row.scrollWidth - row.clientWidth];
+      });
+      expect(Math.max(...extra), `${locale} at ${width}`).toBeLessThanOrEqual(0);
+    }
+  }
+});
+
+test("ten minutes that start now never read 10:01", async ({ page }) => {
+  await page.goto("/en/ui-kit");
+  const start = page.getByRole("button", { name: "Start ten minutes" });
+  await expect(page.locator("#time")).not.toContainText("––:––");
+  await page.evaluate(() => {
+    const seen: string[] = [];
+    Object.assign(window, { seen });
+    const look = () => {
+      const text = document.querySelector("#time button + [role=timer]")?.textContent;
+      if (text) seen.push(text);
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  // The page's clock ticks once a second: press at different moments between two ticks.
+  for (let press = 0; press < 8; press++) {
+    await start.click();
+    await page.waitForTimeout(1130);
+  }
+  const seen = await page.evaluate(() => [...new Set((window as unknown as { seen: string[] }).seen)].sort());
+  expect(seen).toContain("10:00");
+  expect(seen.filter((text) => text > "10:00")).toEqual([]);
 });

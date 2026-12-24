@@ -9,5 +9,6 @@ export const alexandria = Alexandria({
   weight: "variable",
   display: "swap",
   variable: "--font-alexandria",
-  fallback: ["Noto Sans Arabic", "Geeza Pro", "Segoe UI", "Tahoma", "sans-serif"],
+  // The stand-ins are in styles/fallback-fonts.css: the one made here fits Latin letters only.
+  adjustFontFallback: false,
 });

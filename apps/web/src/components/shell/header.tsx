@@ -1,6 +1,7 @@
 import AccountMenu from "@/features/auth/components/AccountMenu";
 import PendingBar from "@/features/schedule/components/PendingBar";
 import type { Dictionary, Locale } from "@/i18n";
+import { languageScript } from "@/lib/language-script";
 import { localePath } from "@/lib/routes";
 import { BookingsIcon, CalendarIcon, HomeIcon, PitchIcon, SeatIcon } from "@/components/ui/icons";
 import { Brand } from "./brand";
@@ -26,12 +27,13 @@ export function Header({ locale, t }: { locale: Locale; t: Dictionary["common"] 
       data-shell="header"
       className="sticky top-0 z-30 border-b border-line-soft bg-bg short:static"
     >
+      <script>{languageScript}</script>
       {/* Measures its own room, not the screen's: larger text needs the compact form sooner. */}
       <div className="shell @container">
-        <div className="flex h-(--mq-header-h) items-center gap-1.5 @min-[22rem]:gap-2 @min-[44rem]:gap-4">
+        <div className="flex h-(--mq-header-h) items-center gap-1.5 @min-[22rem]:gap-2 @min-[44rem]:gap-3 @min-[58rem]:gap-4">
           <Brand locale={locale} name={t.siteName} />
           <DemoBadge />
-          <nav aria-label={t.nav.main} className="hidden md:block @min-[44rem]:ms-2 @min-[58rem]:ms-6">
+          <nav aria-label={t.nav.main} className="hidden md:block @min-[58rem]:ms-4">
             <NavLinks look="header" items={[matches, pitches, bookings, calendar]} />
           </nav>
           <div className="ms-auto flex items-center @min-[22rem]:gap-1 @min-[44rem]:gap-2">

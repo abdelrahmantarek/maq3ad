@@ -25,15 +25,16 @@ const nextConfig: NextConfig = {
       },
     },
   },
-  // The browser only talks to this origin; /api is forwarded to the API server.
+  // The browser only talks to this origin. Only the customers' part of the API is forwarded: the
+  // staff panel, the development tools and the health checks have no address on this site.
   async rewrites() {
-    return [{ source: "/api/:path*", destination: `${env.API_INTERNAL_URL}/api/:path*` }];
+    return [{ source: "/api/app/:path*", destination: `${env.API_INTERNAL_URL}/api/app/:path*` }];
   },
   async headers() {
     return [
       {
         // The API answers with its own headers.
-        source: "/((?!api/).*)",
+        source: "/((?!api/app/).*)",
         headers: securityHeaders({
           https: env.NEXT_PUBLIC_SITE_URL.startsWith("https:"),
           development: process.env.NODE_ENV === "development",

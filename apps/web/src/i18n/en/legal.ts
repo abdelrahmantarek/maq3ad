@@ -123,7 +123,7 @@ const privacy: LegalDocument = {
           [
             "Name and phone on a booking, and the number of players and the note on a pitch booking",
             "To run the booking and reach you if something about it changes",
-            "Unpaid booking: {unpaidContactHours} hours after it ends. Paid booking: {finishedContactDays} days after its date or its cancellation",
+            "Unpaid booking: {unpaidContactHours} to {unpaidContactLatestHours} hours after it ends. Paid booking: {finishedContactDays} days after its date or its cancellation",
           ],
           ["The reason for a cancellation or change, if you write one", "To understand the change", "Same as the booking"],
           [
@@ -144,7 +144,7 @@ const privacy: LegalDocument = {
           [
             "Your session: when it started and when it was last used",
             "To keep you signed in between pages and visits",
-            "{sessionDays} days after your last visit, or until you sign out",
+            "{sessionDays} days after your last visit, or until you sign out. With an account, you sign in again {memberSessionDays} days after you signed in",
           ],
           [
             "Consents: their kind, version, language and time",
@@ -174,6 +174,7 @@ const privacy: LegalDocument = {
         ],
       },
       after: [
+        "We erase what has run out once a day, so anything counted in days above may stay one day longer.",
         "Backups are kept for {backupDays} days at most, so what you delete disappears from them within that time. We do not collect your date of birth, national ID, location or any card details.",
       ],
     },
@@ -183,6 +184,7 @@ const privacy: LegalDocument = {
       list: [
         "Staff who use the admin panel, as far as their work needs it. They see phone numbers partly hidden, and every time one is shown in full it is logged with the staff member's name.",
         "Whoever you give your calendar link to: they see times and places, without contact details.",
+        "Google, if you press the “Google Calendar” button on a booking: it opens their site with the booking's title, time, place and code. Nothing reaches them unless you press it.",
         "Nobody else: no analytics, no advertisers, no maps or fonts loaded from other sites.",
       ],
     },
@@ -210,11 +212,11 @@ const privacy: LegalDocument = {
       ],
       list: [
         "Download a copy of everything we keep about you.",
-        "Correct your name and phone.",
         "Delete your data. Your upcoming bookings are cancelled, and we show you the list and the amounts before you confirm.",
-        "Withdraw your consent to news and offers.",
+        "With an account: correct your name and phone in it, and withdraw your consent to news and offers.",
       ],
       after: [
+        "If you booked without an account, or want to correct the name or phone on a booking you already made, ask for it through the {contact} page. Our staff correct it on the booking itself once they have checked that it is you.",
         "If that does not work for you, or you object to a particular use, write to us through the {contact} page and we will answer within {replyDays} working days. You may also complain to the Personal Data Protection Center in Egypt.",
       ],
     },
@@ -314,9 +316,13 @@ const cookies: LegalDocument = {
           [
             "mq_session",
             "Keeps you signed in and ties your bookings to you. It is not set while you browse, only with your first booking or sign-in",
-            "{sessionDays} days after your last visit, or until you sign out",
+            "{sessionDays} days after your last visit, or until you sign out. With an account, you sign in again {memberSessionDays} days after you signed in",
           ],
-          ["mq_locale", "Remembers the language you chose. It is set when you switch the language", "One year"],
+          [
+            "mq_locale",
+            "Remembers the language you chose. It is set when you switch the site's language, or change your preferred language on your account page",
+            "One year",
+          ],
         ],
       },
     },
@@ -324,7 +330,7 @@ const cookies: LegalDocument = {
       id: "storage",
       title: "Temporary storage in the tab",
       text: [
-        "This stays in your browser only, so that a booking carries on where it was when you reload the page, and is erased when you close the tab.",
+        "This stays in your browser only, so that a booking carries on where it was when you reload the page. All of it is erased when you close the tab, and when you sign out or delete your data.",
       ],
       table: {
         head: ["Name", "What it is for", "How long"],
@@ -379,7 +385,7 @@ const contact: LegalDocument = {
       title: "What you can do now",
       list: [
         "Cancel a booking or follow its date: in {bookings}.",
-        "Download, correct or delete your data: on {account}.",
+        "Download or delete your data, and correct your name and phone if you have an account: on {account}.",
         "Check the cancellation deadlines: on the {cancellation} page.",
       ],
     },
@@ -388,6 +394,7 @@ const contact: LegalDocument = {
       title: "When you write to us",
       list: [
         "Give the booking code if your question is about a booking. It is at the top of the booking's page.",
+        "To correct the name or phone on a booking, send its code. We check that it is you before we change anything.",
         "Do not send your password, or pictures of documents or cards. We will never ask for them.",
         "We answer requests about personal data within {replyDays} working days.",
       ],

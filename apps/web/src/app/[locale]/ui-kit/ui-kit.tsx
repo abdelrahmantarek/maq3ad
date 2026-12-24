@@ -112,7 +112,7 @@ export function UiKit({ s }: { s: Samples }) {
             ))}
           </Select>
           <Input label={s.search} hideLabel placeholder={s.search} start={<icons.SearchIcon />} type="search" optional />
-          <Input label={s.locked} value="+20 100 000 0000" dir="ltr" readOnly locked />
+          <Input label={s.locked} value="+44 7700 900000" dir="ltr" readOnly locked />
           <Input
             label={s.password}
             type={shown ? "text" : "password"}
@@ -209,6 +209,7 @@ export function UiKit({ s }: { s: Samples }) {
               <p>
                 <RichText text={s.clock} values={{ clock: <Countdown to={iso} /> }} />
               </p>
+              <TenMinutes label={s.startClock} />
               <p>
                 <RichText
                   text={s.deadline}
@@ -359,6 +360,19 @@ function BookingParts({ s }: { s: Samples }) {
 }
 
 /** A moment some seconds from now. Known only in the browser, so prerendering stays possible. */
+/** Starts a clock of ten minutes at the press, as a hold does. */
+function TenMinutes({ label }: { label: string }) {
+  const [end, setEnd] = useState<string | null>(null);
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <Button variant="secondary" onClick={() => setEnd(new Date(serverNow() + 600_000).toISOString())}>
+        {label}
+      </Button>
+      {end ? <Countdown key={end} to={end} /> : null}
+    </div>
+  );
+}
+
 function Later({ seconds, children }: { seconds: number; children: (iso: string, restart: (s: number) => void) => ReactNode }) {
   const [iso, setIso] = useState("2027-01-15T18:00:00Z");
   const restart = (s: number) => setIso(new Date(serverNow() + s * 1000).toISOString());
