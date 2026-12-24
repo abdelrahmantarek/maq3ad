@@ -1,10 +1,9 @@
-import { buttonClass } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { CardLink } from "@/components/ui/card";
-import { MapPinIcon, UsersIcon } from "@/components/ui/icons";
+import { ChevronEndIcon } from "@/components/ui/icons";
 import { Shared } from "@/components/ui/page-transition";
 import { Price } from "@/components/ui/price";
 import { RichText } from "@/components/ui/rich-text";
-import { TicketCut } from "@/components/ui/ticket";
 import type { Dictionary, Locale } from "@/i18n";
 import { localePath } from "@/lib/routes";
 import { plural } from "@/lib/text";
@@ -53,7 +52,7 @@ export function PitchPrice({
   );
 }
 
-/** A pitch in a list, as a ticket: the whole card leads to its page, the green bar only says so. */
+/** A pitch in a list: its picture, what and where it is, and the least an hour costs. The whole card leads to its page. */
 export function PitchCard({
   pitch,
   locale,
@@ -66,43 +65,44 @@ export function PitchCard({
   headingLevel?: 2 | 3;
 }) {
   const Heading = headingLevel === 2 ? "h2" : "h3";
+  const oneTotal = pitch.offPeak.totalMinor === pitch.peak.totalMinor;
   return (
     <CardLink
       href={localePath(locale, pitchPath(pitch.slug))}
       padded={false}
-      className="flex h-full flex-col"
+      className="flex h-full flex-col overflow-clip"
     >
       <Shared name={`pitch-${pitch.slug}`} picture>
-        <PitchArt
-          sport={pitch.sport}
-          surface={pitch.surface}
-          className="-mx-px -mt-px aspect-[5/2] rounded-t-card md:aspect-[21/10]"
-        />
+        <PitchArt slug={pitch.slug} sport={pitch.sport} className="h-28 md:h-44" />
       </Shared>
-      <TicketCut className="[--mq-cut-dash:transparent]" />
-      <div className="flex flex-1 flex-col gap-2.5 p-3.5 pt-2 md:gap-3 md:p-5 md:pt-3">
-        <div className="grid gap-0.5 md:gap-1">
-          <Heading className="text-lg">{pitch.name[locale]}</Heading>
-          <p className="text-sm text-muted">
-            {t.sports[pitch.sport]}
-            <span aria-hidden="true"> · </span>
-            <span className="sr-only">{t.separator}</span>
-            {pitch.indoor ? t.covers.indoor : t.covers.outdoor}
-          </p>
+      <div className="flex flex-1 flex-col gap-0.5 p-3 pt-2.5 md:gap-1 md:px-5 md:pt-4 md:pb-4.5">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          <Heading className="text-lg md:text-xl">{pitch.name[locale]}</Heading>
+          <Badge>{t.sports[pitch.sport]}</Badge>
         </div>
-        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
-          <li className="flex items-center gap-1.5">
-            <MapPinIcon className="size-4 text-pitch-text" />
-            {placeOf(pitch, locale, t)}
-          </li>
-          <li className="flex items-center gap-1.5">
-            <UsersIcon className="size-4 text-pitch-text" />
-            {plural(locale, pitch.players, t.playersUpTo)}
-          </li>
-        </ul>
-        <div className="mt-auto grid gap-2.5 border-t border-line pt-2.5 md:gap-3 md:pt-3">
-          <PitchPrice pitch={pitch} locale={locale} t={t} />
-          <span className={buttonClass("green", "md", "w-full group-hover:bg-green-hover")}>{t.card.book}</span>
+        <p className="text-sm text-muted">
+          {pitch.indoor ? t.covers.indoor : t.covers.outdoor}
+          <span aria-hidden="true"> · </span>
+          <span className="sr-only">{t.separator}</span>
+          {plural(locale, pitch.players, t.playersUpTo)}
+          <br />
+          {placeOf(pitch, locale, t)}
+        </p>
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-1 pt-1.5">
+          <p className="text-xs text-muted md:text-sm">
+            {oneTotal ? null : `${t.price.from} `}
+            <Price
+              minor={pitch.fromTotalMinor}
+              currency={pitch.currency}
+              locale={locale}
+              className="text-xl font-bold text-success"
+            />{" "}
+            {t.price.perHourShort}
+          </p>
+          <span className="ms-auto inline-flex items-center gap-1 text-sm font-bold text-green">
+            {t.card.book}
+            <ChevronEndIcon className="size-3.5 md:size-4 transition-transform duration-(--mq-base) group-hover:translate-x-[calc(0.1875rem*var(--mq-dir))]" />
+          </span>
         </div>
       </div>
     </CardLink>

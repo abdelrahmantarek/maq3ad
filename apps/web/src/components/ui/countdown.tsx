@@ -75,14 +75,14 @@ function Board({ left, className }: { left: number | null; className?: string })
       {cells.map((cell, index) => (
         <Fragment key={cell.label}>
           {index > 0 ? (
-            <span aria-hidden="true" className="font-score pt-1 text-xl leading-7 text-text md:pt-1.5 md:text-2xl md:leading-9">
+            <span aria-hidden="true" className="pt-1 text-lg leading-7 font-bold text-line-control md:pt-1.5 md:text-xl md:leading-9">
               :
             </span>
           ) : null}
           <span className="grid min-w-0 flex-1 gap-0.5 md:gap-1">
             <bdi
               dir="ltr"
-              className="rounded-control bg-board py-1 font-score text-[1.375rem] leading-7 text-board-ink md:py-1.5 md:text-[2rem] md:leading-9"
+              className="rounded-control bg-board py-1 text-xl leading-7 font-bold text-board-ink md:py-1.5 md:text-[1.625rem] md:leading-9"
             >
               <Digits text={cell.value === undefined ? "––" : formatNumber(cell.value, locale, 2)} />
             </bdi>

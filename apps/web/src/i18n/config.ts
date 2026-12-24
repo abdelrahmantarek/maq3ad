@@ -2,6 +2,9 @@ export const locales = ["ar", "en"] as const;
 export type Locale = (typeof locales)[number];
 export const defaultLocale: Locale = "ar";
 
+/** A name as the server sends it, in both languages. */
+export type Localized = { ar: string; en: string };
+
 export function isLocale(value: string): value is Locale {
   return (locales as readonly string[]).includes(value);
 }

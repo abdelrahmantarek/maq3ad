@@ -1,265 +1,240 @@
 /*
- * What the page is drawn with until Alexandria arrives: the fonts devices already have, scaled
+ * What the page is drawn with until IBM Plex Sans Arabic arrives: the fonts devices already have, scaled
  * to its width and line box, so that lines break in the same places and nothing moves when it
  * replaces them. One family per system, because each font needs its own numbers; a family
  * whose fonts are missing is skipped.
  *
- * size-adjust is how wide something is in Alexandria divided by how wide it is in the device's
+ * size-adjust is how wide something is in Plex divided by how wide it is in the device's
  * font, for each weight: the site's own words in src/i18n, the digits, and the space, which are
  * apart because their proportions differ from the letters'. ascent-override and
- * descent-override are Alexandria's 0.968 and 0.251 divided by it. Measure again if the site's
+ * descent-override are Plex's 1.085 and 0.415 divided by it. Measure again if the site's
  * font changes; e2e/core-font.spec.ts notices when they stop fitting.
  */
 
 /* macOS and Windows. */
 @font-face {
-  font-family: "Alexandria Desktop";
+  font-family: "Plex Desktop";
   font-weight: 400;
   src: local("Tahoma");
   unicode-range: U+0600-065F, U+066A-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFC;
-  size-adjust: 110.8%;
-  ascent-override: 87.4%;
-  descent-override: 22.7%;
+  size-adjust: 91.4%;
+  ascent-override: 118.6%;
+  descent-override: 45.4%;
   line-gap-override: 0%;
 }
 @font-face {
-  font-family: "Alexandria Desktop";
+  font-family: "Plex Desktop";
   font-weight: 700;
   src: local("Tahoma Bold"), local("Tahoma-Bold");
   unicode-range: U+0600-065F, U+066A-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFC;
-  size-adjust: 105.2%;
-  ascent-override: 92.0%;
-  descent-override: 23.9%;
+  size-adjust: 85.1%;
+  ascent-override: 127.5%;
+  descent-override: 48.8%;
   line-gap-override: 0%;
 }
 @font-face {
-  font-family: "Alexandria Desktop";
+  font-family: "Plex Desktop";
   font-weight: 400;
   src: local("Tahoma");
   unicode-range: U+0660-0669;
-  size-adjust: 87.2%;
-  ascent-override: 111.0%;
-  descent-override: 28.8%;
+  size-adjust: 77.3%;
+  ascent-override: 140.4%;
+  descent-override: 53.7%;
   line-gap-override: 0%;
 }
 @font-face {
-  font-family: "Alexandria Desktop";
+  font-family: "Plex Desktop";
   font-weight: 700;
   src: local("Tahoma Bold"), local("Tahoma-Bold");
   unicode-range: U+0660-0669;
-  size-adjust: 89.5%;
-  ascent-override: 108.2%;
-  descent-override: 28.0%;
+  size-adjust: 74.2%;
+  ascent-override: 146.1%;
+  descent-override: 55.9%;
   line-gap-override: 0%;
 }
 @font-face {
-  font-family: "Alexandria Desktop";
+  font-family: "Plex Desktop";
   font-weight: 400;
   src: local("Arial"), local("ArialMT");
   unicode-range: U+0021-009F, U+00A1-05FF, U+1E00-22FF;
-  size-adjust: 113.7%;
-  ascent-override: 85.1%;
-  descent-override: 22.1%;
+  size-adjust: 101.9%;
+  ascent-override: 106.5%;
+  descent-override: 40.7%;
   line-gap-override: 0%;
 }
 @font-face {
-  font-family: "Alexandria Desktop";
+  font-family: "Plex Desktop";
   font-weight: 700;
   src: local("Arial Bold"), local("Arial-BoldMT");
   unicode-range: U+0021-009F, U+00A1-05FF, U+1E00-22FF;
-  size-adjust: 108.7%;
-  ascent-override: 89.1%;
-  descent-override: 23.1%;
+  size-adjust: 98.7%;
+  ascent-override: 109.9%;
+  descent-override: 42.0%;
   line-gap-override: 0%;
 }
 @font-face {
-  font-family: "Alexandria Desktop";
+  font-family: "Plex Desktop";
   font-weight: 400;
   src: local("Arial"), local("ArialMT");
   unicode-range: U+0020, U+00A0;
-  size-adjust: 97.2%;
-  ascent-override: 99.6%;
-  descent-override: 25.8%;
+  size-adjust: 85.0%;
+  ascent-override: 127.7%;
+  descent-override: 48.8%;
   line-gap-override: 0%;
 }
 @font-face {
-  font-family: "Alexandria Desktop";
+  font-family: "Plex Desktop";
   font-weight: 700;
   src: local("Arial Bold"), local("Arial-BoldMT");
   unicode-range: U+0020, U+00A0;
-  size-adjust: 97.2%;
-  ascent-override: 99.6%;
-  descent-override: 25.8%;
+  size-adjust: 85.0%;
+  ascent-override: 127.7%;
+  descent-override: 48.8%;
   line-gap-override: 0%;
 }
 
 /* The digits 0 to 9, after the letters they are otherwise drawn with. */
 @font-face {
-  font-family: "Alexandria Desktop";
+  font-family: "Plex Desktop";
   font-weight: 400;
   src: local("Arial"), local("ArialMT");
   unicode-range: U+0030-0039;
-  size-adjust: 106.8%;
-  ascent-override: 90.6%;
-  descent-override: 23.5%;
+  size-adjust: 107.9%;
+  ascent-override: 100.6%;
+  descent-override: 38.5%;
   line-gap-override: 0%;
 }
 
 /* iOS has no Tahoma; its Latin letters come from the Arial above. */
 @font-face {
-  font-family: "Alexandria iOS";
+  font-family: "Plex iOS";
   font-weight: 400;
   src: local("Geeza Pro Regular"), local("GeezaPro");
   unicode-range: U+0600-065F, U+066A-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFC;
-  size-adjust: 133.4%;
-  ascent-override: 72.6%;
-  descent-override: 18.8%;
+  size-adjust: 110.1%;
+  ascent-override: 98.5%;
+  descent-override: 37.7%;
   line-gap-override: 0%;
 }
 @font-face {
-  font-family: "Alexandria iOS";
+  font-family: "Plex iOS";
   font-weight: 700;
   src: local("Geeza Pro Bold"), local("GeezaPro-Bold");
   unicode-range: U+0600-065F, U+066A-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFC;
-  size-adjust: 123.0%;
-  ascent-override: 78.7%;
-  descent-override: 20.4%;
+  size-adjust: 99.5%;
+  ascent-override: 109.1%;
+  descent-override: 41.7%;
   line-gap-override: 0%;
 }
 @font-face {
-  font-family: "Alexandria iOS";
+  font-family: "Plex iOS";
   font-weight: 400;
   src: local("Geeza Pro Regular"), local("GeezaPro");
   unicode-range: U+0660-0669;
-  size-adjust: 95.0%;
-  ascent-override: 101.9%;
-  descent-override: 26.4%;
+  size-adjust: 84.2%;
+  ascent-override: 128.9%;
+  descent-override: 49.3%;
   line-gap-override: 0%;
 }
 @font-face {
-  font-family: "Alexandria iOS";
+  font-family: "Plex iOS";
   font-weight: 700;
   src: local("Geeza Pro Bold"), local("GeezaPro-Bold");
   unicode-range: U+0660-0669;
-  size-adjust: 102.9%;
-  ascent-override: 94.1%;
-  descent-override: 24.4%;
+  size-adjust: 85.4%;
+  ascent-override: 127.1%;
+  descent-override: 48.6%;
   line-gap-override: 0%;
 }
 
 /* Android. */
 @font-face {
-  font-family: "Alexandria Android";
+  font-family: "Plex Android";
   font-weight: 400;
   src: local("Noto Naskh Arabic UI"), local("NotoNaskhArabicUI"), local("Noto Naskh Arabic"), local("NotoNaskhArabic");
   unicode-range: U+0600-065F, U+066A-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFC;
-  size-adjust: 125.7%;
-  ascent-override: 77.0%;
-  descent-override: 20.0%;
+  size-adjust: 103.7%;
+  ascent-override: 104.6%;
+  descent-override: 40.0%;
   line-gap-override: 0%;
 }
 @font-face {
-  font-family: "Alexandria Android";
+  font-family: "Plex Android";
   font-weight: 700;
   src: local("Noto Naskh Arabic UI Bold"), local("NotoNaskhArabicUI-Bold"), local("Noto Naskh Arabic Bold"), local("NotoNaskhArabic-Bold");
   unicode-range: U+0600-065F, U+066A-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFC;
-  size-adjust: 132.4%;
-  ascent-override: 73.1%;
-  descent-override: 19.0%;
+  size-adjust: 107.1%;
+  ascent-override: 101.3%;
+  descent-override: 38.8%;
   line-gap-override: 0%;
 }
 @font-face {
-  font-family: "Alexandria Android";
+  font-family: "Plex Android";
   font-weight: 400;
   src: local("Noto Naskh Arabic UI"), local("NotoNaskhArabicUI"), local("Noto Naskh Arabic"), local("NotoNaskhArabic");
   unicode-range: U+0660-0669;
-  size-adjust: 124.9%;
-  ascent-override: 77.5%;
-  descent-override: 20.1%;
+  size-adjust: 110.7%;
+  ascent-override: 98.0%;
+  descent-override: 37.5%;
   line-gap-override: 0%;
 }
 @font-face {
-  font-family: "Alexandria Android";
+  font-family: "Plex Android";
   font-weight: 700;
   src: local("Noto Naskh Arabic UI Bold"), local("NotoNaskhArabicUI-Bold"), local("Noto Naskh Arabic Bold"), local("NotoNaskhArabic-Bold");
   unicode-range: U+0660-0669;
-  size-adjust: 128.5%;
-  ascent-override: 75.3%;
-  descent-override: 19.5%;
+  size-adjust: 106.6%;
+  ascent-override: 101.8%;
+  descent-override: 38.9%;
   line-gap-override: 0%;
 }
 @font-face {
-  font-family: "Alexandria Android";
+  font-family: "Plex Android";
   font-weight: 400;
   src: local("Roboto"), local("Roboto-Regular");
   unicode-range: U+0021-009F, U+00A1-05FF, U+1E00-22FF;
-  size-adjust: 112.7%;
-  ascent-override: 85.9%;
-  descent-override: 22.3%;
+  size-adjust: 101.0%;
+  ascent-override: 107.4%;
+  descent-override: 41.1%;
   line-gap-override: 0%;
 }
 @font-face {
-  font-family: "Alexandria Android";
+  font-family: "Plex Android";
   font-weight: 700;
   src: local("Roboto Bold"), local("Roboto-Bold");
   unicode-range: U+0021-009F, U+00A1-05FF, U+1E00-22FF;
-  size-adjust: 115.1%;
-  ascent-override: 84.1%;
-  descent-override: 21.8%;
+  size-adjust: 104.5%;
+  ascent-override: 103.8%;
+  descent-override: 39.7%;
   line-gap-override: 0%;
 }
 @font-face {
-  font-family: "Alexandria Android";
+  font-family: "Plex Android";
   font-weight: 400;
   src: local("Roboto"), local("Roboto-Regular");
   unicode-range: U+0020, U+00A0;
-  size-adjust: 108.9%;
-  ascent-override: 88.9%;
-  descent-override: 23.0%;
+  size-adjust: 95.2%;
+  ascent-override: 114.0%;
+  descent-override: 43.6%;
   line-gap-override: 0%;
 }
 @font-face {
-  font-family: "Alexandria Android";
+  font-family: "Plex Android";
   font-weight: 700;
   src: local("Roboto Bold"), local("Roboto-Bold");
   unicode-range: U+0020, U+00A0;
-  size-adjust: 108.4%;
-  ascent-override: 89.3%;
-  descent-override: 23.2%;
+  size-adjust: 94.8%;
+  ascent-override: 114.5%;
+  descent-override: 43.8%;
   line-gap-override: 0%;
 }
 @font-face {
-  font-family: "Alexandria Android";
+  font-family: "Plex Android";
   font-weight: 400;
   src: local("Roboto"), local("Roboto-Regular");
   unicode-range: U+0030-0039;
-  size-adjust: 105.8%;
-  ascent-override: 91.5%;
-  descent-override: 23.7%;
-  line-gap-override: 0%;
-}
-
-/*
- * The scoreboard's figures (font-score) are all 0.498 of their size wide; Arial Bold's are 0.556
- * and Roboto Bold's 0.575. Ascent and descent of Barlow Condensed are 1 and 0.2.
- */
-@font-face {
-  font-family: "Score Desktop";
-  font-weight: 100 900;
-  src: local("Arial Bold"), local("Arial-BoldMT");
-  unicode-range: U+0020-007E, U+2013;
-  size-adjust: 89.6%;
-  ascent-override: 111.6%;
-  descent-override: 22.3%;
-  line-gap-override: 0%;
-}
-@font-face {
-  font-family: "Score Android";
-  font-weight: 100 900;
-  src: local("Roboto Bold"), local("Roboto-Bold");
-  unicode-range: U+0020-007E, U+2013;
-  size-adjust: 86.7%;
-  ascent-override: 115.3%;
-  descent-override: 23.1%;
+  size-adjust: 106.9%;
+  ascent-override: 101.5%;
+  descent-override: 38.8%;
   line-gap-override: 0%;
 }

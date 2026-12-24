@@ -25,11 +25,8 @@ export async function pageMetadata({
   index?: boolean;
 }): Promise<Metadata> {
   const { common } = await getDictionary(locale);
-  // The home page is the one people find in a search: its title says that this is a demo.
-  const shareTitle = title
-    ? `${title} | ${common.siteName}`
-    : `${common.siteName}: ${common.tagline} (${common.demo.badge})`;
-  const text = description ?? common.demo.strip;
+  const shareTitle = title ? `${title} | ${common.siteName}` : `${common.siteName}: ${common.tagline}`;
+  const text = description ?? common.description;
   return {
     title: title ?? { absolute: shareTitle },
     description: text,

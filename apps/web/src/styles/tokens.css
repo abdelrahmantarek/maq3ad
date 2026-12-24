@@ -1,137 +1,149 @@
 /*
- * Design tokens, "matchday": the only place for raw colour, type, shape and motion values.
- * Everything else uses the Tailwind classes generated from the @theme block below
- * (bg-surface, text-muted, rounded-card…) or, in plain CSS, the --mq-* variables.
+ * Design tokens: the only place for raw colour, type, shape and motion values. Everything else
+ * uses the Tailwind classes generated from the @theme block below (bg-surface, text-muted,
+ * rounded-card…) or, in plain CSS, the --mq-* variables.
  *
- * The look is a printed match programme: warm paper, flat blocks of grass green, one orange for
- * what to do next, cards cut like tickets, figures from a scoreboard. Nothing glows or blurs.
- * The site has this one appearance. Contrast of every pair is listed in docs/web-ui.md.
+ * The look: warm cream paper with a breath of mint in its corners, white cards on a soft shadow,
+ * one deep teal for what to do next and for what is chosen, lines that are dashed where a card
+ * is divided. The site has this one appearance. Contrast of every pair is in docs/web-ui.md.
  */
 :root {
   color-scheme: light;
 
-  /* Paper. `raised` is what lies on it: the header, a field, a sheet. */
-  --mq-bg: #f5f2eb;
+  /* Paper. `raised` is what lies on it: a bar, a sheet. `card` is a tint inside white: a field. */
+  --mq-bg: #faf5ec;
   --mq-bg-raised: #ffffff;
   --mq-surface: #ffffff;
-  --mq-card: #faf8f3;
-  --mq-surface-2: #f1ecdf;
-  --mq-surface-3: #e7e0d0;
-  --mq-line: #ddd7c9;
-  --mq-line-soft: #e8e3d7;
-  /* Borders that alone tell where a control is: 3:1 against the paper and every surface on it. */
-  --mq-line-control: #7b837b;
-  --mq-line-strong: #1d452b;
-  --mq-overlay: rgb(17 24 21 / 0.55);
+  --mq-card: #fbf8f0;
+  --mq-surface-2: #f3eddd;
+  --mq-surface-3: #ede9df;
+  --mq-line: #eae0ce;
+  --mq-line-soft: #f1eadb;
+  /* Borders that alone tell where a control is: 3:1 against paper and white. */
+  --mq-line-control: #85918c;
+  /* The mint edge of what can be pressed or is worth reading. */
+  --mq-line-strong: #cbe4dc;
+  --mq-overlay: rgb(10 35 32 / 0.55);
+  /* The page itself: mint in one corner, sand in the other, over the paper. */
+  --mq-page:
+    radial-gradient(40rem 26rem at -12% -4%, #e4f1eb 0%, transparent 60%),
+    radial-gradient(35rem 24rem at 112% 22%, #f3e9d2 0%, transparent 55%);
 
-  /* Ink */
-  --mq-text: #111815;
-  --mq-muted: #56615b;
-  --mq-subtle: #5f6a63;
+  /* Ink. Muted and subtle are as light as 4.5:1 allows: on mint and sand, and on paper. */
+  --mq-text: #152420;
+  --mq-muted: #626e6a;
+  --mq-subtle: #6a736f;
 
-  /* Grass green: a ticket's header, the second button, the chosen tab, the footer. */
-  --mq-green: #1d452b;
-  --mq-green-hover: #2a5a3b;
-  --mq-green-press: #163521;
+  /* Teal: the button that goes on, the chosen thing, headings' coloured words, figures. */
+  --mq-green: #0b5c57;
+  --mq-green-hover: #0e7268;
+  --mq-green-press: #084843;
   --mq-green-ink: #ffffff;
-  --mq-green-muted: #c9d6c8;
+  --mq-green-muted: #d6ede7;
+  --mq-action: linear-gradient(140deg, #0e7268, #0b5c57);
+  --mq-action-hover: linear-gradient(140deg, #12857a, #0c665f);
+  --mq-action-off: #c4d5cf;
+  --mq-action-off-ink: #445f57;
 
   /*
-   * The booked seat. White text needs the deeper orange (4.5:1). The bright one is for areas and
-   * pictures without text; as text on paper only `accent-text` is dark enough.
+   * What to do next has the same teal. The bright one is for marks and pictures without text;
+   * as text on paper only `accent-text` is dark enough. `soft` is mint, `line` its edge.
    */
-  --mq-accent: #d2450e;
-  --mq-accent-hover: #c13d0a;
-  --mq-accent-press: #ab3407;
-  --mq-accent-bright: #ff5a1f;
-  --mq-accent-text: #b03706;
+  --mq-accent: #0b5c57;
+  --mq-accent-hover: #0e7268;
+  --mq-accent-press: #084843;
+  --mq-accent-bright: #35b5a6;
+  --mq-accent-text: #0b5c57;
   --mq-accent-ink: #ffffff;
-  --mq-accent-soft: #fde8dd;
-  --mq-accent-line: #eba583;
+  --mq-accent-soft: #e3f0ec;
+  --mq-accent-line: #cbe4dc;
 
   /* A pitch, and a seat that is free. */
-  --mq-pitch: #0e6b43;
-  --mq-pitch-text: #0e6b43;
-  --mq-pitch-soft: #deebdf;
+  --mq-pitch: #0e7268;
+  --mq-pitch-text: #0b5c57;
+  --mq-pitch-soft: #e3f0ec;
 
   /* States. The plain name is text on paper or on its `soft`; `solid` is a filled label. */
-  --mq-warn: #824600;
-  --mq-warn-soft: #faecc8;
-  --mq-warn-line: #d97706;
-  --mq-warn-solid: #f2b62c;
-  --mq-danger: #b31e1e;
-  --mq-danger-solid: #c82828;
-  --mq-danger-hover: #ad2020;
-  --mq-danger-press: #961a1a;
-  --mq-danger-soft: #fbe3df;
-  --mq-danger-line: #c82828;
-  --mq-success: #0e6b43;
-  --mq-success-soft: #deebdf;
-  --mq-info: #1d452b;
-  --mq-info-soft: #e4ebe0;
+  --mq-warn: #8c5c0f;
+  --mq-warn-soft: #fbf0da;
+  --mq-warn-line: #f0dfb4;
+  --mq-warn-solid: #f0dfb4;
+  --mq-warn-bright: #c07f14;
+  --mq-danger: #b04444;
+  --mq-danger-solid: #b04444;
+  --mq-danger-hover: #9c3a3a;
+  --mq-danger-press: #862f2f;
+  --mq-danger-soft: #fbeaea;
+  --mq-danger-line: #efcccc;
+  --mq-danger-bright: #c94f4f;
+  --mq-success: #0b5c57;
+  --mq-success-soft: #e3f0ec;
+  --mq-info: #0b5c57;
+  --mq-info-soft: #e3f0ec;
 
-  /* The cells of a scoreboard, and the shade over a picture that white text lies on. */
-  --mq-board: #32312f;
-  --mq-board-ink: #ffffff;
-  --mq-hero-shade: radial-gradient(62% 120% at 50% 45%, rgb(12 20 15 / 0.66) 50%, rgb(12 20 15 / 0.12) 100%);
+  /* The cells of a countdown, and the shades over a picture: under words at its foot, and thin. */
+  --mq-board: #e3f0ec;
+  --mq-board-ink: #0b5c57;
+  --mq-shade: linear-gradient(to top, rgb(5 35 32 / 0.78) 2%, transparent 52%);
+  --mq-shade-thin: linear-gradient(to top, rgb(5 35 32 / 0.45), transparent 45%);
+  --mq-glass: rgb(8 48 45 / 0.62);
+  --mq-glass-line: rgb(255 255 255 / 0.35);
+  /* The large ring in the corner of a card that is a way in. */
+  --mq-ring: rgb(53 181 166 / 0.13);
+  --mq-ring-on-green: rgb(255 255 255 / 0.09);
 
   /* What the keyboard is on. Things that lie on green turn it to paper (`on-green`). */
-  --mq-focus: var(--mq-line-strong);
+  --mq-focus: var(--mq-green);
 
-  /* Shape */
-  --mq-radius-xs: 0.25rem;
-  --mq-radius-control: 0.5rem;
-  --mq-radius-card: 0.75rem;
-  --mq-radius-panel: 1rem;
-  --mq-radius-sheet: 1.25rem;
+  /* Shape. Buttons, pills and labels are capsules (`rounded-full`). */
+  --mq-radius-xs: 0.5rem;
+  --mq-radius-control: 0.75rem;
+  --mq-radius-card: 1.125rem;
+  --mq-radius-panel: 1.25rem;
+  --mq-radius-sheet: 1.75rem;
 
-  /*
-   * A ticket's cut. The notches are drawn in the colour of what lies behind the ticket, which is
-   * the page; a ticket inside a white sheet or a dialog sets --mq-behind.
-   */
-  --mq-behind: var(--mq-bg);
-  --mq-notch: 0.625rem;
-
-  /* Printed, not lit: a second plate, a little lower, with a hard edge. */
-  --mq-shadow-raised: 0 2px 0 var(--mq-line);
-  --mq-shadow-print: 0 4px 0 var(--mq-line-strong);
-  --mq-shadow-overlay: 0 4px 0 var(--mq-line-strong);
+  /* Soft daylight from above. `raised` lies on the page, `lifted` is under the pointer, `overlay` floats. */
+  --mq-shadow-raised: 0 10px 30px rgb(21 60 55 / 0.08);
+  --mq-shadow-print: 0 16px 40px rgb(21 60 55 / 0.15);
+  --mq-shadow-overlay: 0 18px 44px rgb(21 60 55 / 0.18);
+  --mq-shadow-action: 0 8px 20px rgb(11 92 87 / 0.25);
+  /* Fits inside the 12px around a scrolling row, which cuts everything past it. */
+  --mq-shadow-pill: 0 3px 9px rgb(11 92 87 / 0.16);
+  --mq-shadow-nav: 0 -8px 28px rgb(21 60 55 / 0.07);
 
   /* Layout */
   --mq-gutter: clamp(1rem, 0.5rem + 2.2vw, 2.5rem);
-  --mq-header-row: 3.25rem;
+  --mq-header-row: 2.875rem;
   /* What sticks below the header starts here: with the bar for no connection and, inside a page, the payment bar. */
   --mq-header-h: calc(var(--mq-header-row) + var(--mq-offline-h));
   --mq-offline-h: 0rem;
-  --mq-pending-h: 3rem;
-  /* The phone's bar is a capsule that floats this far above the edge of the screen. */
-  --mq-nav-bar: 3.125rem;
-  --mq-nav-gap: 0.375rem;
-  --mq-nav-h: calc(var(--mq-nav-bar) + var(--mq-nav-gap));
+  --mq-pending-h: 2.625rem;
+  /* The phone's bar of tabs, attached to the edge of the screen. */
+  --mq-nav-h: 3.125rem;
   /* Space it takes; sticky things sit on top of it. */
   --mq-bottom-inset: calc(var(--mq-nav-h) + env(safe-area-inset-bottom));
 
   /*
    * Type. A phone is held close and shows little: it gets the sizes of an app, a step below the
    * ones of a page read on a desk, which start at the tablet. Arabic needs more leading than
-   * Latin; headings tighten as they grow. The scale stops at 12px.
+   * Latin; headings tighten as they grow. The phone's scale stops at 11.5px.
    */
-  --mq-text-xs: 0.75rem;
+  --mq-text-xs: 0.71875rem;
   --mq-leading-xs: 1.55;
-  --mq-text-sm: 0.8125rem;
-  --mq-leading-sm: 1.6;
-  --mq-text-base: 0.875rem;
-  --mq-leading-base: 1.65;
-  --mq-text-lg: 0.9375rem;
-  --mq-leading-lg: 1.6;
-  --mq-text-xl: 1rem;
+  --mq-text-sm: 0.75rem;
+  --mq-leading-sm: 1.65;
+  --mq-text-base: 0.8125rem;
+  --mq-leading-base: 1.7;
+  --mq-text-lg: 0.875rem;
+  --mq-leading-lg: 1.55;
+  --mq-text-xl: 0.9375rem;
   --mq-leading-xl: 1.5;
-  --mq-text-2xl: 1.125rem;
-  --mq-leading-2xl: 1.4;
-  --mq-text-3xl: 1.25rem;
-  --mq-leading-3xl: 1.35;
-  --mq-text-4xl: clamp(1.375rem, 1rem + 2vw, 1.625rem);
-  --mq-leading-4xl: 1.25;
+  --mq-text-2xl: 1rem;
+  --mq-leading-2xl: 1.5;
+  --mq-text-3xl: 1.1875rem;
+  --mq-leading-3xl: 1.45;
+  --mq-text-4xl: 1.4375rem;
+  --mq-leading-4xl: 1.42;
 
   /*
    * Motion. By what it is for: a finger goes down (instant), something answers (fast), a state
@@ -139,21 +151,23 @@
    * gives way, --mq-press-card the same for a large one.
    */
   --mq-instant: 90ms;
-  --mq-fast: 140ms;
-  --mq-base: 220ms;
+  --mq-fast: 160ms;
+  --mq-base: 240ms;
   --mq-slow: 380ms;
   --mq-ease: cubic-bezier(0.22, 0.8, 0.3, 1);
-  --mq-press: 0.97;
+  --mq-press: 0.96;
   --mq-press-card: 0.985;
   --mq-spin: 900ms;
-  --mq-pulse: 1.6s;
+  --mq-pulse: 1.2s;
+  /* The button that goes on: its three chevrons light up in turn. */
+  --mq-trail: 1.4s;
   /* Authored entrances (styles/motion.css): how long one takes, the gap between siblings, and
      the gap between the digits of one number. */
-  --mq-enter: 800ms;
-  --mq-step: 60ms;
+  --mq-enter: 700ms;
+  --mq-step: 50ms;
   --mq-tick: 25ms;
   --mq-expo: cubic-bezier(0.16, 1, 0.3, 1);
-  /* The only curve that overshoots, for the only playful moment: a booking that is paid. */
+  /* The only curve that overshoots, for the only playful moment: a booking that is confirmed. */
   --mq-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   /* transform-origin and translate take no logical side: the edge a line of text starts
      from, its far one, and the sign of a move towards the far one. */
@@ -175,39 +189,41 @@
   --mqc-muted: var(--mq-muted);
   --mqc-line: var(--mq-line-strong);
   --mqc-accent: var(--mq-accent-text);
-  --mqc-hover: var(--mq-surface-2);
+  --mqc-hover: var(--mq-accent-soft);
   --mqc-overlay: var(--mq-overlay);
   --mqc-shadow: var(--mq-shadow-overlay);
   --mqc-radius: var(--mq-radius-card);
-  --mqc-row-radius: var(--mq-radius-xs);
+  --mqc-row-radius: 0.75rem;
   --mqc-sheet-radius: var(--mq-radius-sheet);
 }
 
 @media (width >= 48rem) {
   :root {
-    --mq-header-row: 4.25rem;
+    --mq-header-row: 4.75rem;
     --mq-pending-h: 3.5rem;
     --mq-nav-h: 0rem;
     --mq-bottom-inset: 0rem;
-    --mq-notch: 0.75rem;
-    --mq-board: var(--mq-green);
+    --mq-radius-control: 0.9375rem;
+    --mq-radius-card: 1.375rem;
+    --mq-radius-panel: 1.625rem;
+    --mq-shadow-action: 0 10px 24px rgb(11 92 87 / 0.28);
 
-    --mq-text-xs: 0.75rem;
-    --mq-leading-xs: 1.55;
+    --mq-text-xs: 0.8125rem;
+    --mq-leading-xs: 1.6;
     --mq-text-sm: 0.875rem;
-    --mq-leading-sm: 1.6;
+    --mq-leading-sm: 1.7;
     --mq-text-base: 1rem;
-    --mq-leading-base: 1.7;
+    --mq-leading-base: 1.8;
     --mq-text-lg: 1.0625rem;
-    --mq-leading-lg: 1.55;
-    --mq-text-xl: clamp(1.125rem, 1.04rem + 0.35vw, 1.3125rem);
-    --mq-leading-xl: 1.45;
-    --mq-text-2xl: clamp(1.25rem, 1.13rem + 0.5vw, 1.5rem);
-    --mq-leading-2xl: 1.4;
-    --mq-text-3xl: clamp(1.5rem, 1.27rem + 0.95vw, 2.125rem);
-    --mq-leading-3xl: 1.32;
-    --mq-text-4xl: clamp(1.75rem, 1.35rem + 1.75vw, 2.875rem);
-    --mq-leading-4xl: 1.25;
+    --mq-leading-lg: 1.6;
+    --mq-text-xl: clamp(1.1875rem, 1.1rem + 0.3vw, 1.3125rem);
+    --mq-leading-xl: 1.5;
+    --mq-text-2xl: clamp(1.4375rem, 1.3rem + 0.5vw, 1.75rem);
+    --mq-leading-2xl: 1.45;
+    --mq-text-3xl: clamp(1.875rem, 1.3rem + 1.7vw, 2.75rem);
+    --mq-leading-3xl: 1.4;
+    --mq-text-4xl: clamp(2.375rem, 1.35rem + 2.55vw, 3.625rem);
+    --mq-leading-4xl: 1.4;
   }
 }
 
@@ -223,6 +239,7 @@
     --mq-enter: 0s;
     --mq-step: 0s;
     --mq-tick: 0s;
+    --mq-trail: 0s;
     --mq-press: 1;
     --mq-press-card: 1;
   }
@@ -244,7 +261,6 @@
   --color-line-control: var(--mq-line-control);
   --color-line-strong: var(--mq-line-strong);
   --color-focus: var(--mq-focus);
-  --color-behind: var(--mq-behind);
   --color-green: var(--mq-green);
   --color-green-hover: var(--mq-green-hover);
   --color-green-press: var(--mq-green-press);
@@ -253,6 +269,8 @@
   --color-board: var(--mq-board);
   --color-board-ink: var(--mq-board-ink);
   --color-overlay: var(--mq-overlay);
+  --color-glass: var(--mq-glass);
+  --color-glass-line: var(--mq-glass-line);
   --color-text: var(--mq-text);
   --color-muted: var(--mq-muted);
   --color-subtle: var(--mq-subtle);
@@ -271,20 +289,21 @@
   --color-warn-soft: var(--mq-warn-soft);
   --color-warn-line: var(--mq-warn-line);
   --color-warn-solid: var(--mq-warn-solid);
+  --color-warn-bright: var(--mq-warn-bright);
   --color-danger: var(--mq-danger);
   --color-danger-solid: var(--mq-danger-solid);
   --color-danger-hover: var(--mq-danger-hover);
   --color-danger-press: var(--mq-danger-press);
   --color-danger-soft: var(--mq-danger-soft);
   --color-danger-line: var(--mq-danger-line);
+  --color-danger-bright: var(--mq-danger-bright);
   --color-success: var(--mq-success);
   --color-success-soft: var(--mq-success-soft);
   --color-info: var(--mq-info);
   --color-info-soft: var(--mq-info-soft);
 
   --font-*: initial;
-  --font-sans: var(--font-alexandria), "Alexandria Desktop", "Alexandria iOS", "Alexandria Android", sans-serif;
-  --font-score: var(--font-barlow), "Score Desktop", "Score Android", var(--font-sans);
+  --font-sans: var(--font-plex), "Plex Desktop", "Plex iOS", "Plex Android", sans-serif;
   --font-weight-*: initial;
   --font-weight-normal: 400;
   --font-weight-bold: 700;
@@ -322,13 +341,16 @@
   --shadow-raised: var(--mq-shadow-raised);
   --shadow-print: var(--mq-shadow-print);
   --shadow-overlay: var(--mq-shadow-overlay);
+  --shadow-action: var(--mq-shadow-action);
+  --shadow-pill: var(--mq-shadow-pill);
+  --shadow-nav: var(--mq-shadow-nav);
 
   --ease-*: initial;
   --ease-out: var(--mq-ease);
   --default-transition-duration: var(--mq-fast);
   --default-transition-timing-function: var(--mq-ease);
 
-  /* sm: large phones, md: tablets (the header takes over from the bottom bar), lg/xl: desktops. */
+  /* sm: large phones, md: tablets (the header takes over from the tabs), lg/xl: desktops. */
   --breakpoint-*: initial;
   --breakpoint-sm: 30rem;
   --breakpoint-md: 48rem;

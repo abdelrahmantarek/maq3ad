@@ -32,7 +32,7 @@ function List({ items, look, pathname }: { items: readonly NavItem[]; look: Look
   const current = pathname === null ? undefined : items.find((item) => isCurrent(pathname, item.href))?.href;
   const row = useSlidingThumb<HTMLUListElement>(current ?? null);
   return (
-    <ul ref={row} className={look === "header" ? "flex items-center gap-1" : "grid h-full grid-cols-5"}>
+    <ul ref={row} className={cx("isolate", look === "header" ? "flex items-center gap-0.5 lg:gap-1" : "grid h-full grid-cols-5 gap-1")}>
       {items.map((item) => {
         const here = item.href === current;
         return (
@@ -41,39 +41,30 @@ function List({ items, look, pathname }: { items: readonly NavItem[]; look: Look
               href={item.href}
               aria-current={here ? "page" : undefined}
               className={cx(
-                "transition-colors",
+                "relative transition-colors",
                 look === "header"
-                  ? "relative flex min-h-11 items-center rounded-control px-1.5 text-sm @min-[44rem]:px-3 @min-[58rem]:px-4 @min-[58rem]:text-base"
-                  : "grid h-full content-center justify-items-center gap-0.5 rounded-full text-center",
+                  ? "flex min-h-11 items-center rounded-full px-2 text-sm font-bold @min-[44rem]:px-2.5 @min-[58rem]:px-4.5 @min-[58rem]:text-base"
+                  : "grid h-full content-center justify-items-center rounded-control text-center",
                 here ? "text-green" : look === "header" ? "text-text hover:text-green" : "text-muted hover:text-green",
               )}
             >
+              {here ? (
+                <span
+                  data-thumb=""
+                  aria-hidden="true"
+                  className={cx("absolute inset-0 -z-1 bg-accent-soft", look === "header" ? "rounded-full" : "rounded-control")}
+                />
+              ) : null}
               {look === "bottom" ? (
                 <>
-                  <span
-                    className="relative isolate grid h-7 w-12 place-items-center"
-                  >
-                    {here ? (
-                      <span data-thumb="" aria-hidden="true" className="absolute inset-0 -z-1 rounded-full bg-surface-2" />
-                    ) : null}
-                    {item.icon}
-                  </span>
+                  <span className="grid [&>svg]:size-5">{item.icon}</span>
                   {/* The room below is for the dots of a final yeh, which the cut would take off. */}
-                  <span className={cx("-my-1 max-w-full truncate py-1 text-[min(0.6875rem,3.5vw)] leading-tight", here && "font-bold")}>
+                  <span className={cx("-mb-1 max-w-full truncate py-1 text-[min(0.65625rem,3.4vw)] leading-tight", here && "font-bold")}>
                     {item.label}
                   </span>
                 </>
               ) : (
-                <>
-                  {item.label}
-                  {here ? (
-                    <span
-                      data-thumb=""
-                      aria-hidden="true"
-                      className="absolute inset-x-1.5 bottom-0.5 h-0.75 rounded-full bg-accent-bright @min-[44rem]:inset-x-3 @min-[58rem]:inset-x-4"
-                    />
-                  ) : null}
-                </>
+                item.label
               )}
             </Link>
           </li>

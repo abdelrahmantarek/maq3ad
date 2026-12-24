@@ -31,7 +31,7 @@ function labelClass(hideLabel: FieldProps["hideLabel"], look: string): string {
 /* What is exported here besides the fields is for a field with a module of its own (phone-input.tsx). */
 
 export const control =
-  "w-full min-h-11 rounded-control border bg-bg-raised px-3.5 py-2 text-base text-text md:min-h-12 md:py-2.5 " +
+  "w-full min-h-10 rounded-control border bg-card px-3 py-1.5 text-base text-text md:min-h-13 md:px-4 md:py-2.5 " +
   "placeholder:text-subtle transition-[border-color,background-color] " +
   "hover:border-muted disabled:opacity-60";
 
@@ -219,7 +219,7 @@ export function Select({
 }
 
 const tick =
-  "mt-0.5 size-6 shrink-0 appearance-none border-2 border-line-control bg-bg-raised press " +
+  "mt-0.5 size-6 shrink-0 appearance-none border-[1.5px] border-line-control bg-bg-raised press " +
   "hover:border-muted checked:border-accent checked:bg-accent disabled:opacity-60 " +
   "bg-center bg-no-repeat aria-invalid:border-danger";
 
@@ -235,7 +235,7 @@ export function Checkbox({ label, hint, error, id: givenId, className, ...rest }
           {...rest}
           {...aria}
           type="checkbox"
-          className={cx(tick, "mq-check rounded-xs")}
+          className={cx(tick, "mq-check rounded-[0.4375rem]")}
         />
         <label htmlFor={id} className="text-sm text-text">
           {label}
@@ -283,7 +283,7 @@ export function RadioGroup<T extends string>({
           key={option.value}
           className={
             "flex min-h-12 items-start gap-3 rounded-control border border-line px-3.5 py-3 press " +
-            "hover:bg-surface-2 has-checked:border-accent has-checked:bg-accent-soft has-disabled:opacity-50"
+            "bg-surface hover:border-line-strong has-checked:border-accent has-checked:bg-accent-soft has-disabled:opacity-50"
           }
         >
           <input

@@ -5,15 +5,20 @@ import { useId, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useSlidingThumb } from "@/components/motion/use-motion";
 import { cx } from "@/lib/cx";
 
-const track = "isolate flex max-w-full gap-1 overflow-x-auto rounded-control border border-line-control bg-bg-raised p-1";
+/*
+ * A row of pills. What does not fit scrolls sideways, to the edge of the screen: the padding is
+ * room for the shadows and the focus ring, which a scrolling box would cut.
+ */
+const track = "no-scrollbar isolate -m-3 flex max-w-[calc(100%+1.5rem)] gap-1.5 md:gap-2 overflow-x-auto p-3";
+/* The white of a pill is a layer of its own, so that the teal can slide over it and under the words. */
 const item =
-  "relative inline-flex min-h-9 flex-1 items-center justify-center gap-2 rounded-xs px-3.5 text-sm font-bold " +
-  "whitespace-nowrap transition-colors after:absolute after:inset-x-0 after:-inset-y-1 " +
-  "md:min-h-10 md:px-4 md:after:-inset-y-0.5";
-const idle = "text-muted hover:text-text";
+  "relative inline-flex min-h-8 items-center justify-center gap-1.5 rounded-full px-3 text-sm font-bold whitespace-nowrap " +
+  "transition-colors before:absolute before:inset-0 before:-z-2 before:rounded-full before:border before:border-line " +
+  "before:bg-surface before:shadow-pill after:absolute after:inset-x-0 after:-inset-y-1.5 md:min-h-11 md:px-5 md:after:hidden";
+const idle = "text-muted hover:text-green hover:before:border-line-strong";
 const chosen = "text-green-ink";
-/** The green under the chosen item. There is one, and it slides to the next choice. */
-const thumb = <span data-thumb="" aria-hidden="true" className="absolute inset-0 -z-1 rounded-xs bg-green" />;
+/** The teal over the chosen pill. There is one, and it slides to the next choice. */
+const thumb = <span data-thumb="" aria-hidden="true" className="action absolute inset-0 -z-1 rounded-full shadow-pill" />;
 
 export type SegmentedOption<T extends string> = { value: T; label: ReactNode; icon?: ReactNode; disabled?: boolean };
 
@@ -35,7 +40,7 @@ export function Segmented<T extends string>({
   const name = useId();
   const row = useSlidingThumb<HTMLDivElement>(value);
   return (
-    <div ref={row} role="radiogroup" aria-label={label} className={cx(track, block ? "w-full" : "w-fit")}>
+    <div ref={row} role="radiogroup" aria-label={label} className={cx(track, block ? "w-[calc(100%+1.5rem)] *:flex-1" : "w-fit")}>
       {options.map((option) => (
         <label
           key={option.value}
@@ -76,7 +81,7 @@ export function SegmentedLinks({
 }) {
   const row = useSlidingThumb<HTMLElement>(items.find((entry) => entry.current)?.href ?? null);
   return (
-    <nav ref={row} aria-label={label} className={cx(track, block ? "w-full" : "w-fit")}>
+    <nav ref={row} aria-label={label} className={cx(track, block ? "w-[calc(100%+1.5rem)] *:flex-1" : "w-fit")}>
       {items.map((entry) => (
         <Link
           key={entry.href}

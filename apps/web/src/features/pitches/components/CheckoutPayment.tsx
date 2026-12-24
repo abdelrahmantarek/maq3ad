@@ -1,14 +1,14 @@
 "use client";
 
 import { CancellationNotice } from "@/components/booking/cancellation-notice";
-import { DemoPayPanel, type PayOutcome } from "@/components/booking/demo-pay-panel";
+import { ConfirmPanel, type PayOutcome } from "@/components/booking/confirm-panel";
 import { isApiError } from "@/lib/api";
 import { cx } from "@/lib/cx";
 import { pitchesApi, type PitchBooking } from "../api";
 import { withSession } from "../hooks/use-intent";
 import { useStepStart } from "../hooks/use-step-start";
 
-/** The last step: until when it can be cancelled, then the demo payment. */
+/** The last step: until when it can be cancelled, then the button that confirms. */
 export function CheckoutPayment({
   booking,
   replaced,
@@ -49,7 +49,7 @@ export function CheckoutPayment({
         timeZone={booking.timeZone}
         cancellable={booking.cancellableAfterPayment}
       />
-      <DemoPayPanel totalMinor={booking.pricing.totalMinor} currency={booking.pricing.currency} onPay={pay} />
+      <ConfirmPanel totalMinor={booking.pricing.totalMinor} currency={booking.pricing.currency} onPay={pay} />
     </div>
   );
 }

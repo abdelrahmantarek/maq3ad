@@ -15,30 +15,35 @@ const tones: Record<SalesStatus, Tone> = {
   cancelled: "danger",
 };
 
-/** Whether seats can be bought, in words; for a sale that has not begun, from when. */
-export function SaleState({ match, status }: { match: MatchSummary; status: SalesStatus }) {
+export function SalePill({ status }: { status: SalesStatus }) {
+  const t = useMessages("matches").status;
+  return <StatusPill tone={tones[status]}>{t[status]}</StatusPill>;
+}
+
+/** For a sale that has not begun: from when. */
+export function OpensOn({ match }: { match: MatchSummary }) {
   const t = useMessages("matches");
   const locale = useLocale();
   return (
+    <span className="text-xs text-muted md:text-sm">
+      <RichText
+        text={t.opensOn}
+        values={{
+          date: (
+            <DateTime iso={match.salesOpenAt} timeZone={match.stadium.timeZone} locale={locale} format="dayMonth" />
+          ),
+        }}
+      />
+    </span>
+  );
+}
+
+/** Whether seats can be bought, in words; for a sale that has not begun, from when. */
+export function SaleState({ match, status }: { match: MatchSummary; status: SalesStatus }) {
+  return (
     <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-      <StatusPill tone={tones[status]}>{t.status[status]}</StatusPill>
-      {status === "scheduled" ? (
-        <span className="text-xs text-muted">
-          <RichText
-            text={t.opensOn}
-            values={{
-              date: (
-                <DateTime
-                  iso={match.salesOpenAt}
-                  timeZone={match.stadium.timeZone}
-                  locale={locale}
-                  format="dayMonth"
-                />
-              ),
-            }}
-          />
-        </span>
-      ) : null}
+      <SalePill status={status} />
+      {status === "scheduled" ? <OpensOn match={match} /> : null}
     </span>
   );
 }

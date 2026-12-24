@@ -8,7 +8,7 @@ import { fill } from "@/lib/text";
 import { cx } from "@/lib/cx";
 import { ChevronEndIcon, ChevronStartIcon } from "./icons";
 
-const cell = "grid min-h-11 min-w-11 place-items-center rounded-control px-2 text-sm font-bold press";
+const cell = "grid min-h-11 min-w-11 place-items-center rounded-full px-2 text-sm font-bold press";
 
 /**
  * Pages of a list as real links; the page number lives in the URL (`?page=2`) next to the
@@ -45,7 +45,7 @@ export function Pagination({
     target < 1 || target > count ? (
       <span className={cx(cell, "text-subtle opacity-40")}>{icon}</span>
     ) : (
-      <Link href={hrefOf(target)} aria-label={label} className={cx(cell, "text-muted hover:bg-surface-2 hover:text-text")}>
+      <Link href={hrefOf(target)} aria-label={label} className={cx(cell, "text-muted hover:bg-accent-soft hover:text-green")}>
         {icon}
       </Link>
     );
@@ -65,7 +65,7 @@ export function Pagination({
                 href={hrefOf(n)}
                 aria-label={fill(t.page, { page: formatNumber(n, locale) })}
                 aria-current={n === page ? "page" : undefined}
-                className={cx(cell, n === page ? "bg-green text-green-ink" : "text-muted hover:bg-surface-2 hover:text-text")}
+                className={cx(cell, n === page ? "action" : "text-muted hover:bg-accent-soft hover:text-green")}
               >
                 {formatNumber(n, locale)}
               </Link>

@@ -19,7 +19,7 @@ export function Toaster() {
   return (
     <section
       aria-label={t.notifications}
-      className="above-nav pointer-events-none fixed inset-x-0 z-40 flex flex-col items-center gap-2 px-4 pb-4 md:items-start md:px-8 md:pb-8"
+      className="above-nav pointer-events-none fixed inset-x-0 z-40 flex flex-col items-center gap-2 px-4 pb-3 md:px-8 md:pb-8"
     >
       {/* Both live regions exist from the start, or the first message would not be read. */}
       <div role="status" aria-live="polite" className="contents">
@@ -71,7 +71,7 @@ function ToastCard({ toast, dismissLabel }: { toast: Toast; dismissLabel: string
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
       className={cx(
-        "mq-toast on-green pointer-events-auto flex w-full max-w-104 items-center gap-3 rounded-control py-0.5 ps-4 pe-0.5",
+        "mq-toast on-green pointer-events-auto flex w-full max-w-104 items-center gap-3 rounded-panel py-0.5 ps-4 pe-0.5 shadow-overlay",
         toast.tone === "danger" && "bg-danger-solid",
       )}
     >

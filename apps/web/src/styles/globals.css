@@ -24,6 +24,10 @@
     font-size: var(--mq-text-base);
     line-height: var(--mq-leading-base);
     font-synthesis: none;
+    /* Drawn once at the top of the page, however long it is. */
+    background-image: var(--mq-page);
+    background-repeat: no-repeat;
+    background-size: 100% 56rem;
     -webkit-font-smoothing: antialiased;
     overflow-wrap: break-word;
   }
@@ -111,13 +115,13 @@
 @utility link {
   color: var(--mq-green);
   text-decoration-line: underline;
-  text-decoration-color: var(--mq-accent-line);
+  text-decoration-color: var(--mq-accent-bright);
   text-underline-offset: 0.3em;
   border-radius: 0.25rem;
   transition: text-decoration-color var(--mq-fast) var(--mq-ease);
 
   &:hover {
-    text-decoration-color: var(--mq-accent-bright);
+    text-decoration-color: var(--mq-green);
   }
 }
 
@@ -131,7 +135,7 @@
 /* A phone on its side: too short for bars that stay put. */
 @custom-variant short (@media (height < 26rem));
 
-/* Phones only: the bar sits right above the bottom navigation. */
+/* Phones only: right above the bar of tabs. */
 @utility above-nav {
   inset-block-end: var(--mq-bottom-inset);
 }
@@ -140,10 +144,20 @@
   animation: mq-spin var(--mq-spin) linear infinite;
 }
 
-/* --i is its turn among its neighbours: a row of them breathes as one wave. */
+/* A light passes over what is still on its way. --i is its turn among its neighbours: a row of them is one wave. */
 @utility skeleton {
+  position: relative;
+  overflow: clip;
   background: var(--mq-surface-3);
-  animation: mq-pulse var(--mq-pulse) ease-in-out calc(var(--mq-step) * var(--i, 0)) infinite alternate;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(100deg, transparent 20%, var(--mq-card) 50%, transparent 80%);
+    translate: -100% 0;
+    animation: mq-shimmer var(--mq-pulse) ease-in-out calc(var(--mq-step) * var(--i, 0)) infinite;
+  }
 }
 
 @keyframes mq-spin {
@@ -152,10 +166,15 @@
   }
 }
 
-@keyframes mq-pulse {
+@keyframes mq-shimmer {
   to {
-    opacity: 0.5;
+    translate: 100% 0;
   }
+}
+
+/* What a row of choices that scrolls sideways does not show: a bar under it. */
+@utility no-scrollbar {
+  scrollbar-width: none;
 }
 
 /* Tick and dot are clipped boxes, so they take their colour from the tokens. */
@@ -282,23 +301,8 @@ body:has([data-immersive]) {
   --mq-bottom-inset: env(safe-area-inset-bottom);
 
   & [data-shell="footer"],
-  & [data-shell="bottom-nav"],
-  & [data-shell="demo-strip"] {
+  & [data-shell="bottom-nav"] {
     display: none;
-  }
-
-  & [data-shell="demo-badge"] {
-    display: inline-flex;
-  }
-}
-
-/*
- * A bar with the page's action sits on the phone's navigation. The capsule then stops floating:
- * the two are one white block, and nothing of the page shows between them.
- */
-@media (width < 48rem) {
-  body:has(main .above-nav) [data-shell="bottom-nav"] {
-    background: var(--mq-bg-raised);
   }
 }
 
@@ -325,23 +329,6 @@ body:has(:read-write:focus:not([style*="display: none"] *)) [data-shell="bottom-
   transition: none;
 }
 
-/*
- * The account button shows its name by the width of the screen. With larger text the header
- * runs out of room before the screen does, so there the button stays the icon it is on tablets.
- */
-@container (width < 58rem) {
-  [data-shell="header"] [aria-controls="account-menu"] {
-    justify-content: center;
-    width: 2.75rem;
-    border-color: transparent;
-    padding-inline: 0;
-  }
-
-  [data-shell="header"] [aria-controls="account-menu"] > :not(:first-child) {
-    display: none;
-  }
-}
-
 /* ------------------------------------------------ bar for unpaid bookings */
 
 /*
@@ -361,50 +348,27 @@ body:has(:read-write:focus:not([style*="display: none"] *)) [data-shell="bottom-
   --mq-offline-h: 2.5rem;
 }
 
-/* --------------------------------------------------------- home page hero */
+/* ------------------------------------------------------------ the header */
 
 /*
- * On a phone a ticket: the stadium above the tear line, the words below it. From tablets up the
- * picture is the whole ticket and the words lie on it, over a shade dark enough for white text
- * wherever the picture is bright.
+ * At the top of a page the header is part of the paper; once the page runs under it, it becomes
+ * a pane of its own. Where the scroll cannot drive it, it is one from the start.
  */
-.mq-hero-art {
-  overflow: hidden;
-  /* Over the ticket's own border on three sides: the picture is its edge there. */
-  margin: -1px -1px 0;
-  aspect-ratio: 25 / 14;
-  /* The first screen is for the words and the two ways in: a third of it at most is picture. */
-  max-height: 32svh;
-  background: var(--mq-green);
-  border-radius: var(--mq-radius-panel) var(--mq-radius-panel) 0 0;
-}
-
-.mq-hero-frame {
+[data-shell="header"]::before {
+  content: "";
   position: absolute;
   inset: 0;
+  z-index: -1;
+  background: color-mix(in srgb, var(--mq-bg) 90%, transparent);
+  border-bottom: 1px solid var(--mq-line);
+  backdrop-filter: blur(14px);
 }
 
-@media (width >= 48rem) {
-  .mq-hero {
-    --mq-notch: 1rem;
-
-    min-height: clamp(18rem, 29.4vw, 22rem);
-  }
-
-  .mq-hero-art {
-    position: absolute;
-    inset: 0;
-    margin: 0;
-    aspect-ratio: auto;
-    max-height: none;
-    border-radius: var(--mq-radius-panel);
-  }
-
-  .mq-hero-frame::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: var(--mq-hero-shade);
+@supports (animation-timeline: scroll()) {
+  [data-shell="header"]::before {
+    animation: mq-fade 1ms linear both;
+    animation-timeline: scroll(root block);
+    animation-range: 0 3rem;
   }
 }
 
@@ -540,7 +504,7 @@ body:has(:read-write:focus:not([style*="display: none"] *)) [data-shell="bottom-
   }
 
   .spin,
-  .skeleton {
+  .skeleton::after {
     animation: none;
   }
 }

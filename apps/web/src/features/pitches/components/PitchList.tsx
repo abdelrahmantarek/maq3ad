@@ -2,14 +2,18 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useShuffle } from "@/components/motion/use-motion";
+import { NoneInCity } from "@/components/shell/none-in-city";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input, Select } from "@/components/ui/field";
 import { CloseIcon, PitchIcon, SearchIcon } from "@/components/ui/icons";
 import { Segmented } from "@/components/ui/segmented";
+import { useCity } from "@/lib/city";
+import { inCity } from "@/lib/city-of";
 import { useLocale, useMessages } from "@/lib/messages";
 import { plural } from "@/lib/text";
 import { sports, type Area, type PitchSummary, type Sport } from "../api";
+import { cityOf } from "../domain/city";
 import {
   filterPitches,
   filtersToSearch,
@@ -29,7 +33,10 @@ const typingPause = 300;
  * Every pitch with its filters. The filters live in the address, so a filtered list can be
  * shared and survives going back; filtering itself happens here, without a request.
  */
-export function PitchList({ pitches, areas }: { pitches: PitchSummary[]; areas: Area[] }) {
+export function PitchList(all: { pitches: PitchSummary[]; areas: Area[] }) {
+  const city = useCity();
+  const pitches = all.pitches.filter((pitch) => inCity(cityOf(pitch), city));
+  const areas = all.areas.filter((area) => inCity(area.city, city));
   const locale = useLocale();
   const t = useMessages("pitches");
   const inAddress = parseFilters(new URLSearchParams(useUrlSearch()), areas);
@@ -147,6 +154,7 @@ export function PitchList({ pitches, areas }: { pitches: PitchSummary[]; areas: 
       <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-4">
         <p role="status" className="text-sm text-muted">
           {shown.length === 0 ? t.list.results.zero : plural(locale, shown.length, t.list.results)}
+          {city ? ` · ${city[locale]}` : null}
         </p>
         {hasFilters(filters) ? (
           <Button variant="ghost" size="sm" className="arrive" icon={<CloseIcon className="size-4" />} onClick={clear}>
@@ -163,6 +171,8 @@ export function PitchList({ pitches, areas }: { pitches: PitchSummary[]; areas: 
             </li>
           ))}
         </ul>
+      ) : city && pitches.length === 0 ? (
+        <NoneInCity city={city} of="pitches" />
       ) : (
         <EmptyState
           icon={<PitchIcon />}

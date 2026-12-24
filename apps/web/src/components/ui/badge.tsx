@@ -13,9 +13,11 @@ const tones: Record<Tone, string> = {
   pitch: "bg-pitch-soft text-pitch-text",
 };
 
-/** A short fact about the thing next to it: a sport, a round, "Demo". */
+const shape = "inline-flex min-h-5.5 items-center gap-1.25 rounded-full px-2 text-xs font-bold whitespace-nowrap md:min-h-7 md:px-3";
+
+/** A short fact about the thing next to it: a sport, a round, a competition. */
 export function Badge({
-  tone = "neutral",
+  tone = "accent",
   icon,
   className,
   children,
@@ -26,39 +28,27 @@ export function Badge({
   children: ReactNode;
 }) {
   return (
-    <span
-      className={cx(
-        "inline-flex min-h-6 items-center gap-1.5 rounded-xs px-2 text-xs font-bold whitespace-nowrap",
-        tones[tone],
-        className,
-      )}
-    >
+    <span className={cx(shape, tones[tone], className)}>
       {icon}
       {children}
     </span>
   );
 }
 
-const solid: Record<Tone, string> = {
-  neutral: "bg-surface-3 text-text",
-  accent: "bg-accent text-accent-ink",
-  success: "bg-success text-green-ink",
-  warn: "bg-warn-solid text-text",
-  danger: "bg-danger-solid text-accent-ink",
-  info: "bg-green text-green-ink",
-  pitch: "bg-pitch text-green-ink",
+const dots: Record<Tone, string> = {
+  neutral: "before:bg-subtle",
+  accent: "before:bg-accent-bright",
+  success: "before:bg-accent-bright",
+  warn: "before:bg-warn-bright",
+  danger: "before:bg-danger-bright",
+  info: "before:bg-accent-bright",
+  pitch: "before:bg-accent-bright",
 };
 
-/** The state something is in, as a filled label. The words carry the meaning, not the colour. */
+/** The state something is in: a label with a dot of its colour. The words carry the meaning, not the colour. */
 export function StatusPill({ tone = "neutral", className, children }: { tone?: Tone; className?: string; children: ReactNode }) {
   return (
-    <span
-      className={cx(
-        "inline-flex min-h-6 items-center rounded-xs px-2 text-xs font-bold whitespace-nowrap",
-        solid[tone],
-        className,
-      )}
-    >
+    <span className={cx(shape, "before:size-1.75 before:rounded-full", tones[tone], dots[tone], className)}>
       {children}
     </span>
   );

@@ -3,15 +3,17 @@ import type ar from "../ar/common";
 const common: typeof ar = {
   siteName: "Maq3ad",
   tagline: "Your seat at the stadium, your pitch by the hour",
-  demoShort: "Demo site",
+  brandLine: "Booking made easy",
+  description: "Book your seat at a match from the stadium map, or a pitch for your team by the hour, at a final price with the service fee included.",
   skipToContent: "Skip to content",
 
-  demo: {
-    strip: "Demo site: clubs, matches and pitches are fictional. Nothing is sold and nothing is charged.",
-    badge: "Demo",
-    collapse: "Minimise the demo notice",
-    expand: "Show the demo notice",
-    region: "Demo notice",
+  city: {
+    label: "City",
+    all: "All cities",
+    noMatchesTitle: "No matches in {city} right now",
+    noPitchesTitle: "No pitches in {city} yet",
+    emptyText: "Choose another city, or show them all.",
+    showAll: "Show all cities",
   },
 
   nav: {
@@ -36,7 +38,7 @@ const common: typeof ar = {
     cancellation: "Cancellation and refunds",
     cookies: "Cookies",
     contact: "Contact",
-    note: "A demo of a sports booking platform. Every name and price is made up.",
+    note: "Match seats and pitches by the hour in one place. Every price is in Saudi riyals and includes the service fee.",
   },
 
   actions: {
@@ -71,7 +73,7 @@ const common: typeof ar = {
   errors: {
     title: "This part didn't load",
     network: "We couldn't reach the server. Check your connection, then try again.",
-    offline: "You're offline. Payment is paused until you're back.",
+    offline: "You're offline. Bookings can't be completed until you're back.",
     unexpected: "Something went wrong. Try again, and if it keeps happening come back in a while.",
     rateLimited: "Too many attempts in a short time. Wait a moment, then try again.",
     notFoundName: "Page not found",
@@ -94,7 +96,7 @@ const common: typeof ar = {
 
   bookingStatus: {
     held: "Held for you",
-    pendingPayment: "Awaiting payment",
+    pendingPayment: "Awaiting confirmation",
     confirmed: "Confirmed",
     completed: "Completed",
     cancelled: "Cancelled",
@@ -106,8 +108,8 @@ const common: typeof ar = {
     title: "Contact details",
     name: "Name",
     phone: "Phone number",
-    demoTitle: "This demo doesn't ask for your details",
-    demoNotice: "The booking is made under a sample name and phone number that the site picks, and you will see them on it. We don't keep your name or phone. Read the {privacy}.",
+    demoTitle: "No need to write your details",
+    demoNotice: "The booking is made under a name and phone number that the site picks, and you will see them on it. We don't keep your name or phone. Read the {privacy}.",
     privacy: "We use your name and phone only to manage this booking. Read the {privacy}.",
     privacyLink: "Privacy Policy",
     nameRequired: "Enter a name.",
@@ -121,7 +123,7 @@ const common: typeof ar = {
     termsLink: "Terms",
     cancellationLink: "Cancellation Policy",
     termsRequired: "Accept the terms and confirm your age to continue.",
-    transfer: "I agree to my data being stored on a server in {country}, outside Egypt.",
+    transfer: "I agree to my data being stored on a server in {country}, outside Saudi Arabia.",
     transferRequired: "This consent is needed to complete the booking.",
     marketing: "Send me Maq3ad offers and news by email. I can opt out at any time.",
     outdated: "The terms have changed. Reload the page and read the new version before you continue.",
@@ -149,27 +151,28 @@ const common: typeof ar = {
     fees: "Service fee",
     total: "Total",
     inclusive: "service fee included",
+    short: "fees included",
     withFee: "{total} including service fee ({fee})",
     from: "from {total}",
     riyals: "Saudi riyals",
   },
 
-  pay: {
-    title: "Demo payment",
-    explain: "This step is a demo: we never ask for card details and nothing is charged.",
-    button: "Pay {total} (demo, no charge)",
-    paying: "Confirming the demo payment",
-    decline: "Try a declined payment",
-    declinedTitle: "The demo payment was declined",
-    declined: "Your booking is still held until the time runs out. You can try again.",
-    failed: "The server didn't answer. Try again; it won't be processed twice.",
+  confirm: {
+    title: "Confirm your booking",
+    explain: "Check the details and the total, then confirm. No card details are asked for.",
+    button: "Confirm booking · {total}",
+    busy: "Confirming the booking",
+    decline: "Simulate a refusal",
+    declinedTitle: "The booking was not confirmed",
+    declined: "Your choice is still held for you until the time runs out. You can try again.",
+    failed: "The server didn't answer. Try again; it won't be booked twice.",
   },
 
   hold: {
     holdLabel: "Held for you, time left",
-    paymentLabel: "Complete payment within",
+    paymentLabel: "Confirm your booking within",
     expiredHold: "Your hold has ended and your choice is open to everyone again.",
-    expiredPayment: "Time to pay has run out. The booking was cancelled and nothing was charged.",
+    expiredPayment: "The time to confirm has run out. The booking was cancelled and your choice is open to everyone again.",
   },
 };
 

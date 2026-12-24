@@ -8,7 +8,7 @@ export type Sport = (typeof sports)[number];
 export type Surface = "turf" | "hard" | "clay" | "wood";
 export type Amenity = "parking" | "showers" | "lights" | "cafe" | "lockers" | "balls" | "ac" | "wifi";
 
-export type Area = { id: string; slug: string; name: Localized };
+export type Area = { id: string; slug: string; name: Localized; city?: Localized };
 export type Facility = {
   id: string;
   slug: string;

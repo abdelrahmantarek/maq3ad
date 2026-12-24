@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import ar from "@/i18n/ar/matches";
 import en from "@/i18n/en/matches";
 import type { MatchSummary, StadiumLayout } from "../api/types";
-import { crestPatterns, needsLightText, patternOf } from "./crest";
+import { contrastWithWhite, crestColor } from "./crest";
 import { applyFilters, filterSearch, monthsOf, noFilters, parseFilters } from "./filters";
 import { addMonths, monthWeeks } from "./month";
 import { matchName, matchSummary, placeName, roundName } from "./names";
@@ -140,11 +140,11 @@ describe("the state of a sale", () => {
 });
 
 describe("crests", () => {
-  it("keep a team's pattern and stay readable", () => {
-    expect(patternOf("oasis-falcons")).toBe(patternOf("oasis-falcons"));
-    expect(crestPatterns).toContain(patternOf("marsa-stars"));
-    expect(needsLightText("#0b3d91")).toBe(true);
-    expect(needsLightText("#fbbf24")).toBe(false);
+  it("take the team's first colour, or the second where the first is too pale to read", () => {
+    expect(crestColor(["#0b3d91", "#fbbf24"])).toBe("#0b3d91");
+    expect(crestColor(["#fbbf24", "#0b3d91"])).toBe("#0b3d91");
+    expect(crestColor(["#fbbf24", "#ffffff"])).toBe("#fbbf24");
+    expect(contrastWithWhite("#000000")).toBeCloseTo(21);
   });
 });
 

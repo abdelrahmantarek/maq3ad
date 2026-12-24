@@ -2,28 +2,30 @@
 
 import { usePathname } from "next/navigation";
 import { Suspense } from "react";
+import { GlobeIcon } from "@/components/ui/icons";
 import type { Locale } from "@/i18n/config";
 import { useLocale, useMessages } from "@/lib/messages";
 import { localePath, swapLocale } from "@/lib/routes";
 
 /**
  * Opens the same page, filters included, in the other language, and remembers the choice. The
- * filters and the cookie are the work of lib/language-script.ts, which the header carries.
+ * filters and the cookie are the work of lib/language-script.ts, which the header carries. Its
+ * look is the place's: the header, the account menu, the footer.
  */
-export function LanguageSwitch() {
+export function LanguageSwitch({ className }: { className: string }) {
   const to: Locale = useLocale() === "ar" ? "en" : "ar";
   return (
-    <Suspense fallback={<SwitchLink to={to} href={localePath(to)} />}>
-      <CurrentSwitch to={to} />
+    <Suspense fallback={<SwitchLink to={to} href={localePath(to)} className={className} />}>
+      <CurrentSwitch to={to} className={className} />
     </Suspense>
   );
 }
 
-function CurrentSwitch({ to }: { to: Locale }) {
-  return <SwitchLink to={to} href={swapLocale(usePathname(), to)} />;
+function CurrentSwitch({ to, className }: { to: Locale; className: string }) {
+  return <SwitchLink to={to} href={swapLocale(usePathname(), to)} className={className} />;
 }
 
-function SwitchLink({ to, href }: { to: Locale; href: string }) {
+function SwitchLink({ to, href, className }: { to: Locale; href: string; className: string }) {
   const t = useMessages("common").nav;
   return (
     // A full page load on purpose: language, direction and fonts change together.
@@ -32,14 +34,10 @@ function SwitchLink({ to, href }: { to: Locale; href: string }) {
       hrefLang={to}
       title={t.languageHint}
       data-language=""
-      className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-control px-1.5 text-sm @min-[22rem]:px-2.5 text-text press hover:bg-surface-2"
+      className={className}
     >
-      <span lang={to} aria-hidden="true" className="@min-[22rem]:max-md:hidden md:@min-[44rem]:hidden">
-        {t.languageShort}
-      </span>
-      <span lang={to} className="@max-[22rem]:sr-only md:@max-[44rem]:sr-only">
-        {t.language}
-      </span>
+      <GlobeIcon />
+      <span lang={to}>{t.language}</span>
       <span className="sr-only"> ({t.languageHint})</span>
     </a>
   );

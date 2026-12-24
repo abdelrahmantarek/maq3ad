@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { LanguageSwitch } from "@/components/shell/language-switch";
 import { useErrorText } from "@/components/ui/error-state";
 import { BookingsIcon, CalendarIcon, ChevronDownIcon, LogOutIcon, UserIcon } from "@/components/ui/icons";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -19,7 +20,7 @@ import { signOut } from "../lib/sign-out";
 type Words = Dictionary["auth"]["menu"];
 
 const row =
-  "flex min-h-11 w-full items-center gap-3 rounded-xs px-3 text-start text-sm font-bold press hover:bg-surface-2";
+  "flex min-h-11 w-full items-center gap-3 rounded-control px-3 text-start text-sm font-bold press hover:bg-accent-soft";
 
 /**
  * Who is here, in the header. The button has one size in every state, so nothing beside it
@@ -74,32 +75,35 @@ export function AccountMenuButton({ t }: { t: Words }) {
         aria-label={`${t.label}: ${label}`}
         onClick={() => setOpen(!open)}
         className={cx(
-          "flex size-11 items-center justify-center gap-2 rounded-control text-sm font-bold press lg:w-38 lg:px-3",
-          visitor
-            ? "hover:bg-surface-2 lg:bg-accent lg:text-accent-ink lg:hover:bg-accent-hover"
-            : "hover:bg-surface-2 lg:justify-start lg:border lg:border-line-control lg:bg-bg-raised",
-          open && (visitor ? "max-lg:bg-surface-2 lg:bg-accent-press" : "bg-surface-2"),
+          "relative flex size-10 items-center justify-center gap-2 rounded-full text-sm font-bold press after:absolute after:-inset-0.5",
+          "md:size-11 md:after:hidden @min-[62rem]:w-38 @min-[62rem]:px-3.5",
+          visitor && "@min-[62rem]:action @min-[62rem]:border-transparent @min-[62rem]:shadow-action",
+          "border border-line bg-surface text-green shadow-raised hover:border-line-strong",
+          member && "@min-[62rem]:justify-start",
+          open && "bg-accent-soft",
         )}
       >
         <span className="relative">
           <UserIcon />
           {member ? (
-            <span className="absolute -end-0.5 -bottom-0.5 size-2 rounded-full bg-success ring-2 ring-bg-raised" />
+            <span className="absolute -end-0.5 -bottom-0.5 size-2 rounded-full bg-accent-bright ring-2 ring-surface" />
           ) : null}
         </span>
-        <span className={cx("hidden min-w-0 truncate text-start lg:block", !visitor && "flex-1")}>
+        <span className={cx("hidden min-w-0 truncate text-start @min-[62rem]:block", !visitor && "flex-1")}>
           {status === "loading" && !user ? <Skeleton className="h-3.5 w-16" /> : label}
         </span>
-        {visitor ? null : <ChevronDownIcon className="hidden size-4 text-muted lg:block" />}
+        {visitor ? null : <ChevronDownIcon className="hidden size-4 text-muted @min-[62rem]:block" />}
       </button>
       {open ? (
         <div
           id="account-menu"
           // Any choice in it closes it: the header stays while the page under it changes.
           onClick={() => setOpen(false)}
-          className="open-menu absolute end-0 top-full z-10 mt-2 grid w-72 max-w-[calc(100vw-2rem)] gap-1 rounded-card border border-line-strong bg-surface p-2 shadow-overlay"
+          className="open-menu absolute end-0 top-full z-10 mt-2 grid w-72 max-w-[calc(100vw-2rem)] gap-0.5 rounded-card border border-line bg-surface p-2 shadow-overlay"
         >
           {member ? <MemberLinks t={t} user={member} /> : <VisitorLinks t={t} guest={user !== null} />}
+          {/* From tablets up it stands in the header itself. */}
+          <LanguageSwitch className={cx(row, "border-t border-line-soft md:hidden [&>svg]:text-muted")} />
         </div>
       ) : null}
     </div>
@@ -109,7 +113,7 @@ export function AccountMenuButton({ t }: { t: Words }) {
 function MenuLink({ href, icon, children }: { href: string; icon: ReactNode; children: ReactNode }) {
   return (
     <Link href={href} className={row}>
-      <span className="text-muted">{icon}</span>
+      <span className="text-accent-text">{icon}</span>
       {children}
     </Link>
   );

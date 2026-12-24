@@ -31,6 +31,13 @@ export async function readSeason(): Promise<Snapshot<MatchSummary[]> | null> {
   }
 }
 
+/** The match that was next when the season was read, or null when there is none or the API could not be asked. */
+export async function readNextMatch(): Promise<MatchSummary | null> {
+  const season = await readSeason();
+  if (!season) return null;
+  return season.data.find((match) => match.salesStatus !== "cancelled" && Date.parse(match.kickoffAt) > season.readAt) ?? null;
+}
+
 /** `missing` when there is no such match, `null` when the API could not be asked. */
 export async function readMatch(slug: string): Promise<Snapshot<MatchDetail> | "missing" | null> {
   "use cache";

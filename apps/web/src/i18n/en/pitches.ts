@@ -32,11 +32,12 @@ const pitches: typeof ar = {
   },
   playersCount: { one: "1 player", two: "{n} players", few: "{n} players", many: "{n} players", other: "{n} players" },
 
-  card: { book: "Book now" },
+  card: { book: "Book" },
 
   price: {
     from: "From",
     perHour: "per hour, service fee included",
+    perHourShort: "per hour, fees included",
     peak: "{total} at peak times",
     samePrice: "The same price all day",
   },
@@ -44,7 +45,7 @@ const pitches: typeof ar = {
   list: {
     title: "Book a pitch by the hour",
     metaTitle: "Pitches",
-    metaDescription: "Demo pitches for football, padel, tennis and basketball: pick a day and an hour. The price shown is the total.",
+    metaDescription: "Football, padel, tennis and basketball pitches by the hour: pick a day and an hour. The price shown is the total.",
     intro: "Football, padel, tennis and basketball. Pick a day and an hour; the price you see is all you pay.",
     filters: "Filter pitches",
     sport: "Sport",
@@ -296,7 +297,6 @@ const pitches: typeof ar = {
 
   home: {
     title: "Pitches by the hour",
-    intro: "Choose a pitch, then your day and hour.",
     all: "All pitches",
   },
 };

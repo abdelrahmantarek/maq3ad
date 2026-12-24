@@ -91,21 +91,23 @@ export function Dialog({
         if (dismissible && pressedOutside.current && event.target === event.currentTarget) onClose();
       }}
       className={cx(
-        "mq-dialog m-0 mt-auto max-h-[88dvh] [--mq-behind:var(--mq-surface)] w-full max-w-full overflow-hidden bg-transparent p-0 text-text",
+        "mq-dialog m-0 mt-auto max-h-[88dvh] w-full max-w-full overflow-hidden bg-transparent p-0 text-text",
         placement === "center"
-          ? cx("md:m-auto md:max-h-[84dvh] md:pb-1", widths[size])
+          ? cx("md:m-auto md:max-h-[84dvh]", widths[size])
           : "md:my-0 md:ms-auto md:me-0 md:h-dvh md:max-h-dvh md:max-w-[27rem]",
       )}
     >
       <div
         className={cx(
-          "flex max-h-[inherit] flex-col rounded-t-sheet border border-b-0 border-line-strong bg-surface",
+          "flex max-h-[inherit] flex-col rounded-t-sheet bg-surface",
           placement === "center"
-            ? "md:max-h-[calc(84dvh-0.25rem)] md:rounded-card md:border-b md:shadow-overlay"
-            : "md:h-full md:rounded-none md:border-y-0 md:border-e-0",
+            ? "md:max-h-[84dvh] md:rounded-sheet"
+            : "md:h-full md:rounded-none md:rounded-s-sheet",
         )}
       >
-        <header className="flex items-start gap-3 ps-4 pe-1.5 pt-1.5 pb-1 md:ps-6 md:pe-2.5 md:pt-2.5">
+        {/* The handle of a sheet: it says that the sheet came from below. */}
+        <span aria-hidden="true" className="mx-auto mt-2.5 h-1.25 w-11 shrink-0 rounded-full bg-line-strong md:hidden" />
+        <header className="flex items-start gap-3 ps-4 pe-1.5 pt-1 pb-1 md:ps-6 md:pe-2.5 md:pt-2.5">
           <div className="grid flex-1 gap-1 pt-2">
             <h2 id={`${id}-title`} className="text-xl">
               {title}
@@ -120,7 +122,7 @@ export function Dialog({
         </header>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3 md:px-6">{children}</div>
         {footer ? (
-          <footer className="flex flex-col gap-2.5 border-t border-line px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:flex-row-reverse sm:justify-start md:px-6 md:pt-4">
+          <footer className="flex flex-col gap-2.5 border-t border-dashed border-line px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:flex-row-reverse sm:justify-start md:px-6 md:pt-4">
             {footer}
           </footer>
         ) : (

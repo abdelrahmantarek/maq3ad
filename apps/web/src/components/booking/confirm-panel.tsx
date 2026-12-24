@@ -6,13 +6,16 @@ import { useErrorText } from "@/components/ui/error-state";
 import { Notice } from "@/components/ui/notice";
 import { Price } from "@/components/ui/price";
 import { RichText } from "@/components/ui/rich-text";
-import { isApiError, newRequestId } from "@/lib/api";
+import { isApiError, isMock, newRequestId } from "@/lib/api";
 import { useLocale, useMessages } from "@/lib/messages";
 import { useOnline } from "@/lib/online";
 
 export type PayOutcome = "succeed" | "decline";
 
-export type DemoPayPanelProps = {
+/** Refusing a booking on purpose is a tool for building the site. */
+const canRefuse = isMock || process.env.NODE_ENV === "development";
+
+export type ConfirmPanelProps = {
   totalMinor: number;
   currency?: string;
   /**
@@ -20,18 +23,18 @@ export type DemoPayPanelProps = {
    * anything else. `requestId` stays the same when the same press is retried.
    */
   onPay: (outcome: PayOutcome, requestId: string) => Promise<"paid" | "declined">;
-  /** Runs before a payment starts; return false to stop it (an unticked consent box). */
+  /** Runs before the booking is confirmed; return false to stop it (an unticked consent box). */
   beforePay?: () => boolean;
   /** The deadline has passed or the order is no longer payable. Also hides "you can try again". */
   disabled?: boolean;
 };
 
 /**
- * The demo payment: one button that names the amount and says nothing is charged, and a
- * way to see a declined payment. No card fields, no payment logos, on purpose.
+ * The last step of a booking: one button that names the total. There is no payment provider yet, so
+ * nothing here speaks of money that was paid, and there are no card fields and no payment logos.
  */
-export function DemoPayPanel({ totalMinor, currency = "SAR", onPay, beforePay, disabled = false }: DemoPayPanelProps) {
-  const t = useMessages("common").pay;
+export function ConfirmPanel({ totalMinor, currency = "SAR", onPay, beforePay, disabled = false }: ConfirmPanelProps) {
+  const t = useMessages("common").confirm;
   const locale = useLocale();
   const errorText = useErrorText();
   /** Without a connection a press could only fail; the bar at the top says why (OfflineBar). */
@@ -89,19 +92,21 @@ export function DemoPayPanel({ totalMinor, currency = "SAR", onPay, beforePay, d
             />
           </span>
         </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="justify-self-center text-muted"
-          disabled={blocked}
-          busy={state.busy === "decline"}
-          onClick={() => pay("decline")}
-        >
-          {t.decline}
-        </Button>
+        {canRefuse ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="justify-self-center"
+            disabled={blocked}
+            busy={state.busy === "decline"}
+            onClick={() => pay("decline")}
+          >
+            {t.decline}
+          </Button>
+        ) : null}
       </div>
       <p role="status" className="sr-only">
-        {state.busy ? t.paying : ""}
+        {state.busy ? t.busy : ""}
       </p>
     </section>
   );

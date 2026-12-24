@@ -120,8 +120,8 @@ const schedule: typeof ar = {
   },
   pendingBar: {
     label: "Unfinished bookings",
-    one: "{title} is waiting for payment",
-    many: { two: "{n} unpaid bookings", few: "{n} unpaid bookings", many: "{n} unpaid bookings", other: "{n} unpaid bookings" },
+    one: "{title} is waiting to be confirmed",
+    many: { two: "{n} bookings to confirm", few: "{n} bookings to confirm", many: "{n} bookings to confirm", other: "{n} bookings to confirm" },
     complete: "Complete",
     show: "View",
   },

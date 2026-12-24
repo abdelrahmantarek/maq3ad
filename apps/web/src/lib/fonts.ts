@@ -1,31 +1,18 @@
-import { Alexandria, Barlow_Condensed } from "next/font/google";
+import { IBM_Plex_Sans_Arabic } from "next/font/google";
 
 /**
- * One family drawn for Arabic and Latin together, downloaded at build time and served from
- * this origin. The site uses two weights of its variable file: 400 and 700.
+ * One family drawn for Arabic and Latin together, downloaded at build time and served from this
+ * origin, in the two weights the site uses. Its figures all have one width, so a countdown or a
+ * total does not move as it changes.
  */
-export const alexandria = Alexandria({
+export const plex = IBM_Plex_Sans_Arabic({
   subsets: ["arabic", "latin"],
-  weight: "variable",
+  weight: ["400", "700"],
   display: "swap",
-  variable: "--font-alexandria",
+  variable: "--font-plex",
   // The stand-ins are in styles/fallback-fonts.css: the one made here fits Latin letters only.
   adjustFontFallback: false,
 });
 
-/**
- * The scoreboard: condensed, heavy figures of one width, for a countdown, a large price and the
- * day on a date (`font-score`). Not preloaded, so it never competes with the page's first
- * picture; its stand-in in styles/fallback-fonts.css has the same width.
- */
-export const score = Barlow_Condensed({
-  subsets: ["latin"],
-  weight: "700",
-  display: "swap",
-  variable: "--font-barlow",
-  preload: false,
-  adjustFontFallback: false,
-});
-
-/** For <html>: both families as variables, which styles/tokens.css reads. */
-export const fontVariables = `${alexandria.variable} ${score.variable}`;
+/** For <html>: the family as a variable, which styles/tokens.css reads. */
+export const fontVariables = plex.variable;

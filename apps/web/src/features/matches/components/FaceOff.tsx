@@ -23,61 +23,56 @@ export function FaceOff({
   size = "lg",
   as: Heading = "h1",
   entrance,
-  beside = false,
 }: {
   match: Pick<MatchSummary, "slug" | "home" | "away">;
   locale: Locale;
   /** The word between the names, with its placeholders taken out. */
   versus: string;
-  size?: "md" | "lg";
-  as?: "h1" | "h2" | "h3";
+  /** sm: in a card of a list. md: the next match. lg: the match's own page. */
+  size?: "sm" | "md" | "lg";
+  as?: "h1" | "h2" | "h3" | "p";
   entrance?: Entrance;
-  /** From laptops up the names stand on the outer sides of the crests, as on a scoreboard. */
-  beside?: boolean;
 }) {
+  const look = sizes[size];
   return (
-    <Heading
-      className={cx(
-        "grid grid-cols-[1fr_auto_1fr] items-center gap-2 text-center sm:gap-6",
-        size === "lg" ? "text-xl sm:text-2xl" : "text-lg",
-      )}
-    >
-      <Side team={match.home} shared={`home-${match.slug}`} locale={locale} size={size} beside={beside ? "lg:flex-row-reverse" : undefined} motion={enter(entrance, "start", 1)} />
-      <span className="text-sm font-normal text-muted" {...enter(entrance, "pop", 4)}>
-        {versus}
+    <Heading className={cx("grid grid-cols-[1fr_auto_1fr] items-start justify-center gap-1.5 text-center md:gap-2", look.text)}>
+      <Side team={match.home} shared={`home-${match.slug}`} locale={locale} crest={look.crest} motion={enter(entrance, "start", 1)} />
+      {/* As tall as a crest, so that the word stands between the crests and not between the names. */}
+      <span className={cx("grid place-items-center", look.versus)} {...enter(entrance, "pop", 4)}>
+        <span className="grid size-6.5 place-items-center rounded-full bg-surface-2 text-xs font-bold text-muted md:size-10.5">
+          {versus}
+        </span>
       </span>
-      <Side team={match.away} shared={`away-${match.slug}`} locale={locale} size={size} beside={beside ? "lg:flex-row" : undefined} motion={enter(entrance, "end", 1)} />
+      <Side team={match.away} shared={`away-${match.slug}`} locale={locale} crest={look.crest} motion={enter(entrance, "end", 1)} />
     </Heading>
   );
 }
+
+const sizes = {
+  sm: { text: "text-base", crest: "size-9 md:size-15", versus: "h-9 md:h-15" },
+  md: { text: "text-lg md:text-xl", crest: "size-11 md:size-20", versus: "h-11 md:h-20" },
+  lg: { text: "text-xl md:text-2xl", crest: "size-13 md:size-24", versus: "h-13 md:h-24" },
+};
 
 function Side({
   team,
   shared,
   locale,
-  size,
-  beside,
+  crest,
   motion,
 }: {
   team: Team;
   shared: string;
   locale: Locale;
-  size: "md" | "lg";
-  beside: string | undefined;
+  crest: string;
   motion: ReturnType<typeof enter>;
 }) {
   return (
-    <span
-      className={cx(
-        "flex min-w-0 flex-col items-center gap-1.5 self-start md:gap-3",
-        beside && cx("lg:justify-end lg:gap-4 lg:self-center", beside),
-      )}
-      {...motion}
-    >
+    <span className="flex min-w-0 flex-col items-center gap-1 leading-snug md:gap-2.5" {...motion}>
       <Shared name={shared}>
-        <TeamCrest team={team} locale={locale} className={size === "lg" ? "size-14 sm:size-24" : "size-12 sm:size-16"} />
+        <TeamCrest team={team} locale={locale} className={crest} />
       </Shared>
-      <span>{team.name[locale]}</span>
+      <span className="max-w-full">{team.name[locale]}</span>
     </span>
   );
 }

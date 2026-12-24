@@ -5,7 +5,7 @@ import { BookingStatusPill, type BookingStatus } from "@/components/booking/book
 import { CancellationNotice } from "@/components/booking/cancellation-notice";
 import { ConsentCheckbox, useConsentForm } from "@/components/booking/consent-checkbox";
 import { ContactFields, useContactForm } from "@/components/booking/contact-fields";
-import { DemoPayPanel } from "@/components/booking/demo-pay-panel";
+import { ConfirmPanel } from "@/components/booking/confirm-panel";
 import { HoldTimer } from "@/components/booking/hold-timer";
 import { PriceSummary } from "@/components/booking/price-summary";
 import { Badge, StatusPill } from "@/components/ui/badge";
@@ -18,6 +18,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { Checkbox, Input, RadioGroup, Select, Textarea } from "@/components/ui/field";
+import { GoOn } from "@/components/ui/go-on";
 import * as icons from "@/components/ui/icons";
 import { Notice } from "@/components/ui/notice";
 import { Section } from "@/components/ui/page";
@@ -28,7 +29,7 @@ import { RichText } from "@/components/ui/rich-text";
 import { Segmented, SegmentedLinks, Tabs } from "@/components/ui/segmented";
 import { LoadingRegion, Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
-import { Ticket, TicketCut, TicketHeader, TicketSkeleton } from "@/components/ui/ticket";
+import { Ticket, TicketCut, TicketSkeleton } from "@/components/ui/ticket";
 import { toast } from "@/components/ui/toast";
 import { ApiError, mockDelay } from "@/lib/api";
 import { serverNow } from "@/lib/clock";
@@ -83,7 +84,10 @@ export function UiKit({ s }: { s: Samples }) {
             {s.primary}
           </Button>
           <Button>{s.primary}</Button>
-          <Button variant="green">{s.secondary}</Button>
+          <Button>
+            {s.primary}
+            <GoOn />
+          </Button>
           <Button variant="secondary" icon={<icons.PitchIcon />}>
             {s.secondary}
           </Button>
@@ -95,9 +99,6 @@ export function UiKit({ s }: { s: Samples }) {
           </Button>
           <Button busy>{s.busy}</Button>
           <Button disabled>{s.primary}</Button>
-          <Button variant="green" disabled>
-            {s.secondary}
-          </Button>
           <Button variant="secondary" disabled>
             {s.secondary}
           </Button>
@@ -137,7 +138,7 @@ export function UiKit({ s }: { s: Samples }) {
           <Input
             label={s.password}
             type={shown ? "text" : "password"}
-            defaultValue="maq3ad-demo"
+            defaultValue="maq3ad"
             autoComplete="off"
             dir="ltr"
             end={
@@ -204,7 +205,7 @@ export function UiKit({ s }: { s: Samples }) {
           <Badge tone="pitch" icon={<icons.PitchIcon className="size-3.5" />}>
             {s.badgePitch}
           </Badge>
-          <Badge tone="warn">{s.badgeDemo}</Badge>
+          <Badge tone="warn">{s.badgeWarn}</Badge>
           {statuses.map((status) => (
             <BookingStatusPill key={status} status={status} />
           ))}
@@ -225,14 +226,16 @@ export function UiKit({ s }: { s: Samples }) {
       </Section>
 
       <Section id="tickets" title={s.sections.tickets}>
-        <Ticket className="md:grid md:grid-cols-[minmax(0,1fr)_auto_14rem] md:grid-rows-[auto_1fr]">
-          <TicketHeader className="md:col-span-full md:col-start-1 md:row-start-1">
-            <h3 className="text-sm">{s.cardTitle}</h3>
-            <span className="font-normal text-green-muted">{s.badge}</span>
-          </TicketHeader>
-          <p className="p-3.5 md:col-start-1 md:row-start-2 md:p-5">{s.ticketText}</p>
-          <TicketCut from="md" className="md:col-start-2 md:row-span-2 md:row-start-1" />
-          <div className="grid content-center gap-2.5 p-3.5 md:gap-3 md:p-5 md:col-start-3 md:row-start-2">
+        <Ticket className="md:flex-row">
+          <div className="grid flex-1 content-start gap-2 p-3.5 md:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-lg">{s.cardTitle}</h3>
+              <Badge>{s.badge}</Badge>
+            </div>
+            <p>{s.ticketText}</p>
+          </div>
+          <TicketCut from="md" />
+          <div className="grid content-center gap-2.5 p-3.5 md:w-56 md:gap-3 md:p-5">
             <Price minor={26250} locale={locale} className="text-center text-xl font-bold text-success" />
             <Button>{s.primary}</Button>
           </div>
@@ -249,7 +252,7 @@ export function UiKit({ s }: { s: Samples }) {
           <LoadingRegion label={t.ui.loading}>
             <TicketSkeleton />
           </LoadingRegion>
-          <div className="on-green scallop-t rounded-b-card p-3.5 pt-5 md:p-4 md:pt-6">{s.onGreen}</div>
+          <div className="on-green rounded-card p-3.5 md:p-4">{s.onGreen}</div>
         </div>
       </Section>
 
@@ -419,7 +422,7 @@ function BookingParts({ s }: { s: Samples }) {
               />
               <HoldTimer expiresAt={iso} kind="payment" compact onExpire={() => setOver(true)} />
               <CancellationNotice kind="tickets" totalMinor={126000} deadline={iso} timeZone={cairo} cancellable />
-              <DemoPayPanel
+              <ConfirmPanel
                 totalMinor={126000}
                 disabled={over}
                 onPay={async (outcome) => {

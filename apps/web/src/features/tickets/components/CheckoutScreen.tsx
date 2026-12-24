@@ -5,7 +5,7 @@ import { useEffect, useEffectEvent, useState } from "react";
 import { CancellationNotice } from "@/components/booking/cancellation-notice";
 import { ConsentCheckbox, useConsentForm } from "@/components/booking/consent-checkbox";
 import { ContactFields, useContactForm } from "@/components/booking/contact-fields";
-import { DemoPayPanel, type PayOutcome } from "@/components/booking/demo-pay-panel";
+import { ConfirmPanel, type PayOutcome } from "@/components/booking/confirm-panel";
 import { HoldTimer } from "@/components/booking/hold-timer";
 import { rememberPaid } from "@/components/booking/just-paid";
 import { PriceSummary } from "@/components/booking/price-summary";
@@ -288,7 +288,7 @@ function CheckoutForm({
           {order || over ? null : (
             <p className="-mb-4 text-sm text-muted">{plural(locale, match.policy.paymentMinutes, t.payWindow)}</p>
           )}
-          <DemoPayPanel
+          <ConfirmPanel
             totalMinor={deal.pricing.totalMinor}
             currency={deal.pricing.currency}
             disabled={over}

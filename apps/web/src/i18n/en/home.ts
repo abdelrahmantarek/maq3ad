@@ -2,31 +2,48 @@ import type ar from "../ar/home";
 
 const home: typeof ar = {
   hero: {
-    text: "Pick your seat in a 3D stadium and see the view from it before you book, or reserve a pitch for your team by the hour.",
-    seat: "Book your seat",
-    pitch: "Book a pitch",
-    image: "One orange seat among green ones in a stand, looking over a football pitch by day.",
+    title: "Your seat [at the stadium]\nYour pitch [by the hour]",
+    text: "Book tickets for the matches you love, or rent a pitch for your team by the hour, at a final price from the first moment.",
+    seat: "Book a seat\nat a match",
+    seatText: "Tickets for the next matches",
+    pitch: "Book a pitch\nby the hour",
+    pitchText: "Football, padel, tennis and basketball",
+    promise: "The price you see is all you pay",
+    promiseText: "It includes the service fee from the start, with no surprise when you confirm.",
+    image: "A football stadium lit up at night with fans in the stands.",
   },
   how: {
-    title: "How it works",
-    steps: [
-      {
-        title: "Choose your place or time",
-        text: "One exact seat on the stadium map, or a day and an hour on one of the pitches.",
+    title: "How does Maq3ad work?",
+    seat: {
+      title: "To book a seat at a match",
+      steps: [
+        { title: "Choose your match and seat", text: "One exact seat on the stadium map, with its number and category." },
+        {
+          title: "It is yours for {holdMinutes} minutes",
+          text: "Nobody else can take it meanwhile, and the countdown you see is the real deadline.",
+        },
+        { title: "Confirm and follow the countdown", text: "Your ticket and its QR code are in Bookings and Calendar." },
+      ],
+    },
+    pitch: {
+      title: "To book a pitch by the hour",
+      steps: [
+        { title: "Choose your pitch", text: "Then your day and hour from the times that are free." },
+        { title: "A clear price from the start", text: "With the service fee included, and the peak price shown before you choose." },
+        { title: "Confirm and keep your reference", text: "Your booking and its time are in Bookings and Calendar." },
+      ],
+    },
+    rules: {
+      tickets: {
+        title: "Cancelling tickets",
+        text: "Until {ticketHours} hours before the match, with a full refund that includes the service fee.",
       },
-      {
-        title: "It is yours for {holdMinutes} minutes",
-        text: "Nobody else can take it meanwhile. The countdown you see is the real deadline.",
+      pitches: {
+        title: "Cancelling a pitch",
+        text: "Free until {pitchHours} hours before your time, with a full refund that includes the service fee.",
       },
-      {
-        title: "Pay with the demo payment",
-        text: "The price includes the service fee from the start. No card is asked for and nothing is charged.",
-      },
-      {
-        title: "Follow the countdown",
-        text: "Your booking stays in Bookings and Calendar until its day, and you can cancel it there within the cancellation period.",
-      },
-    ],
+      fees: { title: "No hidden fees", text: "Every price you see includes the service fee, and it is all you pay." },
+    },
   },
 };
 

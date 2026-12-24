@@ -65,6 +65,6 @@ export type LegalDocument = {
  * comes from +44 7700 900000 to 900999, a range set aside for fiction: it is nobody's.
  */
 export const sampleContact: Record<Locale, { name: string; phone: string }> = {
-  ar: { name: "زائر تجريبي", phone: "+447700900000" },
-  en: { name: "Demo Visitor", phone: "+447700900000" },
+  ar: { name: "زائر", phone: "+447700900000" },
+  en: { name: "Visitor", phone: "+447700900000" },
 };

@@ -3,6 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useShuffle } from "@/components/motion/use-motion";
+import { NoneInCity } from "@/components/shell/none-in-city";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
@@ -10,6 +11,8 @@ import { Select } from "@/components/ui/field";
 import { CalendarIcon, SeatIcon } from "@/components/ui/icons";
 import { Segmented } from "@/components/ui/segmented";
 import { LoadingRegion, Skeleton } from "@/components/ui/skeleton";
+import { useCity } from "@/lib/city";
+import { inCity } from "@/lib/city-of";
 import { cx } from "@/lib/cx";
 import { formatDay } from "@/lib/format";
 import { useLocale, useMessages } from "@/lib/messages";
@@ -36,14 +39,15 @@ function Browser({ season, filters }: { season: Season; filters: MatchFilters })
   const t = useMessages("matches");
   const common = useMessages("common");
   const locale = useLocale();
-  const { data: matches, error, busy, reload } = useLatest(season, async () => {
+  const city = useCity();
+  const { data: all, error, busy, reload } = useLatest(season, async () => {
     return (await matchesApi.listMatches({ pageSize: 100 })).items;
   });
   const [view, setView] = useState<"list" | "calendar">("list");
   const [turnedTo, setTurnedTo] = useState<string | null>(null);
   const { list, hold } = useShuffle<HTMLDivElement>();
 
-  if (matches === null) {
+  if (all === null) {
     if (error) return <ErrorState error={error} onRetry={reload} busy={busy} />;
     return (
       <LoadingRegion label={common.ui.loading} className="grid gap-4">
@@ -53,7 +57,9 @@ function Browser({ season, filters }: { season: Season; filters: MatchFilters })
       </LoadingRegion>
     );
   }
+  const matches = all.filter((match) => inCity(match.stadium.city, city));
   if (matches.length === 0) {
+    if (city && all.length > 0) return <NoneInCity city={city} of="matches" />;
     return (
       <EmptyState icon={<CalendarIcon />} title={t.empty.noneTitle}>
         {t.empty.noneText}
@@ -136,6 +142,7 @@ function Browser({ season, filters }: { season: Season; filters: MatchFilters })
           <p role="status" className="text-sm text-muted">
             {filters.day ? `${fill(t.filters.onDay, { date: formatDay(filters.day, locale) })}: ` : null}
             {plural(locale, shown.length, t.filters.count)}
+            {city ? ` · ${city[locale]}` : null}
           </p>
           <div className="flex flex-wrap items-center gap-3">
             {hasFilters(filters) ? (

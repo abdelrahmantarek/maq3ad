@@ -5,14 +5,15 @@
  *    so it runs before any script and without one.
  * 2. Reveal: what starts below the screen enters once, when it is scrolled to. Armed by
  *    MotionRoot (components/motion/motion-root.tsx); nothing is hidden if that never runs.
- * 3. Scroll-linked: the hero comes closer and the steps fill in with the scroll position, only
- *    where the browser has scroll-driven animations.
- * 4. Feedback: things that give way under a finger, digits that roll, and what answers a
- *    choice. What needs to know where things were before (a mark that slides, a list that is
+ * 3. Scroll-linked and pointer-linked: the stadium comes closer as the page leaves it, only where
+ *    the browser has scroll-driven animations; cards lean to a mouse, never to a finger.
+ * 4. Feedback: things that give way under a finger, digits that roll, the button that goes on,
+ *    and what answers a choice. What needs to know where things were before (a mark that slides, a list that is
  *    narrowed down, the next month) is played by components/motion/use-motion.ts.
  *
  * Durations come from tokens.css, where reduced motion sets them to 0s: every entrance is
- * then already at its end, and nothing here loops. Entrances fill backwards only: one that
+ * then already at its end. Nothing here loops for ever: what repeats does so three times, or while
+ * a mouse is on it. Entrances fill backwards only: one that
  * went on filling would keep its element in a layer of its own for as long as the page lives.
  */
 
@@ -27,21 +28,21 @@
 @keyframes mq-up {
   from {
     opacity: 0;
-    translate: 0 1.75rem;
+    translate: 0 1rem;
   }
 }
 
 @keyframes mq-from-start {
   from {
     opacity: 0;
-    translate: calc(-2.5rem * var(--mq-dir)) 0;
+    translate: calc(-1.5rem * var(--mq-dir)) 0;
   }
 }
 
 @keyframes mq-from-end {
   from {
     opacity: 0;
-    translate: calc(2.5rem * var(--mq-dir)) 0;
+    translate: calc(1.5rem * var(--mq-dir)) 0;
   }
 }
 
@@ -55,7 +56,7 @@
 @keyframes mq-pop {
   from {
     opacity: 0;
-    scale: 0.5;
+    scale: 0.6;
   }
 }
 
@@ -71,15 +72,47 @@
   }
 }
 
-@keyframes mq-grow-x {
-  from {
-    scale: 0 1;
+/* One chevron of the trail lights up and dims again. */
+@keyframes mq-light {
+  30% {
+    opacity: 1;
+  }
+
+  65%,
+  to {
+    opacity: 0.3;
   }
 }
 
-@keyframes mq-seat-on {
+@keyframes mq-sweep {
   from {
-    filter: grayscale(1);
+    translate: calc(-120% * var(--mq-dir)) 0;
+  }
+
+  to {
+    translate: calc(420% * var(--mq-dir)) 0;
+  }
+}
+
+/* The same two again: another name is what makes them start over under a mouse. */
+@keyframes mq-light-on {
+  30% {
+    opacity: 1;
+  }
+
+  65%,
+  to {
+    opacity: 0.3;
+  }
+}
+
+@keyframes mq-sweep-on {
+  from {
+    translate: calc(-120% * var(--mq-dir)) 0;
+  }
+
+  to {
+    translate: calc(420% * var(--mq-dir)) 0;
   }
 }
 
@@ -137,18 +170,18 @@
   }
 }
 
-/* A ticket comes off the press: it lands on its own printed edge. */
+/* A ticket that has just become yours: it comes down and settles. */
 @keyframes mq-print {
   from {
     opacity: 0;
-    translate: 0 -0.75rem;
-    box-shadow: 0 1rem 0 var(--mq-line);
+    translate: 0 -1rem;
+    scale: 0.97;
   }
 
-  55% {
+  60% {
     opacity: 1;
     translate: 0 0.125rem;
-    box-shadow: 0 0 0 var(--mq-line-strong);
+    scale: 1.005;
   }
 }
 
@@ -223,7 +256,7 @@
   }
 }
 
-/* --------------------------------------------------------- 3. scroll-linked */
+/* ------------------------------------------- 3. scroll- and pointer-linked */
 
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
@@ -249,39 +282,44 @@
       animation-timeline: --mq-hero;
       animation-range: exit 0% exit 100%;
     }
+  }
 
-    /* The four steps: the booked seat takes its colour as it is scrolled to. */
-    .mq-step-rule {
-      view-timeline: --mq-step block;
-      view-timeline-inset: 0px;
+  /*
+   * data-pointer: MotionRoot writes where the mouse is over the element, from -1 to 1, in --mq-x
+   * and --mq-y, and takes both away when it leaves. A card leans towards it and carries a soft
+   * light along; the hero's picture moves a little the other way.
+   */
+  @media (hover: hover) and (pointer: fine) {
+    [data-pointer="lean"] {
+      transform: perspective(60rem) rotateX(calc(var(--mq-y, 0) * -2.5deg)) rotateY(calc(var(--mq-x, 0) * 3deg));
+      transition: transform var(--mq-base) var(--mq-ease);
     }
 
-    .mq-step-booked {
-      animation: mq-seat-on 1ms linear both;
-      animation-timeline: --mq-step;
-      animation-range: cover 20% cover 28%;
+    [data-pointer="lean"] > .mq-glow {
+      opacity: var(--mq-near, 0);
+      translate: calc(var(--mq-x, 0) * 50cqw) calc(var(--mq-y, 0) * 50cqh);
+      transition: opacity var(--mq-slow) var(--mq-ease);
     }
 
-    /* In a row, the rule under each seat fills first, one after the other, towards it. */
-    @media (width >= 64rem) {
-      .mq-step-rule {
-        position: relative;
-      }
-
-      .mq-step-rule::after {
-        content: "";
-        position: absolute;
-        inset-inline: 0;
-        inset-block-end: -4px;
-        block-size: 4px;
-        background: var(--mq-accent);
-        transform-origin: var(--mq-start) center;
-        animation: mq-grow-x 1ms linear both;
-        animation-timeline: --mq-step;
-        animation-range: cover calc(4% + var(--i, 0) * 4%) cover calc(12% + var(--i, 0) * 4%);
-      }
+    [data-pointer="drift"] .mq-hero-drift {
+      scale: 1.03;
+      translate: calc(var(--mq-x, 0) * -0.4rem) calc(var(--mq-y, 0) * -0.3rem);
+      transition: translate var(--mq-slow) var(--mq-ease);
     }
   }
+}
+
+/* The light a card carries under the mouse. Its card clips it and is its container. */
+.mq-glow {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: 18rem;
+  height: 18rem;
+  margin: -9rem 0 0 -9rem;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(255 255 255 / 0.16), transparent);
+  opacity: 0;
+  pointer-events: none;
 }
 
 /* -------------------------------------------------------------- 4. feedback */
@@ -350,8 +388,8 @@
 }
 
 /*
- * A card gives way less. A mouse lifts it off its printed edge and presses it back down; a finger
- * makes it give way a little, after a moment, because a scroll begins on a card as well.
+ * A card gives way less. A mouse lifts it off the page and presses it back down; a finger makes it
+ * give way a little, after a moment, because a scroll begins on a card as well.
  */
 @utility press-card {
   transition:
@@ -363,16 +401,14 @@
 
   @media (hover: hover) and (pointer: fine) {
     &:hover {
-      --mq-cut-edge: var(--mq-line-strong);
-
       border-color: var(--mq-line-strong);
       box-shadow: var(--mq-shadow-print);
-      translate: 0 -2px;
+      translate: 0 -3px;
     }
 
     &:active {
-      box-shadow: 0 0 0 var(--mq-line-strong);
-      translate: 0 2px;
+      box-shadow: var(--mq-shadow-raised);
+      translate: 0 0;
     }
   }
 
@@ -380,6 +416,60 @@
     &:active {
       scale: var(--mq-press-card);
       transition-delay: 0s, 0s, 0s, 0s, var(--mq-instant);
+    }
+  }
+}
+
+/*
+ * The button that goes on (components/ui/go-on.tsx): its three chevrons light up one after the
+ * other towards where it leads, and a light crosses it. Three times when it is drawn, and again
+ * for as long as a mouse is on it.
+ */
+.mq-trail > * {
+  opacity: 0.3;
+}
+
+.mq-trail > :last-child {
+  opacity: 1;
+}
+
+.mq-sheen {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.mq-sheen::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 25%;
+  background: linear-gradient(100deg, transparent, rgb(255 255 255 / 0.22), transparent);
+  translate: calc(-120% * var(--mq-dir)) 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mq-trail > * {
+    animation: mq-light var(--mq-trail) ease-in-out calc(var(--mq-enter) + var(--i, 0) * 0.13s) 3;
+  }
+
+  .mq-sheen::before {
+    animation: mq-sweep calc(var(--mq-enter) * 1.5) var(--mq-ease) calc(var(--mq-enter) * 1.5) backwards;
+  }
+
+  @media (hover: hover) {
+    :is(a, button):hover > .mq-trail > * {
+      animation-name: mq-light-on;
+      animation-delay: calc(var(--i, 0) * 0.13s);
+      animation-iteration-count: infinite;
+    }
+
+    :is(a, button):hover > .mq-sheen::before {
+      animation-name: mq-sweep-on;
+      animation-delay: 0s;
     }
   }
 }
@@ -424,7 +514,7 @@
   animation-delay: calc(var(--mq-step) * var(--d, 0));
 }
 
-/* A ticket that was just paid for. Success only. */
+/* A ticket that was just booked. Success only. */
 @utility printed {
   animation: mq-print calc(var(--mq-enter) * 0.8) var(--mq-expo);
 }

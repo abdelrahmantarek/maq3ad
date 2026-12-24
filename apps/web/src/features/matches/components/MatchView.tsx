@@ -71,7 +71,7 @@ export function MatchView({
       <div className="-mb-5 grid md:-mb-6 lg:-mb-10">
         <BackLink href={localePath(locale, "/matches")}>{t.title}</BackLink>
       </div>
-      <section className="grid gap-4 rounded-panel border border-line-soft bg-surface px-3.5 py-4 sm:px-8 md:gap-6 md:py-10">
+      <section className="grid gap-4 rounded-panel border border-line-soft bg-surface p-3 sm:px-8 md:gap-6 md:py-10">
         <p className="text-center text-sm text-muted">{roundName(match, locale, t)}</p>
         <FaceOff
           match={match}
@@ -83,13 +83,13 @@ export function MatchView({
           {upcoming ? (
             <>
               <p className="text-sm text-muted">{t.detail.kickoffIn}</p>
-              <Countdown to={match.kickoffAt} variant="board" />
+              <Countdown to={match.kickoffAt} variant="board" className="mx-auto" />
             </>
           ) : (
             <p className="font-bold">{t.status[status]}</p>
           )}
         </div>
-        <dl className="mx-auto flex flex-wrap justify-center gap-x-10 gap-y-2.5 text-sm md:gap-y-4">
+        <dl className="mx-auto grid w-fit gap-y-2.5 text-sm md:flex md:flex-wrap md:justify-center md:gap-x-10 md:gap-y-4">
           <Fact icon={<CalendarIcon />} label={t.detail.when}>
             {when(match.kickoffAt)} {zoneName(timeZone, locale)}
           </Fact>

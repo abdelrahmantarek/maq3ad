@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import { MotionRoot } from "@/components/motion/motion-root";
-import { DemoStrip } from "@/components/shell/demo-strip";
 import { Footer } from "@/components/shell/footer";
 import { BottomNav, Header } from "@/components/shell/header";
 import { Toaster } from "@/components/ui/toast";
@@ -20,7 +19,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#f5f2eb",
+  themeColor: "#faf5ec",
   colorScheme: "light",
 };
 
@@ -31,7 +30,7 @@ export async function generateMetadata({ params }: LayoutProps<"/[locale]">): Pr
   return {
     metadataBase: siteUrl,
     title: { default: common.siteName, template: `%s | ${common.siteName}` },
-    description: common.demo.strip,
+    description: common.description,
     applicationName: common.siteName,
     formatDetection: { telephone: false, date: false, address: false, email: false },
     robots: { index: false, follow: true },
@@ -49,11 +48,10 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[lo
           <SessionProvider>
             <a
               href="#main"
-              className="fixed start-4 top-2 z-50 -translate-y-20 rounded-control bg-accent px-4 py-2.5 font-bold text-accent-ink focus:translate-y-0"
+              className="fixed start-4 top-2 z-50 -translate-y-20 rounded-full bg-accent px-5 py-2.5 font-bold text-accent-ink focus:translate-y-0"
             >
               {common.skipToContent}
             </a>
-            <DemoStrip />
             <Header locale={locale} t={common} />
             {children}
             <Footer locale={locale} t={common} />

@@ -81,8 +81,8 @@ function Details({ booking, state, waited }: { booking: PitchBooking; state: Boo
           <Card padded={false} className="overflow-hidden">
             <div className="relative overflow-hidden">
               <PitchArt
+                slug={pitch.slug}
                 sport={pitch.sport}
-                surface={pitch.surface}
                 sizes="(min-width: 80rem) 50rem, (min-width: 48rem) 60vw, 94vw"
                 className={cx("aspect-[3/1]", justPaid && "settle-in")}
               />

@@ -10,15 +10,15 @@ const LAST_TURN = 6;
 function entranceOf(kind: string | undefined, element: Element): Keyframe | null {
   switch (kind) {
     case "up":
-      return { opacity: 0, translate: "0 1.75rem" };
+      return { opacity: 0, translate: "0 1rem" };
     case "start":
-      return { opacity: 0, translate: `${-2.5 * readingDirection(element)}rem 0` };
+      return { opacity: 0, translate: `${-1.5 * readingDirection(element)}rem 0` };
     case "end":
-      return { opacity: 0, translate: `${2.5 * readingDirection(element)}rem 0` };
+      return { opacity: 0, translate: `${1.5 * readingDirection(element)}rem 0` };
     case "scale":
       return { opacity: 0, scale: 0.94 };
     case "pop":
-      return { opacity: 0, scale: 0.5 };
+      return { opacity: 0, scale: 0.6 };
     default:
       return null;
   }
@@ -37,9 +37,51 @@ const turnOf = (element: Element) => {
 };
 
 /**
- * The site's only motion script. It adds what CSS cannot do alone: holding what starts below
- * the screen (`data-reveal`) until it is scrolled to. Pages are complete without it: nothing is hidden before it has run, no
- * class or attribute is changed, and with reduced motion it does nothing at all.
+ * Where the mouse is over an element with `data-pointer`, from -1 to 1 on each axis, and that it
+ * is near: --mq-x, --mq-y and --mq-near, at most once a frame. They are gone when it leaves, and
+ * the element goes back to where it was (styles/motion.css).
+ */
+function followPointer(signal: AbortSignal) {
+  let over: HTMLElement | null = null;
+  let frame = 0;
+  let at = { x: 0, y: 0 };
+  const leave = () => {
+    cancelAnimationFrame(frame);
+    frame = 0;
+    for (const name of ["--mq-x", "--mq-y", "--mq-near"]) over?.style.removeProperty(name);
+    over = null;
+  };
+  document.addEventListener(
+    "pointermove",
+    (event) => {
+      if (event.pointerType !== "mouse") return;
+      const found = event.target instanceof Element ? event.target.closest<HTMLElement>("[data-pointer]") : null;
+      if (found !== over) leave();
+      over = found;
+      if (!over) return;
+      at = { x: event.clientX, y: event.clientY };
+      frame ||= requestAnimationFrame(() => {
+        frame = 0;
+        if (!over) return;
+        const box = over.getBoundingClientRect();
+        const place = (value: number, start: number, size: number) =>
+          Math.max(-1, Math.min(1, ((value - start) / size) * 2 - 1)).toFixed(3);
+        over.style.setProperty("--mq-x", place(at.x, box.left, box.width));
+        over.style.setProperty("--mq-y", place(at.y, box.top, box.height));
+        over.style.setProperty("--mq-near", "1");
+      });
+    },
+    { passive: true, signal },
+  );
+  document.documentElement.addEventListener("pointerleave", leave, { signal });
+  signal.addEventListener("abort", leave);
+}
+
+/**
+ * The site's only motion script. It adds the two things CSS cannot do alone: holding what starts
+ * below the screen (`data-reveal`) until it is scrolled to, and telling what lies under a mouse
+ * where the mouse is (`data-pointer`). Pages are complete without it: nothing is hidden before it
+ * has run, no class or attribute is changed, and with reduced motion it does nothing at all.
  */
 export function MotionRoot() {
   useEffect(() => {
@@ -135,6 +177,8 @@ export function MotionRoot() {
 
     // Paper has no scroll position: print everything.
     window.addEventListener("beforeprint", () => [...held.keys()].forEach((anchor) => release(anchor, false)), { signal });
+
+    if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) followPointer(signal);
 
     return () => {
       stop.abort();

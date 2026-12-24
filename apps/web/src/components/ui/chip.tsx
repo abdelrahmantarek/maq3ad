@@ -4,13 +4,13 @@ import { CloseIcon } from "./icons";
 
 const looks = {
   /** Chosen: a seat in the order. */
-  accent: "bg-accent text-accent-ink",
+  accent: "action",
   /** Applied: a filter that narrows the list. */
-  green: "bg-green text-green-ink",
-  plain: "border border-line-control bg-surface text-text",
+  green: "bg-accent-soft text-accent-text",
+  plain: "border border-line bg-surface text-muted",
 };
 
-const shape = "relative inline-flex min-h-8 items-center gap-1.5 rounded-control px-2.5 text-xs font-bold whitespace-nowrap";
+const shape = "relative inline-flex min-h-7 items-center gap-1.5 rounded-full px-2.5 text-xs md:min-h-8 md:px-3 font-bold whitespace-nowrap";
 
 /** One of several small things that were chosen. With `onRemove` it carries a button that lets go of it. */
 export function Chip({
@@ -35,7 +35,7 @@ export function Chip({
           type="button"
           aria-label={removeLabel}
           onClick={onRemove}
-          className="relative -me-1 grid size-5 place-items-center rounded-xs press after:absolute after:-inset-3"
+          className="relative -me-1 grid size-5 place-items-center rounded-full press after:absolute after:-inset-3"
         >
           <CloseIcon className="size-3.5" />
         </button>
@@ -58,8 +58,8 @@ export function ChipToggle({
       aria-pressed={pressed}
       className={cx(
         shape,
-        "min-h-9 px-3 text-sm press after:absolute after:inset-x-0 after:top-1/2 after:h-11 after:-translate-y-1/2 disabled:opacity-45 md:min-h-10 md:px-3.5",
-        pressed ? looks.green : cx(looks.plain, "hover:border-line-strong hover:bg-surface-2"),
+        "min-h-8 px-3 text-sm press after:absolute after:inset-x-0 after:top-1/2 after:h-11 after:-translate-y-1/2 disabled:opacity-45 md:min-h-11 md:px-5",
+        pressed ? "action border border-transparent shadow-action" : cx(looks.plain, "hover:border-line-strong hover:text-green"),
         className,
       )}
     >
