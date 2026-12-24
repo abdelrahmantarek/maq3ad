@@ -19,7 +19,7 @@ export default async function AccountPage({ params }: PageProps<"/[locale]/accou
   const { account, auth, schedule } = await getDictionary(locale);
   return (
     <Page>
-      <PageHeader title={account.title} intro={account.meta.description} />
+      <PageHeader title={account.title} inBar intro={account.meta.description} />
       <MessagesProvider locale={locale} messages={{ account, auth, schedule }}>
         <AccountView />
       </MessagesProvider>

@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import AccountMenu from "@/features/auth/components/AccountMenu";
 import PendingBar from "@/features/schedule/components/PendingBar";
 import type { Dictionary, Locale } from "@/i18n";
@@ -10,6 +11,7 @@ import { CityPicker } from "./city-picker";
 import { LanguageSwitch } from "./language-switch";
 import { NavLinks, type NavItem } from "./nav-links";
 import { OfflineBar } from "./offline-bar";
+import { PageBar } from "./page-bar";
 
 function items(locale: Locale, t: Dictionary["common"]["nav"]): Record<"home" | "matches" | "pitches" | "bookings" | "calendar", NavItem> {
   return {
@@ -23,7 +25,8 @@ function items(locale: Locale, t: Dictionary["common"]["nav"]): Record<"home" | 
 
 /**
  * Brand, sections (tablets up), the city, language (tablets up; a phone has it in the account menu
- * and in the footer) and account; under it the "finish your booking" slot.
+ * and in the footer) and account; under it the "finish your booking" slot. Below the main sections
+ * a phone shows the way back and the page's title instead of brand and city.
  */
 export async function Header({ locale, t }: { locale: Locale; t: Dictionary["common"] }) {
   const { matches, pitches, bookings, calendar } = items(locale, t.nav);
@@ -35,6 +38,10 @@ export async function Header({ locale, t }: { locale: Locale; t: Dictionary["com
       {/* Measures its own room, not the screen's: larger text needs the compact form sooner. */}
       <div className="shell @container">
         <div className="flex h-(--mq-header-row) items-center gap-2 @min-[44rem]:gap-3">
+          {/* On a phone's inner page it takes the place of the logo and the city. */}
+          <Suspense>
+            <PageBar />
+          </Suspense>
           <Brand locale={locale} name={t.siteName} line={t.brandLine} />
           <nav aria-label={t.nav.main} className="hidden md:block @min-[58rem]:ms-4">
             <NavLinks look="header" items={[matches, pitches, bookings, calendar]} />

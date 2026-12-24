@@ -8,6 +8,7 @@ export function Brand({ locale, name, line }: { locale: Locale; name: string; li
   return (
     <Link
       href={localePath(locale)}
+      data-site-bar=""
       className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-control text-green md:gap-3"
     >
       <LogoTile className="size-7.5 rounded-[0.5625rem] md:size-12 md:rounded-control" />

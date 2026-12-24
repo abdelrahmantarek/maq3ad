@@ -10,7 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
 import type { Dictionary } from "@/i18n";
 import { cx } from "@/lib/cx";
-import { useLocale } from "@/lib/messages";
+import { useLocale, useMessages } from "@/lib/messages";
 import { localePath } from "@/lib/routes";
 import { useSession, type User } from "@/lib/session";
 import { withReturnPath } from "../domain/return-path";
@@ -104,6 +104,7 @@ export function AccountMenuButton({ t }: { t: Words }) {
           {member ? <MemberLinks t={t} user={member} /> : <VisitorLinks t={t} guest={user !== null} />}
           {/* From tablets up it stands in the header itself. */}
           <LanguageSwitch className={cx(row, "border-t border-line-soft md:hidden [&>svg]:text-muted")} />
+          <LegalLinks />
         </div>
       ) : null}
     </div>
@@ -116,6 +117,25 @@ function MenuLink({ href, icon, children }: { href: string; icon: ReactNode; chi
       <span className="text-accent-text">{icon}</span>
       {children}
     </Link>
+  );
+}
+
+const legal = ["terms", "privacy", "cancellation", "cookies", "contact"] as const;
+
+/** What the footer holds on wider screens: a phone's pages end without one. */
+function LegalLinks() {
+  const t = useMessages("common").footer;
+  const locale = useLocale();
+  return (
+    <ul aria-label={t.legal} className="grid grid-cols-2 border-t border-line-soft px-1 pt-1 md:hidden">
+      {legal.map((name) => (
+        <li key={name}>
+          <Link href={localePath(locale, `/${name}`)} className="flex min-h-11 items-center px-2 text-xs text-muted press">
+            {t[name]}
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }
 

@@ -349,6 +349,11 @@ const cookies: LegalDocument = {
             "When the time to confirm a booking runs out, so that the reminder bar keeps its place when you reload",
             "Until you confirm, the time runs out or you close the tab",
           ],
+          [
+            "mq:reloaded-at",
+            "When a page that could not be shown last loaded itself again, so that it does not go on doing so",
+            "Until you close the tab",
+          ],
         ],
       },
     },

@@ -23,7 +23,7 @@ export default async function PitchCheckoutPage({ params }: Props) {
   const { pitches } = await getDictionary(locale);
   return (
     <Page>
-      <PageHeader title={pitches.checkout.title} />
+      <PageHeader title={pitches.checkout.title} inBar />
       <MessagesProvider locale={locale} messages={{ pitches }}>
         <Suspense fallback={<BookingSkeleton label={pitches.checkout.loading} />}>
           <Checkout params={params} />

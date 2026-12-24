@@ -32,7 +32,7 @@ export function Page({
         data-immersive={immersive ? "" : undefined}
         className={cx(
           "w-full flex-1 outline-none",
-          width !== "bleed" && "shell pt-5 pb-12 md:pt-10 md:pb-24",
+          width !== "bleed" && "shell pt-2.5 pb-12 md:pt-10 md:pb-24",
           width === "prose" && "[&>*]:mx-auto [&>*]:max-w-prose",
           width === "narrow" && "[&>*]:mx-auto [&>*]:max-w-narrow",
           className,
@@ -52,19 +52,22 @@ export function PageHeader({
   intro,
   action,
   back,
+  inBar = false,
 }: {
   title: ReactNode;
   intro?: ReactNode;
   action?: ReactNode;
-  /** A link to the page above, shown over the title. */
+  /** A link to the page above, shown over the title; a phone has it in its top bar. */
   back?: ReactNode;
+  /** The phone's top bar shows the title (lib/page-bar.ts): there it is only read out. */
+  inBar?: boolean;
 }) {
   return (
-    <header className="mb-5 grid gap-2 md:mb-8">
+    <header className={cx("grid gap-2 md:mb-8", inBar && !intro && !action ? "max-md:contents" : "mb-3")}>
       {back}
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
         <div className="grid gap-1">
-          <h1 className="text-3xl">{typeof title === "string" ? <Title text={title} /> : title}</h1>
+          <h1 className={cx("text-3xl", inBar && "max-md:sr-only")}>{typeof title === "string" ? <Title text={title} /> : title}</h1>
           {intro ? <p className="max-w-prose text-muted">{intro}</p> : null}
         </div>
         {action}
