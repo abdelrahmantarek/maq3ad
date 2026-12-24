@@ -5,7 +5,7 @@ const home: typeof ar = {
     text: "Pick your seat in a 3D stadium and see the view from it before you book, or reserve a pitch for your team by the hour.",
     seat: "Book your seat",
     pitch: "Book a pitch",
-    image: "A single lit seat in an empty stand, looking over a football pitch at night.",
+    image: "One orange seat among green ones in a stand, looking over a football pitch by day.",
   },
   how: {
     title: "How it works",

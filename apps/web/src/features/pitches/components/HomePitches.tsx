@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ArrowEndIcon } from "@/components/ui/icons";
 import { Section } from "@/components/ui/page";
 import { getDictionary, type Locale } from "@/i18n";
 import { MessagesProvider } from "@/lib/messages";
@@ -21,8 +22,9 @@ export default async function HomePitches({ locale }: { locale: Locale }) {
       intro={t.home.intro}
       reveal
       action={
-        <Link className="link" href={localePath(locale, "/pitches")}>
+        <Link className="link inline-flex min-h-11 items-center gap-1.5 text-sm" href={localePath(locale, "/pitches")}>
           {t.home.all}
+          <ArrowEndIcon className="size-4" />
         </Link>
       }
     >

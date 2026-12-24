@@ -3,8 +3,8 @@ import { cx } from "@/lib/cx";
 import type { Team } from "../api/types";
 import { needsLightText, patternOf, type CrestPattern } from "../domain/crest";
 
-/* The outline is the site's seat: round at the top, square at the foot. */
-const outline = "M4 17C4 8 9 3 24 3s20 5 20 14v23c0 3-2 5-5 5H9c-3 0-5-2-5-5z";
+/* A shield: a peak in the middle of its top, a point at its foot. */
+const outline = "M24 2.5c5 3 11.5 4.5 19 4.5v18c0 10-7 16.5-19 21C12 41.5 5 35 5 25V7c7.5 0 14-1.5 19-4.5z";
 
 const seconds: Record<CrestPattern, string> = {
   halves: "M24 0h24v48H24z",
@@ -26,19 +26,19 @@ export function TeamCrest({ team, locale, className }: { team: Team; locale: Loc
         <path fill={first} d="M0 0h48v48H0z" />
         <path fill={second} d={seconds[patternOf(team.slug)]} />
       </g>
-      <circle cx="24" cy="25" r="12.5" fill={first} className="stroke-line-control" strokeWidth="0.75" />
+      <circle cx="24" cy="23.5" r="11.5" fill={first} className="stroke-surface" strokeWidth="1.5" />
       <text
         x="24"
-        y="25"
+        y="23.5"
         textAnchor="middle"
         dominantBaseline="central"
         fontSize="15"
-        className={cx("font-bold", needsLightText(first) ? "fill-text" : "fill-bg")}
+        className={cx("font-bold", needsLightText(first) ? "fill-surface" : "fill-text")}
       >
         {[...team.name[locale]][0]}
       </text>
-      {/* Dark colours would melt into a dark page without it. */}
-      <path d={outline} fill="none" className="stroke-muted" strokeWidth="1.25" />
+      {/* Pale colours would melt into the paper without it. */}
+      <path d={outline} fill="none" className="stroke-line-strong" strokeWidth="1.5" strokeLinejoin="round" />
     </svg>
   );
 }

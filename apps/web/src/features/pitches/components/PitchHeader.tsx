@@ -36,7 +36,8 @@ export function PitchHeader({ pitch, locale, t }: { pitch: PitchDetail; locale: 
           <PitchArt
             sport={pitch.sport}
             surface={pitch.surface}
-            className="aspect-[3/1] rounded-card md:aspect-[5/3] md:rounded-panel"
+            sizes="(min-width: 80rem) 30rem, (min-width: 48rem) 40vw, 94vw"
+            className="aspect-[2/1] rounded-card md:aspect-[5/3]"
           />
         </Shared>
         <div className="grid gap-3 md:gap-4">

@@ -23,6 +23,7 @@ export function FaceOff({
   size = "lg",
   as: Heading = "h1",
   entrance,
+  beside = false,
 }: {
   match: Pick<MatchSummary, "slug" | "home" | "away">;
   locale: Locale;
@@ -31,6 +32,8 @@ export function FaceOff({
   size?: "md" | "lg";
   as?: "h1" | "h2" | "h3";
   entrance?: Entrance;
+  /** From laptops up the names stand on the outer sides of the crests, as on a scoreboard. */
+  beside?: boolean;
 }) {
   return (
     <Heading
@@ -39,11 +42,11 @@ export function FaceOff({
         size === "lg" ? "text-xl sm:text-2xl" : "text-lg",
       )}
     >
-      <Side team={match.home} shared={`home-${match.slug}`} locale={locale} size={size} motion={enter(entrance, "start", 1)} />
+      <Side team={match.home} shared={`home-${match.slug}`} locale={locale} size={size} beside={beside ? "lg:flex-row-reverse" : undefined} motion={enter(entrance, "start", 1)} />
       <span className="text-sm font-normal text-muted" {...enter(entrance, "pop", 4)}>
         {versus}
       </span>
-      <Side team={match.away} shared={`away-${match.slug}`} locale={locale} size={size} motion={enter(entrance, "end", 1)} />
+      <Side team={match.away} shared={`away-${match.slug}`} locale={locale} size={size} beside={beside ? "lg:flex-row" : undefined} motion={enter(entrance, "end", 1)} />
     </Heading>
   );
 }
@@ -53,16 +56,24 @@ function Side({
   shared,
   locale,
   size,
+  beside,
   motion,
 }: {
   team: Team;
   shared: string;
   locale: Locale;
   size: "md" | "lg";
+  beside: string | undefined;
   motion: ReturnType<typeof enter>;
 }) {
   return (
-    <span className="grid min-w-0 content-start justify-items-center gap-3 self-start" {...motion}>
+    <span
+      className={cx(
+        "flex min-w-0 flex-col items-center gap-3 self-start",
+        beside && cx("lg:justify-end lg:gap-4 lg:self-center", beside),
+      )}
+      {...motion}
+    >
       <Shared name={shared}>
         <TeamCrest team={team} locale={locale} className={size === "lg" ? "size-16 sm:size-24" : "size-14 sm:size-16"} />
       </Shared>

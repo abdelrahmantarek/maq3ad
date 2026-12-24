@@ -32,6 +32,8 @@ const pitches: typeof ar = {
   },
   playersCount: { one: "1 player", two: "{n} players", few: "{n} players", many: "{n} players", other: "{n} players" },
 
+  card: { book: "Book now" },
+
   price: {
     from: "From",
     perHour: "per hour, service fee included",

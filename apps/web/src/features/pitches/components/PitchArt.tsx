@@ -1,88 +1,42 @@
+import Image, { type StaticImageData } from "next/image";
+import basketballWood from "@/assets/pitches/basketball-wood.jpg";
+import football5Turf from "@/assets/pitches/football5-turf.jpg";
+import football7Turf from "@/assets/pitches/football7-turf.jpg";
+import padelTurf from "@/assets/pitches/padel-turf.jpg";
+import tennisClay from "@/assets/pitches/tennis-clay.jpg";
+import tennisHard from "@/assets/pitches/tennis-hard.jpg";
 import { cx } from "@/lib/cx";
 import type { Sport, Surface } from "../api/types";
 
-/** Court colours are mixed from the design tokens, so they follow the site's palette. */
-const lit = (color: string, strength: number) => `color-mix(in oklab, ${color} ${strength}%, var(--mq-bg))`;
-const orange = "color-mix(in oklab, var(--mq-warn) 38%, var(--mq-danger-solid))";
-const timber = "color-mix(in oklab, var(--mq-warn) 45%, var(--mq-danger))";
-/** Two pools of light from the far corners and a darker near side. */
-const floodlight =
-  "radial-gradient(70% 90% at 12% 0%, color-mix(in oklab, var(--mq-text) 24%, transparent), transparent 70%)," +
-  "radial-gradient(70% 90% at 88% 0%, color-mix(in oklab, var(--mq-text) 24%, transparent), transparent 70%)," +
-  "linear-gradient(to bottom, transparent 55%, color-mix(in oklab, var(--mq-bg) 55%, transparent))";
-const blue = "color-mix(in oklab, var(--mq-info) 72%, var(--mq-accent-ink))";
+/** The first is the sport's usual floor, and stands in for a floor nobody drew. */
+const pictures: Record<Sport, Partial<Record<Surface, StaticImageData>> & { usual: StaticImageData }> = {
+  football5: { usual: football5Turf },
+  football7: { usual: football7Turf },
+  padel: { usual: padelTurf },
+  tennis: { usual: tennisHard, clay: tennisClay },
+  basketball: { usual: basketballWood },
+};
 
-function groundOf(sport: Sport, surface: Surface): string {
-  if (sport === "padel") return blue;
-  if (surface === "clay") return orange;
-  if (surface === "wood") return timber;
-  if (surface === "hard") return "var(--mq-accent)";
-  return "var(--mq-pitch)";
-}
-
-/** Top-down drawing of a floodlit court. Purely illustrative. */
-export function PitchArt({ sport, surface, className }: { sport: Sport; surface: Surface; className?: string }) {
-  const ground = groundOf(sport, surface);
-  const football = sport === "football5" || sport === "football7";
-  const bands = sport === "football7" ? 10 : 8;
-  const width = 164 / bands;
+/**
+ * What such a pitch looks like, from our own 3D scene. It shows the sport and the floor, not the
+ * venue itself, so it is decoration: the words next to it say both. Its box needs a ratio.
+ */
+export function PitchArt({
+  sport,
+  surface,
+  sizes = "(min-width: 80rem) 24rem, (min-width: 64rem) 31vw, (min-width: 40rem) 46vw, 94vw",
+  className,
+}: {
+  sport: Sport;
+  surface: Surface;
+  /** How wide it is shown, when that is not a card in the list. */
+  sizes?: string;
+  className?: string;
+}) {
+  const picture = pictures[sport][surface] ?? pictures[sport].usual;
   return (
-    <div className={cx("relative overflow-hidden", className)} aria-hidden="true">
-      <svg
-        viewBox="0 0 200 120"
-        preserveAspectRatio="xMidYMid slice"
-        className="absolute inset-0 size-full"
-        fill="none"
-        stroke="var(--mq-text)"
-        strokeOpacity="0.82"
-        strokeWidth="1.2"
-      >
-        <rect width="200" height="120" fill={lit(ground, 26)} stroke="none" />
-        <rect x="18" y="14" width="164" height="92" fill={lit(ground, 82)} stroke="none" />
-        {football && (
-          <>
-            {Array.from({ length: bands / 2 }, (_, i) => (
-              <rect key={i} x={18 + i * 2 * width} y="14" width={width} height="92" fill={lit(ground, 70)} stroke="none" />
-            ))}
-            <rect x="18" y="14" width="164" height="92" />
-            <path d="M100 14v92" />
-            <circle cx="100" cy="60" r={sport === "football7" ? 15 : 12} />
-            <circle cx="100" cy="60" r="1" fill="var(--mq-text)" />
-            {sport === "football7" ? (
-              <path d="M18 32h26v56H18M182 32h-26v56h26M18 46h10v28H18M182 46h-10v28h10" />
-            ) : (
-              <path d="M18 34a26 26 0 0 1 26 26a26 26 0 0 1-26 26M182 34a26 26 0 0 0-26 26a26 26 0 0 0 26 26" />
-            )}
-            <path d="M18 51h-5v18h5M182 51h5v18h-5" />
-          </>
-        )}
-        {sport === "padel" && (
-          <>
-            <rect x="18" y="14" width="164" height="92" strokeWidth="2.6" strokeOpacity="0.5" />
-            <path d="M48 14v92M152 14v92M48 60h104" />
-            <path d="M100 10v100" strokeWidth="2" strokeDasharray="2.6 1.8" />
-          </>
-        )}
-        {sport === "tennis" && (
-          <>
-            <rect x="26" y="21" width="148" height="78" />
-            <path d="M26 31h148M26 89h148M64 31v58M136 31v58M64 60h72M26 60h3M174 60h-3" />
-            <path d="M100 15v90" strokeWidth="2" strokeDasharray="2.6 1.8" />
-          </>
-        )}
-        {sport === "basketball" && (
-          <>
-            <rect x="18" y="14" width="164" height="92" />
-            <path d="M100 14v92" />
-            <circle cx="100" cy="60" r="12" />
-            <path d="M18 46h30v28H18M182 46h-30v28h30M48 48a12 12 0 0 1 0 24M152 48a12 12 0 0 0 0 24" />
-            <path d="M18 22h12a38 38 0 0 1 0 76H18M182 22h-12a38 38 0 0 0 0 76h12" />
-            <circle cx="26" cy="60" r="2.4" />
-            <circle cx="174" cy="60" r="2.4" />
-          </>
-        )}
-      </svg>
-      <span className="absolute inset-0" style={{ background: floodlight }} />
+    <div className={cx("relative overflow-hidden bg-surface-3", className)} aria-hidden="true">
+      <Image src={picture} alt="" fill sizes={sizes} quality={70} className="object-cover" />
     </div>
   );
 }

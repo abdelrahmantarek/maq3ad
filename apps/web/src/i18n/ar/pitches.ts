@@ -42,6 +42,8 @@ const pitches = {
     other: "{n} لاعب",
   },
 
+  card: { book: "احجز الآن" },
+
   price: {
     from: "من",
     perHour: "للساعة، شامل رسوم الخدمة",

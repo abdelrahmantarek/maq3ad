@@ -1,8 +1,10 @@
+import { buttonClass } from "@/components/ui/button";
 import { CardLink } from "@/components/ui/card";
 import { MapPinIcon, UsersIcon } from "@/components/ui/icons";
 import { Shared } from "@/components/ui/page-transition";
 import { Price } from "@/components/ui/price";
 import { RichText } from "@/components/ui/rich-text";
+import { TicketCut } from "@/components/ui/ticket";
 import type { Dictionary, Locale } from "@/i18n";
 import { localePath } from "@/lib/routes";
 import { plural } from "@/lib/text";
@@ -34,7 +36,7 @@ export function PitchPrice({
     <div className="grid gap-0.5">
       <p className="flex flex-wrap items-baseline gap-x-1.5">
         {oneTotal ? null : <span className="text-sm text-muted">{t.price.from}</span>}
-        <Price minor={pitch.fromTotalMinor} currency={currency} locale={locale} className={`font-bold ${size}`} />
+        <Price minor={pitch.fromTotalMinor} currency={currency} locale={locale} className={`font-bold text-success ${size}`} />
         <span className="text-sm text-muted">{t.price.perHour}</span>
       </p>
       <p className="text-sm text-muted">
@@ -51,7 +53,7 @@ export function PitchPrice({
   );
 }
 
-/** A pitch in a list: the whole card leads to its page. */
+/** A pitch in a list, as a ticket: the whole card leads to its page, the green bar only says so. */
 export function PitchCard({
   pitch,
   locale,
@@ -68,12 +70,17 @@ export function PitchCard({
     <CardLink
       href={localePath(locale, pitchPath(pitch.slug))}
       padded={false}
-      className="flex h-full flex-col overflow-hidden"
+      className="flex h-full flex-col"
     >
       <Shared name={`pitch-${pitch.slug}`} picture>
-        <PitchArt sport={pitch.sport} surface={pitch.surface} className="aspect-[5/2] sm:aspect-[2/1]" />
+        <PitchArt
+          sport={pitch.sport}
+          surface={pitch.surface}
+          className="-mx-px -mt-px aspect-[21/10] rounded-t-card"
+        />
       </Shared>
-      <div className="flex flex-1 flex-col gap-3 p-4 sm:p-5">
+      <TicketCut className="[--mq-cut-dash:transparent]" />
+      <div className="flex flex-1 flex-col gap-3 p-4 pt-3 sm:p-5 sm:pt-3">
         <div className="grid gap-1">
           <Heading className="text-lg">{pitch.name[locale]}</Heading>
           <p className="text-sm text-muted">
@@ -93,8 +100,9 @@ export function PitchCard({
             {plural(locale, pitch.players, t.playersUpTo)}
           </li>
         </ul>
-        <div className="mt-auto border-t border-line-soft pt-3">
+        <div className="mt-auto grid gap-3 border-t border-line pt-3">
           <PitchPrice pitch={pitch} locale={locale} t={t} />
+          <span className={buttonClass("green", "md", "w-full group-hover:bg-green-hover")}>{t.card.book}</span>
         </div>
       </div>
     </CardLink>
