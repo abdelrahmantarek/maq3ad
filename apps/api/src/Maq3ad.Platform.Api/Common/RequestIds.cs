@@ -18,6 +18,6 @@ public static partial class RequestIds
     public static string Fingerprint(params object?[] payload) =>
         Convert.ToHexStringLower(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(payload, Json.Options)));
 
-    [GeneratedRegex("^[A-Za-z0-9_-]{8,64}$")]
+    [GeneratedRegex("^[A-Za-z0-9_-]{8,64}\\z")]
     private static partial Regex Pattern();
 }

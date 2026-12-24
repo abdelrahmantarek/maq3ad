@@ -59,12 +59,12 @@ public static partial class Phones
     public static string Mask(string? phone) =>
         string.IsNullOrEmpty(phone) ? "" : $"••• ••• {phone[^Math.Min(4, phone.Length)..]}";
 
-    [GeneratedRegex("^\\+[1-9][0-9]{7,14}$")]
+    [GeneratedRegex("^\\+[1-9][0-9]{7,14}\\z")]
     private static partial Regex International();
 
-    [GeneratedRegex("^05[0-9]{8}$")]
+    [GeneratedRegex("^05[0-9]{8}\\z")]
     private static partial Regex SaudiMobile();
 
-    [GeneratedRegex("^01[0125][0-9]{8}$")]
+    [GeneratedRegex("^01[0125][0-9]{8}\\z")]
     private static partial Regex EgyptianMobile();
 }

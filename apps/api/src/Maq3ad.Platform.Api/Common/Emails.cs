@@ -18,6 +18,6 @@ public static partial class Emails
     private static bool IsInvisible(char character) =>
         char.IsControl(character) || char.GetUnicodeCategory(character) == UnicodeCategory.Format;
 
-    [GeneratedRegex("^[^@\\s<>\"(),:;\\\\\\[\\]]{1,64}@(?:[^@\\s.<>\"(),:;\\\\\\[\\]]+\\.)+[^@\\s.<>\"(),:;\\\\\\[\\]]{2,}$", RegexOptions.NonBacktracking)]
+    [GeneratedRegex("^[^@\\s<>\"(),:;\\\\\\[\\]]{1,64}@(?:[^@\\s.<>\"(),:;\\\\\\[\\]]+\\.)+[^@\\s.<>\"(),:;\\\\\\[\\]]{2,}\\z", RegexOptions.NonBacktracking)]
     private static partial Regex Address();
 }
