@@ -34,6 +34,8 @@ export const common = {
     remove: 'إزالة',
     copy: 'نسخ',
     copied: 'تم النسخ',
+    showPassword: 'إظهار كلمة المرور',
+    hidePassword: 'إخفاء كلمة المرور',
     reveal: 'إظهار الرقم',
     previous: 'السابق',
     next: 'التالي',

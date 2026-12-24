@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Button, Spinner } from '../../../components/ui/Button'
 import { Form } from '../../../components/ui/Form'
-import { Checkbox, TextField } from '../../../components/ui/Input'
+import { Checkbox, PasswordField, TextField } from '../../../components/ui/Input'
 import { ActionError, Note } from '../../../components/ui/States'
 import { isApiError, isMock } from '../../../lib/api'
 import { serverNow, useNow } from '../../../lib/clock'
@@ -89,12 +89,10 @@ function PasswordStep({
           onChange={(e) => onEmail(e.target.value)}
           error={checked && !email.trim() ? t.form.required : null}
         />
-        <TextField
+        <PasswordField
           label={t.auth.password}
-          type="password"
           name="password"
           autoComplete="current-password"
-          dir="ltr"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           error={checked && !password && !login.busy && !login.error ? t.form.required : null}

@@ -34,6 +34,8 @@ export const common: typeof ar = {
     remove: 'Remove',
     copy: 'Copy',
     copied: 'Copied',
+    showPassword: 'Show the password',
+    hidePassword: 'Hide the password',
     reveal: 'Show number',
     previous: 'Previous',
     next: 'Next',
