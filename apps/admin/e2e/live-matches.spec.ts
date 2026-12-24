@@ -85,7 +85,7 @@ test('an admin plans a match, moves it, stops its sales and calls it off', async
   const entry = page.locator('#main :is(tr, li)').filter({ has: page.locator(`a[href="/matches/${id}"]`), visible: true })
   await expect(entry).toContainText(made.home.name[panel.lang])
   await expect(entry).toContainText(made.away.name[panel.lang])
-  await expect(entry).toContainText(`${day(far + 1)} ${cairo(moved.kickoffAt, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}`)
+  await expect(entry).toContainText(`${day(far + 1)} ${local(moved.kickoffAt, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}`)
   await expect(entry).not.toContainText(/\d\dZ/)
 })
 
