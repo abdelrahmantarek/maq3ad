@@ -20,22 +20,22 @@ const areas = {
 }
 
 /* @__NO_SIDE_EFFECTS__ */
-const facility = (slug: string, ar: string, en: string, where: Area): Facility => ({
+const facility = (slug: string, ar: string, en: string, where: keyof typeof areas): Facility => ({
   id: uuid(`facility:${slug}`),
   slug,
   name: text(ar, en),
-  area: where,
-  address: where.name,
+  area: areas[where],
+  address: areas[where].name,
   timeZone: DEFAULT_ZONE,
   amenities: ['parking', 'lights'],
 })
 const facilities = {
-  nakheel: facility('nakheel-park', 'مجمع النخيل الرياضي', 'Nakheel Sports Park', areas.nakheel),
-  waterfront: facility('waterfront-park', 'مجمع الواجهة الرياضي', 'Waterfront Sports Park', areas.waterfront),
-  zaytoun: facility('zaytoun-hall', 'مجمع الزيتون الرياضي', 'Zaytoun Sports Hall', areas.zaytoun),
-  rawda: facility('rawda-park', 'مجمع الروضة الرياضي', 'Rawda Sports Park', areas.rawda),
-  midan: facility('midan-hall', 'مجمع الميدان الرياضي', 'Midan Sports Hall', areas.centre),
-  rooftop: facility('centre-rooftop', 'سطح وسط المدينة', 'City Centre Rooftop', areas.centre),
+  nakheel: facility('nakheel-park', 'مجمع النخيل الرياضي', 'Nakheel Sports Park', 'nakheel'),
+  waterfront: facility('waterfront-park', 'مجمع الواجهة الرياضي', 'Waterfront Sports Park', 'waterfront'),
+  zaytoun: facility('zaytoun-hall', 'مجمع الزيتون الرياضي', 'Zaytoun Sports Hall', 'zaytoun'),
+  rawda: facility('rawda-park', 'مجمع الروضة الرياضي', 'Rawda Sports Park', 'rawda'),
+  midan: facility('midan-hall', 'مجمع الميدان الرياضي', 'Midan Sports Hall', 'centre'),
+  rooftop: facility('centre-rooftop', 'سطح وسط المدينة', 'City Centre Rooftop', 'centre'),
 }
 
 export type PitchSeed = {
