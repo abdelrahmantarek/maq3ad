@@ -65,6 +65,9 @@ request rules, rate limits, security headers), `Audit/`, `Demo/`, `Dev/`, `Data/
 8. Create, pay and cancel calls are idempotent through `requestId` and a unique index.
 9. Mutable rows carry `Version` (an `int` concurrency token); a stale write is a 409.
 10. No endpoint is reachable without authentication unless it is explicitly marked public.
+11. Seats are stored as numbers, and a number only means something in one version of a stadium's
+    layout. A version never changes (the database refuses), and a match keeps the one it was
+    created with: read layouts and categories through the match, not through its stadium.
 
 ### Extension points (they keep parallel work from colliding)
 

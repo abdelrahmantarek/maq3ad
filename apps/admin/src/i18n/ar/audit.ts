@@ -25,6 +25,9 @@ export const audit = {
     'pitchBlock.create': 'حجب وقتًا',
     'pitchBlock.delete': 'أزال حجبًا',
     'pitch.update': 'عدّل ملعبًا',
+    'stadium.create': 'أنشأ استادًا',
+    'stadium.layout': 'عدّل تخطيط استاد',
+    'stadium.update': 'عدّل بيانات استاد',
     'match.create': 'أنشأ مباراة',
     'match.update': 'عدّل مباراة',
     'match.reschedule': 'غيّر موعد مباراة',
@@ -50,5 +53,5 @@ export const audit = {
     'staff.deactivate': 'عطّل موظفًا',
     'staff.resetTwoFactor': 'أعاد ضبط عامل ثانٍ',
   } as Record<string, string>,
-  kinds: { pitchBooking: 'حجز ملعب', pitchBlock: 'حجب', pitch: 'ملعب', match: 'مباراة', ticketOrder: 'طلب تذاكر', ticket: 'تذكرة', customer: 'عميل', staff: 'موظف' } as Record<string, string>,
+  kinds: { pitchBooking: 'حجز ملعب', pitchBlock: 'حجب', pitch: 'ملعب', stadium: 'استاد', match: 'مباراة', ticketOrder: 'طلب تذاكر', ticket: 'تذكرة', customer: 'عميل', staff: 'موظف' } as Record<string, string>,
 }

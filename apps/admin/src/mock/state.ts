@@ -3,6 +3,9 @@ import type { PanelBlock } from '../features/calendar/api/types'
 import type { PitchBookingStatus } from '../features/bookings/api/types'
 import type { OrderStatus, SeatLine, Ticket } from '../features/orders/api/types'
 import type { HistoryEntry, Localized, PaymentInfo, Pricing, Role } from '../lib/contract'
+import type { StadiumDesign } from '@maq3ad/seatmap/design'
+import type { StadiumLayout } from '@maq3ad/seatmap/core'
+import type { StadiumCategory } from '../features/stadiums/api/types'
 import type { PitchSeed } from './catalogue'
 
 export type Person = { id: string | null; name: string; phone: string }
@@ -32,9 +35,37 @@ export type StoredBooking = {
 
 export type StoredPitch = PitchSeed & { version: number }
 
+export type StoredStadium = {
+  id: string
+  slug: string
+  name: Localized
+  city: Localized
+  active: boolean
+  /** The layout new matches are planned with. */
+  layoutVersion: string
+  version: number
+}
+
+/** One version of a stadium's layout; like the server, the mock never changes or removes one. */
+export type StoredLayout = {
+  id: string
+  stadiumId: string
+  layoutVersion: string
+  seatCount: number
+  categories: StadiumCategory[]
+  design: StadiumDesign | null
+  /** Null for the one that comes with the application; its file is only loaded when somebody looks at it. */
+  document: StadiumLayout | null
+  createdAt: number
+  createdBy: string | null
+}
+
 export type StoredMatch = {
   id: string
   slug: string
+  stadiumId: string
+  /** The layout its seats are numbered by, whatever becomes of the stadium later. */
+  layoutVersion: string
   competitionId: string
   round: Localized | null
   homeId: string

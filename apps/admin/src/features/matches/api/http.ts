@@ -10,5 +10,4 @@ export const http: MatchesApi = {
   sales: (id, signal) => api(`/matches/${id}/sales`, { signal }),
   teams: (signal) => api('/teams', { signal }),
   competitions: (signal) => api('/competitions', { signal }),
-  stadiums: (signal) => api('/stadiums', { signal }),
 }

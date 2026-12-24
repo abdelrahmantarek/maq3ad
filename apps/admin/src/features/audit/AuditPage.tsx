@@ -17,6 +17,7 @@ const paths: Record<string, (id: string) => string> = {
   pitchBooking: (id) => `/bookings?open=${id}`,
   ticketOrder: (id) => `/orders?open=${id}`,
   match: (id) => `/matches/${id}`,
+  stadium: (id) => `/stadiums/${id}`,
   customer: (id) => `/customers/${id}`,
 }
 

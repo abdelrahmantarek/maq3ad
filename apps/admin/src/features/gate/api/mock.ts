@@ -1,7 +1,7 @@
 import { found, isoOf, mockCall, writeAudit } from '../../../mock/db'
 import { admittedOf, gatesOpenAt, salesOf, titleOf } from '../../../mock/matchDesk'
-import { seatCategories } from '../../../mock/catalogue'
 import { GATES_OPEN_HOURS } from '../../../mock/rules'
+import { layoutOf } from '../../../mock/stadiumDesk'
 import type { CheckInOutcome, GateApi } from './types'
 
 export const mock: GateApi = {
@@ -24,7 +24,8 @@ export const mock: GateApi = {
         db.orders.put({ ...order, tickets: order.tickets.map((t) => (t === ticket ? { ...t, status: 'used', usedAt } : t)) })
       }
       writeAudit(db, actor, 'ticket.checkIn', { kind: 'ticket', id: ticket.id, code: ticket.code })
-      const category = seatCategories.find((c) => c.id === ticket.seat.categoryId) ?? seatCategories[0]
+      const { categories } = layoutOf(db, match)
+      const category = categories.find((c) => c.id === ticket.seat.categoryId) ?? categories[0]
       return {
         result,
         ticket: {

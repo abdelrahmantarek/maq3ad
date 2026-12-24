@@ -19,6 +19,7 @@ COPY packages/controls/package.json packages/controls/
 RUN pnpm install --frozen-lockfile --filter "@maq3ad/admin..."
 
 COPY packages/controls packages/controls
+COPY packages/seatmap packages/seatmap
 COPY apps/admin apps/admin
 ENV VITE_API_MODE=live
 RUN pnpm --filter "@maq3ad/admin" build

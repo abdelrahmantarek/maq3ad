@@ -13,6 +13,7 @@ export const common: typeof ar = {
     gate: 'Gate',
     overview: 'Overview',
     customers: 'Customers',
+    stadiums: 'Stadiums',
     audit: 'Audit log',
     staff: 'Staff',
     more: 'More',

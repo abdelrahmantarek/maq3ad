@@ -7,7 +7,7 @@ import type { StoredAudit, StoredStaff } from './state'
 import { randomSecret } from './totp'
 
 /** The mock's stand-in for a server: a seeded data set plus whatever was changed in this browser. */
-const KEY = 'mq-panel-mock:v1'
+const KEY = 'mq-panel-mock:v2'
 
 type Saved = {
   now: number

@@ -27,6 +27,9 @@ export const audit: typeof ar = {
     'pitchBlock.create': 'Blocked time',
     'pitchBlock.delete': 'Removed a block',
     'pitch.update': 'Edited a pitch',
+    'stadium.create': 'Created a stadium',
+    'stadium.layout': "Changed a stadium's layout",
+    'stadium.update': "Edited a stadium's details",
     'match.create': 'Created a match',
     'match.update': 'Edited a match',
     'match.reschedule': 'Rescheduled a match',
@@ -52,5 +55,5 @@ export const audit: typeof ar = {
     'staff.deactivate': 'Deactivated a staff member',
     'staff.resetTwoFactor': 'Reset a second factor',
   },
-  kinds: { pitchBooking: 'Pitch booking', pitchBlock: 'Block', pitch: 'Pitch', match: 'Match', ticketOrder: 'Ticket order', ticket: 'Ticket', customer: 'Customer', staff: 'Staff member' },
+  kinds: { pitchBooking: 'Pitch booking', pitchBlock: 'Block', pitch: 'Pitch', stadium: 'Stadium', match: 'Match', ticketOrder: 'Ticket order', ticket: 'Ticket', customer: 'Customer', staff: 'Staff member' },
 }

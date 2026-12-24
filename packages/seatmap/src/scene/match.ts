@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { PITCH } from './builders';
+import { PITCH } from '../domain/shape';
 import { palette } from './palette';
 
 interface Player {

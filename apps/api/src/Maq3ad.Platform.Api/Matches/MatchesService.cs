@@ -10,17 +10,18 @@ namespace Maq3ad.Platform.Api.Matches;
 
 /// <summary>The public catalogue: matches with what is left of them, and the lists behind the filters.</summary>
 public sealed class MatchesService(
-    PlatformDbContext db, SeatMaps seatMaps, StadiumLayouts layouts, IOptions<TicketingOptions> ticketing, TimeProvider time)
+    PlatformDbContext db, SeatMaps seatMaps, IOptions<TicketingOptions> ticketing, TimeProvider time)
 {
     /// <summary>
-    /// A match with everything a summary shows. Read-only. One query on purpose: a stadium has a
+    /// A match with everything a summary shows. Read-only. One query on purpose: a layout has a
     /// handful of categories, so repeating them for every price is cheaper than another round trip.
     /// </summary>
     public IQueryable<Match> Catalogue => db.Matches.AsNoTracking()
         .Include(match => match.Competition)
         .Include(match => match.HomeTeam)
         .Include(match => match.AwayTeam)
-        .Include(match => match.Stadium).ThenInclude(stadium => stadium.Categories)
+        .Include(match => match.Stadium)
+        .Include(match => match.Layout).ThenInclude(layout => layout.Categories)
         .Include(match => match.Prices)
         .AsSingleQuery();
 
@@ -74,21 +75,6 @@ public sealed class MatchesService(
     public async Task<IReadOnlyList<CompetitionInfo>> CompetitionsAsync(CancellationToken cancellationToken) =>
         [.. (await db.Competitions.AsNoTracking().OrderBy(row => row.Slug).ToListAsync(cancellationToken)).Select(CompetitionInfo.From)];
 
-    public async Task<IReadOnlyList<PanelStadium>> StadiumsAsync(CancellationToken cancellationToken)
-    {
-        var stadiums = await db.Stadiums.AsNoTracking().Include(row => row.Categories).OrderBy(row => row.Slug).ToListAsync(cancellationToken);
-        return
-        [
-            .. stadiums.Select(stadium => new PanelStadium(
-                stadium.Id, stadium.Slug, stadium.Name, stadium.City, stadium.TimeZone,
-                [
-                    .. stadium.Categories.OrderBy(category => category.CategoryId).Select(category => new PanelSeatCategory(
-                        category.CategoryId, category.Name, category.Color,
-                        layouts.Get(stadium.LayoutKey, stadium.LayoutVersion).SeatsByCategory.GetValueOrDefault(category.CategoryId))),
-                ])),
-        ];
-    }
-
     /// <summary>Summaries of the given matches, for orders and calendars. Cancelled and past ones included.</summary>
     public async Task<IReadOnlyDictionary<Guid, MatchSummary>> SummariesAsync(
         IReadOnlyCollection<Guid> matchIds, CancellationToken cancellationToken)
@@ -136,7 +122,7 @@ public sealed class MatchesService(
         var left = seats.SeatsLeftByCategory(now);
         return
         [
-            .. from category in match.Stadium.Categories
+            .. from category in match.Layout.Categories
                join price in match.Prices on category.CategoryId equals price.CategoryId
                orderby category.CategoryId
                select new MatchCategory(

@@ -103,12 +103,14 @@ export const pitchSeeds: PitchSeed[] = [
   pitch('waterfront-tennis', text('تنس الواجهة', 'Waterfront Tennis'), 'waterfront', 'tennis', 'hard', false, 4, 300, 420, 7, 23),
 ]
 
-export const stadium: StadiumRef = {
+/** The stadium every sample match is played in, with the layout that comes with the application. */
+export const stadiumSeed: StadiumRef & { layoutVersion: string } = {
   id: uuid('stadium:grand-oasis'),
   slug: 'grand-oasis',
   name: text('ملعب الواحة الكبير', 'Grand Oasis Stadium'),
   city: text('مدينة الواحة', 'Oasis City'),
   timeZone: DEFAULT_ZONE,
+  layoutVersion: '16yc-bpr19z',
 }
 
 /* @__NO_SIDE_EFFECTS__ */
@@ -143,8 +145,6 @@ export const seatCategories = [
   { id: 3, name: text('الفئة الثالثة', 'Category 3'), color: '#a78bfa', seats: 25088, priceMinor: 45_000, blocks: ['101', '102', '201', '305'] },
   { id: 4, name: text('الفئة الرابعة', 'Category 4'), color: '#4ade80', seats: 12000, priceMinor: 25_000, blocks: ['301', '302', '303', '304'] },
 ] as const
-
-export const SEAT_COUNT = 55_668
 
 /** Sample people. Any resemblance is a coincidence; the numbers and addresses reach nobody. */
 export const samplePeople = [

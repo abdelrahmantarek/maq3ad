@@ -5,6 +5,7 @@ using Maq3ad.Platform.Api.Errors;
 using Maq3ad.Platform.Api.Matches;
 using Maq3ad.Platform.Api.Site;
 using Maq3ad.Platform.Api.Tests.Harness;
+using Maq3ad.Platform.Api.Tests.Matches;
 using Maq3ad.Platform.Api.Tests.Pitches;
 using Maq3ad.Platform.Api.Tests.Ticketing;
 using Microsoft.Extensions.DependencyInjection;
@@ -63,6 +64,40 @@ public sealed class SiteCacheTests(SiteCacheApp app) : PitchTest(app), IClassFix
         // Nothing is different, so nothing is out of date.
         (await admin.PatchAsync($"pitches/{pitch}", new { active = false, version = 3 })).Expect(200);
         Assert.Empty(await app.SentAsync());
+    }
+
+    [Fact]
+    public async Task A_change_of_a_stadium_clears_the_matches_that_show_it()
+    {
+        var admin = await app.StaffAsync();
+        var created = (await admin.PostAsync("stadiums", TestDrafts.New(TestDrafts.Single(), "Jade Yard"))).Read<StadiumView>(201);
+        Task<ApiResponse> ChangeAsync(object body) => admin.PatchAsync($"stadiums/{created.Id}", body);
+        // No match is played there, so no page shows it.
+        (await ChangeAsync(new { city = new { ar = "مدينة", en = "Town" }, version = 1 })).Expect(200);
+        await app.SentAsync();
+        Assert.Empty(await SentAfterAsync(() => ChangeAsync(new { name = new { ar = "ساحة", en = "Jade Arena" }, version = 2 })));
+
+        var match = (await admin.PostAsync("matches", new
+        {
+            competitionId = app.CompetitionId, homeTeamId = app.TeamIds[4], awayTeamId = app.TeamIds[5], stadiumId = created.Id,
+            kickoffAt = MatchesRules.WholeSeconds(app.Now.AddDays(90)), prices = new[] { new { categoryId = 1, priceMinor = 50_000 } },
+        })).Read<PanelMatchView>(201);
+        await app.SentAsync();
+        string[] expected = [$$"""{"tags":["matches","match:{{match.Slug}}"]}"""];
+
+        Assert.Equal(expected, await SentAfterAsync(() => ChangeAsync(new { name = new { ar = "ساحة", en = "Jade Park" }, version = 3 })));
+        // Another colour on the layout of the match, then a layout that the match does not get, then a stop for new matches.
+        var draft = TestDrafts.Single().With("categories[0].color", "\"#111111\"");
+        Assert.Equal(expected, await SentAfterAsync(() => admin.PutAsync($"stadiums/{created.Id}/layout", TestDrafts.Change(draft, 4))));
+        draft.With("shape.stands[0].edge.x", "1");
+        Assert.Empty(await SentAfterAsync(() => admin.PutAsync($"stadiums/{created.Id}/layout", TestDrafts.Change(draft, 5))));
+        Assert.Empty(await SentAfterAsync(() => ChangeAsync(new { active = false, version = 6 })));
+
+        async Task<IReadOnlyList<string>> SentAfterAsync(Func<Task<ApiResponse>> change)
+        {
+            (await change()).Expect(200);
+            return await app.SentAsync();
+        }
     }
 
     [Fact]

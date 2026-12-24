@@ -20,7 +20,7 @@ internal sealed record SeededMatch(
     int? SalesOpenDay = null);
 
 /// <summary>The fictional league: eight teams, two competitions, one stadium and a season around today.</summary>
-internal sealed class MatchesSeeder(PlatformDbContext db, StadiumLayouts layouts, TimeProvider time) : IDevelopmentSeeder
+internal sealed class MatchesSeeder(PlatformDbContext db, TimeProvider time) : IDevelopmentSeeder
 {
     private const string Cup = "silver-palm-cup";
     private const string League = "eight-oases-league";
@@ -61,7 +61,7 @@ internal sealed class MatchesSeeder(PlatformDbContext db, StadiumLayouts layouts
 
         var competitions = Competitions();
         var teams = Teams();
-        var stadium = Stadium();
+        var stadium = await StadiumAsync(cancellationToken);
         db.AddRange(competitions.Values);
         db.AddRange(teams.Values);
         db.Add(stadium);
@@ -140,9 +140,11 @@ internal sealed class MatchesSeeder(PlatformDbContext db, StadiumLayouts layouts
         SecondaryColor = secondary,
     };
 
-    private Stadium Stadium()
+    private async Task<Stadium> StadiumAsync(CancellationToken cancellationToken)
     {
-        var layout = layouts.Find("grand-oasis") ?? throw new InvalidOperationException("The layout grand-oasis is not installed.");
+        var layout = await db.StadiumLayoutVersions.Include(row => row.Categories)
+            .Where(row => row.Key == "grand-oasis").OrderByDescending(row => row.CreatedAt).FirstOrDefaultAsync(cancellationToken)
+            ?? throw new InvalidOperationException("The layout grand-oasis is not in the database. Run 'db migrate'.");
         var stadium = new Stadium
         {
             Id = Guid.CreateVersion7(),
@@ -161,6 +163,14 @@ internal sealed class MatchesSeeder(PlatformDbContext db, StadiumLayouts layouts
             new SeatCategory { CategoryId = 3, Name = new("الفئة الثالثة", "Category 3"), Color = "#a78bfa" },
             new SeatCategory { CategoryId = 4, Name = new("الفئة الرابعة", "Category 4"), Color = "#4ade80" },
         ]);
+        if (layout.Categories.Count == 0)
+        {
+            layout.Categories.AddRange(stadium.Categories.Select(category => new StadiumLayoutCategory
+            {
+                CategoryId = category.CategoryId, Name = category.Name, Color = category.Color,
+            }));
+        }
+
         return stadium;
     }
 

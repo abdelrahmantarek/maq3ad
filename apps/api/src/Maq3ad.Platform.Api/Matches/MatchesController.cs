@@ -32,23 +32,23 @@ public sealed class MatchesController(MatchesService matches) : AppApiController
 public sealed class StadiumsController(PlatformDbContext db, StadiumLayouts layouts) : AppApiController
 {
     /// <summary>
-    /// The layout document as it is stored. Its content only changes together with its version: ask
-    /// for <c>?v=&lt;version&gt;</c> and the answer can be kept for good, without it for an hour.
+    /// The layout document as it is stored. With <c>?v=&lt;version&gt;</c> it is exactly that version, which never
+    /// changes, so the answer can be kept for good; without it the one new matches get, for an hour.
     /// </summary>
     [HttpGet("{slug}/layout")]
     public async Task<ActionResult> Layout(string slug, string? v, CancellationToken cancellationToken)
     {
-        var key = await db.Stadiums.Where(stadium => stadium.Slug == slug)
-            .Select(stadium => stadium.LayoutKey)
+        var current = await db.Stadiums.Where(stadium => stadium.Slug == slug)
+            .Select(stadium => new { stadium.LayoutKey, stadium.LayoutVersion })
             .SingleOrDefaultAsync(cancellationToken);
-        if (key is null || layouts.Find(key) is not { } layout)
+        if (current is null || await layouts.FindAsync(db, current.LayoutKey, v ?? current.LayoutVersion, cancellationToken) is not { } layout)
         {
             return Fail(CommonErrors.NotFound);
         }
 
         var tag = $"\"{layout.Version}\"";
         Response.Headers.ETag = tag;
-        Response.Headers.CacheControl = v == layout.Version ? "public, max-age=31536000, immutable" : "public, max-age=3600";
+        Response.Headers.CacheControl = v is not null ? "public, max-age=31536000, immutable" : "public, max-age=3600";
         return Request.Headers.IfNoneMatch.Contains(tag)
             ? StatusCode(StatusCodes.Status304NotModified)
             : File(layout.Document.ToArray(), "application/json");

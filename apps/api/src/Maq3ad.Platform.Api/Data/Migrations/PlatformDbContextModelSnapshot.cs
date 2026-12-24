@@ -17,7 +17,7 @@ partial class PlatformDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261224014413_PaymentsInSaudiRiyals";
+    public override string LastMigrationId => "20261224051137_AddStadiumLayoutVersions";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -516,6 +516,8 @@ partial class PlatformDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("StadiumId");
 
+                b.HasIndex("LayoutKey", "LayoutVersion");
+
                 b.ToTable("Matches", "platform", t =>
                     {
                         t.HasCheckConstraint("CK_Matches_SalesWindow", " \"SalesOpenAt\" < \"SalesCloseAt\" ");
@@ -583,6 +585,9 @@ partial class PlatformDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("Id")
                     .HasColumnType("uuid");
 
+                b.Property<bool>("Active")
+                    .HasColumnType("boolean");
+
                 b.Property<string>("LayoutKey")
                     .IsRequired()
                     .HasMaxLength(64)
@@ -605,6 +610,10 @@ partial class PlatformDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasMaxLength(64)
                     .HasColumnType("character varying(64)");
+
+                b.Property<int>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("integer");
 
                 b.ComplexProperty(typeof(Dictionary<string, object>), "City", "Maq3ad.Platform.Api.Matches.Stadium.City#Localized", b1 =>
                     {
@@ -645,7 +654,100 @@ partial class PlatformDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("Slug")
                     .IsUnique();
 
+                b.HasIndex("LayoutKey", "LayoutVersion");
+
                 b.ToTable("Stadiums", "platform");
+            });
+
+        modelBuilder.Entity("Maq3ad.Platform.Api.Matches.StadiumLayoutCategory", b =>
+            {
+                b.Property<string>("Key")
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<string>("Version")
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)");
+
+                b.Property<int>("CategoryId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Color")
+                    .IsRequired()
+                    .HasMaxLength(7)
+                    .HasColumnType("character varying(7)");
+
+                b.ComplexProperty(typeof(Dictionary<string, object>), "Name", "Maq3ad.Platform.Api.Matches.StadiumLayoutCategory.Name#Localized", b1 =>
+                    {
+                        b1.IsRequired();
+
+                        b1.Property<string>("Ar")
+                            .IsRequired()
+                            .HasMaxLength(80)
+                            .HasColumnType("character varying(80)")
+                            .HasColumnName("NameAr");
+
+                        b1.Property<string>("En")
+                            .IsRequired()
+                            .HasMaxLength(80)
+                            .HasColumnType("character varying(80)")
+                            .HasColumnName("NameEn");
+                    });
+
+                b.HasKey("Key", "Version", "CategoryId");
+
+                b.ToTable("StadiumLayoutCategories", "platform");
+            });
+
+        modelBuilder.Entity("Maq3ad.Platform.Api.Matches.StadiumLayoutDocument", b =>
+            {
+                b.Property<string>("Key")
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<string>("Version")
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)");
+
+                b.Property<string>("Design")
+                    .HasColumnType("jsonb");
+
+                b.Property<byte[]>("Document")
+                    .IsRequired()
+                    .HasColumnType("bytea");
+
+                b.HasKey("Key", "Version");
+
+                b.ToTable("StadiumLayoutDocuments", "platform");
+            });
+
+        modelBuilder.Entity("Maq3ad.Platform.Api.Matches.StadiumLayoutVersion", b =>
+            {
+                b.Property<string>("Key")
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<string>("Version")
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid?>("CreatedBy")
+                    .HasColumnType("uuid");
+
+                b.Property<int>("SeatCount")
+                    .HasColumnType("integer");
+
+                b.Property<int>("SellableSeats")
+                    .HasColumnType("integer");
+
+                b.HasKey("Key", "Version");
+
+                b.HasIndex("CreatedBy");
+
+                b.ToTable("StadiumLayoutVersions", "platform");
             });
 
         modelBuilder.Entity("Maq3ad.Platform.Api.Matches.Team", b =>
@@ -1789,11 +1891,19 @@ partial class PlatformDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
 
+                b.HasOne("Maq3ad.Platform.Api.Matches.StadiumLayoutVersion", "Layout")
+                    .WithMany()
+                    .HasForeignKey("LayoutKey", "LayoutVersion")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
                 b.Navigation("AwayTeam");
 
                 b.Navigation("Competition");
 
                 b.Navigation("HomeTeam");
+
+                b.Navigation("Layout");
 
                 b.Navigation("Stadium");
             });
@@ -1814,6 +1924,43 @@ partial class PlatformDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("StadiumId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
+            });
+
+        modelBuilder.Entity("Maq3ad.Platform.Api.Matches.Stadium", b =>
+            {
+                b.HasOne("Maq3ad.Platform.Api.Matches.StadiumLayoutVersion", "Layout")
+                    .WithMany()
+                    .HasForeignKey("LayoutKey", "LayoutVersion")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("Layout");
+            });
+
+        modelBuilder.Entity("Maq3ad.Platform.Api.Matches.StadiumLayoutCategory", b =>
+            {
+                b.HasOne("Maq3ad.Platform.Api.Matches.StadiumLayoutVersion", null)
+                    .WithMany("Categories")
+                    .HasForeignKey("Key", "Version")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Maq3ad.Platform.Api.Matches.StadiumLayoutDocument", b =>
+            {
+                b.HasOne("Maq3ad.Platform.Api.Matches.StadiumLayoutVersion", null)
+                    .WithOne()
+                    .HasForeignKey("Maq3ad.Platform.Api.Matches.StadiumLayoutDocument", "Key", "Version")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Maq3ad.Platform.Api.Matches.StadiumLayoutVersion", b =>
+            {
+                b.HasOne("Maq3ad.Platform.Api.Auth.AppUser", null)
+                    .WithMany()
+                    .HasForeignKey("CreatedBy")
+                    .OnDelete(DeleteBehavior.Restrict);
             });
 
         modelBuilder.Entity("Maq3ad.Platform.Api.Panel.StaffRecoveryCode", b =>
@@ -2034,6 +2181,11 @@ partial class PlatformDbContextModelSnapshot : ModelSnapshot
             });
 
         modelBuilder.Entity("Maq3ad.Platform.Api.Matches.Stadium", b =>
+            {
+                b.Navigation("Categories");
+            });
+
+        modelBuilder.Entity("Maq3ad.Platform.Api.Matches.StadiumLayoutVersion", b =>
             {
                 b.Navigation("Categories");
             });

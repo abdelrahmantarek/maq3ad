@@ -103,6 +103,12 @@ public sealed class SeatMaps(NpgsqlDataSource database, StadiumLayouts layouts)
 
     private async Task<SeatSnapshot> LoadAsync(Guid matchId, CancellationToken cancellationToken)
     {
+        var claims = await ReadClaimsAsync(matchId, cancellationToken);
+        return claims.On(await layouts.GetAsync(claims.LayoutKey, claims.LayoutVersion, cancellationToken));
+    }
+
+    private async Task<LoadedClaims> ReadClaimsAsync(Guid matchId, CancellationToken cancellationToken)
+    {
         await using var command = database.CreateCommand(LoadSql);
         command.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = matchId });
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
@@ -117,15 +123,25 @@ public sealed class SeatMaps(NpgsqlDataSource database, StadiumLayouts layouts)
         var pendingUsers = reader.GetFieldValue<Guid[]>(8);
         var pendingOrdered = reader.GetFieldValue<bool[]>(9);
         var pendingExpires = reader.GetFieldValue<DateTime[]>(10);
-        return new SeatSnapshot(
-            layouts.Get(reader.GetString(1), reader.GetString(2)),
+        return new LoadedClaims(
             reader.GetInt64(0),
+            reader.GetString(1),
+            reader.GetString(2),
             reader.GetFieldValue<int[]>(3).ToHashSet(),
             reader.GetFieldValue<int[]>(4),
-            pendingSeats.Select((seat, i) => new TemporaryClaim(
-                seat, pendingUsers[i], pendingOrdered[i], new DateTimeOffset(pendingExpires[i], TimeSpan.Zero))),
-            ownedSeats.Select((seat, i) => new OwnedSeat(seat, ownedUsers[i])),
+            [.. pendingSeats.Select((seat, i) => new TemporaryClaim(
+                seat, pendingUsers[i], pendingOrdered[i], new DateTimeOffset(pendingExpires[i], TimeSpan.Zero)))],
+            [.. ownedSeats.Select((seat, i) => new OwnedSeat(seat, ownedUsers[i]))],
             reader.GetInt64(11));
+    }
+
+    /// <summary>What <see cref="LoadSql"/> found, before the connection is given back and the layout looked up.</summary>
+    private sealed record LoadedClaims(
+        long Revision, string LayoutKey, string LayoutVersion, IReadOnlySet<int> OfferedCategories, int[] SoldSeats,
+        TemporaryClaim[] Temporary, OwnedSeat[] Owned, long RevenueMinor)
+    {
+        public SeatSnapshot On(StadiumLayout layout) =>
+            new(layout, Revision, OfferedCategories, SoldSeats, Temporary, Owned, RevenueMinor);
     }
 
     private sealed class Entry

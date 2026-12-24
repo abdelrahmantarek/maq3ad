@@ -61,3 +61,12 @@ export function pointAtArc(table: EllipseTable, s: number): ArcPoint {
   const t = ((lo + (d - cum[lo]) / span) / n) * Math.PI * 2;
   return ellipsePoint(table.a, table.b, t);
 }
+
+/** Arc length from t = 0 to t, the inverse of pointAtArc. `t` may be more than one turn. */
+export function arcLengthAt({ cum, n, length }: EllipseTable, t: number): number {
+  const turns = t / (Math.PI * 2);
+  const whole = Math.floor(turns);
+  const f = (turns - whole) * n;
+  const lo = Math.min(n - 1, Math.floor(f));
+  return whole * length + cum[lo] + (cum[lo + 1] - cum[lo]) * (f - lo);
+}
