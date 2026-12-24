@@ -1,4 +1,5 @@
 import { Button } from '../../../components/ui/Button'
+import { Form } from '../../../components/ui/Form'
 import { useText } from '../../../lib/prefs'
 import { useSession } from '../session'
 import { usePasswordChange } from '../usePasswordChange'
@@ -12,14 +13,7 @@ export function ReplacePassword({ onDone }: { onDone: () => void }) {
   const form = usePasswordChange(onDone)
   return (
     <EntryFrame title={t.auth.replace.title} intro={t.auth.replace.intro}>
-      <form
-        noValidate
-        className="grid gap-4"
-        onSubmit={(event) => {
-          event.preventDefault()
-          void form.submit()
-        }}
-      >
+      <Form className="grid gap-4" onSubmit={form.submit}>
         <PasswordFields form={form} currentLabel={t.auth.replace.current} />
         <Button type="submit" variant="primary" busy={form.busy}>
           {t.auth.replace.submit}
@@ -27,7 +21,7 @@ export function ReplacePassword({ onDone }: { onDone: () => void }) {
         <Button variant="quiet" small className="justify-self-start" onClick={() => void signOut()}>
           {t.prefs.signOut}
         </Button>
-      </form>
+      </Form>
     </EntryFrame>
   )
 }

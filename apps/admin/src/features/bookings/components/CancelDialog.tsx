@@ -44,7 +44,7 @@ export function CancelDialog({
     <Dialog
       title={t.bookings.cancel.title}
       onClose={onClose}
-      onSubmit={() => void submit()}
+      onSubmit={submit}
       footer={
         <>
           <Button onClick={onClose}>{t.actions.cancel}</Button>

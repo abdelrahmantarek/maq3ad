@@ -67,7 +67,7 @@ export function CreateStaff({ onClose, onCreated }: { onClose: () => void; onCre
       key="form"
       title={t.staff.create.title}
       onClose={onClose}
-      onSubmit={() => void submit()}
+      onSubmit={submit}
       footer={
         <>
           <Button onClick={onClose}>{t.actions.cancel}</Button>

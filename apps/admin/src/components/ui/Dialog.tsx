@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { useText } from '../../lib/prefs'
 import { IconButton } from './Button'
-import { showFirstProblem } from './showFirstProblem'
+import { Form } from './Form'
 
 type Common = {
   title: string
@@ -56,7 +56,7 @@ export function Dialog({
   footer,
   wide,
   onSubmit,
-}: Common & { wide?: boolean; onSubmit?: () => void | Promise<unknown> }) {
+}: Common & { wide?: boolean; onSubmit?: () => unknown }) {
   const ref = useModal(true, onClose)
   const id = useId()
   const { t } = useText()
@@ -86,21 +86,9 @@ export function Dialog({
       }`}
     >
       {onSubmit ? (
-        <form
-          noValidate
-          className={layout}
-          onSubmit={(event) => {
-            event.preventDefault()
-            const form = event.currentTarget
-            const show = () => requestAnimationFrame(() => showFirstProblem(form))
-            const sent = onSubmit()
-            // Once for what the form checks itself, and once more for what the server answers.
-            show()
-            void sent?.then(show, show)
-          }}
-        >
+        <Form className={layout} onSubmit={onSubmit}>
           {content}
-        </form>
+        </Form>
       ) : (
         <div className={layout}>{content}</div>
       )}

@@ -62,7 +62,7 @@ export function BlockDialog({
     <Dialog
       title={t.calendar.block.title}
       onClose={onClose}
-      onSubmit={() => void submit()}
+      onSubmit={submit}
       footer={
         <>
           <Button onClick={onClose}>{t.actions.cancel}</Button>
