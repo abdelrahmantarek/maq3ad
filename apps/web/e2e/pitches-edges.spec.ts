@@ -173,14 +173,14 @@ test.describe("checkout", () => {
     await expect(slot(page, hour!)).toHaveAttribute("data-status", "free");
   });
 
-  test("the time to pay runs out: nothing is charged", async ({ page }) => {
+  test("the time to confirm runs out: the hours go back", async ({ page }) => {
     await openPitch(page, "ar");
     await hold(page, "ar");
     await toPayment(page, "ar");
     await page.clock.fastForward(5 * 60_000 + 1000);
     await expect(page.getByRole("heading", { name: "انتهت المهلة" })).toBeVisible();
     await expect(payButton(page, "ar")).toHaveCount(0);
-    await expect(page.getByText("لم يُخصم أي مبلغ").filter({ visible: true })).toBeVisible();
+    await expect(page.getByText("فعاد الوقت متاحًا للجميع").filter({ visible: true })).toBeVisible();
   });
 
   test("a new step starts on screen, with the focus on its title", async ({ page }) => {

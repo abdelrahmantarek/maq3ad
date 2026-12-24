@@ -75,7 +75,7 @@ export function AccountMenuButton({ t }: { t: Words }) {
         aria-label={`${t.label}: ${label}`}
         onClick={() => setOpen(!open)}
         className={cx(
-          "relative flex size-10 items-center justify-center gap-2 rounded-full text-sm font-bold press after:absolute after:-inset-0.5",
+          "relative flex size-10 items-center justify-center gap-2 rounded-full text-sm font-bold press after:absolute after:-inset-y-0.5 after:-start-1 after:end-0",
           "md:size-11 md:after:hidden @min-[62rem]:w-38 @min-[62rem]:px-3.5",
           visitor && "@min-[62rem]:action @min-[62rem]:border-transparent @min-[62rem]:shadow-action",
           "border border-line bg-surface text-green shadow-raised hover:border-line-strong",
