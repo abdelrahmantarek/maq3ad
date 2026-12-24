@@ -112,7 +112,7 @@ internal sealed class PitchesAccountData(
         db.PitchBookings.Where(row => row.CustomerId == userId && row.StartsAt > now).WithStatus(PitchBookingStatus.Live, now);
 
     private static long RefundNow(PitchBooking booking, DateTimeOffset now) =>
-        PitchRules.CustomerCanCancel(booking.StatusAt(now), now, booking.CancelDeadlineAt, booking.NoticeNeedsAnswer) ? booking.PaidMinor : 0;
+        PitchRules.CustomerCanCancel(booking.StatusAt(now), now, booking.CancelDeadlineAt, booking.AwaitsAnswerAt(now)) ? booking.PaidMinor : 0;
 }
 
 /// <summary>The customer's pitch bookings in the staff's customer file.</summary>

@@ -177,15 +177,25 @@ public sealed class PitchRulesTests
     [InlineData("cancelled", -100, false, false)]
     [InlineData("expired", -100, false, false)]
     public void Customers_cancel_until_the_deadline_or_while_a_change_waits_for_them(
-        string status, int secondsAfterDeadline, bool needsAnswer, bool allowed) =>
-        Assert.Equal(allowed, PitchRules.CustomerCanCancel(status, Now.AddSeconds(secondsAfterDeadline), Now, needsAnswer));
+        string status, int secondsAfterDeadline, bool awaitsAnswer, bool allowed) =>
+        Assert.Equal(allowed, PitchRules.CustomerCanCancel(status, Now.AddSeconds(secondsAfterDeadline), Now, awaitsAnswer));
+
+    [Theory]
+    [InlineData(true, "confirmed", 1, true)]
+    [InlineData(true, "confirmed", 0, false)]
+    [InlineData(true, "confirmed", -1, false)]
+    [InlineData(false, "confirmed", 1, false)]
+    [InlineData(true, "cancelled", 1, false)]
+    [InlineData(true, "completed", -3600, false)]
+    public void A_change_waits_for_an_answer_until_the_booking_starts(bool needsAnswer, string status, int secondsToStart, bool waits) =>
+        Assert.Equal(waits, PitchRules.AwaitsAnswer(needsAnswer, status, Now.AddSeconds(secondsToStart), Now));
 
     [Fact]
     public void Rescheduling_ends_when_the_booking_starts_even_if_a_change_is_unanswered()
     {
-        Assert.True(PitchRules.CustomerCanReschedule("confirmed", Now, Now.AddMinutes(1), Now.AddHours(-5), changeNeedsAnswer: true));
-        Assert.False(PitchRules.CustomerCanReschedule("confirmed", Now, Now, Now.AddHours(-6), changeNeedsAnswer: true));
-        Assert.False(PitchRules.CustomerCanReschedule("held", Now, Now.AddDays(1), Now.AddHours(18), changeNeedsAnswer: false));
+        Assert.True(PitchRules.CustomerCanReschedule("confirmed", Now, Now.AddMinutes(1), Now.AddHours(-5), awaitsAnswer: true));
+        Assert.False(PitchRules.CustomerCanReschedule("confirmed", Now, Now, Now.AddHours(-6), awaitsAnswer: true));
+        Assert.False(PitchRules.CustomerCanReschedule("held", Now, Now.AddDays(1), Now.AddHours(18), awaitsAnswer: false));
     }
 
     [Theory]

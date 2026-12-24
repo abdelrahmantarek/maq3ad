@@ -123,7 +123,7 @@ public sealed class PitchesPanelBookings(
 
     /// <summary>
     /// Another time or another pitch. The customer keeps the price, is told why, and may accept the change or cancel
-    /// for a full refund whenever they see it.
+    /// for a full refund until the booking starts at its new time.
     /// </summary>
     public async Task<Result<PanelBooking>> MoveAsync(Guid bookingId, PanelMoveRequest request, CancellationToken cancellationToken)
     {

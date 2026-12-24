@@ -157,7 +157,7 @@ public sealed class PitchBookingsService(
                 return PitchesErrors.BookingNotCancellable;
             }
 
-            if (!PitchRules.CustomerCanCancel(status, now, booking.CancelDeadlineAt, booking.NoticeNeedsAnswer))
+            if (!PitchRules.CustomerCanCancel(status, now, booking.CancelDeadlineAt, booking.AwaitsAnswerAt(now)))
             {
                 return PitchesErrors.CancelWindowClosed.With(("cancelDeadlineAt", booking.CancelDeadlineAt));
             }
@@ -212,7 +212,7 @@ public sealed class PitchBookingsService(
                 return PitchesErrors.BookingNotCancellable;
             }
 
-            if (!PitchRules.CustomerCanReschedule(status, now, booking.StartsAt, booking.CancelDeadlineAt, booking.NoticeNeedsAnswer))
+            if (!PitchRules.CustomerCanReschedule(status, now, booking.StartsAt, booking.CancelDeadlineAt, booking.AwaitsAnswerAt(now)))
             {
                 return PitchesErrors.CancelWindowClosed.With(("cancelDeadlineAt", booking.CancelDeadlineAt));
             }

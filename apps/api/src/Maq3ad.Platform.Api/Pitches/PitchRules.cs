@@ -179,18 +179,25 @@ public static class PitchRules
     public static DateTimeOffset CancelDeadline(DateTimeOffset startsAt, int hoursBefore) => startsAt.AddHours(-hoursBefore);
 
     /// <summary>
+    /// Whether a change made by staff still waits for the customer's answer. The choice between the new time and a
+    /// full refund ends when the booking starts at that time: whoever said nothing keeps the booking.
+    /// </summary>
+    public static bool AwaitsAnswer(bool needsAnswer, string status, DateTimeOffset startsAt, DateTimeOffset now) =>
+        needsAnswer && now < startsAt && status == PitchBookingStatus.Confirmed;
+
+    /// <summary>
     /// A customer may drop an unpaid booking at any time, and a confirmed one until its deadline or for as long as
     /// a change made by staff is waiting for their answer.
     /// </summary>
-    public static bool CustomerCanCancel(string status, DateTimeOffset now, DateTimeOffset cancelDeadline, bool changeNeedsAnswer) =>
+    public static bool CustomerCanCancel(string status, DateTimeOffset now, DateTimeOffset cancelDeadline, bool awaitsAnswer) =>
         PitchBookingStatus.IsUnpaid(status)
-        || (status == PitchBookingStatus.Confirmed && (changeNeedsAnswer || now <= cancelDeadline));
+        || (status == PitchBookingStatus.Confirmed && (awaitsAnswer || now <= cancelDeadline));
 
     /// <summary>A booking may change its time under the same conditions as cancelling it, and only before it starts.</summary>
-    public static bool CustomerCanReschedule(string status, DateTimeOffset now, DateTimeOffset startsAt, DateTimeOffset cancelDeadline, bool changeNeedsAnswer) =>
+    public static bool CustomerCanReschedule(string status, DateTimeOffset now, DateTimeOffset startsAt, DateTimeOffset cancelDeadline, bool awaitsAnswer) =>
         status == PitchBookingStatus.Confirmed
         && now < startsAt
-        && CustomerCanCancel(status, now, cancelDeadline, changeNeedsAnswer);
+        && CustomerCanCancel(status, now, cancelDeadline, awaitsAnswer);
 
     /// <summary>
     /// When recording attendance closes, or null while it is not open: it is from the start of a confirmed booking

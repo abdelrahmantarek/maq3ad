@@ -187,8 +187,11 @@ public sealed class PitchBooking : IVersioned
         _ => Status,
     };
 
-    /// <summary>True while a change made by staff waits for the customer to accept it or to cancel.</summary>
-    public bool AwaitsAnswerAt(DateTimeOffset now) => NoticeNeedsAnswer && StatusAt(now) == PitchBookingStatus.Confirmed;
+    /// <summary>
+    /// Whether the customer can still accept a change made by staff or cancel because of it.
+    /// <see cref="NoticeNeedsAnswer"/> only says that they have not: nothing is written down when the booking starts.
+    /// </summary>
+    public bool AwaitsAnswerAt(DateTimeOffset now) => PitchRules.AwaitsAnswer(NoticeNeedsAnswer, StatusAt(now), StartsAt, now);
 
     /// <summary>The moment an unpaid booking stops being held.</summary>
     public DateTimeOffset? DeadlineAt => Status switch
