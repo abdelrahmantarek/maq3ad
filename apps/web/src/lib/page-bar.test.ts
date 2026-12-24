@@ -30,6 +30,13 @@ describe("the way back", () => {
     expect(mayStepBack("/ar/terms", "/ar/checkout/tickets/a")).toBe(true);
   });
 
+  it("goes back through the steps of choosing seats, and of no other page", () => {
+    expect(mayStepBack("/ar/matches/a/seats", "/ar/matches/a/seats")).toBe(true);
+    expect(mayStepBack("/ar/matches/a/seats", "/en/matches/a/seats")).toBe(false);
+    expect(mayStepBack("/ar/matches/a/seats", "/ar/matches/a")).toBe(true);
+    expect(mayStepBack("/ar/matches/a", "/ar/matches/a")).toBe(false);
+  });
+
   it("goes to the page above when there is none, or it is over", () => {
     expect(mayStepBack("/ar/matches/a", null)).toBe(false);
     expect(mayStepBack("/ar/bookings/tickets/1", "/ar/checkout/tickets/a")).toBe(false);

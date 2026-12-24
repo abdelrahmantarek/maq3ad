@@ -1,11 +1,14 @@
-import { ar } from './ar';
-import { en } from './en';
+import { ar, arCounts } from './ar';
+import { en, enCounts } from './en';
 
 export type Lang = 'ar' | 'en';
 export type Localized = Record<Lang, string>;
 export type MessageKey = keyof typeof ar;
+export type CountKey = keyof typeof arCounts;
 
 const dictionaries: Record<Lang, typeof ar> = { ar, en };
+const counts = { ar: arCounts, en: enCounts };
+const plurals: Record<Lang, Intl.PluralRules> = { ar: new Intl.PluralRules('ar'), en: new Intl.PluralRules('en') };
 /** The same digits in both languages, as on the rest of the site. */
 const locales: Record<Lang, string> = { ar: 'ar-EG-u-nu-latn', en: 'en-GB' };
 
@@ -39,6 +42,8 @@ export interface I18n {
   lang: Lang;
   dir: 'rtl' | 'ltr';
   t(key: MessageKey, params?: Record<string, string | number>): string;
+  /** So many of something, in the form the language asks for. */
+  count(key: CountKey, n: number): string;
   /**
    * An amount in the smallest unit as plain text, for places that take no markup; whole amounts
    * drop the decimals. The Arabic symbol loses its final dot, so a price can end a sentence.
@@ -81,6 +86,11 @@ export function createI18n(lang: Lang, currency: string, timeZone: string): I18n
         for (const [name, value] of Object.entries(params)) text = text.replace(`{${name}}`, String(value));
       }
       return text;
+    },
+    count(key, n) {
+      const forms: Partial<Record<Intl.LDMLPluralRule, string>> & { other: string } = counts[lang][key];
+      const form = (n === 0 ? forms.zero : undefined) ?? forms[plurals[lang].select(n)] ?? forms.other;
+      return form.replace('{n}', numberFormat(locale).format(n));
     },
     money,
     price(minor) {

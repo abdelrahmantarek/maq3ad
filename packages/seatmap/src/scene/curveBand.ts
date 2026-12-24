@@ -99,6 +99,15 @@ export function blockBand(
   });
 }
 
+/** A flat strip on the ground between two lines with as many corners each. */
+export function ribbon(near: { x: number; z: number }[], far: { x: number; z: number }[], y: number): THREE.BufferGeometry {
+  const last = near.length - 1;
+  return strip(last, [0, 1], (f) => {
+    const [p, q] = [near[Math.round(f * last)], far[Math.round(f * last)]];
+    return [p.x, y, p.z, q.x, y, q.z];
+  });
+}
+
 /** A strip of quads; `edgesAt` gives a point of its first edge and one of its second, `f` along the strip. */
 function strip(segments: number, [u0, u1]: [number, number], edgesAt: (f: number) => number[]): THREE.BufferGeometry {
   const pos: number[] = [];

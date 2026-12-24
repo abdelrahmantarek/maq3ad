@@ -9,6 +9,7 @@ import { ClockIcon } from "@/components/ui/icons";
 import type { MatchDetail, StadiumLayout } from "@/features/matches/api";
 import { useLocale, useMessages } from "@/lib/messages";
 import { useSeatView } from "../use-seat-view";
+import { MatchStrip } from "./MatchStrip";
 
 export { preloadStadium } from "@maq3ad/seatmap";
 
@@ -27,7 +28,7 @@ export default function Stage({ match, layout, session, onCheckout, onExit, onLi
   const t = useMessages("tickets").seats;
   const locale = useLocale();
   const box = useRef<HTMLDivElement>(null);
-  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  const [places, setPlaces] = useState<{ slot: HTMLElement; about: HTMLElement } | null>(null);
 
   const checkout = useEffectEvent(onCheckout);
   const exit = useEffectEvent(onExit);
@@ -63,27 +64,28 @@ export default function Stage({ match, layout, session, onCheckout, onExit, onLi
   useEffect(() => {
     if (!box.current) return;
     const picker = mount(box.current);
-    setSlot(picker.slot);
+    setPlaces({ slot: picker.slot, about: picker.about });
     return () => {
-      setSlot(null);
+      setPlaces(null);
       picker.destroy();
     };
   }, [session, layout]);
 
   return (
     <div ref={box} className="absolute inset-0">
-      {slot ? createPortal(<HeldClock session={session} label={t.heldFor} />, slot) : null}
+      {places ? createPortal(<HeldClock session={session} label={t.heldFor} />, places.slot) : null}
+      {places ? createPortal(<MatchStrip match={match} />, places.about) : null}
     </div>
   );
 }
 
-/** Time left on the hold, in the picker's top bar for as long as there is one. */
+/** Time left on the hold, beside the seats it is about for as long as there is one. */
 function HeldClock({ session, label }: { session: SeatSession; label: string }) {
   const { hold } = useSeatView(session);
   if (!hold?.expiresAt) return null;
   return (
-    <span className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-accent-line bg-accent-soft px-2.5 text-sm">
-      <ClockIcon className="size-4 text-accent-text max-sm:hidden" />
+    <span className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2 py-0.5 text-sm font-bold">
+      <ClockIcon className="size-3.5 text-accent-text" />
       <span className="sr-only">{label}</span>
       <Countdown key={hold.expiresAt} to={hold.expiresAt} announce className="text-accent-text" />
     </span>

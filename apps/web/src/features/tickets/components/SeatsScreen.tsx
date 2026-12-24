@@ -19,6 +19,7 @@ import { statusAt } from "@/features/matches/domain/sale";
 import { useLatest, type Snapshot } from "@/features/matches/use-latest";
 import { serverNow, useNow } from "@/lib/clock";
 import { useLocale, useMessages } from "@/lib/messages";
+import { cx } from "@/lib/cx";
 import { localePath } from "@/lib/routes";
 import { fill } from "@/lib/text";
 import { ticketErrorText } from "../domain/errors";
@@ -60,8 +61,19 @@ export function SeatsFallback({ intro = null }: { intro?: ReactNode }) {
   );
 }
 
+/** On a phone, held either way, the view from a seat has the header's place too. */
+const fullView = cx(
+  "max-md:has-[[data-mode=seat]]:fixed max-md:has-[[data-mode=seat]]:inset-0 max-md:has-[[data-mode=seat]]:z-50 max-md:has-[[data-mode=seat]]:h-dvh",
+  "short:has-[[data-mode=seat]]:fixed short:has-[[data-mode=seat]]:inset-0 short:has-[[data-mode=seat]]:z-50 short:has-[[data-mode=seat]]:h-dvh",
+);
+
+/** All of the screen below the header, and above its backdrop, which on a low screen lies over the whole page. */
 function StageFrame({ children }: { children: React.ReactNode }) {
-  return <div className="relative h-[calc(100dvh-var(--mq-header-h))] min-h-72 overflow-hidden">{children}</div>;
+  return (
+    <div className={cx("relative h-[calc(100dvh-var(--mq-header-h))] min-h-72 overflow-hidden short:z-40", fullView)}>
+      {children}
+    </div>
+  );
 }
 
 function StageLoading() {

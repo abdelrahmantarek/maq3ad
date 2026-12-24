@@ -13,6 +13,8 @@ export interface Extent {
   top: number;
   /** Middle of the seats, seen from above: not the centre spot when a side has no stand. */
   middle: { x: number; z: number };
+  /** Whether there are stands behind both goals and along both sides. */
+  closed: boolean;
   /** Points around the building and the pitch, on the ground and on the roof: all that has to be on screen. */
   outline: [x: number, y: number, z: number][];
 }
@@ -63,6 +65,7 @@ export function extentOf(layout: Layout): Extent {
     halfDepth: Math.max(-far, near) + SHELL.side,
     top: top + SHELL.top,
     middle,
+    closed: [0, 1].every((axis) => [-1, 1].every((side) => layout.blocks.some(({ normal }) => normal[axis] * side > 0.7))),
     outline: outlineOf(layout),
   };
 }
@@ -133,46 +136,55 @@ export interface HomeView {
   look: THREE.Vector3;
   /** From there to the camera (m). */
   distance: number;
+  /** Where around the stadium the camera is: 0 at its side, a quarter turn behind a goal. */
+  turn: number;
   /** How far the picture is moved up to have the stadium in the middle, as a share of the screen's height. */
   lift: number;
 }
 
+/** A screen held upright. */
+const upright = (aspect: number) => aspect < 1;
+
 /** Steeper on tall narrow screens. */
-const homeElevation = (aspect: number) => THREE.MathUtils.degToRad(aspect < 1 ? 52 : 39.5);
+const homeElevation = (aspect: number) => THREE.MathUtils.degToRad(upright(aspect) ? 52 : 39.5);
 
-/** Most of the screen that the stadium takes in the opening view. */
-const HOME_SHARE = { width: 0.86, height: 0.94 };
+/** Most of the screen that the stadium takes in the opening view, and more of a narrow one. */
+const homeShare = (aspect: number) => ({ width: upright(aspect) ? 0.95 : 0.86, height: 0.94 });
 
-/** From where the first stadium, a bowl, has always been shown. */
+/** From where the first stadium, a bowl, has always been shown on a screen with room for it. */
 const bowlView = (aspect: number): HomeView => ({
   look: HOME_LOOK.clone(),
   distance: Math.max(278, HALF_WIDTH / (HALF_FOV * aspect)),
+  turn: 0,
   lift: 0,
 });
 
-/** As close as the whole stadium stays on a screen of this shape. */
-export function homeView(shape: StadiumShape, { outline }: Extent, aspect: number): HomeView {
-  if (isBowl(shape)) return bowlView(aspect);
+/** As close as the whole stadium stays on screen from one side of it. Looks at its middle, or where it is told to. */
+function fitFrom({ outline }: Extent, aspect: number, turn: number, look?: THREE.Vector3): HomeView {
   const elevation = homeElevation(aspect);
   const [sin, cos] = [Math.sin(elevation), Math.cos(elevation)];
+  const [ahead, side] = [Math.sin(turn), Math.cos(turn)];
   // Across the picture, up it and towards the camera, from the point it looks at.
   const points = outline.map(([x, y, z]) => {
     const up = y - HOME_LOOK.y;
-    return { x, y: up * cos - z * sin, near: up * sin + z * cos };
+    const across = x * side - z * ahead;
+    const towards = x * ahead + z * side;
+    return { x: across, y: up * cos - towards * sin, near: up * sin + towards * cos };
   });
   const spanAt = (distance: number, of: (point: (typeof points)[number]) => number, half: number) => {
     const at = points.map((point) => of(point) / ((distance - point.near) * half));
     return [Math.min(...at), Math.max(...at)];
   };
   // The look moves sideways until there is as much room on the left as on the right.
+  const most = homeShare(aspect);
   const half = { x: HALF_FOV * aspect, y: HALF_FOV };
-  const share = half.x * HOME_SHARE.width;
-  const [left, right] = [-1, 1].map((side) => Math.max(...points.map(({ x, near }) => near + (side * x) / share)));
-  const middle = Math.round(((right - left) * share) / 2) + 0;
+  const share = half.x * most.width;
+  const [left, right] = [-1, 1].map((end) => Math.max(...points.map(({ x, near }) => near + (end * x) / share)));
+  const middle = look ? look.x * side - look.z * ahead : Math.round(((right - left) * share) / 2) + 0;
   const fits = (distance: number) => {
     const [x0, x1] = spanAt(distance, ({ x }) => x - middle, half.x);
     const [y0, y1] = spanAt(distance, ({ y }) => y, half.y);
-    return Math.max(-x0, x1) <= HOME_SHARE.width && y1 - y0 <= 2 * HOME_SHARE.height;
+    return Math.max(-x0, x1) <= most.width && y1 - y0 <= 2 * most.height;
   };
   let [near, far] = [Math.max(...points.map((point) => point.near)) + 1, 4000];
   while (far - near > 0.1) {
@@ -181,12 +193,43 @@ export function homeView(shape: StadiumShape, { outline }: Extent, aspect: numbe
     else near = between;
   }
   const [bottom, top] = spanAt(far, ({ y }) => y, half.y);
-  return { look: new THREE.Vector3(middle, HOME_LOOK.y, 0), distance: far, lift: -(bottom + top) / 4 };
+  return {
+    look: look ?? new THREE.Vector3(middle * side + 0, HOME_LOOK.y, -middle * ahead + 0),
+    distance: far,
+    turn,
+    lift: -(bottom + top) / 4,
+  };
 }
 
-export function homePosition(aspect: number, { look, distance }: HomeView): THREE.Vector3 {
+/**
+ * Upright, a stadium with stands all around is shown lengthwise: it fills the height of a phone,
+ * where from its side it would be a strip across the middle.
+ */
+export function homeView(shape: StadiumShape, extent: Extent, aspect: number): HomeView {
+  if (upright(aspect)) return fitFrom(extent, aspect, extent.closed ? Math.PI / 2 : 0);
+  return isBowl(shape) ? bowlView(aspect) : fitFrom(extent, aspect, 0);
+}
+
+const TURNS = 48;
+
+/**
+ * How far away the whole stadium fits an upright screen, by where around it the camera is, so that
+ * it stays whole while it turns. Other screens have the room at any angle.
+ */
+export function distancesAround(extent: Extent, aspect: number, { look }: HomeView): ((turn: number) => number) | null {
+  if (!upright(aspect)) return null;
+  const all = Array.from({ length: TURNS }, (_, i) => fitFrom(extent, aspect, (i / TURNS) * Math.PI * 2, look).distance);
+  return (turn) => {
+    const at = THREE.MathUtils.euclideanModulo(turn / (Math.PI * 2), 1) * TURNS;
+    const i = Math.floor(at) % TURNS;
+    return THREE.MathUtils.lerp(all[i], all[(i + 1) % TURNS], at - Math.floor(at));
+  };
+}
+
+export function homePosition(aspect: number, { look, distance, turn }: HomeView): THREE.Vector3 {
   const elevation = homeElevation(aspect);
-  return new THREE.Vector3(0, Math.sin(elevation), Math.cos(elevation)).multiplyScalar(distance).add(look);
+  const flat = Math.cos(elevation);
+  return new THREE.Vector3(Math.sin(turn) * flat, Math.sin(elevation), Math.cos(turn) * flat).multiplyScalar(distance).add(look);
 }
 
 /** Where the camera is in the lap around the stadium; `angle` runs from 0 to 2π. */

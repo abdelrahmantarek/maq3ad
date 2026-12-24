@@ -1,6 +1,6 @@
 "use client";
 
-import { HoldRefused, SEAT_FREE, SEAT_MINE, type SeatSession } from "@maq3ad/seatmap/core";
+import { HoldRefused, onLight, SEAT_FREE, SEAT_MINE, type SeatSession } from "@maq3ad/seatmap/core";
 import { useEffect, useEffectEvent, useState, type ReactNode } from "react";
 import { settle } from "@/components/motion/play";
 import { Button, IconButton, LinkButton } from "@/components/ui/button";
@@ -133,7 +133,7 @@ export function SeatList({
               label: (
                 <span className="flex flex-wrap items-center gap-x-3">
                   <svg viewBox="0 0 12 12" aria-hidden="true" className="size-3.5 shrink-0">
-                    <rect width="12" height="12" rx="3" fill={item.color} />
+                    <rect width="12" height="12" rx="3" fill={onLight(item.color)} />
                   </svg>
                   {item.name[locale]}
                   <Price minor={item.totalMinor} currency={match.currency} locale={locale} />

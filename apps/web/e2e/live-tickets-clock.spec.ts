@@ -2,6 +2,7 @@ import { test, type Page } from "@playwright/test";
 import {
   basketCount,
   expect,
+  findBestSeats,
   goToCheckout,
   like,
   main,
@@ -11,6 +12,7 @@ import {
   payButton,
   picker,
   stadiumReady,
+  stepBack,
   texts,
 } from "./tickets-helpers";
 import { refuseNext } from "./refusal";
@@ -50,7 +52,7 @@ test.describe("deadlines", () => {
     await openStadium(page, "en", match.slug);
     await keepSeats(page);
     const first = (await holdOf(page, match.id))!;
-    await picker(page, "[data-part=backBtn]").click();
+    await stepBack(page);
     await page.reload();
     await stadiumReady(page);
     expect((await holdOf(page, match.id))!.expiresAt).toBe(first.expiresAt);
@@ -142,7 +144,7 @@ test.describe("a match that staff change", () => {
     try {
       await openStadium(page, "en", match.slug);
       await staff.change(match, { salesPaused: true });
-      await picker(page, "[data-action=best-overall]").click();
+      await findBestSeats(page);
       await picker(page, "[data-part=card] [data-action=toggle-seat]").click();
       await expect(picker(page, "[data-part=toast]")).toContainText(tickets.errors.salesClosed);
       await expect(basketCount(page)).toHaveText("0");
