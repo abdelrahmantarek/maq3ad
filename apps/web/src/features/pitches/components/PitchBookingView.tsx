@@ -19,7 +19,7 @@ import { formatPhone } from "@/lib/phone";
 import { localePath } from "@/lib/routes";
 import { plural } from "@/lib/text";
 import { pitchesApi, type PitchBooking } from "../api";
-import { checkoutPath, pitchPath, unpaidDeadline } from "../domain/booking";
+import { checkoutPath, neverConfirmed, pitchPath, unpaidDeadline } from "../domain/booking";
 import { useBooking, type BookingState } from "../hooks/use-booking";
 import { BookingFallback } from "./BookingFallback";
 import { BookingPrice, BookingTime, Fact } from "./BookingFacts";
@@ -57,6 +57,7 @@ function Details({ booking, state }: { booking: PitchBooking; state: BookingStat
   const { status, pitch } = booking;
   const confirmed = status === "confirmed";
   const unpaid = unpaidDeadline(booking) !== null;
+  const incomplete = neverConfirmed(booking);
   const over = status === "completed" || status === "noShow" || status === "cancelled" || status === "expired";
 
   return (
@@ -105,14 +106,16 @@ function Details({ booking, state }: { booking: PitchBooking; state: BookingStat
 
         <div className="grid content-start gap-6">
           {confirmed ? <StartsIn booking={booking} /> : null}
-          <Card className="grid gap-4">
-            <BookingPrice booking={booking} title={t.checkout.summary} />
-            {booking.payment?.status === "succeeded" || booking.payment?.status === "refunded" ? (
-              <p className="text-sm text-muted">
-                {booking.payment.status === "succeeded" ? t.booking.paidDemo : t.booking.refundedDemo}
-              </p>
-            ) : null}
-          </Card>
+          {incomplete ? null : (
+            <Card className="grid gap-4">
+              <BookingPrice booking={booking} title={t.checkout.summary} />
+              {booking.payment?.status === "succeeded" || booking.payment?.status === "refunded" ? (
+                <p className="text-sm text-muted">
+                  {booking.payment.status === "succeeded" ? t.booking.paidDemo : t.booking.refundedDemo}
+                </p>
+              ) : null}
+            </Card>
+          )}
           <div className="grid gap-2.5">
             {confirmed ? <CalendarLink booking={booking} /> : null}
             {over ? (
@@ -198,7 +201,7 @@ function Heading({
   return (
     <header className="grid gap-4">
       <div className="grid justify-items-start gap-2">
-        <BookingStatusPill status={status} />
+        <BookingStatusPill status={neverConfirmed(booking) ? "expired" : status} />
         <h1 ref={heading} tabIndex={-1} className="text-3xl outline-none">
           {title}
         </h1>

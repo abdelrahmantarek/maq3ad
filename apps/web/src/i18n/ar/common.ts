@@ -95,7 +95,7 @@ const common = {
     confirmed: "مؤكد",
     completed: "مكتمل",
     cancelled: "ملغى",
-    expired: "انتهت مهلته",
+    expired: "لم يكتمل",
     noShow: "لم يحضر",
   },
 

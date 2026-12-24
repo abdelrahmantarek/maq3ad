@@ -97,7 +97,7 @@ const common: typeof ar = {
     confirmed: "Confirmed",
     completed: "Completed",
     cancelled: "Cancelled",
-    expired: "Expired",
+    expired: "Not completed",
     noShow: "No-show",
   },
 

@@ -255,6 +255,18 @@ test.describe("checkout", () => {
     await expect(ended).toBeFocused();
     await expect(ended).toBeInViewport();
     expect(await live(page)).toHaveLength(0);
+
+    // It was never a booking: neither its page nor the list calls it one, or shows an amount.
+    const { id } = (await stored(page))[0]!;
+    const main = page.locator("#main:visible");
+    await page.goto(`/ar/bookings/pitches/${id}`);
+    await expect(main.getByText("لم يكتمل", { exact: true })).toBeVisible();
+    await expect(main.getByText("ريال سعودي")).toHaveCount(0);
+    await page.goto("/ar/bookings?tab=past");
+    const row = main.getByRole("article");
+    await expect(row).toContainText("لم يكتمل");
+    await expect(row).not.toContainText("ملغى");
+    await expect(row.getByText("ريال سعودي")).toHaveCount(0);
   });
 
   test("the time runs out behind the open question: the question goes with it", async ({ page }) => {
