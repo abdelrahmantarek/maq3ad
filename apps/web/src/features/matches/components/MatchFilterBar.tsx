@@ -112,7 +112,7 @@ export function MatchFilterBar({
             value={filters.q ?? ""}
             onChange={(event) => onType(event.target.value)}
             onBlur={onTyped}
-            className="rounded-full! border-line! bg-surface! shadow-pill [&::-webkit-search-cancel-button]:hidden"
+            className="rounded-full! border-line! bg-surface! ps-11! shadow-pill [&::-webkit-search-cancel-button]:hidden"
           />
         </div>
         <button
