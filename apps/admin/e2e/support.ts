@@ -95,6 +95,12 @@ export class Panel {
     await expect(button).toHaveAttribute('aria-expanded', 'false')
   }
 
+  /** Types a text into its two fields, one for each language. */
+  async fillBoth(label: string, text: { ar: string; en: string }, within: Locator | Page = this.page) {
+    await within.getByLabel(fill(this.t.pitches.inArabic, { label }), { exact: true }).fill(text.ar)
+    await within.getByLabel(fill(this.t.pitches.inEnglish, { label }), { exact: true }).fill(text.en)
+  }
+
   async chosen(label: string, value: string, within: Locator | Page = this.page) {
     await expect(this.list(label, within).locator('xpath=following-sibling::select')).toHaveValue(value)
   }
