@@ -43,7 +43,7 @@ public abstract class PitchTest
     /// <summary>A pitch in a facility of its own: 300.00 off-peak, 450.00 in the evening and at the weekend, plus 5 %.</summary>
     protected async Task<Guid> PitchAsync(
         string opens = "08:00", string closes = "24:00", bool active = true, int maxSlots = 4,
-        string sport = "football5", string name = "Test Pitch", string nameAr = "ملعب تجريبي", bool indoor = false)
+        string sport = "football5", string name = "Test Pitch", string nameAr = "ملعب تجريبي", bool indoor = false, int slotMinutes = 60)
     {
         var id = Guid.NewGuid();
         var area = new Area { Id = Guid.NewGuid(), Slug = $"area-{id:N}", Name = new("منطقة", "Area") };
@@ -72,7 +72,7 @@ public abstract class PitchTest
                 Players = 10,
                 PriceMinor = 30_000,
                 PeakPriceMinor = 45_000,
-                SlotMinutes = 60,
+                SlotMinutes = slotMinutes,
                 MaxSlots = maxSlots,
                 OpeningHours = [.. Enumerable.Range(0, 7).Select(day => new OpeningHours(day, opens, closes))],
                 PeakRules = EveningsAndWeekend,

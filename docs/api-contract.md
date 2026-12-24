@@ -357,7 +357,7 @@ type PitchDetail = PitchSummary & {
         // weekday 0 = Sunday; closes may be "24:00" or run past midnight ("02:00")
   peakRules: { weekdays: number[]; from: string; to: string }[];
   slotMinutes: number;                    // 60
-  maxSlots: number;                       // 4, consecutive
+  maxSlots: number;                       // consecutive, 1 to 6
   policy: { holdMinutes: number; paymentMinutes: number; cancelUntilHoursBefore: number;
             bookAheadDays: number };
   serverTime: string;
@@ -611,7 +611,9 @@ The audit log records `pitchBooking.correctContact` without any values, and
 
 ```ts
 type PanelPitch = PitchSummary & {
+  description: Localized;
   active: boolean; openingHours: PitchDetail['openingHours']; peakRules: PitchDetail['peakRules'];
+  slotMinutes: number;                        // the length of one slot; prices are per slot
   maxSlots: number; bookAheadDays: number;    // the limits of a manual booking and of a move
   version: number;
 };
@@ -626,14 +628,55 @@ type PitchesOverview = {
 };
 ```
 
-`GET /facilities` → `Facility[]`; `GET /pitches` → `PanelPitch[]`;
-`PATCH /pitches/{id}` `{ priceMinor?, peakPriceMinor?, active?, openingHours?, peakRules?, version }`
-→ `PanelPitch` (existing bookings keep their prices); `GET /pitches/overview?days=7|30|90` →
-`PitchesOverview`. `PATCH /pitches/{id}` is for `admin` (`forbidden` 403 for `staff`), who
-decides on prices, hours and what is on sale; bookings, moves, cancellations, blocks and
-attendance are for every member of staff. Field codes of the timetable in
-`PATCH /pitches/{id}`: `invalid_weekday`, `duplicate_weekday`, `invalid_time`,
-`overlapping_hours`.
+| Method and path | Body / query | Result |
+|---|---|---|
+| `GET /areas` | – | `Area[]`, those without a facility included |
+| `POST /areas` | `{ name: Localized, requestId }` | `201 Area` |
+| `PATCH /areas/{id}` | `{ name? }` | `Area` |
+| `GET /facilities` | – | `Facility[]`, those without a pitch included |
+| `POST /facilities` | `{ name: Localized, address: Localized, areaId, amenities?: Amenity[], requestId }` | `201 Facility` |
+| `PATCH /facilities/{id}` | `{ name?, address?, areaId?, amenities? }` | `Facility` |
+| `GET /pitches` | – | `PanelPitch[]` |
+| `POST /pitches` | `{ facilityId, name: Localized, description: Localized, sport, surface, indoor, players, priceMinor, peakPriceMinor, slotMinutes, maxSlots, openingHours, peakRules?, requestId }` | `201 PanelPitch`, on sale at once |
+| `PATCH /pitches/{id}` | `{ name?, description?, sport?, surface?, indoor?, players?, priceMinor?, peakPriceMinor?, slotMinutes?, maxSlots?, active?, openingHours?, peakRules?, version }` | `PanelPitch`; `pitch_has_bookings` 409 |
+| `GET /pitches/overview` | `days=7\|30\|90` | `PitchesOverview` |
+
+Every `POST` and `PATCH` here is for `admin` (`forbidden` 403 for `staff`), who decides on
+prices, hours and what is on sale; bookings, moves, cancellations, blocks and attendance are
+for every member of staff.
+
+- Only what is sent changes. `name`, `description` and `address` are sent whole, in both
+  languages.
+- The server gives a new area, facility or pitch its `slug`, made from the English name and
+  numbered (`-2`, `-3`) when it is taken. It never changes, so a new name breaks no link. New
+  entries come last in every list.
+- A facility's `timeZone` is the platform's (`Platform:TimeZone`) and is not sent.
+- A pitch stays in its facility: `facilityId` is for a new pitch only.
+- `slotMinutes` is 60. It is the only value accepted for now, and any other needs the site to
+  support it first: the site writes prices per hour and counts slots as hours, and so does the
+  moving of bookings in the panel.
+- Existing bookings keep their price, their time and their length whatever changes. The
+  `slotMinutes` of a pitch stored with another length answers `pitch_has_bookings` while a
+  booking or a live hold of it is still to end; everything else may change at any time.
+- Areas and facilities have no `version`: of two changes of the same field the later one stays.
+- Every write is in the audit log (`area.create`, `area.update`, `facility.create`,
+  `facility.update`, `pitch.create`, `pitch.update`) and clears the site's cached pitches, so a
+  new pitch is in the customers' list and has its page on the next visit.
+
+| Field | Rule | Field codes |
+|---|---|---|
+| `name.ar`, `name.en` | up to 80 characters for an area, 120 for a facility or a pitch | `required`, `too_long`, `invalid` |
+| `address.ar`, `address.en` | up to 200 characters | `required`, `too_long`, `invalid` |
+| `description.ar`, `description.en` | up to 600 characters, may contain `\n` | `required`, `too_long`, `invalid` |
+| `areaId`, `facilityId` | one that exists | `required`, `invalid` |
+| `amenities`, `sport`, `surface` | the values of `Amenity`, `Sport` and `Surface` | `required` (not `amenities`), `invalid` |
+| `indoor` | – | `required` |
+| `players` | 2 to 50 | `required`, `out_of_range` |
+| `priceMinor`, `peakPriceMinor` | per slot, more than 0 and up to 10,000,000 | `required`, `out_of_range` |
+| `slotMinutes` | 60, the only value accepted for now | `required`, `invalid` |
+| `maxSlots` | 1 to 6 | `required`, `out_of_range` |
+| `openingHours` | a new pitch needs at least one day | `required`, `invalid_weekday`, `duplicate_weekday`, `invalid_time`, `overlapping_hours` |
+| `peakRules` | none means one price all week | `invalid_weekday`, `invalid_time` |
 
 ### Matches, ticket orders and the gate
 
