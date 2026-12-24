@@ -5,10 +5,13 @@ import type { KeyValueStore } from './bookingRepository';
  * each seat is still free is for the caller to check when restoring.
  */
 export class BasketStore {
-  constructor(
-    private readonly store: KeyValueStore | null,
-    private readonly key = 'maq3ad.basket.v1',
-  ) {}
+  private readonly store: KeyValueStore | null;
+  private readonly key: string;
+
+  constructor(store: KeyValueStore | null, key = 'maq3ad.basket.v1') {
+    this.store = store;
+    this.key = key;
+  }
 
   load(): string[] {
     try {
