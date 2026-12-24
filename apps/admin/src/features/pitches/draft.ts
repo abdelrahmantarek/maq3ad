@@ -3,7 +3,7 @@ import { latinDigits, parseMoney } from '../../lib/format'
 import { DAY_MINUTES, timeText } from '../../lib/time'
 import type { OpeningHours, PanelPitch, PeakRule, PitchChanges, PitchFields, Sport, Surface } from './api/types'
 import { overlaps, ruleProblem, spanOf } from './hours'
-import { MAX_PLAYERS, MAX_PRICE_MINOR, MIN_PLAYERS } from './limits'
+import { MAX_PLAYERS, MAX_PRICE_MINOR, MIN_PLAYERS, SLOT_MINUTES } from './limits'
 
 /** The opening hours of a day in minutes, or null when it is closed. */
 export type Day = { opens: number; closes: number } | null
@@ -18,7 +18,6 @@ export type PitchDraft = {
   players: string
   price: string
   peakPrice: string
-  slotMinutes: number
   maxSlots: number
   days: Day[]
   rules: PeakRule[]
@@ -50,7 +49,6 @@ export function draftOf(pitch?: PanelPitch): PitchDraft {
       players: '',
       price: '',
       peakPrice: '',
-      slotMinutes: 60,
       maxSlots: 4,
       days: Array.from({ length: 7 }, () => ({ opens: 8 * 60, closes: DAY_MINUTES })),
       rules: [],
@@ -113,7 +111,7 @@ export function fieldsOf(draft: PitchDraft): PitchFields {
     players: playersOf(draft.players) as number,
     priceMinor: parseMoney(draft.price) as number,
     peakPriceMinor: parseMoney(onePrice(draft) ? draft.price : draft.peakPrice) as number,
-    slotMinutes: draft.slotMinutes,
+    slotMinutes: SLOT_MINUTES,
     maxSlots: draft.maxSlots,
     openingHours: draft.days.flatMap((day, weekday) =>
       day ? [{ weekday, opens: timeText(day.opens), closes: closingText(day.closes) }] : [],

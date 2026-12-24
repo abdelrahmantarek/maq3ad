@@ -36,7 +36,6 @@ for (const lang of ['ar', 'en'] as const) {
         }
         await panel.button(t.pitches.create.action).click()
         const form = panel.dialog(t.pitches.create.action)
-        await panel.choose(t.pitches.form.slotMinutes, '90', form)
         await panel.button(t.pitches.edit.addRule, form).click()
         await measure('new pitch')
         await panel.button(t.pitches.create.submit, form).click()

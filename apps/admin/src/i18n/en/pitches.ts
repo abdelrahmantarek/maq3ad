@@ -31,7 +31,6 @@ export const pitches: typeof ar = {
   inArabic: '{label} in Arabic',
   inEnglish: '{label} in English',
   choose: 'Choose…',
-  slotLength: 'Slots of {length}',
   minutes: { one: '{n} minute', other: '{n} minutes' },
   slots: { one: '{n} slot', other: '{n} slots' },
   create: {
@@ -73,9 +72,8 @@ export const pitches: typeof ar = {
     players: 'Players',
     playersHint: '{from} to {to}',
     slotMinutes: 'Length of a slot',
+    slotFixed: 'Fixed for now, because the customer site shows prices and lengths by the hour.',
     maxSlots: 'Longest booking',
-    slotNote:
-      'The customer site writes prices “per hour” and counts slots as hours, whatever their length. With slots that are not 60 minutes, customers read a wrong price and duration.',
     sportNote: 'Nobody who booked this pitch for another sport gets a message, so tell them yourself.',
   },
   problems: {

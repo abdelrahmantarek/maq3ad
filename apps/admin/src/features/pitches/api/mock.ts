@@ -2,8 +2,9 @@ import { newRequestId } from '../../../lib/api/client'
 import type { Localized } from '../../../lib/contract'
 import { DEFAULT_ZONE } from '../../../lib/time'
 import { checkVersion, fail, found, mockCall, once, writeAudit, type MockDb } from '../../../mock/db'
-import { LIVE, settle, toPanelPitch } from '../../../mock/pitchDesk'
+import { toPanelPitch } from '../../../mock/pitchDesk'
 import type { StoredPitch, StoredStaff } from '../../../mock/state'
+import { SLOT_MINUTES } from '../limits'
 import type { Area, Facility, PitchesApi, PitchFields } from './types'
 
 type FieldError = { field: string; code: string; message: string }
@@ -11,7 +12,7 @@ type FieldError = { field: string; code: string; message: string }
 const missing = (field: string, text: Localized | undefined): FieldError[] =>
   (['ar', 'en'] as const).filter((lang) => text && !text[lang].trim()).map((lang) => ({ field: `${field}.${lang}`, code: 'required', message: '' }))
 
-const wrong = (field: string, refused: boolean): FieldError[] => (refused ? [{ field, code: 'out_of_range', message: '' }] : [])
+const wrong = (field: string, refused: boolean, code = 'out_of_range'): FieldError[] => (refused ? [{ field, code, message: '' }] : [])
 
 function check(...errors: FieldError[]): void {
   if (errors.length > 0) fail(400, 'validation_failed', undefined, errors)
@@ -24,6 +25,7 @@ function checkPitch(fields: Partial<PitchFields>): void {
     ...missing('description', fields.description),
     ...wrong('priceMinor', price(fields.priceMinor)),
     ...wrong('peakPriceMinor', price(fields.peakPriceMinor)),
+    ...wrong('slotMinutes', fields.slotMinutes !== undefined && fields.slotMinutes !== SLOT_MINUTES, 'invalid'),
   )
 }
 
@@ -79,12 +81,9 @@ export const mock: PitchesApi = {
 
   update: (id, { version, ...changes }) =>
     mockCall('admin', (db, actor) => {
-      settle(db)
       checkPitch(changes)
       const pitch = found(db.pitches.get(id))
       checkVersion(pitch.version, version)
-      const taken = db.bookings.all().some((b) => b.pitchId === id && b.end > Date.now() && LIVE.includes(b.status))
-      if (taken && changes.slotMinutes !== undefined && changes.slotMinutes !== pitch.slotMinutes) fail(409, 'pitch_has_bookings')
       const updated = db.pitches.put({ ...pitch, ...changes, version: pitch.version + 1 })
       note(db, actor, 'pitch.update', pitch, noteOf(pitch, changes))
       return toPanelPitch(updated)

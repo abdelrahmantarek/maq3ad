@@ -182,24 +182,19 @@ test('each mistake is said under its field and the focus goes to the first', asy
   await expect(panel.dialog(t.pitches.create.action)).toBeVisible()
 })
 
-test('the length of a slot stays while the pitch is booked', async ({ panel, t }) => {
+test('a slot is an hour, which the forms say and do not let anyone change', async ({ page, panel, t }) => {
   await panel.signIn('admin', '/pitches')
-  const { pitches, bookings } = await panel.read()
-  const now = Date.parse('2026-12-26T10:00:00Z')
-  const pitch = pitches.find((p) => bookings.some((b) => b.pitchId === p.id && b.status === 'confirmed' && b.end > now))!
-  const title = panel.fill(t.pitches.edit.title, { name: pitch.name[panel.lang] })
-  await panel.button(title).click()
-  const form = panel.dialog(title)
-  await panel.choose(t.pitches.form.slotMinutes, '90', form)
-  await expect(form.getByText(t.pitches.form.slotNote)).toBeVisible()
-  await panel.button(t.pitches.edit.addRule, form).scrollIntoViewIfNeeded()
-  await panel.button(t.actions.save, form).click()
-  const length = panel.list(t.pitches.form.slotMinutes, form)
-  await expect(length).toBeFocused()
-  await expect(length).toHaveAccessibleDescription(t.errors.pitch_has_bookings)
-  await panel.choose(t.pitches.form.slotMinutes, '60', form)
-  await expect(form.getByText(t.pitches.form.slotNote)).toHaveCount(0)
-  expect((await panel.read()).pitches.find((p) => p.id === pitch.id)!.slotMinutes).toBe(60)
+  const [pitch] = (await panel.read()).pitches
+  for (const title of [t.pitches.create.action, panel.fill(t.pitches.edit.title, { name: pitch.name[panel.lang] })]) {
+    await panel.button(title).click()
+    const form = panel.dialog(title)
+    const shown = form.locator('div').filter({ has: page.getByText(t.pitches.form.slotMinutes, { exact: true }) }).last()
+    await expect(shown).toContainText(panel.lang === 'ar' ? '٦٠ دقيقة' : '60 minutes')
+    await expect(shown).toContainText(t.pitches.form.slotFixed)
+    await expect(shown.locator('button, input, select')).toHaveCount(0)
+    await panel.button(t.actions.cancel, form).click()
+    await expect(form).toHaveCount(0)
+  }
 })
 
 test('a lost answer does not add a pitch twice', async ({ page, panel, t }) => {

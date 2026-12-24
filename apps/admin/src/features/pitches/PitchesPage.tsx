@@ -14,7 +14,7 @@ import { usePitches } from './usePitches'
 
 export default function PitchesPage() {
   const text = useText()
-  const { t, of, join, fill, count } = text
+  const { t, of, join, fill } = text
   useTitle(t.pitches.title)
   const query = usePitches()
   // Pitches, prices and hours are the admins' to change; the server refuses anyone else.
@@ -43,8 +43,6 @@ export default function PitchesPage() {
           <span className="text-ink-2">{line.days}</span> {line.time}
         </span>
       ))}
-      {/* An hour is what everyone expects; anything else is worth saying. */}
-      {p.slotMinutes !== 60 && <span className="text-ink-2">{fill(t.pitches.slotLength, { length: count(p.slotMinutes, t.pitches.minutes) })}</span>}
     </span>
   )
 

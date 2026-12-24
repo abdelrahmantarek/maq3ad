@@ -11,7 +11,7 @@ import { useQuery } from '../../../lib/useQuery'
 import { pitchesApi, type Facility, type PanelPitch, type PitchChanges, type Sport, type Surface } from '../api'
 import { changesOf, draftOf, fieldsOf, problemsOf, type PitchDraft, type PitchField, type Problem } from '../draft'
 import {
-  DESCRIPTION_LENGTH, MAX_PLAYERS, MAX_PRICE_MINOR, MIN_PLAYERS, NAME_LENGTH, SLOT_COUNTS, SLOT_LENGTHS, SPORTS, SURFACES,
+  DESCRIPTION_LENGTH, MAX_PLAYERS, MAX_PRICE_MINOR, MIN_PLAYERS, NAME_LENGTH, SLOT_COUNTS, SLOT_MINUTES, SPORTS, SURFACES,
 } from '../limits'
 import { refusal } from '../refusal'
 import { BothLanguages } from './BothLanguages'
@@ -89,7 +89,6 @@ export function PitchForm({
     const problem = checked ? problems[field] : undefined
     return problem ? said[problem] : refused(field)
   }
-  const booked = isApiError(save.error, 'pitch_has_bookings')
 
   const facilitySaved = (saved: Facility) => {
     if (facilityForm === 'chosen') {
@@ -251,18 +250,13 @@ export function PitchForm({
                 />
               </div>
               <div className={columns}>
-                <SelectField
-                  label={words.slotMinutes}
-                  value={draft.slotMinutes}
-                  onChange={(e) => set({ slotMinutes: Number(e.target.value) })}
-                  error={booked ? t.errors.pitch_has_bookings : refused('slotMinutes')}
-                >
-                  {SLOT_LENGTHS.map((minutes) => (
-                    <option key={minutes} value={minutes}>
-                      {count(minutes, t.pitches.minutes)}
-                    </option>
-                  ))}
-                </SelectField>
+                <div className="min-w-0">
+                  <p>
+                    <span className="mb-1 block text-sm font-medium text-ink-2">{words.slotMinutes}</span>
+                    {count(SLOT_MINUTES, t.pitches.minutes)}
+                  </p>
+                  <p className="mt-1 text-sm text-muted">{words.slotFixed}</p>
+                </div>
                 <SelectField
                   label={words.maxSlots}
                   value={draft.maxSlots}
@@ -276,17 +270,12 @@ export function PitchForm({
                   ))}
                 </SelectField>
               </div>
-              {draft.slotMinutes !== 60 && (
-                <Note tone="warn" icon="warning">
-                  {words.slotNote}
-                </Note>
-              )}
             </div>
           </fieldset>
 
           <WeekHours days={draft.days} onChange={(days) => set({ days })} error={errorOf('openingHours')} />
           <PeakTimes rules={draft.rules} onChange={(rules) => set({ rules })} checked={checked} error={errorOf('peakRules')} />
-          {save.error !== null && !save.busy && !booked && !isApiError(save.error, 'version_conflict') && <ActionError error={save.error} />}
+          {save.error !== null && !save.busy && !isApiError(save.error, 'version_conflict') && <ActionError error={save.error} />}
         </div>
       </Dialog>
       {/* Beside the form and not inside it, so that sending one does not send the other. */}

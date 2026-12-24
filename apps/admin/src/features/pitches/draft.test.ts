@@ -66,6 +66,7 @@ describe('a new pitch', () => {
       priceMinor: 32_050,
       peakPriceMinor: 32_050,
       peakRules: [],
+      slotMinutes: 60,
     })
     expect(fieldsOf(typed).openingHours).toHaveLength(7)
     expect(fieldsOf(typed).openingHours[0]).toEqual({ weekday: 0, opens: '08:00', closes: '24:00' })
@@ -106,12 +107,11 @@ describe('a pitch that is changed', () => {
   })
 
   it('sends only what is different, with the version it was opened at', () => {
-    const draft = { ...draftOf(pitch), name: { ...pitch.name, en: 'Nakheel Padel ' }, price: '310', indoor: true, slotMinutes: 90 }
+    const draft = { ...draftOf(pitch), name: { ...pitch.name, en: 'Nakheel Padel ' }, price: '310', indoor: true }
     expect(changesOf(pitch, fieldsOf(draft), false)).toEqual({
       name: { ar: 'ملاعب النخيل', en: 'Nakheel Padel' },
       priceMinor: 31_000,
       indoor: true,
-      slotMinutes: 90,
       active: false,
       version: 3,
     })

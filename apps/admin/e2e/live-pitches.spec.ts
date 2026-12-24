@@ -6,7 +6,7 @@ test.skip(...NEEDS_SERVER)
 type Pitch = { id: string; slug: string; name: { en: string }; active: boolean; version: number; offPeak: { totalMinor: number } }
 type Day = { slots: { startsAt: string; status: string }[] }
 
-test('an admin adds a place and a pitch, which customers see and book, and changes it', async ({ page, panel, t, desk, refusals }) => {
+test('an admin adds a place and a pitch, which customers see and book, and changes it', async ({ page, panel, t, desk }) => {
   const site = await Server.open(LIVE!, '/api/app/v1')
   const onSale = async () => (await site.get<Paged<Pitch>>('/pitches?pageSize=100')).items
   const before = await onSale()
@@ -55,12 +55,6 @@ test('an admin adds a place and a pitch, which customers see and book, and chang
     .or(page.getByRole('table', { name: t.pitches.title }).locator('tbody tr')).nth(length - 1)
   await last.getByRole('button').click()
   form = panel.dialog()
-  refusals.add('409 pitch_has_bookings')
-  await panel.choose(t.pitches.form.slotMinutes, '90', form)
-  await panel.button(t.actions.save, form).click()
-  await expect(panel.list(t.pitches.form.slotMinutes, form)).toBeFocused()
-  await expect(panel.list(t.pitches.form.slotMinutes, form)).toHaveAccessibleDescription(t.errors.pitch_has_bookings)
-  await panel.choose(t.pitches.form.slotMinutes, '60', form)
   await panel.fillBoth(t.pitches.form.name, { ar: 'أمواج الميناء', en: 'Harbour Waves' }, form)
   await form.getByLabel(t.pitches.edit.price, { exact: true }).fill('240')
   await panel.button(t.actions.save, form).click()
@@ -68,6 +62,10 @@ test('an admin adds a place and a pitch, which customers see and book, and chang
   expect(await site.get(`/pitches/${pitch.slug}`)).toMatchObject({ name: { en: 'Harbour Waves' }, offPeak: { totalMinor: 25_200 } })
   // Whoever has booked keeps the old price.
   expect(await desk.get(`/pitch-bookings/${booking.id}`)).toMatchObject({ status: 'confirmed', totalMinor: 21_000 })
+
+  // The form offers no other length of a slot, and the server takes none.
+  const { version } = (await desk.get<Pitch[]>('/pitches')).find((p) => p.id === pitch.id)!
+  await expect(desk.call('PATCH', `/pitches/${pitch.id}`, { slotMinutes: 90, version })).rejects.toThrow(/400 .*"field":"slotMinutes","code":"invalid"/)
 
   // Nothing is deleted, so the run takes its pitch off sale.
   await last.getByRole('button').click()

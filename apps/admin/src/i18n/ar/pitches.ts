@@ -31,7 +31,6 @@ export const pitches = {
   inArabic: '{label} بالعربية',
   inEnglish: '{label} بالإنجليزية',
   choose: 'اختر…',
-  slotLength: 'الخانة {length}',
   minutes: { one: 'دقيقة', two: 'دقيقتان', few: '{n} دقائق', many: '{n} دقيقة', other: '{n} دقيقة' } as PluralForms,
   slots: { one: 'خانة واحدة', two: 'خانتان', few: '{n} خانات', many: '{n} خانة', other: '{n} خانة' } as PluralForms,
   create: {
@@ -73,9 +72,8 @@ export const pitches = {
     players: 'عدد اللاعبين',
     playersHint: 'من {from} إلى {to}',
     slotMinutes: 'مدة الخانة',
+    slotFixed: 'ثابتة حاليًا، لأن موقع العملاء يعرض السعر والمدة بالساعة.',
     maxSlots: 'أقصى مدة للحجز الواحد',
-    slotNote:
-      'موقع العملاء يكتب السعر «للساعة» ويعدّ الخانات ساعات مهما كانت مدتها. مع خانة ليست ٦٠ دقيقة يقرأ العميل سعرًا ومدة غير صحيحين.',
     sportNote: 'لا تصل رسالة إلى من حجز هذا الملعب لرياضة أخرى، فأبلغهم بنفسك.',
   },
   problems: {
