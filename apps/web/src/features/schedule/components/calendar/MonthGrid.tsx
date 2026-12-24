@@ -4,7 +4,6 @@ import { useEffect, useRef, type KeyboardEvent } from "react";
 import { settle } from "@/components/motion/play";
 import { useTurn } from "@/components/motion/use-motion";
 import { AlertIcon } from "@/components/ui/icons";
-import { pick } from "@/i18n";
 import { cx } from "@/lib/cx";
 import { formatNumber } from "@/lib/format";
 import { useLocale, useMessages } from "@/lib/messages";
@@ -13,6 +12,8 @@ import type { ScheduleItem } from "../../api";
 import { phaseOf, summarize } from "../../domain/agenda";
 import { addDays, addMonths, monthGrid, monthOf, weekDates, type MonthCell } from "../../domain/dates";
 import { dayHeading, monthTitle, startTime, weekdayNames } from "../../domain/labels";
+import { textOf } from "../../domain/names";
+import { Emblem } from "../item-parts";
 import type { Calendar } from "./use-calendar";
 
 const PREVIEWS = 2;
@@ -41,7 +42,7 @@ function dayAfterKey(key: string, date: string, rtl: boolean): string | null {
   }
 }
 
-/** A month of whole weeks: dots and counts on phones, previews of the bookings from tablets up. */
+/** A month of day tiles: those with a booking are mint, with dots on phones and the bookings themselves from tablets up. */
 export function MonthGrid({
   calendar,
   byDay,
@@ -81,31 +82,58 @@ export function MonthGrid({
       role="grid"
       aria-label={fill(t.grid, { month: monthTitle(calendar.date, locale) })}
       onKeyDown={onKeyDown}
-      className="overflow-hidden rounded-card border border-line-soft bg-surface"
+      className="grid gap-1 md:gap-1.5"
     >
-      <div role="row" className="grid grid-cols-7 border-b border-line-soft">
+      <div role="row" className="grid grid-cols-7 gap-1 md:gap-1.5">
         {weekdayNames(locale).map((name) => (
-          <span
-            key={name.long}
-            role="columnheader"
-            aria-label={name.long}
-            className="truncate py-2 text-center text-xs text-muted"
-          >
+          <span key={name.long} role="columnheader" aria-label={name.long} className="truncate text-center text-xs text-muted">
             <span className="md:hidden">{name.narrow}</span>
             <span className="hidden md:inline">{name.long}</span>
           </span>
         ))}
       </div>
-      <div ref={page} role="rowgroup">
+      <div ref={page} role="rowgroup" className="grid gap-1 md:gap-1.5">
         {monthGrid(calendar.date).map((week) => (
-          <div key={week[0]?.date} role="row" className="grid grid-cols-7 not-last:border-b not-last:border-line-soft">
-            {week.map((cell) => (
-              <DayCell key={cell.date} cell={cell} items={byDay.get(cell.date) ?? []} calendar={calendar} now={now} />
-            ))}
+          <div key={week[0]?.date} role="row" className="grid grid-cols-7 gap-1 md:gap-1.5">
+            {week.map((cell) =>
+              cell.inMonth ? (
+                <DayCell key={cell.date} cell={cell} items={byDay.get(cell.date) ?? []} calendar={calendar} now={now} />
+              ) : (
+                <div key={cell.date} role="gridcell" />
+              ),
+            )}
           </div>
         ))}
       </div>
     </div>
+  );
+}
+
+/** One dot for each booking of the day, three at most, and one of its own for a change to look at. */
+export function DayDots({ items, selected, className }: { items: readonly ScheduleItem[]; selected: boolean; className?: string }) {
+  const { total, attention } = summarize(items);
+  const dot = "arrive size-1.5 rounded-full";
+  return (
+    <span aria-hidden="true" className={cx("flex h-1.5 items-center gap-0.75", className)}>
+      {Array.from({ length: Math.min(total, 3) }, (_, index) => (
+        <span key={index} className={cx(dot, selected ? "bg-green-ink" : "bg-green")} />
+      ))}
+      {attention ? <span className={cx(dot, "bg-warn-bright")} /> : null}
+    </span>
+  );
+}
+
+/** The colours of a day's tile, in the month and in the strip of a week. */
+export function dayLook({ selected, busy, today }: { selected: boolean; busy: boolean; today: boolean }): string {
+  return cx(
+    "border-[1.5px]",
+    selected
+      ? "border-green bg-green text-green-ink"
+      : cx(
+          busy ? "border-accent-line bg-accent-soft font-bold text-green" : "text-text hover:bg-surface-2",
+          !busy && (today ? "border-green" : "border-transparent"),
+          today && busy && "border-green",
+        ),
   );
 }
 
@@ -125,6 +153,7 @@ function DayCell({
   const selected = cell.date === calendar.date;
   const isToday = cell.date === calendar.today;
   const summary = summarize(items);
+  const busy = summary.total > 0 || summary.attention;
   const label = [
     dayHeading(cell.date, calendar.today, t.item.relative, locale),
     plural(locale, summary.total, t.calendar.count),
@@ -136,14 +165,7 @@ function DayCell({
   const hidden = items.length - shown.length;
 
   return (
-    <div
-      role="gridcell"
-      aria-selected={selected}
-      className={cx(
-        "relative min-h-14 min-w-0 not-last:border-e not-last:border-line-soft md:min-h-28",
-        !cell.inMonth && "bg-bg-raised",
-      )}
-    >
+    <div role="gridcell" aria-selected={selected} data-has={busy ? "" : undefined} className="relative min-h-10 min-w-0 md:min-h-26">
       <button
         type="button"
         data-date={cell.date}
@@ -151,40 +173,28 @@ function DayCell({
         aria-label={label}
         aria-current={isToday ? "date" : undefined}
         onClick={(event) => {
-          settle(event.currentTarget.firstElementChild);
+          settle(event.currentTarget);
           calendar.goTo(cell.date);
         }}
         className={cx(
-          "absolute inset-0 flex flex-col items-center gap-1 pt-1.5 -outline-offset-2 press md:items-start md:p-1.5",
-          selected ? "bg-accent-soft" : "hover:bg-surface-2",
+          "absolute inset-0 grid content-center justify-items-center rounded-control press after:absolute after:-inset-0.5",
+          "md:content-start md:justify-items-start md:p-2 md:after:hidden",
+          dayLook({ selected, busy, today: isToday }),
         )}
       >
-        <span
-          className={cx(
-            "grid size-7 place-items-center rounded-full text-sm tabular-nums",
-            isToday ? "bg-accent font-bold text-accent-ink" : cell.inMonth ? "text-text" : "text-subtle",
-            selected && !isToday && "font-bold text-accent-text",
-          )}
-        >
-          {formatNumber(Number(cell.date.slice(8)), locale)}
-        </span>
-        <span aria-hidden="true" className="flex items-center gap-1 md:hidden">
-          {summary.matches > 0 ? <span className="arrive size-1.5 rounded-full bg-accent-hover" /> : null}
-          {summary.pitches > 0 ? <span className="arrive size-1.5 rounded-full bg-pitch-text" /> : null}
-          {summary.attention ? <span className="arrive size-1.5 rounded-full bg-warn" /> : null}
-          {summary.total > 1 ? (
-            <span className="text-xs leading-none font-bold text-muted">{formatNumber(summary.total, locale)}</span>
-          ) : null}
-        </span>
+        <span className="text-base leading-tight tabular-nums md:text-lg">{formatNumber(Number(cell.date.slice(8)), locale)}</span>
+        <DayDots items={items} selected={selected} className="md:hidden" />
       </button>
       {items.length > 0 ? (
         // A shortcut for the mouse: keyboard and screen readers have the same items in the day's list.
-        <div aria-hidden="true" className="arrive pointer-events-none relative hidden gap-1 px-1.5 pt-10 pb-1.5 md:grid">
+        <div aria-hidden="true" className="arrive pointer-events-none relative hidden gap-1 p-1.5 pt-9 md:grid">
           {shown.map((item) => (
             <Preview key={item.id} item={item} calendar={calendar} now={now} />
           ))}
           {hidden > 0 ? (
-            <span className="px-1 text-xs text-muted">{fill(t.calendar.more, { n: formatNumber(hidden, locale) })}</span>
+            <span className={cx("px-1 text-xs", selected ? "text-green-ink" : "text-muted")}>
+              {fill(t.calendar.more, { n: formatNumber(hidden, locale) })}
+            </span>
           ) : null}
         </div>
       ) : null}
@@ -200,24 +210,18 @@ function Preview({ item, calendar, now }: { item: ScheduleItem; calendar: Calend
     <a
       href={calendar.hrefOf(item)}
       tabIndex={-1}
+      title={textOf(item.title, locale)}
       onClick={(event) => calendar.open(event, item)}
       className={cx(
-        "pointer-events-auto grid min-w-0 rounded-xs border px-1.5 py-0.5 text-xs press hover:border-current",
-        phase === "void"
-          ? "border-transparent text-subtle line-through"
-          : pending
-            ? "border-dashed border-warn-line bg-warn-soft text-warn"
-            : item.kind === "match"
-              ? "border-transparent bg-accent-soft text-accent-text"
-              : "border-transparent bg-pitch-soft text-pitch-text",
-        phase === "ended" && "opacity-60",
+        "pointer-events-auto flex min-w-0 flex-wrap items-center gap-x-1.5 rounded-xs border px-1.5 py-1 text-xs font-bold press hover:border-current",
+        pending ? "border-dashed border-warn-line bg-warn-soft text-warn" : "border-line bg-surface text-green",
+        phase === "void" && "text-muted! line-through",
+        phase === "ended" && "text-muted!",
       )}
     >
-      <span className="flex items-center gap-1 font-bold whitespace-nowrap tabular-nums">
-        {startTime(item, locale)}
-        {item.notice ? <AlertIcon className="size-3 text-warn" /> : null}
-      </span>
-      <span className="truncate">{pick(item.title, locale)}</span>
+      <Emblem item={item} size="sm" muted={phase === "ended" || phase === "void"} />
+      <span className="whitespace-nowrap tabular-nums">{startTime(item, locale)}</span>
+      {item.notice ? <AlertIcon className="size-3.5 text-warn" /> : null}
     </a>
   );
 }

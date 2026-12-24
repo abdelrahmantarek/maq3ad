@@ -68,7 +68,7 @@ export function CalendarFeed() {
   // A link that has stopped working in the meantime (a new password ends it) is not offered for copying.
   const over = feed.data?.active === false && !feed.loading && feed.error === undefined;
   return (
-    <div className="grid gap-4">
+    <div className="grid gap-3 md:gap-4">
       <p className="text-sm text-muted">{t.body}</p>
       <Notice tone="warn">{t.warning}</Notice>
       {url && !over ? (

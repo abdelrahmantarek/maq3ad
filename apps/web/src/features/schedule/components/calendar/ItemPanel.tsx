@@ -7,16 +7,16 @@ import { Dialog } from "@/components/ui/dialog";
 import { Notice } from "@/components/ui/notice";
 import { Price } from "@/components/ui/price";
 import { Skeleton } from "@/components/ui/skeleton";
-import { pick } from "@/i18n";
 import { zoneName } from "@/i18n/zones";
 import { formatDay } from "@/lib/format";
 import { useLocale, useMessages } from "@/lib/messages";
 import { localePath } from "@/lib/routes";
 import type { ScheduleItem } from "../../api";
 import { dayOf, isPending, neverConfirmed, phaseOf } from "../../domain/agenda";
+import { detailLine, textOf } from "../../domain/names";
 import { completePath } from "../../domain/pending-bar";
 import { CalendarChoices } from "../AddToCalendar";
-import { ItemStatus, KindBadge, TimeRange, useQuantityText } from "../item-parts";
+import { Emblem, ItemStatus, KindBadge, TimeRange, useQuantityText } from "../item-parts";
 
 /** The booking opened from the calendar: a panel beside it on wide screens, a sheet on phones. */
 export function ItemPanel({
@@ -45,7 +45,7 @@ export function ItemPanel({
       open={open}
       onClose={onClose}
       placement="side"
-      title={shown ? pick(shown.title, locale) : t.calendar.details}
+      title={shown ? textOf(shown.title, locale) : t.calendar.details}
       footer={
         shown ? (
           <LinkButton href={localePath(locale, pending ? completePath(shown) : shown.path)} className="flex-1">
@@ -75,12 +75,13 @@ function Details({ item, now, pending }: { item: ScheduleItem; now: number; pend
   const quantity = useQuantityText();
   const ahead = phaseOf(item, now) === "ahead";
   return (
-    <div className="grid gap-5">
+    <div className="grid gap-3.5 md:gap-5">
       <div className="flex flex-wrap items-center gap-2">
+        <Emblem item={item} />
         <KindBadge kind={item.kind} />
         <ItemStatus item={item} now={now} />
       </div>
-      <p className="text-muted">{pick(item.subtitle, locale)}</p>
+      <p className="text-muted">{detailLine(item, locale)}</p>
       {item.notice ? (
         <Notice tone="warn" title={t.notice[item.notice].badge}>
           {t.notice[item.notice].body}
@@ -93,15 +94,15 @@ function Details({ item, now, pending }: { item: ScheduleItem; now: number; pend
       ) : item.status === "confirmed" && ahead ? (
         <Countdown to={item.startsAt} variant="board" />
       ) : null}
-      <dl className="grid gap-4">
+      <dl className="grid gap-2.5 md:gap-4">
         <Fact term={t.item.when}>
           <span className="block font-bold">{formatDay(dayOf(item), locale)}</span>
           <TimeRange item={item} className="block" />
           <span className="block text-sm text-muted">{zoneName(item.timeZone, locale)}</span>
         </Fact>
         <Fact term={t.item.where}>
-          <span className="block font-bold">{pick(item.place.name, locale)}</span>
-          <span className="block text-sm text-muted">{pick(item.place.city, locale)}</span>
+          <span className="block font-bold">{textOf(item.place.name, locale)}</span>
+          <span className="block text-sm text-muted">{textOf(item.place.city, locale)}</span>
         </Fact>
         <Fact term={t.item.quantity}>{quantity(item)}</Fact>
         {neverConfirmed(item) ? null : (
@@ -113,7 +114,7 @@ function Details({ item, now, pending }: { item: ScheduleItem; now: number; pend
         {/* A basket of seats gets its reference when it becomes an order. */}
         {item.code ? (
           <Fact term={t.item.code}>
-            <bdi dir="ltr" className="font-bold tabular-nums select-all">
+            <bdi dir="ltr" className="font-bold tracking-wider text-green select-all">
               {item.code}
             </bdi>
           </Fact>
