@@ -42,6 +42,7 @@ describe('what the mock server refuses', () => {
     for (const typed of ['', '482', '0482', '04821', '0000', '010000', '1000004821', '4822', 'x4821']) {
       expect(phoneMatches(phone, typed), typed).toBe(false)
     }
+    for (const typed of ['0500004821', '٠٥٠ ٠٠٠ ٤٨٢١', '+966 50 000 4821']) expect(phoneMatches('+966500004821', typed), typed).toBe(true)
     expect(phoneMatches(null, '4821')).toBe(false)
   })
 })

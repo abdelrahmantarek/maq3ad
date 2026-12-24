@@ -146,12 +146,8 @@ export function PhoneField({
         labels={{ ...labels, search: t.phone.search, country: t.phone.country, countryHint: t.phone.countryHint }}
         aria-invalid={error ? true : undefined}
         aria-describedby={describe(id, hint, error)}
-        // Large text on a small phone leaves little room: the whole number matters more than the arrows.
-        rootClassName="@container"
-        countryClassName={`${box} rounded-l-lg border-r-0 ps-3 pe-2 @max-[15rem]:ps-2 @max-[15rem]:text-sm @max-[15rem]:[&>.mqc-chevron]:hidden ${
-          error ? 'border-bad' : 'border-line-strong/70'
-        }`}
-        className={`${box} rounded-r-lg border-line-strong/70 px-3 tabular @max-[15rem]:px-2 @max-[15rem]:text-sm`}
+        countryClassName={`${box} rounded-l-lg border-r-0 ps-3 pe-2 ${error ? 'border-bad' : 'border-line-strong/70'}`}
+        className={`${box} rounded-r-lg border-line-strong/70 px-3 tabular`}
       />
     </Frame>
   )

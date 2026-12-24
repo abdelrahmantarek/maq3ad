@@ -68,8 +68,8 @@ export function percentOf(part: number, whole: number): number {
 export function phoneMatches(phone: string | null | undefined, typed: string): boolean {
   if (!phone) return false
   const ending = latinDigits(typed).trim()
-  // Written locally, the server's search only completes the numbers of Egypt (010…).
-  const whole = /^(\+|0)/.test(ending) ? toE164(ending, 'EG') : null
+  // Written locally, the server's search completes the numbers of Saudi Arabia (05…) and Egypt (01…).
+  const whole = /^(\+|0)/.test(ending) ? toE164(ending, ending.startsWith('01') ? 'EG' : 'SA') : null
   if (whole) return phone === whole
   return /^\d{4}$/.test(ending) && phone.endsWith(ending)
 }
