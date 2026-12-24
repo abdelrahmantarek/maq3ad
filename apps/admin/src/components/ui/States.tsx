@@ -70,13 +70,14 @@ export function Note({ tone = 'info', icon, children }: { tone?: 'info' | 'warn'
   )
 }
 
+/** `bad` is for what was called off or switched off. It looks like a cancelled booking does, in lists and on the board. */
 export type Tone = 'good' | 'warn' | 'bad' | 'info' | 'plain' | 'accent'
 
 export function Badge({ tone = 'plain', icon, children }: { tone?: Tone; icon?: IconName; children: ReactNode }) {
   const tones: Record<Tone, string> = {
     good: 'bg-good-soft text-good',
     warn: 'bg-warn-soft text-warn',
-    bad: 'bg-bad-soft text-bad',
+    bad: 'bg-(--ended-bg) text-(--ended-ink) outline-1 -outline-offset-1 outline-dashed outline-(--ended-edge)',
     info: 'bg-info-soft text-info',
     accent: 'bg-accent-soft text-accent-text',
     plain: 'bg-raised text-ink-2',

@@ -41,3 +41,18 @@ test('the calendar shows the whole name of a facility', async ({ page, panel }) 
     expect(shown.some((text) => names.has(text))).toBe(true)
   }
 })
+
+test('a cancelled booking and a cancelled order look alike', async ({ page, panel, t }) => {
+  await panel.signIn('staff', '/bookings?status=cancelled')
+  const look = async (text: string) => {
+    const badge = page.getByRole('table').getByText(text, { exact: true }).first()
+    await expect(badge).toBeVisible()
+    return badge.evaluate((el) => {
+      const { color, backgroundColor } = getComputedStyle(el)
+      return { color, backgroundColor }
+    })
+  }
+  const booking = await look(t.bookings.statuses.cancelled)
+  await panel.go('/orders?status=cancelled')
+  expect(await look(t.orders.statuses.cancelled)).toEqual(booking)
+})
