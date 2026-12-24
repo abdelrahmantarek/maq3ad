@@ -28,7 +28,7 @@ public sealed class PitchPanelCalendarTests(TestApp app) : PitchTest(app), IClas
         var day = await staff.GetAsync($"calendar?from=2027-01-20&days=1&pitchId={pitch}");
 
         day.Expect(200);
-        Assert.Equal(("Africa/Cairo", "2027-01-20", 1L), (day.Text("timeZone"), day.Text("from"), day.Number("days")));
+        Assert.Equal(("Asia/Riyadh", "2027-01-20", 1L), (day.Text("timeZone"), day.Text("from"), day.Number("days")));
         var resource = day.At("resources").EnumerateArray().Single();
         Assert.Equal((pitch, 60), (resource.At("pitchId").GetGuid(), resource.At("slotMinutes").GetInt32()));
         Assert.Equal(("2027-01-20", "08:00", "24:00"), (resource.At("hours")[0].At("date").GetString(), resource.At("hours")[0].At("opens").GetString(), resource.At("hours")[0].At("closes").GetString()));

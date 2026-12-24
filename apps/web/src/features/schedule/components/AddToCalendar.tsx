@@ -71,7 +71,7 @@ export function CalendarChoices({ item }: { item: ScheduleItem }) {
   const google = googleCalendarUrl({
     title: pick(item.title, locale),
     location: `${pick(item.place.name, locale)}, ${pick(item.place.city, locale)}`,
-    description: `${pick(item.subtitle, locale)}\n${item.code}\n${t.demoNote}`,
+    description: `${pick(item.subtitle, locale)}\n${item.code}`,
     startsAt: item.startsAt,
     endsAt: item.endsAt,
   });

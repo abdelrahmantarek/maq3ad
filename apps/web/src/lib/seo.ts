@@ -25,11 +25,8 @@ export async function pageMetadata({
   index?: boolean;
 }): Promise<Metadata> {
   const { common } = await getDictionary(locale);
-  // The home page is the one people find in a search: its title says that this is a demo.
-  const shareTitle = title
-    ? `${title} | ${common.siteName}`
-    : `${common.siteName}: ${common.tagline} (${common.demo.badge})`;
-  const text = description ?? common.demo.strip;
+  const shareTitle = title ? `${title} | ${common.siteName}` : `${common.siteName}: ${common.tagline}`;
+  const text = description ?? common.description;
   return {
     title: title ?? { absolute: shareTitle },
     description: text,
@@ -47,8 +44,8 @@ export async function pageMetadata({
       title: shareTitle,
       description: text,
       url: localePath(locale, path),
-      locale: locale === "ar" ? "ar_EG" : "en_GB",
-      images: [{ url: `/og/${locale}.jpg`, width: 1200, height: 630, alt: common.tagline }],
+      locale: locale === "ar" ? "ar_SA" : "en_GB",
+      images: [{ url: `/og/${locale}.jpg`, width: 1200, height: 630, alt: `${common.siteName}, ${common.brandLine}` }],
     },
     twitter: { card: "summary_large_image" },
   };

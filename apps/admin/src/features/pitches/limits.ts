@@ -2,6 +2,7 @@ import type { Amenity, Sport, Surface } from './api/types'
 
 /** What the server accepts of the catalogue (docs/api-contract.md, "Pitches" of the panel). */
 export const AREA_NAME_LENGTH = 80
+export const CITY_LENGTH = 80
 export const NAME_LENGTH = 120
 export const ADDRESS_LENGTH = 200
 export const DESCRIPTION_LENGTH = 600

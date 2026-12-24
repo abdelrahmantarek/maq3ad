@@ -33,7 +33,7 @@ public sealed class PitchSeamTests(TestApp app) : PitchTest(app), IClassFixture<
 
         var item = items[confirmed.Id];
         Assert.Equal((confirmed.Code, "confirmed", 2, confirmed.Pricing.TotalMinor), (item.Code, item.Status, item.Quantity, item.TotalMinor));
-        Assert.Equal((Friday, Friday.AddHours(2), "Africa/Cairo"), (item.StartsAt, item.EndsAt, item.TimeZone));
+        Assert.Equal((Friday, Friday.AddHours(2), "Asia/Riyadh"), (item.StartsAt, item.EndsAt, item.TimeZone));
         Assert.Equal(("North Court", "الملعب الشمالي"), (item.Title.En, item.Title.Ar));
         Assert.EndsWith("Test Facility", item.Subtitle.En);
         Assert.Equal($"/bookings/pitches/{confirmed.Id}", item.Path);
@@ -125,7 +125,7 @@ public sealed class PitchSeamTests(TestApp app) : PitchTest(app), IClassFixture<
         Assert.Equal((booking.Code, "Left-handed goalkeeper", "Test Player", "+447700900111"),
             (row.At("code").GetString(), row.At("note").GetString(), row.At("contact.name").GetString(), row.At("contact.phone").GetString()));
         Assert.Equal(["held", "pendingPayment", "confirmed"], row.At("history").EnumerateArray().Select(step => step.At("to").GetString()));
-        Assert.Equal("2026-12", row.At("termsVersion").GetString());
+        Assert.Equal("2026-12-24", row.At("termsVersion").GetString());
     }
 
     [Fact]

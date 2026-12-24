@@ -459,11 +459,10 @@ export const mockPitches: PitchesApi = {
 
   calendarHref(booking, locale) {
     const { name, facility } = booking.pitch;
-    const demo = { ar: "حجز تجريبي، ليس موعدًا حقيقيًا", en: "Demo booking, not a real appointment" }[locale];
     const text = {
-      title: `${name[locale]} (${locale === "ar" ? "تجريبي" : "demo"})`,
+      title: name[locale],
       place: `${facility.name[locale]}, ${facility.address[locale]}`,
-      note: `${demo}. ${booking.code}`,
+      note: booking.code,
     };
     return `data:text/calendar;charset=utf-8,${encodeURIComponent(bookingToIcs(booking, text))}`;
   },

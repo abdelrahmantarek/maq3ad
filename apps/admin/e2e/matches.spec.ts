@@ -34,8 +34,8 @@ test('an admin makes a match, moves it, stops its sales and cancels it', async (
   await panel.button(t.matches.cancel.reasons[1], dialog).click()
   await panel.button(t.actions.save, dialog).click()
   await panel.toast(t.matches.form.saved)
-  // 21:30 in Cairo, whatever the clock of this computer says.
-  expect((await panel.read()).matches.find((m) => m.id === id)!.kickoff).toBe(Date.parse('2027-02-10T19:30:00Z'))
+  // 21:30 in Riyadh, whatever the clock of this computer says.
+  expect((await panel.read()).matches.find((m) => m.id === id)!.kickoff).toBe(Date.parse('2027-02-10T18:30:00Z'))
 
   await panel.button(t.matches.actions.pause).click()
   await panel.toast(t.matches.paused)

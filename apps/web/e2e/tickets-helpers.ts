@@ -92,14 +92,13 @@ export async function stadiumReady(page: Page): Promise<void> {
 }
 
 export const basketCount = (page: Page): Locator => picker(page, "[data-part=basketCount]");
-const digits = (n: number, lang: Lang) => (lang === "ar" ? "٠١٢٣٤٥٦٧٨٩"[n] : String(n));
 
 /** Lets the finder pick `seats` neighbours in the 3D stadium and keeps them. */
-export async function keepBestSeats(page: Page, lang: Lang, seats = 1): Promise<void> {
+export async function keepBestSeats(page: Page, seats = 1): Promise<void> {
   for (let i = 1; i < seats; i++) await picker(page, '[data-action=party][data-step="1"]').first().click();
   await picker(page, "[data-action=best-overall]").click();
   await picker(page, "[data-part=card] [data-action=toggle-seat]").click();
-  await expect(basketCount(page)).toHaveText(digits(seats, lang)!);
+  await expect(basketCount(page)).toHaveText(String(seats));
 }
 
 /**
@@ -204,9 +203,9 @@ export async function onCheckout(page: Page, lang: Lang): Promise<void> {
 }
 
 export const payButton = (page: Page, lang: Lang): Locator =>
-  main(page).getByRole("button", { name: like(texts[lang].common.pay.button) });
+  main(page).getByRole("button", { name: like(texts[lang].common.confirm.button) });
 export const declineButton = (page: Page, lang: Lang): Locator =>
-  main(page).getByRole("button", { name: texts[lang].common.pay.decline });
+  main(page).getByRole("button", { name: texts[lang].common.confirm.decline });
 
 export async function acceptTerms(page: Page): Promise<void> {
   await main(page).getByRole("checkbox").first().check();
@@ -228,7 +227,7 @@ export async function onBooking(page: Page): Promise<string> {
 /** Seats kept, terms accepted and paid: a confirmed booking. */
 export async function book(page: Page, lang: Lang, { slug = openMatch, seats = 1 } = {}): Promise<string> {
   await openStadium(page, lang, slug);
-  await keepBestSeats(page, lang, seats);
+  await keepBestSeats(page, seats);
   await goToCheckout(page, lang);
   await acceptTerms(page);
   await payButton(page, lang).click();

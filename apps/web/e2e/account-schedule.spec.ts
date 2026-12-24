@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { sampleBookings } from "../src/features/schedule/api/samples";
 import { expectNoSideScroll, guest, isPhone, memberOf, seed } from "./account-support";
 
 const dayAfter = (date: string, days: number) => {
@@ -12,7 +13,7 @@ test.describe("my bookings", () => {
     await seed(page, { user: guest, bookings: true });
     await page.goto("/ar/bookings");
     const main = page.locator("#main:visible");
-    await expect(main.getByRole("heading", { name: "بانتظار الدفع" })).toBeVisible();
+    await expect(main.getByRole("heading", { name: "بانتظار التأكيد" })).toBeVisible();
     await expect(main.getByRole("link", { name: "أكمل الحجز" })).toHaveCount(2);
     await expect(main.getByRole("link", { name: "أكمل الحجز" }).first()).toHaveAttribute("href", /^\/ar\/bookings\//);
 
@@ -31,6 +32,20 @@ test.describe("my bookings", () => {
     await expect(page).toHaveURL(/\?tab=past$/);
     await expect(main.getByText("مكتمل").or(main.getByText("انتهى")).first()).toBeVisible();
     await expect(main.getByText("ملغى").first()).toBeVisible();
+  });
+
+  test("a match that was called off is among the cancelled ones at once, and still told about", async ({ page }) => {
+    await seed(page, { user: guest, bookings: true });
+    await page.goto("/en/bookings");
+    const main = page.locator("#main:visible");
+    const calledOff = main.getByRole("article").filter({ hasText: "Match cancelled" });
+    await expect(calledOff).toHaveCount(1);
+
+    await main.getByRole("link", { name: "Past and cancelled" }).click();
+    await expect(page).toHaveURL(/\?tab=past$/);
+    await expect(calledOff).toHaveCount(1);
+    await expect(calledOff).toContainText("Cancelled");
+    await expect(main.getByText("6 of 6", { exact: true })).toBeVisible();
   });
 
   test("a member is not asked to make an account", async ({ page }) => {
@@ -117,7 +132,7 @@ test.describe("my calendar", () => {
     await main.locator("[data-day] a").first().click();
     const dialog = page.getByRole("dialog");
     await expect(dialog.getByRole("link", { name: "Open booking" })).toHaveAttribute("href", /^\/en\/bookings\//);
-    await expect(dialog.getByText("Cairo time")).toBeVisible();
+    await expect(dialog.getByText("Riyadh time")).toBeVisible();
     await expect(page).toHaveURL(/item=(match|pitch):/);
     const shared = page.url();
     await page.goBack();
@@ -148,7 +163,7 @@ test.describe("slots of the site's frame", () => {
     await seed(page, { user: guest, bookings: true });
     await page.goto("/en/calendar");
     const bar = page.getByRole("complementary", { name: "Unfinished bookings" });
-    await expect(bar).toContainText("2 unpaid bookings");
+    await expect(bar).toContainText("2 bookings to confirm");
     // It never covers the page's title.
     const [barBox, titleBox] = [await bar.boundingBox(), await page.getByRole("heading", { level: 1 }).boundingBox()];
     expect((barBox?.y ?? 0) + (barBox?.height ?? 0)).toBeLessThanOrEqual(titleBox?.y ?? 0);
@@ -157,12 +172,28 @@ test.describe("slots of the site's frame", () => {
     await expect(bar).toHaveCount(0);
   });
 
+  test("finishing a pitch opens the step that finishes it, from wherever it is offered", async ({ page }) => {
+    const held = sampleBookings(Date.now()).pitchBookings.filter((booking) => booking.status === "held");
+    await seed(page, { user: guest, bookings: { pitchBookings: held } });
+    const finish = [
+      ["/en/pitches", page.getByRole("complementary", { name: "Unfinished bookings" }).getByRole("link", { name: "Complete" })],
+      ["/en/bookings", page.locator("#main:visible").getByRole("link", { name: "Complete booking" })],
+      [`/en/calendar?view=list&item=pitch:${held[0]!.id}`, page.getByRole("dialog").getByRole("link", { name: "Complete booking" })],
+    ] as const;
+    for (const [path, link] of finish) {
+      await page.goto(path);
+      await link.click();
+      await expect(page).toHaveURL(new RegExp(`/en/checkout/pitch/${held[0]!.id}$`));
+      await expect(page.locator("#main:visible input[name=terms]")).toBeVisible();
+    }
+  });
+
   test("the bar stays away from a checkout, which has a clock of its own", async ({ page }) => {
     await seed(page, { user: guest, bookings: true });
     const bar = page.locator("[data-pending-bar]");
     for (const path of ["tickets/oasis-falcons-marsa-stars", "pitch/not-a-booking"]) {
       await page.goto("/en/login");
-      await expect(bar).toContainText("2 unpaid bookings");
+      await expect(bar).toContainText("2 bookings to confirm");
       await page.goto(`/en/checkout/${path}`);
       await expect(page.locator("button[aria-controls=account-menu]")).toBeVisible();
       await page.waitForTimeout(800);
@@ -174,14 +205,14 @@ test.describe("slots of the site's frame", () => {
     await seed(page, { user: guest, bookings: true });
     await page.goto("/en/login");
     const bar = page.locator("[data-pending-bar]");
-    await expect(bar).toContainText("2 unpaid bookings");
+    await expect(bar).toContainText("2 bookings to confirm");
     expect(await page.evaluate(() => sessionStorage.getItem("mq:pending-until"))).toMatch(/^\d+$/);
 
     const button = page.locator("#main").getByRole("button", { name: "Sign in" });
     await page.reload();
     await expect(bar).toBeAttached();
     const before = await button.boundingBox();
-    await expect(bar).toContainText("2 unpaid bookings");
+    await expect(bar).toContainText("2 bookings to confirm");
     expect(await button.boundingBox()).toEqual(before);
   });
 
@@ -194,7 +225,9 @@ test.describe("slots of the site's frame", () => {
     await expect(page.locator("#home-next-up")).toHaveCount(0);
     expect(await page.evaluate(() => localStorage.getItem("mq-mock:user"))).toBe("null");
     await page.locator("button[aria-controls=account-menu]").click();
-    await expect(page.locator("#account-menu").getByRole("link")).toHaveText(["دخول", "إنشاء حساب"]);
+    // On a phone the menu also holds the other language.
+    const ways = page.locator("#account-menu").getByRole("link").filter({ hasNotText: "English" });
+    await expect(ways).toHaveText(["دخول", "إنشاء حساب"]);
     await page.keyboard.press("Escape");
     await expect(page.locator("#account-menu")).toHaveCount(0);
   });

@@ -33,7 +33,7 @@ public sealed class AuditTests(TestApp app) : IClassFixture<TestApp>
         (await admin.GetAsync($"customers/{customer.UserId}")).Expect(200);
         (await admin.PostAsync($"customers/{customer.UserId}/reveal")).Expect(200);
         (await admin.PostAsync("staff", new { name = "Someone", email = $"{Guid.NewGuid():N}@maq3ad.test", role = "staff" })).Expect(201);
-        var today = ZonedTime.LocalDate(app.Now, ZonedTime.Zone("Africa/Cairo"));
+        var today = ZonedTime.LocalDate(app.Now, ZonedTime.Zone("Asia/Riyadh"));
 
         Assert.Equal(3, await CountAsync(""));
         Assert.Equal(2, await CountAsync("&action=customer"));

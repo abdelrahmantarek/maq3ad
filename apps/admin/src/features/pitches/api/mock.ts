@@ -94,8 +94,8 @@ export const mock: PitchesApi = {
   createArea: ({ requestId, ...input }) =>
     mockCall('admin', (db, actor) =>
       once(db, requestId, input, () => {
-        check(...missing('name', input.name))
-        const area = db.areas.put({ id: newRequestId(), slug: slugOf(input.name, 'area', db.areas.all()), name: input.name })
+        check(...missing('name', input.name), ...missing('city', input.city))
+        const area = db.areas.put({ ...input, id: newRequestId(), slug: slugOf(input.name, 'area', db.areas.all()) })
         note(db, actor, 'area.create', area)
         return area
       }),
@@ -103,7 +103,7 @@ export const mock: PitchesApi = {
 
   updateArea: (id, changes) =>
     mockCall('admin', (db, actor) => {
-      check(...missing('name', changes.name))
+      check(...missing('name', changes.name), ...missing('city', changes.city))
       const area = db.areas.put({ ...found(db.areas.get(id)), ...changes })
       for (const facility of db.facilities.all()) if (facility.area.id === id) moveInto(db, { ...facility, area })
       note(db, actor, 'area.update', area, noteOf(area, changes))

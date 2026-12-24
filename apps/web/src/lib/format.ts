@@ -40,8 +40,17 @@ export function formatMoney(minor: number, currency: string, locale: Locale): st
   return locale === "ar" ? text.replace(/(\p{L}\.\p{L})\./u, "$1") : text;
 }
 
-export function formatNumber(value: number, locale: Locale): string {
-  return cached(`number:${locale}`, () => new Intl.NumberFormat(formatLocale[locale])).format(value);
+/** `places` fills up with zeros, for the two figures of a scoreboard: 02. */
+export function formatNumber(value: number, locale: Locale, places = 1): string {
+  return cached(
+    `number:${locale}:${places}`,
+    () => new Intl.NumberFormat(formatLocale[locale], { minimumIntegerDigits: places }),
+  ).format(value);
+}
+
+/** Text from the server, such as "الجولة ٣", with its number written like the ones the site formats. */
+export function siteDigits(text: string): string {
+  return text.replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 0x660));
 }
 
 export type DateStyle =

@@ -71,6 +71,16 @@ export const mockSchedule: ScheduleApi = {
     return { items, serverTime: serverTime(now) };
   },
 
+  async confirmedAt({ kind, id }) {
+    await mockDelay();
+    requireUser();
+    const { ticketOrders, pitchBookings } = sessionBookings();
+    const rows = (kind === "match" ? ticketOrders : pitchBookings) as (TicketOrder | PitchBooking)[];
+    const row = rows.find((booking) => booking.id === id);
+    if (!row) throw problem(404, "not_found", "الحجز غير موجود.", "Booking not found.");
+    return row.confirmedAt;
+  },
+
   fileHref: () => null,
 
   async file(locale, ref) {
@@ -81,12 +91,11 @@ export const mockSchedule: ScheduleApi = {
       ref ? item.kind === ref.kind && item.id === ref.id : item.status === "confirmed",
     );
     if (ref && items.length === 0) throw problem(404, "not_found", "الحجز غير موجود.", "Booking not found.");
-    const note = locale === "en" ? "Demo booking: nothing was sold or charged." : "حجز تجريبي: لم يُبع أو يُخصم أي شيء.";
     const entries = items.map((item) => ({
       uid: uidOf(item),
       title: item.title[locale],
       location: `${item.place.name[locale]}, ${item.place.city[locale]}`,
-      description: `${item.subtitle[locale]}\n${item.code}\n${note}`,
+      description: `${item.subtitle[locale]}\n${item.code}`,
       startsAt: item.startsAt,
       endsAt: item.endsAt,
     }));

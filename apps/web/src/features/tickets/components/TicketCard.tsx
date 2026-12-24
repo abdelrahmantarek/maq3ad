@@ -56,17 +56,15 @@ export function TicketCard({ ticket }: { ticket: Ticket }) {
         <div className="grid content-center justify-items-center gap-2.5 border-t border-dashed border-line bg-surface-2 p-5 sm:w-56 sm:border-s sm:border-t-0">
           <button
             type="button"
-            className="rounded-control"
+            className="rounded-control press"
             aria-label={fill(t.enlarge, { seat: name })}
             onClick={() => setOpen(true)}
           >
             <TicketCode ticket={ticket} className="size-36" />
           </button>
-          <p className="text-center text-xs font-bold text-warn">{t.demoTicket}</p>
           <Dialog open={open} onClose={() => setOpen(false)} title={name} size="sm">
             <div className="grid justify-items-center gap-3 pb-2 text-center">
               <TicketCode ticket={ticket} className="size-[min(18rem,70vw)]" />
-              <p className="text-sm font-bold text-warn">{t.demoTicket}</p>
               <bdi dir="ltr" className="font-bold tracking-wide">
                 {ticket.code}
               </bdi>
@@ -113,7 +111,7 @@ function TicketCode({ ticket, className }: { ticket: Ticket; className: string }
           width={288}
           height={288}
           unoptimized
-          className="size-full"
+          className="arrive size-full"
           onError={() => setFailed(true)}
         />
       ) : (

@@ -54,6 +54,7 @@ const matches = {
     finished: "انتهت المباراة",
     cancelled: "أُلغيت المباراة",
   },
+  card: { choose: "اختر مقعدك", details: "التفاصيل" },
   opensOn: "يُفتح الحجز {date}",
 
   seatsLeft: {
@@ -66,7 +67,7 @@ const matches = {
   },
 
   placeOf: "{stadium}، {city}",
-  summary: "{match}، {date}، {place}. {round}. عرض تجريبي بفرق خيالية: اختر مقعدك وشاهد المنظر منه قبل الحجز.",
+  summary: "{match}، {date}، {place}. {round}. اختر مقعدك وشاهد المنظر منه قبل الحجز.",
 
   detail: {
     kickoffIn: "الوقت المتبقي على صافرة البداية",
@@ -109,7 +110,9 @@ const matches = {
 
   home: {
     title: "المباراة القادمة",
-    more: "المباريات التالية",
+    show: "عرض الكل",
+    more: "مباريات قادمة",
+    book: "احجز الآن",
     all: "كل المباريات",
     details: "تفاصيل المباراة",
   },

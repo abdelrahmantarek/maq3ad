@@ -8,7 +8,9 @@ export type ToastInput = {
   /** Milliseconds; 0 keeps it until dismissed. */
   duration?: number;
 };
-export type Toast = ToastInput & { id: number };
+
+/** `leaving`: dismissed, and on its way out. */
+export type Toast = ToastInput & { id: number; leaving?: boolean };
 
 const limit = 3;
 let toasts: readonly Toast[] = [];
@@ -27,7 +29,12 @@ export function toast(input: ToastInput): number {
   return id;
 }
 
+/** Takes a toast off the screen: it fades, and the one who draws it calls `removeToast` then. */
 export function dismissToast(id: number): void {
+  set(toasts.map((item) => (item.id === id ? { ...item, leaving: true } : item)));
+}
+
+export function removeToast(id: number): void {
   set(toasts.filter((item) => item.id !== id));
 }
 

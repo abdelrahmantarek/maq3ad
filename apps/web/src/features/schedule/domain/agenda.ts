@@ -73,6 +73,26 @@ export function summarize(items: readonly ScheduleItem[]): DaySummary {
   };
 }
 
+/** Cancelled by staff, or with its match: its owner has to hear about it. */
+export function calledOff(item: Pick<ScheduleItem, "status" | "notice">): boolean {
+  return item.status === "cancelled" && (item.notice === "cancelledByStaff" || item.notice === "matchCancelled");
+}
+
+/**
+ * The past and cancelled bookings, latest first, with those staff called off among them. The
+ * server leaves these out of the past until their time is over, because it counts them as
+ * upcoming with a notice; `around` is where they come from.
+ */
+export function withCalledOff(
+  past: readonly ScheduleItem[],
+  around: readonly ScheduleItem[],
+  nowMs: number,
+): ScheduleItem[] {
+  const listed = new Set(past.map((item) => item.id));
+  const added = around.filter((item) => calledOff(item) && Date.parse(item.endsAt) > nowMs && !listed.has(item.id));
+  return added.length === 0 ? [...past] : [...past, ...added].sort((a, b) => byStart(b, a));
+}
+
 /** Items staff moved or cancelled that have not taken place yet: shown first, always. */
 export function needingAttention(items: readonly ScheduleItem[], nowMs: number): ScheduleItem[] {
   return items.filter((item) => item.notice !== null && Date.parse(item.endsAt) > nowMs).sort(byStart);

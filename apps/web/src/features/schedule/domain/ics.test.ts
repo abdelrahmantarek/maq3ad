@@ -4,7 +4,7 @@ import { googleCalendarUrl, icsFile, webcalUrl } from "./ics";
 const entry = {
   uid: "match-1@maq3ad.example",
   title: "صقور الواحة × نجوم المرسى",
-  location: "ملعب الواحة الكبير, مدينة الواحة",
+  location: "ملعب الواحة الكبير, الرياض",
   description: "كأس النخلة الفضية · نصف النهائي; تجريبي\nMQ-SMPL-AAA2",
   startsAt: "2026-12-26T18:00:00Z",
   endsAt: "2026-12-26T20:00:00Z",
@@ -23,7 +23,7 @@ describe("calendar files", () => {
     const lines = file.split("\r\n");
     for (const line of lines) expect(new TextEncoder().encode(line).length).toBeLessThanOrEqual(75);
     const unfolded = file.replace(/\r\n /g, "");
-    expect(unfolded).toContain("LOCATION:ملعب الواحة الكبير\\, مدينة الواحة");
+    expect(unfolded).toContain("LOCATION:ملعب الواحة الكبير\\, الرياض");
     expect(unfolded).toContain("نصف النهائي\\; تجريبي\\nMQ-SMPL-AAA2");
   });
 

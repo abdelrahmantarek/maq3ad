@@ -5,7 +5,7 @@
  */
 
 /** Every fictional place of the site is in this zone; items still carry their own. */
-export const PLACE_TIME_ZONE = "Africa/Cairo";
+export const PLACE_TIME_ZONE = "Asia/Riyadh";
 
 /** Saturday, as `Date.getUTCDay()` counts. */
 const FIRST_WEEKDAY = 6;

@@ -1,7 +1,7 @@
 import { encodeSeats } from "@maq3ad/seatmap/core";
 import { localDateOf } from "@/lib/format";
 import { isoOf } from "../domain/zoned";
-import { fixtures, stadium, teams } from "./mock-catalogue";
+import { fixtures, teams } from "./mock-catalogue";
 import {
   arrive,
   competitions,
@@ -17,7 +17,6 @@ import {
   storedHold,
   summaryOf,
   writeHold,
-  fail,
 } from "./mock-world";
 import type { MatchesApi } from "./types";
 
@@ -59,8 +58,7 @@ export const mockMatches: MatchesApi = {
 
   async getLayout(stadiumSlug, version) {
     await arrive("getLayout");
-    if (stadiumSlug !== stadium.slug) fail(404, "not_found");
-    return layoutBy(version);
+    return layoutBy(stadiumSlug, version);
   },
 
   async getSeats(matchId, etag, signal) {

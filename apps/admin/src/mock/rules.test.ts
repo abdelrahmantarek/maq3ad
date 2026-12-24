@@ -3,7 +3,7 @@ import type { OpeningHours } from '../features/pitches/api/types'
 import { toInstant } from '../lib/time'
 import { maskEmail, maskPhone, percentOf, phoneMatches, priceOf, startProblem } from './rules'
 
-const zone = 'Africa/Cairo'
+const zone = 'Asia/Riyadh'
 const hours: OpeningHours[] = Array.from({ length: 7 }, (_, weekday) => ({ weekday, opens: '16:00', closes: '02:00' }))
 const at = (date: string, hour: number, minute = 0) => toInstant(date, hour * 60 + minute, zone)
 const now = at('2026-12-23', 12)

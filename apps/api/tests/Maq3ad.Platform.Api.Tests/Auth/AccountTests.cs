@@ -11,7 +11,7 @@ namespace Maq3ad.Platform.Api.Tests.Auth;
 
 public sealed partial class AccountTests(TestApp app) : IClassFixture<TestApp>
 {
-    private const string Terms = "2026-12";
+    private const string Terms = "2026-12-24";
 
     [Fact]
     public async Task A_guest_becomes_a_member_in_place()
@@ -324,7 +324,7 @@ public sealed partial class AccountTests(TestApp app) : IClassFixture<TestApp>
 
         (await RegisterAsync(browser, "real.person@gmail.test.com", name: "Realname")).ExpectProblem(422, "demo_email_only");
         var member = (await RegisterAsync(browser, "sample@example.com", name: "Realname", phone: "+201001234567")).Read<UserResponse>().User;
-        Assert.StartsWith("Sample ", member.Name);
+        Assert.Contains(member.Name, new[] { "Guest", "Visitor", "Fan", "Player" });
         var changed = (await browser.PatchAsync("me", new { name = "Realname", phone = "+201001234567" })).Read<UserResponse>().User;
         Assert.StartsWith("+447700900", changed.Phone);
 

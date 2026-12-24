@@ -64,6 +64,8 @@ export interface ScheduleApi {
   list(query: ScheduleQuery, signal?: AbortSignal): Promise<SchedulePage>;
   next(signal?: AbortSignal): Promise<NextItem>;
   pending(signal?: AbortSignal): Promise<PendingItems>;
+  /** When the booking behind an item was confirmed; null when it never was. */
+  confirmedAt(ref: ItemRef): Promise<string | null>;
   /** Address of the .ics file of one item, or of everything upcoming, in the site's language. Null in mock mode. */
   fileHref(locale: Locale, ref?: ItemRef): string | null;
   /** The same file as a blob, for when there is no address to link to. */

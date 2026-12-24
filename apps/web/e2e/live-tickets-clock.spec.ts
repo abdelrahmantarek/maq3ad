@@ -1,7 +1,6 @@
 import { test, type Page } from "@playwright/test";
 import {
   basketCount,
-  declineButton,
   expect,
   goToCheckout,
   like,
@@ -14,6 +13,7 @@ import {
   stadiumReady,
   texts,
 } from "./tickets-helpers";
+import { refuseNext } from "./refusal";
 import {
   advanceClock,
   fillCheckout,
@@ -48,7 +48,7 @@ test.describe("deadlines", () => {
   test("kept seats go back by themselves, and nothing extends the time", async ({ page }, info) => {
     const match = await matchOnSale(page, place(info.project.name));
     await openStadium(page, "en", match.slug);
-    await keepSeats(page, "en");
+    await keepSeats(page);
     const first = (await holdOf(page, match.id))!;
     await picker(page, "[data-part=backBtn]").click();
     await page.reload();
@@ -68,7 +68,7 @@ test.describe("deadlines", () => {
   test("the time to complete the booking, then the time to pay, run out on screen", async ({ page }, info) => {
     const match = await matchOnSale(page, place(info.project.name));
     await openStadium(page, "en", match.slug);
-    await keepSeats(page, "en");
+    await keepSeats(page);
     await goToCheckout(page, "en");
     await advanceClock(page, 585);
     await page.reload();
@@ -78,11 +78,12 @@ test.describe("deadlines", () => {
     await main(page).getByRole("link", { name: tickets.checkout.chooseAgain }).click();
     await stadiumReady(page);
 
-    await keepSeats(page, "en");
+    await keepSeats(page);
     await goToCheckout(page, "en");
     await fillCheckout(page, "en");
-    await declineButton(page, "en").click();
-    await expect(main(page).getByText(common.pay.declinedTitle)).toBeVisible();
+    await refuseNext(page);
+    await payButton(page, "en").click();
+    await expect(main(page).getByText(common.confirm.declinedTitle)).toBeVisible();
     await main(page).getByRole("link", { name: tickets.checkout.orderDetails }).click();
     const id = await onBooking(page);
     await advanceClock(page, 285);
@@ -103,7 +104,7 @@ test.describe("a match that staff change", () => {
     const match = await staff.createMatch(20);
     try {
       await openStadium(page, "en", match.slug);
-      await keepSeats(page, "en", 2);
+      await keepSeats(page, 2);
       await goToCheckout(page, "en");
       await fillCheckout(page, "en");
       await payButton(page, "en").click();
@@ -127,7 +128,7 @@ test.describe("a match that staff change", () => {
       await staff.callOff(match, "Storm warning");
       await page.reload();
       await expect(main(page).getByText(tickets.order.change.cancelledMatch, { exact: true })).toBeVisible();
-      await expect(main(page).getByText(tickets.order.cancelledTitle)).toBeVisible();
+      await expect(main(page).getByText(like(tickets.order.refunded))).toBeVisible();
       await expect(main(page).getByRole("article").getByRole("img")).toHaveCount(0);
     } finally {
       await staff.callOff(match, "End of a test").catch(() => {});

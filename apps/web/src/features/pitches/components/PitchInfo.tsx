@@ -86,7 +86,7 @@ export function PitchInfo({ pitch, locale, t }: { pitch: PitchDetail; locale: Lo
           </dl>
           {samePrice ? null : (
             <ul className="grid gap-1 text-muted">
-              {describePeak(pitch.peakRules).map((period, index) => (
+              {describePeak(pitch.peakRules, pitch.openingHours).map((period, index) => (
                 <li key={index}>{peakText(period)}</li>
               ))}
             </ul>

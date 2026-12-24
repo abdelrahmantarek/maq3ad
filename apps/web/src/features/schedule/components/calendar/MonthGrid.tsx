@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, type KeyboardEvent } from "react";
+import { settle } from "@/components/motion/play";
+import { useTurn } from "@/components/motion/use-motion";
 import { AlertIcon } from "@/components/ui/icons";
 import { pick } from "@/i18n";
 import { cx } from "@/lib/cx";
@@ -9,7 +11,7 @@ import { useLocale, useMessages } from "@/lib/messages";
 import { fill, plural } from "@/lib/text";
 import type { ScheduleItem } from "../../api";
 import { phaseOf, summarize } from "../../domain/agenda";
-import { addDays, addMonths, monthGrid, weekDates, type MonthCell } from "../../domain/dates";
+import { addDays, addMonths, monthGrid, monthOf, weekDates, type MonthCell } from "../../domain/dates";
 import { dayHeading, monthTitle, startTime, weekdayNames } from "../../domain/labels";
 import type { Calendar } from "./use-calendar";
 
@@ -61,6 +63,8 @@ export function MonthGrid({
     grid.current?.querySelector<HTMLButtonElement>(`[data-date="${calendar.date}"]`)?.focus();
   }, [calendar.date]);
 
+  const page = useTurn<HTMLDivElement>(monthOf(calendar.date));
+
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     const rtl = getComputedStyle(event.currentTarget).direction === "rtl";
@@ -92,13 +96,15 @@ export function MonthGrid({
           </span>
         ))}
       </div>
-      {monthGrid(calendar.date).map((week) => (
-        <div key={week[0]?.date} role="row" className="grid grid-cols-7 not-last:border-b not-last:border-line-soft">
-          {week.map((cell) => (
-            <DayCell key={cell.date} cell={cell} items={byDay.get(cell.date) ?? []} calendar={calendar} now={now} />
-          ))}
-        </div>
-      ))}
+      <div ref={page} role="rowgroup">
+        {monthGrid(calendar.date).map((week) => (
+          <div key={week[0]?.date} role="row" className="grid grid-cols-7 not-last:border-b not-last:border-line-soft">
+            {week.map((cell) => (
+              <DayCell key={cell.date} cell={cell} items={byDay.get(cell.date) ?? []} calendar={calendar} now={now} />
+            ))}
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
@@ -144,9 +150,12 @@ function DayCell({
         tabIndex={selected ? 0 : -1}
         aria-label={label}
         aria-current={isToday ? "date" : undefined}
-        onClick={() => calendar.goTo(cell.date)}
+        onClick={(event) => {
+          settle(event.currentTarget.firstElementChild);
+          calendar.goTo(cell.date);
+        }}
         className={cx(
-          "absolute inset-0 flex flex-col items-center gap-1 pt-1.5 -outline-offset-2 transition-colors md:items-start md:p-1.5",
+          "absolute inset-0 flex flex-col items-center gap-1 pt-1.5 -outline-offset-2 press md:items-start md:p-1.5",
           selected ? "bg-accent-soft" : "hover:bg-surface-2",
         )}
       >
@@ -160,9 +169,9 @@ function DayCell({
           {formatNumber(Number(cell.date.slice(8)), locale)}
         </span>
         <span aria-hidden="true" className="flex items-center gap-1 md:hidden">
-          {summary.matches > 0 ? <span className="size-1.5 rounded-full bg-accent-hover" /> : null}
-          {summary.pitches > 0 ? <span className="size-1.5 rounded-full bg-pitch-text" /> : null}
-          {summary.attention ? <span className="size-1.5 rounded-full bg-warn" /> : null}
+          {summary.matches > 0 ? <span className="arrive size-1.5 rounded-full bg-accent-hover" /> : null}
+          {summary.pitches > 0 ? <span className="arrive size-1.5 rounded-full bg-pitch-text" /> : null}
+          {summary.attention ? <span className="arrive size-1.5 rounded-full bg-warn" /> : null}
           {summary.total > 1 ? (
             <span className="text-xs leading-none font-bold text-muted">{formatNumber(summary.total, locale)}</span>
           ) : null}
@@ -170,7 +179,7 @@ function DayCell({
       </button>
       {items.length > 0 ? (
         // A shortcut for the mouse: keyboard and screen readers have the same items in the day's list.
-        <div aria-hidden="true" className="pointer-events-none relative hidden gap-1 px-1.5 pt-10 pb-1.5 md:grid">
+        <div aria-hidden="true" className="arrive pointer-events-none relative hidden gap-1 px-1.5 pt-10 pb-1.5 md:grid">
           {shown.map((item) => (
             <Preview key={item.id} item={item} calendar={calendar} now={now} />
           ))}
@@ -193,7 +202,7 @@ function Preview({ item, calendar, now }: { item: ScheduleItem; calendar: Calend
       tabIndex={-1}
       onClick={(event) => calendar.open(event, item)}
       className={cx(
-        "pointer-events-auto grid min-w-0 rounded-xs border px-1.5 py-0.5 text-xs transition-colors hover:border-current",
+        "pointer-events-auto grid min-w-0 rounded-xs border px-1.5 py-0.5 text-xs press hover:border-current",
         phase === "void"
           ? "border-transparent text-subtle line-through"
           : pending

@@ -7,9 +7,9 @@ import {
   competitions,
   datesOf,
   fixtures,
-  layoutKey,
   policy,
-  stadium,
+  stadiums,
+  timeZone,
   type Fixture,
 } from "./mock-catalogue";
 import type { MatchCategory, MatchDetail, MatchSummary, SalesStatus, StadiumLayout } from "./types";
@@ -84,7 +84,7 @@ export function requireUser(): void {
 // ------------------------------------------------------------------- matches
 
 function anchor(): string {
-  const today = localDateOf(isoOf(Date.now()), stadium.timeZone);
+  const today = localDateOf(isoOf(Date.now()), timeZone);
   // Prerendering has no visitor to remember a day for.
   if (typeof window === "undefined") return today;
   const known = mockRead<string>(keys.anchor, "");
@@ -151,7 +151,7 @@ export function summaryOf(layout: StadiumLayout, item: Fixture): MatchSummary {
     round: item.round,
     home: item.home,
     away: item.away,
-    stadium,
+    stadium: item.stadium,
     kickoffAt,
     salesStatus,
     salesOpenAt,
@@ -166,7 +166,7 @@ export function detailOf(layout: StadiumLayout, item: Fixture): MatchDetail {
   return {
     ...summaryOf(layout, item),
     categories: categoriesOf(layout, item),
-    layoutKey,
+    layoutKey: item.stadium.slug,
     layoutVersion: layout.version,
     seatCount: layout.seatCount,
     policy,
@@ -179,30 +179,46 @@ export { competitions };
 
 // --------------------------------------------------------------------- seats
 
-let first: Promise<StadiumLayout> | null = null;
+const shipped = new Map<string, Promise<StadiumLayout>>();
 let next: Promise<StadiumLayout> | null = null;
 
-/** The same file the server is seeded from. */
-const firstLayout = () =>
-  (first ??= import("@maq3ad/seatmap/layouts/grand-oasis.json").then((m) => m.default as unknown as StadiumLayout));
+/** The same files the server is seeded from. */
+const files: Record<string, () => Promise<{ default: unknown }>> = {
+  "grand-oasis": () => import("@maq3ad/seatmap/layouts/grand-oasis.json"),
+  "blue-coral": () => import("@maq3ad/seatmap/layouts/blue-coral.json"),
+  "white-sail": () => import("@maq3ad/seatmap/layouts/white-sail.json"),
+};
 
-/** What staff would have saved over it. */
+function firstLayout(stadiumSlug: string): Promise<StadiumLayout> {
+  const known = shipped.get(stadiumSlug);
+  if (known) return known;
+  const file = files[stadiumSlug] ?? fail(404, "not_found");
+  const layout = file().then((m) => m.default as StadiumLayout);
+  shipped.set(stadiumSlug, layout);
+  return layout;
+}
+
+/** What staff would have saved over the one of the first stadium. */
 const nextLayout = () =>
   (next ??= import("@maq3ad/seatmap/design").then(({ defaultDesign, draftLayout, planStadium, suggestUse }) => {
     const { shape, blocks } = planStadium({ ...defaultDesign("rectangle"), corners: "open" });
     const use = suggestUse(shape, categoryNames.length);
     return draftLayout(
-      layoutKey,
+      stadiums.oasis.slug,
       shape,
       blocks.map((block) => ({ ...block, ...(use.get(block.label) ?? { category: 0 }) })),
     );
   }));
 
 /** The layout a match is sold with. */
-export const loadLayout = (item: Fixture): Promise<StadiumLayout> => (item.rebuilt ? nextLayout() : firstLayout());
+export const loadLayout = (item: Fixture): Promise<StadiumLayout> =>
+  item.rebuilt ? nextLayout() : firstLayout(item.stadium.slug);
 
-export async function layoutBy(version: string): Promise<StadiumLayout> {
-  const layouts = await Promise.all([firstLayout(), nextLayout()]);
+export async function layoutBy(stadiumSlug: string, version: string): Promise<StadiumLayout> {
+  const layouts = await Promise.all([
+    firstLayout(stadiumSlug),
+    ...(stadiumSlug === stadiums.oasis.slug ? [nextLayout()] : []),
+  ]);
   return layouts.find((layout) => layout.version === version) ?? fail(404, "not_found");
 }
 

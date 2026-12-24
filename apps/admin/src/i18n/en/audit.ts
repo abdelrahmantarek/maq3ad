@@ -27,7 +27,7 @@ export const audit: typeof ar = {
     'pitchBlock.create': 'Blocked time',
     'pitchBlock.delete': 'Removed a block',
     'area.create': 'Added an area',
-    'area.update': 'Renamed an area',
+    'area.update': 'Changed an area',
     'facility.create': 'Added a facility',
     'facility.update': 'Edited a facility',
     'pitch.create': 'Added a pitch',

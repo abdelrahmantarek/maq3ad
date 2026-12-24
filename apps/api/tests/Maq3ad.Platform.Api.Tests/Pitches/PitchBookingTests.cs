@@ -30,7 +30,7 @@ public sealed class PitchBookingTests(TestApp app) : PitchTest(app), IClassFixtu
         var pending = await CheckoutAsync(guest, held.Id, note: "Two teams of four");
         Assert.Equal("pendingPayment", pending.Status);
         Assert.Equal(new Contact("Test Player", "+447700900111"), pending.Contact);
-        Assert.Equal((8, "Two teams of four", "2026-12"), (pending.Players, pending.Note, pending.TermsVersion));
+        Assert.Equal((8, "Two teams of four", "2026-12-24"), (pending.Players, pending.Note, pending.TermsVersion));
         Assert.Null(pending.HoldExpiresAt);
         Assert.InRange(pending.PaymentDueAt!.Value - pending.ServerTime, TimeSpan.FromMinutes(4.9), TimeSpan.FromMinutes(5));
         Assert.Equal(("demo", "pending", 78_750L), (pending.Payment!.Provider, pending.Payment.Status, pending.Payment.AmountMinor));
@@ -202,7 +202,7 @@ public sealed class PitchBookingTests(TestApp app) : PitchTest(app), IClassFixtu
         empty.ExpectInvalid("contact.phone", "invalid_phone");
         var wrong = await guest.PostAsync(path, new
         {
-            contact = new { name = " ", phone = "12" }, players = 0, acceptance = new { terms = true, termsVersion = "2026-12" }, requestId = Id(),
+            contact = new { name = " ", phone = "12" }, players = 0, acceptance = new { terms = true, termsVersion = "2026-12-24" }, requestId = Id(),
         });
         wrong.ExpectInvalid("contact.name", "required");
         wrong.ExpectInvalid("contact.phone", "invalid_phone");
@@ -221,8 +221,8 @@ public sealed class PitchBookingTests(TestApp app) : PitchTest(app), IClassFixtu
         var path = $"pitch-bookings/{held.Id}/checkout";
 
         (await guest.PostAsync(path, Body(null))).ExpectInvalid("acceptance", "required");
-        (await guest.PostAsync(path, Body(new { terms = false, termsVersion = "2026-12" }))).ExpectInvalid("acceptance.terms");
-        Assert.Equal("2026-12", (await guest.PostAsync(path, Body(new { terms = true, termsVersion = "2025-01" }))).Text("params.current"));
+        (await guest.PostAsync(path, Body(new { terms = false, termsVersion = "2026-12-24" }))).ExpectInvalid("acceptance.terms");
+        Assert.Equal("2026-12-24", (await guest.PostAsync(path, Body(new { terms = true, termsVersion = "2025-01" }))).Text("params.current"));
 
         var untouched = await ReadAsync(guest, held.Id);
         Assert.Equal(("held", null), (untouched.Status, untouched.Contact));

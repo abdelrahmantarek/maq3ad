@@ -3,7 +3,9 @@
 import { useEffect, useState } from "react";
 import { BookingStatusPill } from "@/components/booking/booking-status";
 import { HoldTimer } from "@/components/booking/hold-timer";
+import { useJustPaid } from "@/components/booking/just-paid";
 import { PriceSummary } from "@/components/booking/price-summary";
+import { usePresence } from "@/components/motion/use-motion";
 import { Button, buttonClass, LinkButton } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Countdown } from "@/components/ui/countdown";
@@ -13,6 +15,7 @@ import { ErrorState } from "@/components/ui/error-state";
 import { CalendarIcon, LockIcon, MapPinIcon, TicketIcon } from "@/components/ui/icons";
 import { Notice } from "@/components/ui/notice";
 import { Page } from "@/components/ui/page";
+import { Price } from "@/components/ui/price";
 import { RichText } from "@/components/ui/rich-text";
 import { LoadingRegion, Skeleton } from "@/components/ui/skeleton";
 import { BackLink } from "@/features/matches/components/BackLink";
@@ -21,6 +24,7 @@ import { FaceOff } from "@/features/matches/components/FaceOff";
 import { placeName, roundName } from "@/features/matches/domain/names";
 import { isApiError } from "@/lib/api";
 import { useNow } from "@/lib/clock";
+import { cx } from "@/lib/cx";
 import { useLocale, useMessages } from "@/lib/messages";
 import { localePath } from "@/lib/routes";
 import { fill } from "@/lib/text";
@@ -53,7 +57,7 @@ export function OrderFallback() {
         <AllBookings />
         <LoadingRegion label={t.loading} className="grid gap-6">
           <Skeleton className="h-96 w-full rounded-panel" />
-          <Skeleton className="h-56 w-full rounded-card" />
+          <Skeleton turn={1} className="h-56 w-full rounded-card" />
         </LoadingRegion>
       </div>
     </Page>
@@ -106,10 +110,15 @@ function OrderView({
   const locale = useLocale();
   const now = useNow();
   const [cancelling, setCancelling] = useState(false);
+  // Straight from the payment the lights go up and the teams walk on; later visits are quiet.
+  const justPaid = useJustPaid(order.id);
+  const [openedAs] = useState(order.status);
   const { match, status, pricing } = order;
   const { stadium } = match;
   const upcoming = now === null || Date.parse(match.kickoffAt) > now;
   const live = status === "confirmed" || status === "pendingPayment";
+  const cancellable = usePresence(live);
+  const changed = status !== openedAs;
   const again = localePath(locale, match.salesStatus === "onSale" ? `/matches/${match.slug}/seats` : "/matches");
   const date = (iso: string) => (
     <DateTime iso={iso} timeZone={stadium.timeZone} locale={locale} format="dateTimeLong" showZone />
@@ -117,7 +126,7 @@ function OrderView({
 
   return (
     <Page>
-      <div className="grid gap-6 lg:gap-8">
+      <div className="arrive grid gap-6 lg:gap-8">
         <div className="-mb-3 grid lg:-mb-5">
           <AllBookings />
         </div>
@@ -129,21 +138,34 @@ function OrderView({
           onOutdated={onOutdated}
         />
         {status === "expired" ? (
-          <Notice title={t.expiredTitle} action={<BookAgain href={again} />}>
+          <Notice title={t.expiredTitle} className={changed ? "drop" : undefined} action={<BookAgain href={again} />}>
             {t.expiredText}
           </Notice>
         ) : null}
         {status === "cancelled" ? (
-          <Notice title={t.cancelledTitle} action={<BookAgain href={again} />}>
+          <Notice title={t.cancelledTitle} className={changed ? "drop" : undefined} action={<BookAgain href={again} />}>
             {order.cancelledAt ? (
               <p>
                 <RichText text={t.cancelledOn} values={{ date: date(order.cancelledAt) }} />
               </p>
             ) : null}
+            {order.refundedMinor ? (
+              <p>
+                <RichText
+                  text={t.refunded}
+                  values={{ total: <Price minor={order.refundedMinor} currency={pricing.currency} locale={locale} /> }}
+                />
+              </p>
+            ) : null}
           </Notice>
         ) : null}
 
-        <section className="grid gap-6 rounded-panel border border-line-soft bg-surface px-4 py-6 sm:px-8 sm:py-8">
+        <section
+          className={cx(
+            "grid gap-6 rounded-panel border border-line-soft bg-surface px-4 py-6 sm:px-8 sm:py-8",
+            justPaid && "printed",
+          )}
+        >
           <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
             <p className="text-muted">
               {t.code}{" "}
@@ -151,11 +173,20 @@ function OrderView({
                 {order.code}
               </bdi>
             </p>
-            <BookingStatusPill status={status} />
+            <BookingStatusPill
+              key={status}
+              status={status}
+              className={changed ? "pick" : justPaid ? "stamp [--d:8]" : undefined}
+            />
           </div>
           <div className="grid gap-5">
             <p className="text-center text-sm text-muted">{roundName(match, locale, names)}</p>
-            <FaceOff match={match} locale={locale} versus={fill(names.versus, { home: "", away: "" }).trim()} />
+            <FaceOff
+              match={match}
+              locale={locale}
+              versus={fill(names.versus, { home: "", away: "" }).trim()}
+              entrance={justPaid ? "load" : undefined}
+            />
           </div>
           {status === "confirmed" && upcoming ? (
             <div className="mx-auto grid w-full max-w-88 gap-2 text-center">
@@ -234,10 +265,10 @@ function OrderView({
           </aside>
         </div>
       </div>
-      {live ? (
+      {cancellable ? (
         <CancelDialog
           order={order}
-          open={cancelling}
+          open={cancelling && live}
           onClose={() => setCancelling(false)}
           onDone={onChange}
           onOutdated={onOutdated}
@@ -277,7 +308,7 @@ function CalendarLink({ orderId, version }: { orderId: string; version: number }
   }, [orderId, version, locale]);
 
   return href ? (
-    <a href={href} download="maq3ad.ics" className={buttonClass("secondary", "md", "w-full")}>
+    <a href={href} download="maq3ad.ics" className={buttonClass("secondary", "md", "arrive w-full")}>
       <CalendarIcon />
       {t.addToCalendar}
     </a>

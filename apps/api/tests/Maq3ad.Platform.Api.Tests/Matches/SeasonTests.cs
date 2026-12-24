@@ -49,10 +49,28 @@ public sealed class SeasonTests(SeededTestApp app) : IClassFixture<SeededTestApp
         Assert.Equal(12, first.Items.Concat(second.Items).Select(match => match.Id).Distinct().Count());
 
         var match = first.Items[2];
-        var day = ZonedTime.LocalDate(match.KickoffAt, ZonedTime.Zone("Africa/Cairo"));
+        var day = ZonedTime.LocalDate(match.KickoffAt, ZonedTime.Zone("Asia/Riyadh"));
         Assert.Equal([match.Id], (await ListAsync($"from={day:yyyy-MM-dd}&to={day:yyyy-MM-dd}")).Items.Select(found => found.Id));
         (await app.Visitor().GetAsync("matches?status=soon")).ExpectInvalid("status");
         (await app.Visitor().GetAsync("matches?from=yesterday")).ExpectInvalid("from");
+    }
+
+    [Fact]
+    public async Task The_coming_matches_are_in_three_cities_on_stadiums_of_different_shapes()
+    {
+        var upcoming = (await app.Visitor().GetAsync("matches?pageSize=50")).Json.GetProperty("items").EnumerateArray()
+            .Select(match => match.GetProperty("stadium")).ToList();
+
+        Assert.Equal(["Dammam", "Jeddah", "Riyadh"], upcoming.Select(stadium => stadium.GetProperty("city").GetProperty("en").GetString()!).Distinct().Order());
+        Assert.All(upcoming, stadium => Assert.Equal("Asia/Riyadh", stadium.GetProperty("timeZone").GetString()));
+        var shapes = new HashSet<string>();
+        foreach (var slug in upcoming.Select(stadium => stadium.GetProperty("slug").GetString()!).Distinct())
+        {
+            var layout = await app.Visitor().GetAsync($"stadiums/{slug}/layout");
+            shapes.Add(layout.Json.GetProperty("shape").GetRawText());
+        }
+
+        Assert.Equal(3, shapes.Count);
     }
 
     [Fact]

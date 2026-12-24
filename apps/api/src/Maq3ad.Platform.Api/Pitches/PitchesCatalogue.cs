@@ -4,24 +4,22 @@ using Maq3ad.Platform.Api.Common;
 
 namespace Maq3ad.Platform.Api.Pitches;
 
-/// <summary>The fictional places and pitches of the demo. Ids follow from the slugs, so links survive a reseed.</summary>
+/// <summary>The fictional places and pitches of the sample data. Ids follow from the slugs, so links survive a reseed.</summary>
 internal static class PitchesCatalogue
 {
-    private const string TimeZone = "Africa/Cairo";
-
     private static readonly int[] EveryDay = [0, 1, 2, 3, 4, 5, 6];
 
     /// <summary>Evenings from Sunday to Thursday and the whole weekend (Friday and Saturday).</summary>
     private static readonly PeakRule[] EveningsAndWeekend =
         [new([0, 1, 2, 3, 4], "17:00", "24:00"), new([5, 6], "00:00", "24:00")];
 
-    private static readonly (string Slug, Localized Name)[] AreaRows =
+    private static readonly (string Slug, Localized Name, Localized City)[] AreaRows =
     [
-        ("nakheel", new("حي النخيل", "Nakheel District")),
-        ("waterfront", new("الواجهة البحرية", "Waterfront")),
-        ("zaytoun", new("حي الزيتون", "Zaytoun District")),
-        ("rawda", new("حي الروضة", "Rawda District")),
-        ("centre", new("وسط المدينة", "City Centre")),
+        ("nakheel", new("حي النخيل", "Nakheel District"), SampleCities.Riyadh),
+        ("waterfront", new("الواجهة البحرية", "Waterfront"), SampleCities.Jeddah),
+        ("zaytoun", new("حي الزيتون", "Zaytoun District"), SampleCities.Dammam),
+        ("rawda", new("حي الروضة", "Rawda District"), SampleCities.Dammam),
+        ("centre", new("وسط المدينة", "City Centre"), SampleCities.Riyadh),
     ];
 
     private static readonly (string Slug, string Area, Localized Name, string[] Amenities)[] FacilityRows =
@@ -35,20 +33,23 @@ internal static class PitchesCatalogue
     ];
 
     public static IReadOnlyList<Area> Areas() =>
-        [.. AreaRows.Select((row, index) => new Area { Id = IdOf("area", row.Slug), Slug = row.Slug, Name = row.Name, SortOrder = index })];
+        [.. AreaRows.Select((row, index) => new Area
+        {
+            Id = IdOf("area", row.Slug), Slug = row.Slug, Name = row.Name, City = row.City, SortOrder = index,
+        })];
 
-    public static IReadOnlyList<Facility> Facilities() =>
+    public static IReadOnlyList<Facility> Facilities(string timeZone) =>
         [.. FacilityRows.Select((row, index) =>
         {
-            var area = AreaRows.Single(candidate => candidate.Slug == row.Area).Name;
+            var (_, area, city) = AreaRows.Single(candidate => candidate.Slug == row.Area);
             return new Facility
             {
                 Id = IdOf("facility", row.Slug),
                 Slug = row.Slug,
                 Name = row.Name,
                 AreaId = IdOf("area", row.Area),
-                Address = new Localized($"{area.Ar}، مدينة الواحة", $"{area.En}, Oasis City"),
-                TimeZone = TimeZone,
+                Address = new Localized($"{area.Ar}، {city.Ar}", $"{area.En}, {city.En}"),
+                TimeZone = timeZone,
                 Amenities = row.Amenities,
                 SortOrder = index,
             };

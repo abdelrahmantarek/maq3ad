@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { callingCodes, countries } from "./countries";
 import { Flag, hasFirstFlag, loadFlags, useFlags } from "./flags";
 import { UpDownIcon } from "./icons";
-import { joinPhone, loadPhoneRules, nationalForm, splitPhone, typedPhone } from "./phone-rules";
+import { joinPhone, loadPhoneRules, nationalForm, onPhoneRules, splitPhone, typedPhone } from "./phone-rules";
 import { usePicker, type PickerItem, type PickerLabels } from "./picker";
 import { searchKey } from "./search";
 
@@ -111,10 +111,20 @@ export function PhoneControl({
   /** The country chosen by hand, kept while the box is empty. */
   const [picked, setPicked] = useState(defaultCountry);
   const [listed, setListed] = useState(false);
+  /** Between the first key and leaving the box, the number stays exactly as it is typed. */
+  const [typing, setTyping] = useState(false);
   const flags = useFlags();
 
-  const { country, national } = splitPhone(value, picked);
+  const { country, national: typed } = splitPhone(value, picked);
   const code = callingCodes[country] ?? "";
+  // A number nobody is typing reads the way its country writes it, wherever it came from: an
+  // account that holds it, or the box itself, left before the numbering plans had arrived. Read
+  // as a snapshot, so that their arrival draws the number again.
+  const readTidy = () => {
+    const tidy = typing ? null : nationalForm(value, country);
+    return tidy && callingCodes[tidy.country] === code ? tidy.national : typed;
+  };
+  const national = useSyncExternalStore(onPhoneRules, readTidy, readTidy);
 
   useEffect(() => {
     void loadPhoneRules();
@@ -214,12 +224,15 @@ export function PhoneControl({
           value={national}
           onChange={(event) => {
             const next = typedPhone(event.target.value, country);
+            setTyping(true);
             setPicked(next.country);
             onChange(joinPhone(next.country, next.national));
           }}
           onBlur={() => {
-            // Written as the country writes it, once the number is whole.
-            const tidy = nationalForm(value, country);
+            // Written as the country writes it, once the number is whole. A box that was only
+            // passed through keeps the text it was given.
+            const tidy = typing ? nationalForm(value, country) : null;
+            setTyping(false);
             const text = tidy ? joinPhone(tidy.country, tidy.national) : value;
             if (tidy && text !== value) {
               setPicked(tidy.country);

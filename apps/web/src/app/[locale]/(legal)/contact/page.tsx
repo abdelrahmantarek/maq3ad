@@ -26,11 +26,11 @@ export default async function ContactPage({ params }: PageProps<"/[locale]/conta
   ] as const;
   return (
     <LegalPage locale={locale} dict={dict} doc={t.contact}>
-      <div className="mb-10 grid gap-6 rounded-panel border border-line bg-surface p-5 md:mb-12 md:p-7">
-        <dl className="grid gap-4">
+      <div className="mb-7 grid gap-4 rounded-card border border-line bg-surface p-3.5 md:mb-12 md:gap-6 md:bg-card md:p-7">
+        <dl className="grid gap-2.5 md:gap-4">
           {facts.map(([name, value]) => (
             <div key={name} className="grid gap-x-6 sm:grid-cols-[9rem_1fr]">
-              <dt className="text-sm text-muted sm:leading-7">{name}</dt>
+              <dt className="text-sm text-muted md:leading-7">{name}</dt>
               <dd className="font-bold">{value}</dd>
             </div>
           ))}

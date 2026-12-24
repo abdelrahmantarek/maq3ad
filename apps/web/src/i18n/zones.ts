@@ -2,7 +2,7 @@ import type { Locale } from "./config";
 
 /** How a time zone is named next to a time, so nobody has to guess whose clock it is. */
 const zones: Record<string, Record<Locale, string>> = {
-  "Africa/Cairo": { ar: "بتوقيت القاهرة", en: "Cairo time" },
+  "Asia/Riyadh": { ar: "بتوقيت الرياض", en: "Riyadh time" },
 };
 
 export function zoneName(timeZone: string, locale: Locale): string {

@@ -7,7 +7,6 @@ import { isApiError } from "@/lib/api";
 import { useLocale, useMessages } from "@/lib/messages";
 import { pitchesApi } from "../api";
 import { readAllPitches } from "../api/catalogue";
-import { chooseFeatured } from "../domain/filters";
 import { useLate } from "../hooks/use-late";
 import { BookingArea } from "./BookingArea";
 import { FeaturedPitches } from "./FeaturedPitches";
@@ -31,7 +30,7 @@ export function LateFeatured({ count }: { count: number }) {
   const t = useMessages("pitches");
   const { data, ...rest } = useLate(readAllPitches);
   if (!data) return <Waiting {...rest} cards={count} />;
-  return <FeaturedPitches pitches={chooseFeatured(data, count)} locale={locale} t={t} />;
+  return <FeaturedPitches pitches={data} count={count} locale={locale} t={t} />;
 }
 
 export function LatePitch({ slug }: { slug: string }) {
