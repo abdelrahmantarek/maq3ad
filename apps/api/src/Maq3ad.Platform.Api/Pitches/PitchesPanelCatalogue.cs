@@ -165,7 +165,7 @@ public sealed class PitchesPanelCatalogue(
             .That(fields.Players is null or (>= CatalogueRules.MinPlayers and <= PitchLimits.MaxPlayers), "players", FieldErrors.OutOfRange)
             .That(fields.PriceMinor is null or (> 0 and <= CatalogueRules.MaxPriceMinor), "priceMinor", FieldErrors.OutOfRange)
             .That(fields.PeakPriceMinor is null or (> 0 and <= CatalogueRules.MaxPriceMinor), "peakPriceMinor", FieldErrors.OutOfRange)
-            .That(fields.SlotMinutes is null || CatalogueRules.SlotLengths.Contains(fields.SlotMinutes.Value), "slotMinutes", FieldErrors.Invalid)
+            .That(fields.SlotMinutes is null or CatalogueRules.SlotMinutes, "slotMinutes", PitchesErrors.SlotLength)
             .That(fields.MaxSlots is null or (>= 1 and <= CatalogueRules.MaxSlots), "maxSlots", FieldErrors.OutOfRange);
         if (fields.OpeningHours is { } hours && PitchHours.Problem(hours) is { } hoursProblem)
         {

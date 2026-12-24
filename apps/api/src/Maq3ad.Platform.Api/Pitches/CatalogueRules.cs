@@ -20,8 +20,11 @@ internal static class CatalogueRules
     /// <summary>Catches a price typed with too many zeros and keeps every total far from overflowing.</summary>
     public const long MaxPriceMinor = 100_000_00;
 
-    /// <summary>Lengths of a slot that divide a day evenly.</summary>
-    public static readonly IReadOnlyList<int> SlotLengths = [30, 45, 60, 90, 120];
+    /// <summary>
+    /// The only length of a slot. The customers' site and the moving of bookings write prices per hour and count
+    /// slots as hours, so any other length would show a wrong price until they can tell the two apart.
+    /// </summary>
+    public const int SlotMinutes = 60;
 
     public static readonly IReadOnlyList<string> Surfaces = ["turf", "hard", "clay", "wood"];
 

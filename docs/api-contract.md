@@ -352,7 +352,7 @@ type PitchDetail = PitchSummary & {
   openingHours: { weekday: 0 | 1 | 2 | 3 | 4 | 5 | 6; opens: string; closes: string }[];
         // weekday 0 = Sunday; closes may be "24:00" or run past midnight ("02:00")
   peakRules: { weekdays: number[]; from: string; to: string }[];
-  slotMinutes: number;                    // 60 unless staff chose otherwise: 30, 45, 90 or 120
+  slotMinutes: number;                    // 60
   maxSlots: number;                       // consecutive, 1 to 6
   policy: { holdMinutes: number; paymentMinutes: number; cancelUntilHoursBefore: number;
             bookAheadDays: number };
@@ -648,9 +648,12 @@ for every member of staff.
   entries come last in every list.
 - A facility's `timeZone` is the platform's (`Platform:TimeZone`) and is not sent.
 - A pitch stays in its facility: `facilityId` is for a new pitch only.
-- Existing bookings keep their price, their time and their length whatever changes.
-  `slotMinutes` answers `pitch_has_bookings` while a booking or a live hold of the pitch is
-  still to end; everything else may change at any time.
+- `slotMinutes` is 60. It is the only value accepted for now, and any other needs the site to
+  support it first: the site writes prices per hour and counts slots as hours, and so does the
+  moving of bookings in the panel.
+- Existing bookings keep their price, their time and their length whatever changes. The
+  `slotMinutes` of a pitch stored with another length answers `pitch_has_bookings` while a
+  booking or a live hold of it is still to end; everything else may change at any time.
 - Areas and facilities have no `version`: of two changes of the same field the later one stays.
 - Every write is in the audit log (`area.create`, `area.update`, `facility.create`,
   `facility.update`, `pitch.create`, `pitch.update`) and clears the site's cached pitches, so a
@@ -666,7 +669,7 @@ for every member of staff.
 | `indoor` | – | `required` |
 | `players` | 2 to 50 | `required`, `out_of_range` |
 | `priceMinor`, `peakPriceMinor` | per slot, more than 0 and up to 10,000,000 | `required`, `out_of_range` |
-| `slotMinutes` | 30, 45, 60, 90 or 120 | `required`, `invalid` |
+| `slotMinutes` | 60, the only value accepted for now | `required`, `invalid` |
 | `maxSlots` | 1 to 6 | `required`, `out_of_range` |
 | `openingHours` | a new pitch needs at least one day | `required`, `invalid_weekday`, `duplicate_weekday`, `invalid_time`, `overlapping_hours` |
 | `peakRules` | none means one price all week | `invalid_weekday`, `invalid_time` |

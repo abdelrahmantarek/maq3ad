@@ -194,7 +194,7 @@ public sealed class PitchPanelManageTests(TestApp app) : PitchTest(app), IClassF
             surface = "wood",
             indoor = true,
             players = 10,
-            slotMinutes = 90,
+            slotMinutes = 60,
             maxSlots = 2,
             version = 0,
         });
@@ -202,12 +202,10 @@ public sealed class PitchPanelManageTests(TestApp app) : PitchTest(app), IClassF
         changed.Expect(200);
         Assert.Equal(("rooftop-five", "City Centre Rooftop", "وصف جديد"), (changed.Text("slug"), changed.Text("name.en"), changed.Text("description.ar")));
         Assert.Equal(("basketball", "wood", true), (changed.Text("sport"), changed.Text("surface"), changed.At("indoor").GetBoolean()));
-        Assert.Equal((10L, 90L, 2L, 1L), (changed.Number("players"), changed.Number("slotMinutes"), changed.Number("maxSlots"), changed.Number("version")));
+        Assert.Equal((10L, 60L, 2L, 1L), (changed.Number("players"), changed.Number("slotMinutes"), changed.Number("maxSlots"), changed.Number("version")));
         Assert.Equal(changed.Body, (await RowAsync(admin, "pitches", id)).GetRawText());
         var page = await guest.GetAsync("pitches/rooftop-five");
-        Assert.Equal((90L, "New description"), (page.Number("slotMinutes"), page.Text("description.en")));
-        var slots = (await guest.GetAsync($"pitches/{id}/availability?from=2027-01-20&days=1")).Read<Availability>().Days.Single().Slots;
-        Assert.Equal(["08:00", "09:30", "11:00"], slots.Take(3).Select(slot => slot.LocalStart));
+        Assert.Equal((2L, "New description"), (page.Number("maxSlots"), page.Text("description.en")));
 
         // Only the texts: they are stored in columns of their own and count as a change all the same.
         (await admin.PatchAsync($"pitches/{id}", new { name = Text("خماسي السطح", "Rooftop Five"), version = 1 })).Expect(200);
@@ -219,17 +217,44 @@ public sealed class PitchPanelManageTests(TestApp app) : PitchTest(app), IClassF
     }
 
     [Fact]
+    public async Task A_slot_is_an_hour_and_nothing_else()
+    {
+        var admin = await App.StaffAsync();
+        var facility = await NewFacilityAsync(admin);
+        var id = await CreatedAsync(admin, "pitches", PitchBody(facility));
+
+        foreach (var slotMinutes in new[] { 0, 30, 45, 59, 90, 120 })
+        {
+            var body = PitchBody(facility);
+            body["slotMinutes"] = slotMinutes;
+            (await admin.PostAsync("pitches", body)).ExpectInvalid("slotMinutes", "invalid");
+            (await admin.PatchAsync($"pitches/{id}", new { slotMinutes, players = 8, version = 0 })).ExpectInvalid("slotMinutes", "invalid");
+        }
+
+        // The answer says which length it has to be, in the language of whoever asks.
+        foreach (var (language, words) in new[] { ("ar", "مدة الخانة 60 دقيقة"), ("en", "A slot is 60 minutes long") })
+        {
+            var refused = await admin.SendAsync(HttpMethod.Patch, $"pitches/{id}", new { slotMinutes = 90, version = 0 }, ("Accept-Language", language));
+            Assert.StartsWith(words, Assert.Single(refused.ExpectProblem(400, "validation_failed").Errors!).Message, StringComparison.Ordinal);
+        }
+
+        // Nothing of a refused change is kept.
+        var row = await RowAsync(admin, "pitches", id);
+        Assert.Equal((60L, 14L, 0L), (row.At("slotMinutes").GetInt64(), row.At("players").GetInt64(), row.At("version").GetInt64()));
+    }
+
+    // Staff cannot give a pitch another length, so the pitches of the next tests are stored with one.
+    [Fact]
     public async Task The_slot_length_waits_for_the_last_booking()
     {
-        var pitch = await PitchAsync();
+        var pitch = await PitchAsync(slotMinutes: 30);
         var (admin, guest) = (await App.StaffAsync(), await App.GuestAsync());
         async Task<ApiResponse> ChangeAsync(object body) => await admin.PatchAsync($"pitches/{pitch}", body);
         var booked = await ConfirmAsync(guest, pitch, Ten, 2);
 
-        (await ChangeAsync(new { slotMinutes = 90, version = 0 })).ExpectProblem(409, "pitch_has_bookings");
-        // The same length, sent along with something else, is no change of the length.
-        var changed = await ChangeAsync(new { slotMinutes = 60, priceMinor = 40_000, sport = "football7", maxSlots = 1, version = 0 });
-        changed.Expect(200);
+        (await ChangeAsync(new { slotMinutes = 60, version = 0 })).ExpectProblem(409, "pitch_has_bookings");
+        // Everything else may change.
+        (await ChangeAsync(new { priceMinor = 40_000, sport = "football7", maxSlots = 1, version = 0 })).Expect(200);
 
         // The booking is as it was.
         var kept = await ReadAsync(guest, booked.Id);
@@ -238,27 +263,30 @@ public sealed class PitchPanelManageTests(TestApp app) : PitchTest(app), IClassF
         // Still so while people are playing, no longer once they are done.
         App.Clock.SetUtcNow(booked.EndsAt.AddMinutes(-1));
         admin = await App.StaffAsync();
-        (await ChangeAsync(new { slotMinutes = 90, version = 1 })).ExpectProblem(409, "pitch_has_bookings");
+        (await ChangeAsync(new { slotMinutes = 60, version = 1 })).ExpectProblem(409, "pitch_has_bookings");
         App.Clock.SetUtcNow(booked.EndsAt);
-        (await ChangeAsync(new { slotMinutes = 90, version = 1 })).Expect(200);
+        (await ChangeAsync(new { slotMinutes = 60, version = 1 })).Expect(200);
+        // The same length, sent along with something else, is no change of the length.
+        await ConfirmAsync(guest, pitch, Ten.AddDays(1));
+        (await ChangeAsync(new { slotMinutes = 60, players = 12, version = 2 })).Expect(200);
     }
 
     [Fact]
     public async Task A_cancelled_booking_or_a_hold_that_ran_out_does_not_fix_the_slot_length()
     {
-        var pitch = await PitchAsync();
+        var (first, second) = (await PitchAsync(slotMinutes: 30), await PitchAsync(slotMinutes: 30));
         var (admin, guest) = (await App.StaffAsync(), await App.GuestAsync());
-        Task<ApiResponse> ChangeAsync(int slotMinutes, int version) => admin.PatchAsync($"pitches/{pitch}", new { slotMinutes, version });
+        Task<ApiResponse> ChangeAsync(Guid pitch) => admin.PatchAsync($"pitches/{pitch}", new { slotMinutes = 60, version = 0 });
 
-        var held = await HoldAsync(guest, pitch, Ten);
-        (await ChangeAsync(30, 0)).ExpectProblem(409, "pitch_has_bookings");
-        App.Clock.SetUtcNow(held.HoldExpiresAt!.Value);
-        (await ChangeAsync(30, 0)).Expect(200);
-
-        var booked = await ConfirmAsync(guest, pitch, Ten);
-        (await ChangeAsync(45, 1)).ExpectProblem(409, "pitch_has_bookings");
+        var booked = await ConfirmAsync(guest, second, Ten);
+        (await ChangeAsync(second)).ExpectProblem(409, "pitch_has_bookings");
         (await CancelAsync(guest, booked.Id)).Expect(200);
-        (await ChangeAsync(45, 1)).Expect(200);
+        (await ChangeAsync(second)).Expect(200);
+
+        var held = await HoldAsync(guest, first, Ten);
+        (await ChangeAsync(first)).ExpectProblem(409, "pitch_has_bookings");
+        App.Clock.SetUtcNow(held.HoldExpiresAt!.Value);
+        (await ChangeAsync(first)).Expect(200);
     }
 
     [Fact]
@@ -267,13 +295,13 @@ public sealed class PitchPanelManageTests(TestApp app) : PitchTest(app), IClassF
         var admin = await App.StaffAsync();
         for (var round = 0; round < 6; round++)
         {
-            var pitch = await PitchAsync();
+            var pitch = await PitchAsync(slotMinutes: 30);
             var guest = await App.GuestAsync();
 
-            // Eleven is the start of an hour but not of a slot of ninety minutes.
+            // Half past ten is the start of a slot of thirty minutes but not of an hour.
             var answers = await TestApp.RaceAsync(2, index => index == 0
-                ? guest.PostAsync("pitch-bookings", HoldBody(pitch, Ten))
-                : admin.PatchAsync($"pitches/{pitch}", new { slotMinutes = 90, version = 0 }));
+                ? guest.PostAsync("pitch-bookings", HoldBody(pitch, Ten.AddMinutes(30)))
+                : admin.PatchAsync($"pitches/{pitch}", new { slotMinutes = 60, version = 0 }));
 
             Assert.True((answers[0].Status, answers[1].Status) is (201, 409) or (422, 200), $"{answers[0].Body} {answers[1].Body}");
         }
@@ -351,7 +379,7 @@ public sealed class PitchPanelManageTests(TestApp app) : PitchTest(app), IClassF
         { "pitches", "peakPriceMinor", null, "peakPriceMinor", "required" },
         { "pitches", "peakPriceMinor", "-5", "peakPriceMinor", "out_of_range" },
         { "pitches", "slotMinutes", null, "slotMinutes", "required" },
-        { "pitches", "slotMinutes", "50", "slotMinutes", "invalid" },
+        { "pitches", "slotMinutes", "90", "slotMinutes", "invalid" },
         { "pitches", "maxSlots", null, "maxSlots", "required" },
         { "pitches", "maxSlots", "0", "maxSlots", "out_of_range" },
         { "pitches", "maxSlots", "7", "maxSlots", "out_of_range" },
@@ -419,8 +447,8 @@ public sealed class PitchPanelManageTests(TestApp app) : PitchTest(app), IClassF
         var facility = FacilityBody(await CreatedAsync(admin, "areas", area));
         (facility["name"], facility["address"], facility["amenities"]) = (Long(120), Long(200), null);
         var pitch = PitchBody(await CreatedAsync(admin, "facilities", facility));
-        (pitch["name"], pitch["description"], pitch["priceMinor"], pitch["players"], pitch["maxSlots"], pitch["slotMinutes"], pitch["peakRules"]) =
-            (Long(120), Long(600), 10_000_000, 50, 6, 120, null);
+        (pitch["name"], pitch["description"], pitch["priceMinor"], pitch["players"], pitch["maxSlots"], pitch["peakRules"]) =
+            (Long(120), Long(600), 10_000_000, 50, 6, null);
 
         var created = await admin.PostAsync("pitches", pitch);
 

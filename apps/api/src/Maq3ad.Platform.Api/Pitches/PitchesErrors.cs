@@ -81,6 +81,10 @@ public static class PitchesErrors
         "لا تتغير مدة الخانة ما دام على الملعب حجز لم ينتهِ.",
         "The length of a slot cannot change while the pitch has a booking that is not over.");
 
+    public static readonly FieldErrorDef SlotLength = new("invalid",
+        "مدة الخانة 60 دقيقة، ولا تُقبل مدة أخرى حاليًا.",
+        "A slot is 60 minutes long. No other length is accepted for now.");
+
     private static readonly FieldErrorDef InvalidWeekday = new("invalid_weekday",
         "اختر يومًا واحدًا على الأقل من أيام الأسبوع، بلا تكرار.",
         "Choose at least one day of the week, each of them once.");
