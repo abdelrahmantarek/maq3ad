@@ -11,7 +11,7 @@ function RiyalSign() {
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
-      className="me-[0.15em] inline-block size-[0.9em] align-[-0.125em]"
+      className="me-[0.3em] inline-block size-[0.9em] align-[-0.125em]"
     >
       <path d="m20 19.5-5.5 1.2" />
       <path d="M14.5 4v11.22a1 1 0 0 0 1.242.97L20 15.2" />
