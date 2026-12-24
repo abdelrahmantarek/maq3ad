@@ -76,7 +76,7 @@ export async function fillCheckout(page: Page, lang: Lang): Promise<void> {
   const name = main(page).locator("input[autocomplete=name]");
   if (await name.isEditable()) {
     await name.fill(lang === "ar" ? "زائر تجريبي" : "Demo Visitor");
-    await main(page).locator("input[type=tel]").fill("01000000000");
+    await main(page).locator("input[type=tel]").fill("+201000000000");
   }
   await acceptTerms(page);
 }

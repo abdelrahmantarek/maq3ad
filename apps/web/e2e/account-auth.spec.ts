@@ -79,8 +79,8 @@ test.describe("registering in a demo", () => {
     await main.getByLabel("Password", { exact: true }).fill(memberPassword);
     await main.getByLabel("Phone number").fill("123");
     await main.getByLabel("Phone number").blur();
-    await expect(main.getByText(/Enter a valid number/)).toBeVisible();
-    await main.getByLabel("Phone number").fill("0100 123 4567");
+    await expect(main.getByText("That number isn't valid")).toBeVisible();
+    await main.getByLabel("Phone number").fill("050 123 4567");
     await main.getByRole("checkbox", { name: /I accept/ }).check();
     await main.getByRole("button", { name: "Create account" }).click();
     const transfer = main.getByRole("checkbox", { name: /Germany/ });

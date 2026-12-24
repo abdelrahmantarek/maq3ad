@@ -86,14 +86,15 @@ function Browser({ season, filters }: { season: Season; filters: MatchFilters })
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_21rem] lg:items-start lg:gap-8 xl:grid-cols-[1fr_24rem]">
-      <div className="grid gap-4">
+      <div className="@container grid gap-4">
+        {/* The columns follow the room there is, so that no team, competition or month is cut short. */}
         <form
           role="search"
           aria-label={t.filters.label}
           onSubmit={(event) => event.preventDefault()}
-          className="grid grid-cols-2 gap-3 sm:grid-cols-3"
+          className="grid gap-x-2 gap-y-3 @min-[25.5rem]:grid-cols-[1.15fr_1fr] @min-[38.5rem]:grid-cols-[1fr_1.2fr_1fr] @min-[38.5rem]:gap-x-3"
         >
-          <div className="col-span-2 sm:col-span-1">
+          <div className="@min-[25.5rem]:col-span-2 @min-[38.5rem]:col-span-1">
             <Select
               label={t.filters.team}
               value={filters.team ?? ""}

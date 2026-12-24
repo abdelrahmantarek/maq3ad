@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useId, useState, useSyncExternalStore } from "react";
-import { Input, PhoneInput } from "@/components/ui/field";
+import { Input } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
+import { PhoneInput } from "@/components/ui/phone-input";
 import { RichText } from "@/components/ui/rich-text";
 import type { Dictionary } from "@/i18n";
 import { ApiError } from "@/lib/api/problem";
@@ -121,7 +122,8 @@ export function ContactFields({ form }: { form: ContactForm }) {
   }
   return (
     <div className="grid gap-4">
-      <div className="grid gap-4 sm:grid-cols-2">
+      {/* Two columns only where a whole phone number fits in one. */}
+      <div className="grid gap-4 grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))]">
         <Input
           id={`${form.id}-name`}
           label={t.name}

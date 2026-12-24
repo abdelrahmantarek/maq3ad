@@ -3,8 +3,9 @@
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Input, PhoneInput, Select } from "@/components/ui/field";
+import { Input, Select } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
+import { PhoneInput } from "@/components/ui/phone-input";
 import { toast } from "@/components/ui/toast";
 import { checkName, checkOptionalPhone, cleanText, limits } from "@/features/auth/domain/validation";
 import { useForm } from "@/features/auth/lib/use-form";
@@ -57,7 +58,8 @@ export function DetailsForm({ user }: { user: User }) {
   return (
     <form noValidate onSubmit={form.onSubmit} className="grid gap-4">
       <p className="text-sm text-muted">{t.lead}</p>
-      <div className="grid gap-4 sm:grid-cols-2">
+      {/* Two columns only where a whole phone number fits in one. */}
+      <div className="grid gap-4 grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))]">
         <Input
           {...form.field("name")}
           autoComplete="name"

@@ -8,6 +8,7 @@ import {
   openPitch,
   pitch,
   payButton,
+  playersField,
   pickDay,
   seen,
   slot,
@@ -17,6 +18,7 @@ import {
   words,
   type Lang,
 } from "./pitches-helpers";
+import { choose as chooseOption } from "./select";
 
 for (const lang of ["ar", "en"] as Lang[]) {
   test(`${lang}: two hours are booked from the list to the confirmation at one and the same total`, async ({
@@ -58,7 +60,7 @@ for (const lang of ["ar", "en"] as Lang[]) {
     await expect(seen(page, "input[name=terms]")).toBeFocused();
     expect((await live(page))[0]?.status).toBe("held");
 
-    await seen(page, "select[name=players]").selectOption("8");
+    await chooseOption(playersField(page), "8");
     await toPayment(page, lang);
     expect(minorOf(await payButton(page, lang).innerText())).toBe(total);
     // A demo payment has no card fields at all.

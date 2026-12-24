@@ -27,6 +27,7 @@ import {
   tickSeats,
   total,
 } from "./tickets-helpers";
+import { choose } from "./select";
 
 test.describe.configure({ timeout: 90_000 });
 
@@ -332,7 +333,7 @@ test.describe("matches", () => {
     const cards = main(page).locator('a[href*="/en/matches/"]').filter({ visible: true });
     await expect(cards.first()).toBeVisible();
     const all = await cards.count();
-    await main(page).getByRole("combobox", { name: matches.filters.team }).selectOption({ index: 1 });
+    await choose(main(page).getByRole("combobox", { name: matches.filters.team }), { index: 1 });
     await expect(page).toHaveURL(/[?&]team=/);
     await expect.poll(() => cards.count()).toBeLessThan(all);
     const some = await cards.count();

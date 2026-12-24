@@ -249,7 +249,7 @@ What CSS cannot know, such as where a thing was before, is played with `play()` 
 Use `LinkButton` whenever the address changes. `buttonClass(variant, size)` dresses other
 elements. `type` is `"button"` unless you pass `type="submit"`.
 
-### Fields — `ui/field`
+### Fields — `ui/field`, `ui/phone-input`
 
 ```tsx
 <Input label={t.email} type="email" dir="ltr" autoComplete="email" error={errors.email} hint={t.emailHint} />
@@ -257,6 +257,7 @@ elements. `type` is `"button"` unless you pass `type="submit"`.
 <Textarea label={t.notes} optional />
 <Checkbox label={t.remember} checked={on} onChange={…} error={…} />
 <RadioGroup label={t.surface} value={value} onChange={setValue} options={[{ value, label, hint }]} />
+<PhoneInput label={t.phone} name="phone" value={phone} onChange={setPhone} error={errors.phone} />
 ```
 
 `label` is required on all; `hideLabel` keeps it for screen readers only. `error` marks the
@@ -265,6 +266,11 @@ field, ties the message to it and announces it. Fields are required unless `opti
 search); `locked` with `readOnly` shows a lock. Native
 attributes and `ref` pass through. Numbers, e-mails and codes take `dir="ltr"`.
 Focus the first wrong field on submit; put `noValidate` on the form.
+
+`PhoneInput` is a country and a number. Its value is one text, `+966 050 123 4567`;
+`normalizePhone` from `@/lib/phone` turns it into what is stored, or `null`. It has a module of
+its own, `ui/phone-input`, because it brings the list of countries: never import it from, or
+export it through, a module that pages without a phone field use.
 
 ### Dialog — `ui/dialog`
 

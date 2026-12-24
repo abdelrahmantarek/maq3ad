@@ -6,6 +6,7 @@ import arTickets from "../src/i18n/ar/tickets";
 import enCommon from "../src/i18n/en/common";
 import enMatches from "../src/i18n/en/matches";
 import enTickets from "../src/i18n/en/tickets";
+import { choose, valuesOf } from "./select";
 
 /** Patient enough for a server and a browser that share a busy machine with other tests. */
 export const expect = playwrightExpect.configure({ timeout: 15_000 });
@@ -63,7 +64,10 @@ export function like(text: string): RegExp {
   return new RegExp(parts.join(".+"));
 }
 
-/** An amount in minor units, from Arabic or Latin digits; the price of one in "2 × SAR 1,260". */
+/**
+ * An amount in minor units, from Arabic or Latin digits; the price of one in "2 × 1,260 Saudi
+ * riyals". The riyal's sign is a drawing: its name, for a screen reader, is all the text there is.
+ */
 export async function amount(price: Locator): Promise<number> {
   const text = ((await price.textContent()) ?? "")
     .replace(/^.*×/, "")
@@ -153,11 +157,9 @@ export async function tickSeats(page: Page, lang: Lang, slug: string, seats: num
   for (const name of [list.block, list.row]) {
     const select = main(page).getByRole("combobox", { name, exact: true });
     await expect(select).toBeVisible({ timeout: 30_000 });
-    const values = await select.evaluate((el) =>
-      [...(el as HTMLSelectElement).options].filter((option) => option.value && !option.disabled).map((o) => o.value),
-    );
+    const values = await valuesOf(select);
     const value = values[Math.floor((random ? Math.random() : 0.5) * values.length)]!;
-    await select.selectOption(value);
+    await choose(select, value);
     chosen.push(Number(value));
   }
   const block = layout.blocks.find((item) => item.index === chosen[0])!;

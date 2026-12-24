@@ -1,4 +1,5 @@
 import { expect, minorOf, seen, test } from "./pitches-helpers";
+import { choose } from "./select";
 
 const cards = "main ul > li a[href*='/pitches/']";
 
@@ -46,7 +47,7 @@ test("a link to a filtered list shows which sport is chosen", async ({ page }) =
 
 test("a filtered list is still there after opening a pitch and going back", async ({ page }) => {
   await page.goto("/ar/pitches");
-  await page.getByLabel("المنطقة").selectOption({ index: 1 });
+  await choose(page.getByRole("combobox", { name: "المنطقة" }), { index: 1 });
   await expect(page).toHaveURL(/\?area=/);
   const count = await seen(page, cards).count();
   expect(count).toBeLessThan(8);
