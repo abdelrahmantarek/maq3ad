@@ -37,6 +37,9 @@ public sealed record PanelTicketOrderDetail : PanelTicketOrder
 
     public required IReadOnlyList<TicketInfo> Tickets { get; init; }
 
+    /// <summary>Tickets that let somebody in, also after the order was cancelled.</summary>
+    public required int UsedTickets { get; init; }
+
     public required IReadOnlyList<OrderHistoryEntry> History { get; init; }
 }
 
@@ -47,7 +50,9 @@ public sealed record OrderHistoryEntry(
 public sealed record OrderSearch(
     string? Q = null, IReadOnlyList<string>? Status = null, Guid? MatchId = null, int? Page = null, int? PageSize = null);
 
-public sealed record StaffCancelOrderRequest(string? Reason = null, int? Version = null, string? RequestId = null);
+/// <param name="AcknowledgeUsed">Whoever cancels knows that tickets of the order were used at the gate.</param>
+public sealed record StaffCancelOrderRequest(
+    string? Reason = null, int? Version = null, string? RequestId = null, bool? AcknowledgeUsed = null);
 
 /// <summary>The contact of an order as its customer says it should be.</summary>
 public sealed record CorrectContactRequest(string? Name = null, string? Phone = null, int? Version = null);
@@ -66,4 +71,6 @@ public sealed record CheckInOutcome(string Result, GateTicket? Ticket, DateTimeO
 public sealed record GateTicket(
     string Code, string Block, int Row, int Number, Localized Category, Localized Match, DateTimeOffset KickoffAt);
 
+/// <param name="Admitted">Tickets that let somebody in. Cancelling the order afterwards does not take them back.</param>
+/// <param name="Total">Those, and the tickets that still can.</param>
 public sealed record CheckInStats(int Admitted, int Total);

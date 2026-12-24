@@ -123,6 +123,57 @@ public sealed class PanelOrderTests(TicketingApp app) : IClassFixture<TicketingA
     }
 
     [Fact]
+    public async Task Tickets_that_were_used_have_to_be_acknowledged_before_cancelling()
+    {
+        var staff = await app.StaffAsync(StaffRoles.Staff);
+        var guest = await app.GuestAsync();
+        var match = await app.MatchAsync(kickoffIn: TimeSpan.FromHours(2));
+        var order = await app.BuyAsync(guest, match, 1, 2, 3);
+        Assert.Equal(0, (await ViewAsync()).UsedTickets);
+        foreach (var ticket in order.Tickets.Take(2))
+        {
+            (await staff.PostAsync("check-in", new { code = ticket.Code, matchId = match })).Expect(200);
+        }
+
+        var detail = await ViewAsync();
+        Assert.Equal((2, 126_000L), (detail.UsedTickets, detail.RefundableMinor));
+        var body = new { reason = "Floodlights failed", version = detail.Version, requestId = TestClient.NewRequestId(), acknowledgeUsed = (bool?)null };
+
+        foreach (var silent in new bool?[] { null, false })
+        {
+            var refused = (await CancelAsync(staff, order.Id, body with { acknowledgeUsed = silent })).ExpectProblem(409, "tickets_used");
+            Assert.Equal(2, refused.Params!["used"].GetInt32());
+        }
+
+        var kept = await app.FindAsync(guest, order.Id);
+        Assert.Equal(("confirmed", "succeeded", null), (kept.Status, kept.Payment!.Status, kept.RefundedMinor));
+
+        // The refusal spent nothing: the same intent goes on with the acknowledgement, once.
+        var cancelled = (await CancelAsync(staff, order.Id, body with { acknowledgeUsed = true })).Read<OrderView>();
+        (await CancelAsync(staff, order.Id, body with { acknowledgeUsed = true })).Expect(200);
+
+        Assert.Equal(("cancelled", 126_000L, 2), (cancelled.Status, cancelled.RefundedMinor!.Value, cancelled.UsedTickets));
+        Assert.Equal(["3 seats, 1260.00 SAR refunded, 2 tickets already used"], await app.DbAsync(db => db.AuditEntries
+            .Where(entry => entry.ActorId == staff.UserId && entry.Action == "ticketOrder.cancel").Select(entry => entry.Summary).ToListAsync()));
+
+        async Task<OrderView> ViewAsync() => (await staff.GetAsync($"ticket-orders/{order.Id}")).Read<OrderView>();
+    }
+
+    /// <summary>The panel may show an order from before the scan: what was read then does not count as knowing.</summary>
+    [Fact]
+    public async Task A_ticket_used_after_the_order_was_opened_is_noticed()
+    {
+        var staff = await app.StaffAsync(StaffRoles.Staff);
+        var match = await app.MatchAsync(kickoffIn: TimeSpan.FromHours(2));
+        var order = await app.BuyAsync(await app.GuestAsync(), match, 1);
+        var version = (await staff.GetAsync($"ticket-orders/{order.Id}")).Read<OrderView>().Version;
+        (await staff.PostAsync("check-in", new { code = order.Tickets[0].Code, matchId = match })).Expect(200);
+
+        (await CancelAsync(staff, order.Id, new { reason = "Asked by phone", version, requestId = TestClient.NewRequestId() }))
+            .ExpectProblem(409, "tickets_used");
+    }
+
+    [Fact]
     public async Task Looking_at_a_phone_number_is_recorded()
     {
         var staff = await app.StaffAsync(StaffRoles.Staff);
@@ -276,5 +327,5 @@ public sealed class PanelOrderTests(TicketingApp app) : IClassFixture<TicketingA
 
     private sealed record OrderView(
         Guid Id, string Status, int Version, long RefundableMinor, long? RefundedMinor, IReadOnlyList<SeatLine> SeatLines,
-        Payments.PaymentInfo Payment, IReadOnlyList<OrderHistoryEntry> History, PanelCustomerRef? Customer);
+        Payments.PaymentInfo Payment, IReadOnlyList<OrderHistoryEntry> History, PanelCustomerRef? Customer, int UsedTickets);
 }

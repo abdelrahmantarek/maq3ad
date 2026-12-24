@@ -32,6 +32,46 @@ public sealed class GateTests(TicketingApp app) : IClassFixture<TicketingApp>
         Assert.Equal(["ticket.checkIn", "ticket.checkIn"], audited);
     }
 
+    /// <summary>The number is how many people are inside. Nobody leaves the stadium because their money went back.</summary>
+    [Fact]
+    public async Task Whoever_is_inside_stays_counted_when_the_order_is_cancelled()
+    {
+        var match = await app.MatchAsync(kickoffIn: TimeSpan.FromHours(2));
+        var gate = await app.StaffAsync(StaffRoles.Staff);
+        var guest = await app.GuestAsync();
+        var used = await app.BuyAsync(guest, match, 1, 2);
+        var partly = await app.BuyAsync(await app.GuestAsync(), match, 3, 4);
+        var unused = await app.BuyAsync(await app.GuestAsync(), match, 5);
+        foreach (var ticket in used.Tickets.Append(partly.Tickets[0]))
+        {
+            Assert.Equal("admitted", (await ScanAsync(gate, ticket.Code, match)).Result);
+        }
+
+        Assert.Equal(new CheckInStats(3, 5), await StatsAsync());
+        await CancelAsync(used.Id);
+        Assert.Equal(new CheckInStats(3, 5), await StatsAsync());
+        // Tickets that were never used can let nobody in any more, so they leave the total.
+        await CancelAsync(partly.Id);
+        await CancelAsync(unused.Id);
+        Assert.Equal(new CheckInStats(3, 3), await StatsAsync());
+
+        // For the customer and at the gate they are cancelled all the same.
+        Assert.All((await app.FindAsync(guest, used.Id)).Tickets, ticket =>
+            Assert.Equal(("cancelled", true), (ticket.Status, ticket.UsedAt is not null)));
+        Assert.Equal("cancelled", (await ScanAsync(gate, used.Tickets[0].Code, match)).Result);
+
+        async Task<CheckInStats> StatsAsync() => (await gate.GetAsync($"check-in/stats?matchId={match}")).Read<CheckInStats>();
+
+        async Task CancelAsync(Guid order)
+        {
+            var version = (await gate.GetAsync($"ticket-orders/{order}")).Json.GetProperty("version").GetInt32();
+            (await gate.PostAsync($"ticket-orders/{order}/cancel", new
+            {
+                reason = "Floodlights failed", version, requestId = TestClient.NewRequestId(), acknowledgeUsed = true,
+            })).Expect(200);
+        }
+    }
+
     [Fact]
     public async Task Of_two_scans_at_once_one_admits()
     {
