@@ -1,7 +1,15 @@
 import { readFile } from "node:fs/promises";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { guest, memberOf, memberPassword, seed } from "./account-support";
 import { choose } from "./select";
+
+/** The answer to what was just done is in view, clear of the bars, and the focus is on it. */
+async function expectOnScreen(page: Page, name: string): Promise<void> {
+  const title = page.getByRole("heading", { name });
+  await expect(title).toBeFocused();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  await expect(title).toBeInViewport({ ratio: 1 });
+}
 
 test("a member edits the details, and the language choice carries over to the site", async ({ page }) => {
   await seed(page, { user: memberOf("ar") });
@@ -128,7 +136,7 @@ test("a member deletes the account after seeing what it cancels", async ({ page 
   await expect(dialog.getByText("كلمة المرور الحالية غير صحيحة.")).toBeVisible();
   await dialog.getByLabel("اكتب كلمة المرور للتأكيد").fill(memberPassword);
   await dialog.getByRole("button", { name: "احذف نهائيًا" }).click();
-  await expect(page.getByRole("heading", { name: "تم الحذف" })).toBeVisible();
+  await expectOnScreen(page, "تم الحذف");
 
   const left = await page.evaluate(() =>
     ["user", "accounts", "ticket-orders", "pitch-bookings"].map((key) => localStorage.getItem(`mq-mock:${key}`)),
@@ -146,7 +154,7 @@ test("a guest erases everything with one confirmation and no password", async ({
   await expect(dialog.getByRole("listitem").first()).toBeVisible();
   await expect(dialog.getByRole("textbox")).toHaveCount(0);
   await dialog.getByRole("button", { name: "Delete for good" }).click();
-  await expect(page.getByRole("heading", { name: "Deleted" })).toBeVisible();
+  await expectOnScreen(page, "Deleted");
   expect(await page.evaluate(() => localStorage.getItem("mq-mock:user"))).toBe("null");
 });
 
