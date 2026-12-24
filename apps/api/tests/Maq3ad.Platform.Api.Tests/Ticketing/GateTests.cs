@@ -102,7 +102,7 @@ public sealed class GateTests(TicketingApp app) : IClassFixture<TicketingApp>
         Assert.Equal("wrongMatch", (await ScanAsync(gate, other.Tickets[0].Code, tonight)).Result);
         Assert.Equal("notYetOpen", (await ScanAsync(gate, other.Tickets[0].Code, tomorrow)).Result);
         Assert.Equal("cancelled", (await ScanAsync(gate, Token(cancelled.Tickets[0].Id), tomorrow)).Result);
-        foreach (var forged in new[] { Token(Guid.NewGuid()), Token(valid.Tickets[0].Id)[..^2] + "AA", "TK-0000-0000", "hello" })
+        foreach (var forged in new[] { Token(Guid.NewGuid()), Tampered(Token(valid.Tickets[0].Id)), "TK-0000-0000", "hello" })
         {
             var refused = await ScanAsync(gate, forged, tonight);
             Assert.Equal(("invalid", null), (refused.Result, refused.Ticket));
@@ -111,6 +111,13 @@ public sealed class GateTests(TicketingApp app) : IClassFixture<TicketingApp>
         Assert.Equal("valid", (await app.FindAsync(guest, valid.Id)).Tickets[0].Status);
         app.Clock.Advance(TimeSpan.FromHours(4.1));
         Assert.Equal("invalid", (await ScanAsync(gate, valid.Tickets[0].Code, tonight)).Result);
+    }
+
+    /// <summary>The token with the first letter of its signature changed, whichever letter that was.</summary>
+    private static string Tampered(string token)
+    {
+        var at = token.LastIndexOf('.') + 1;
+        return $"{token[..at]}{(token[at] == 'A' ? 'B' : 'A')}{token[(at + 1)..]}";
     }
 
     /// <summary>AT-3: the gate learns the seat and whether to open, never who it is.</summary>
