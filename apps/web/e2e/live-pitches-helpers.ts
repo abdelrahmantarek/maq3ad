@@ -120,7 +120,7 @@ export async function fillDetails(page: Page, lang: Lang): Promise<void> {
   const name = seen(page, "input[name=name]");
   if (await name.isEditable()) {
     await name.fill(lang === "ar" ? "زائر تجريبي" : "Demo Visitor");
-    await seen(page, "input[name=phone]").fill("01000000000");
+    await seen(page, "input[name=phone]").fill("+201000000000");
   }
   await seen(page, "input[name=terms]").check();
   await page.getByRole("button", { name: words[lang].toPayment }).click();
