@@ -5,7 +5,7 @@ import type { Locale } from "@/i18n/config";
  * records exactly the text the visitor read; the server answers `terms_outdated` when its
  * own `legal.termsVersion` differs. Change both together, with the date below.
  */
-export const TERMS_VERSION = "2026-12";
+export const TERMS_VERSION = "2026-12-24";
 
 /** "Last updated" on the legal pages (a calendar date). */
 export const LEGAL_UPDATED = "2026-12-24";

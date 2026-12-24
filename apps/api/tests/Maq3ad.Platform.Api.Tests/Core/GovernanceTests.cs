@@ -16,7 +16,7 @@ namespace Maq3ad.Platform.Api.Tests.Core;
 /// <summary>Consents, the audit log, demo mode and the reach of erasure.</summary>
 public sealed class GovernanceTests(TestApp app) : IClassFixture<TestApp>
 {
-    private static readonly Acceptance Accepted = new(true, "2026-12");
+    private static readonly Acceptance Accepted = new(true, "2026-12-24");
 
     [Fact]
     public async Task AC2_each_consent_is_a_row_with_version_language_and_time()
@@ -27,11 +27,11 @@ public sealed class GovernanceTests(TestApp app) : IClassFixture<TestApp>
         var version = await app.UseAsync(services => services.GetRequiredService<IConsentLog>().AcceptAsync(
             guest.UserId, Accepted, ConsentSources.Tickets, order, "en", CancellationToken.None));
 
-        Assert.Equal("2026-12", version.Value);
+        Assert.Equal("2026-12-24", version.Value);
         var rows = await app.DbAsync(db => db.ConsentRecords.Where(row => row.UserId == guest.UserId).ToListAsync());
         Assert.Equal(["adult", "terms"], rows.Select(row => row.Kind).Order());
         Assert.All(rows, row => Assert.Equal(
-            (true, "2026-12", "en", "tickets", order), (row.Granted, row.TextVersion, row.Language, row.Source, row.SubjectId!.Value)));
+            (true, "2026-12-24", "en", "tickets", order), (row.Granted, row.TextVersion, row.Language, row.Source, row.SubjectId!.Value)));
     }
 
     [Fact]
@@ -50,7 +50,7 @@ public sealed class GovernanceTests(TestApp app) : IClassFixture<TestApp>
     }
 
     [Theory]
-    [InlineData(false, "2026-12", "validation_failed")]
+    [InlineData(false, "2026-12-24", "validation_failed")]
     [InlineData(true, "2025-01", "terms_outdated")]
     public async Task An_acceptance_must_be_ticked_and_current(bool terms, string version, string code)
     {
@@ -60,7 +60,7 @@ public sealed class GovernanceTests(TestApp app) : IClassFixture<TestApp>
         Assert.Equal(code, result.Error!.Code);
         if (code == "terms_outdated")
         {
-            Assert.Equal("2026-12", result.Error.Params!["current"]);
+            Assert.Equal("2026-12-24", result.Error.Params!["current"]);
         }
     }
 

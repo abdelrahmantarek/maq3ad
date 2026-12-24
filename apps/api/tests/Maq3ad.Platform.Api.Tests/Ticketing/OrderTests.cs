@@ -141,7 +141,7 @@ public sealed class OrderTests(TicketingApp app) : IClassFixture<TicketingApp>
         (await app.PlaceAsync(guest, match, contact: new { name = " ", phone = "+201001234567" })).ExpectInvalid("contact.name");
         (await guest.PostAsync("ticket-orders", new { matchId = match, requestId, contact = TicketingApp.Contact }))
             .ExpectInvalid("acceptance", "required");
-        (await guest.PostAsync("ticket-orders", new { matchId = match, requestId, contact = TicketingApp.Contact, acceptance = new { terms = false, termsVersion = "2026-12" } }))
+        (await guest.PostAsync("ticket-orders", new { matchId = match, requestId, contact = TicketingApp.Contact, acceptance = new { terms = false, termsVersion = "2026-12-24" } }))
             .ExpectInvalid("acceptance.terms");
         (await guest.PostAsync("ticket-orders", new { matchId = match, requestId, contact = TicketingApp.Contact, acceptance = new { terms = true, termsVersion = "2020-01" } }))
             .ExpectProblem(409, "terms_outdated");
@@ -232,7 +232,7 @@ public sealed class OrderTests(TicketingApp app) : IClassFixture<TicketingApp>
 
         var after = await app.FindAsync(guest, order.Id);
 
-        Assert.Equal((order.Pricing, "2026-12"), (after.Pricing, after.TermsVersion));
+        Assert.Equal((order.Pricing, "2026-12-24"), (after.Pricing, after.TermsVersion));
         Assert.Equal(order.Seats, after.Seats);
         var row = await app.DbAsync(db => db.TicketOrders.SingleAsync(entity => entity.Id == order.Id));
         Assert.Equal((5m, 48, 40_000L, 2_000L), (row.FeeRatePercent, row.CancelUntilHoursBefore, row.SubtotalMinor, row.FeesMinor));
