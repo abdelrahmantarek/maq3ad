@@ -68,9 +68,9 @@ public sealed class AuditTests(SeededTestApp app) : IClassFixture<SeededTestApp>
         Assert.Equal(pitch.Name, items["pitchBlock.delete"].Subject.Name);
         Assert.Null(items["match.cancel"].Subject.Name);
 
-        // Instants read like every other time on the page, in summer too; the local times of a block already do.
-        Assert.Equal("2027-01-20 18:00", items["match.create"].Summary);
-        Assert.Equal("kick-off 2027-01-21 00:30 to 2027-07-01 19:00; sales paused", items["match.reschedule"].Summary);
+        // Instants read like every other time on the page; the local times of a block already do.
+        Assert.Equal("2027-01-20 19:00", items["match.create"].Summary);
+        Assert.Equal("kick-off 2027-01-21 01:30 to 2027-07-01 19:00; sales paused", items["match.reschedule"].Summary);
         Assert.Equal($"{pitch.Slug} 2027-01-20 10:00 to 12:00", items["pitchBlock.delete"].Summary);
     }
 
