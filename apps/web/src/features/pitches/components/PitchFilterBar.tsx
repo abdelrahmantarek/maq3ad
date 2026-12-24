@@ -117,7 +117,7 @@ export function PitchFilterBar({
             onChange={(event) => onType(event.target.value)}
             onBlur={onTyped}
             // In English the field's own padding on wide screens would win over the room for the icons.
-            className={`${capsule} ps-11! pe-11! [&::-webkit-search-cancel-button]:hidden`}
+            className={`${capsule} ps-11! ${filters.q ? "pe-11!" : "pe-3!"} [&::-webkit-search-cancel-button]:hidden`}
           />
         </div>
         <button

@@ -132,7 +132,13 @@ function SlotButton({
             selected ? "text-green-muted" : slot.peak ? "font-bold text-warn" : "text-muted",
           )}
         >
-          {slot.peak ? <span aria-hidden="true">{t.peak} ·</span> : null}
+          {/* On the narrowest phones the price goes under the word, and the dot has nothing to divide. */}
+          {slot.peak ? (
+            <span aria-hidden="true">
+              {t.peak}
+              <span className="max-[22rem]:hidden"> ·</span>
+            </span>
+          ) : null}
           <Price minor={slot.totalMinor} currency={currency} locale={locale} />
         </span>
       ) : (
