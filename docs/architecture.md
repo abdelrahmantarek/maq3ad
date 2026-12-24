@@ -1,12 +1,13 @@
 # Architecture
 
-One repository, three applications and one package:
+One repository, three applications and two packages:
 
 ```
 apps/api        .NET 11 web API (PostgreSQL), one project with a folder per domain
 apps/web        Next.js customer site (Arabic and English)
 apps/admin      React + Vite staff panel
 packages/seatmap  the 3D seat picker (Three.js); runs alone and inside apps/web
+packages/controls the select and the phone field with its country, shared by apps/web and apps/admin
 docs/           this file, the API contract, per-domain notes
 deploy/         what the server holds: the compose file, the scripts that receive a release and back up
 .github/        the checks for every push and the deploy (see deploy/README.md)
