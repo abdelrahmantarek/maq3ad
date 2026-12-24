@@ -85,7 +85,11 @@ src/
   index.ts, core.ts      what other packages may import
   data/seatSession.ts    availability, basket and deadline, in step with a SeatSource
   domain/                seat layout, bitset, view score, selection (pure, tested)
-  scene/                 Three.js scene, camera modes, picking, ambient match
+  scene/                 Three.js scene, picking, ambient match
+    palette.ts           every colour, light and material value: nothing else spells one out
+    environment.ts       sky, fog and lights
+    structure.ts         pitch, steps, walls, roof, screens
+    framing.ts           where the camera stands and how far it may go
   ui/                    the picker: panels, basket, steps of the back button
   i18n/                  Arabic and English strings
   styles/picker.css      styles of the picker

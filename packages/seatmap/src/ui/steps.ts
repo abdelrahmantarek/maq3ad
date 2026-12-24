@@ -23,12 +23,15 @@ export class Steps {
   private current = OVERVIEW;
   /** Waiting for the browser to drop entries that are no longer needed. */
   private trimming = false;
+  private readonly history: StepHistory;
+  private readonly valid: (step: Step) => boolean;
+  private readonly restore: (step: Step) => void;
 
-  constructor(
-    private readonly history: StepHistory,
-    private readonly valid: (step: Step) => boolean,
-    private readonly restore: (step: Step) => void,
-  ) {}
+  constructor(history: StepHistory, valid: (step: Step) => boolean, restore: (step: Step) => void) {
+    this.history = history;
+    this.valid = valid;
+    this.restore = restore;
+  }
 
   /** Returns to where the page was when it is reloaded. */
   start(): void {
