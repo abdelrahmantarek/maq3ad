@@ -45,6 +45,15 @@ test('the contact of a booking taken by phone is corrected, then erased for good
     await expect(details.locator('a[href^="tel:"]')).toHaveAttribute('href', 'tel:+201000004321')
   }
 
+  // What changed no status is told as well: that it happened and who did it, and nothing of the contact.
+  await panel.button(t.bookings.actions.markPaid, details).click()
+  await panel.button(t.bookings.paid.submit, panel.dialog(t.bookings.paid.title)).click()
+  await panel.toast(t.bookings.paid.done)
+  const history = details.locator('section').filter({ has: page.getByRole('heading', { name: t.history }) })
+  await expect(history.locator('li').first()).toContainText(t.bookings.panel.events.paid)
+  await expect(history.getByText(t.bookings.panel.events.contactCorrected)).toHaveCount(2)
+  await expect(history).not.toContainText(/Sample|Other Desk|4321|9876/)
+
   const { action, title, reasons, done } = t.bookings.eraseContact
   await panel.button(action, details).click()
   const dialog = panel.dialog(title)
@@ -66,6 +75,23 @@ test('the contact of a booking taken by phone is corrected, then erased for good
   expect(JSON.stringify(noted)).not.toMatch(/Sample|Other Desk|4321|9876/)
   await panel.go('/audit?action=pitchBooking.eraseContact')
   await expect(page.locator('#main').getByText(reasons[0], { exact: true }).filter({ visible: true }).first()).toBeVisible()
+})
+
+test("a customer's yes to a new time is in the history of the booking", async ({ page, panel, t, desk }) => {
+  const { pitchId, slots } = await freeHours(2)
+  const customer = await Customer.arrive()
+  const booking = await customer.takeHour(pitchId, slots[0].startsAt, true)
+  const { version } = await desk.get<Held>(`/pitch-bookings/${booking.id}`)
+  await desk.post(`/pitch-bookings/${booking.id}/move`, { startsAt: slots[1].startsAt, reason: 'Floodlights under repair', version, requestId: requestId() })
+  await customer.accept(booking.id)
+  await page.goto(`/bookings?open=${booking.id}`)
+  const history = panel.dialog(t.bookings.panel.title).locator('section').filter({ has: page.getByRole('heading', { name: t.history }) })
+  await expect(history.locator('li').first()).toContainText(t.bookings.panel.events.changeAccepted)
+  await expect(history.locator('li').first()).toContainText(t.actors.customer)
+
+  // The log names the booking by its code.
+  await panel.go('/audit?action=pitchBooking.move')
+  await expect(page.locator('#main').getByRole('link', { name: new RegExp(booking.code) }).filter({ visible: true })).toBeVisible()
 })
 
 test("a visitor's order is corrected and leads to their file, and only the file erases them", async ({ page, panel, t, desk }) => {
