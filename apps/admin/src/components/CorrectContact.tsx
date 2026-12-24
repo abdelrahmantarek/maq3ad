@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { Contact, PanelCustomerRef } from '../lib/contract'
+import { typedPhone } from '../lib/phone'
 import { useText } from '../lib/prefs'
 import { useAction } from '../lib/useAction'
 import { ContactFields } from './ContactFields'
@@ -74,7 +75,7 @@ export function CorrectContact<Result>({
                 masked={customer.phoneMasked}
                 reveal={reveal}
                 onShown={(phone) => {
-                  if (!contact.demo && !contact.phone) contact.setPhone(phone)
+                  if (!contact.demo && !contact.phone) contact.setPhone(typedPhone(phone))
                 }}
               />
             </Fact>

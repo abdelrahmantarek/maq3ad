@@ -2,6 +2,9 @@
  * The sign of the Saudi riyal, as tall as the figures of the text around it and centred on
  * them. It says nothing by itself: <Price> adds the currency's name for screen readers.
  *
+ * The central bank's rules for the sign ask for a space between it and the figure, and for
+ * clear room of a third of its height around it: that is the gap after it.
+ *
  * Drawing: "saudi-riyal" from Lucide 0.500.0, ISC licence, notice in docs/web-ui.md.
  */
 export function RiyalSign() {
@@ -15,7 +18,7 @@ export function RiyalSign() {
       strokeLinejoin="round"
       aria-hidden="true"
       focusable="false"
-      className="me-[0.08em] inline-block size-[0.9em] align-[-0.1em]"
+      className="me-[0.3em] inline-block size-[0.9em] align-[-0.1em]"
     >
       <path d="m20 19.5-5.5 1.2" />
       <path d="M14.5 4v11.22a1 1 0 0 0 1.242.97L20 15.2" />

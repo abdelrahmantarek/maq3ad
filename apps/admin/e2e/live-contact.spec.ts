@@ -27,7 +27,7 @@ test('the contact of a booking taken by phone is corrected, then erased for good
   const real = await name.isEnabled()
   if (real) {
     await name.fill('Sample Corrected')
-    await form.getByLabel(t.contact.phone, { exact: true }).fill('01000004321')
+    await form.getByLabel(t.contact.phone, { exact: true }).fill('+20 100 000 4321')
   }
   await desk.call('PATCH', `/pitch-bookings/${made.id}/contact`, { name: 'Other Desk', phone: '+201000009876', version: made.version })
   await panel.button(t.contact.submit, form).click()

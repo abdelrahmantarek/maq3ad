@@ -4,11 +4,11 @@ test('bookings are filtered in the address and searched without it', async ({ pa
   await panel.signIn('staff', '/bookings')
   const table = page.getByRole('table', { name: t.bookings.title })
   await expect(table.locator('tbody tr').first()).toBeVisible()
-  await page.getByLabel(t.bookings.status, { exact: true }).selectOption('cancelled')
+  await panel.choose(t.bookings.status, 'cancelled')
   await expect(page).toHaveURL(/status=cancelled/)
   await expect(table.getByText(t.bookings.statuses.confirmed, { exact: true })).toHaveCount(0)
   await expect(table.getByText(t.bookings.statuses.cancelled, { exact: true }).first()).toBeVisible()
-  await page.getByLabel(t.bookings.status, { exact: true }).selectOption('')
+  await panel.choose(t.bookings.status, '')
   const { bookings } = await panel.read()
   const wanted = bookings.find((b) => b.status === 'confirmed')!
   await page.getByRole('searchbox').fill(wanted.code)

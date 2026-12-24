@@ -44,9 +44,11 @@ const stored = /^\+[1-9]\d{7,14}$/;
 /**
  * The two home countries are checked more closely than by a possible length, with or without
  * the numbering plans: a Saudi mobile has exactly nine digits, an Egyptian one exactly ten.
+ * A Saudi number is a mobile (5), a land line with its area code (11 to 17), a free or shared
+ * number (8) or a unified one (9): an Egyptian mobile typed under the Saudi code is none of them.
  */
 const home: Readonly<Record<string, RegExp>> = {
-  "966": /^\+966(5\d{8}|[1-46-9]\d{8,9})$/,
+  "966": /^\+966(5\d{8}|1[1-7]\d{7}|8\d{8,9}|9\d{8})$/,
   "20": /^\+20(1[0125]\d{8}|[2-9]\d{7,8})$/,
 };
 /** Plans that keep the leading zero when the number is written with the country's code. */
@@ -148,6 +150,8 @@ export function toE164(value: string, country: string): string | null {
  */
 export function nationalForm(value: string, country: string): PhoneParts | null {
   if (!rules) return null;
+  // A number that is refused stays as it was typed, so that what is wrong with it can be seen.
+  if (!toE164(value, country)) return null;
   const text = toLatinDigits(value).replace(separators, "");
   if (!/^\+?\d+$/.test(text)) return null;
   const parsed = rules.parsePhoneNumberFromString(text, country as Country);

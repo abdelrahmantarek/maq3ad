@@ -99,7 +99,7 @@ test('the audit log is read by person, action and day', async ({ page, panel, t 
   await panel.signIn('admin', '/audit')
   const table = page.getByRole('table', { name: t.audit.title })
   await expect(table.locator('tbody tr').first()).toBeVisible()
-  await page.getByLabel(t.audit.action, { exact: true }).selectOption('staff.signIn')
+  await panel.choose(t.audit.action, 'staff.signIn')
   await expect(page).toHaveURL(/action=staff\.signIn/)
   await expect(table.locator('tbody tr').first()).toContainText(t.audit.actions['staff.signIn'])
   await expect(table.getByText(t.audit.actions['pitchBooking.create'])).toHaveCount(0)

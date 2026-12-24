@@ -14,6 +14,7 @@ simulated: nothing is sold.
 | `apps/web` | Next.js customer site, Arabic and English |
 | `apps/admin` | React staff panel with a booking calendar |
 | `packages/seatmap` | the 3D seat picker (Three.js) |
+| `packages/controls` | the select and the phone field with its country, shared by the site and the panel |
 | `docs/` | architecture and the API contract |
 | `deploy/` | what the server holds: the compose file and the scripts that receive a release and back up the database |
 | `.github/workflows/` | the checks for every push, and the deploy for the branch that is in service |

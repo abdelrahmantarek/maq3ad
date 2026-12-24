@@ -1,3 +1,4 @@
+import { displayPhone } from '@maq3ad/controls/phone'
 import { useState } from 'react'
 import { useText } from '../lib/prefs'
 import { useAction } from '../lib/useAction'
@@ -20,7 +21,7 @@ export function RevealPhone({
   if (phone) {
     return (
       <a href={`tel:${phone}`} className="code font-semibold text-accent-text underline underline-offset-4">
-        {phone}
+        {displayPhone(phone)}
       </a>
     )
   }

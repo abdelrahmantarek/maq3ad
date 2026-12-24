@@ -102,7 +102,7 @@ export function startApp(container: HTMLElement): void {
   function openCheckout(): void {
     const { hold } = session.view;
     if (!hold) return;
-    const { t, money } = i18n;
+    const { t, price } = i18n;
     const methods: [string, string][] = [
       ['card', t('payCard')],
       ['wallet', t('payWallet')],
@@ -112,12 +112,12 @@ export function startApp(container: HTMLElement): void {
       `<h2 id="dialogTitle">${t('checkout')}</h2>` +
         `<p class="sm-demo">${t('demoNotice')}</p>` +
         `<ul class="sm-items sm-plain">${hold.seats
-          .map(({ seat, totalMinor }) => `<li><span>${picker.describe(seat)}</span><b>${money(totalMinor)}</b></li>`)
+          .map(({ seat, totalMinor }) => `<li><span>${picker.describe(seat)}</span><b>${price(totalMinor)}</b></li>`)
           .join('')}</ul>` +
         `<dl class="sm-rows">` +
-        `<div><dt>${t('subtotal')}</dt><dd>${money(hold.pricing.subtotalMinor)}</dd></div>` +
-        `<div><dt>${t('serviceFee')}</dt><dd>${money(hold.pricing.feesMinor)}</dd></div>` +
-        `<div class="sm-strong"><dt>${t('total')}</dt><dd>${money(hold.pricing.totalMinor)}</dd></div>` +
+        `<div><dt>${t('subtotal')}</dt><dd>${price(hold.pricing.subtotalMinor)}</dd></div>` +
+        `<div><dt>${t('serviceFee')}</dt><dd>${price(hold.pricing.feesMinor)}</dd></div>` +
+        `<div class="sm-strong"><dt>${t('total')}</dt><dd>${price(hold.pricing.totalMinor)}</dd></div>` +
         `</dl>` +
         `<fieldset class="sm-methods"><legend>${t('paymentMethod')}</legend>${methods
           .map(

@@ -218,29 +218,31 @@ export function EditPitch({
                       )
                     })}
                   </div>
-                  <div className="grid grid-cols-[1fr_1fr_auto] items-center gap-2">
-                    <CompactSelect
-                      label={t.calendar.block.from}
-                      value={parseTime(rule.from)}
-                      onChange={(e) => setRule(index, { ...rule, from: timeText(Number(e.target.value)) })}
-                    >
-                      {HOURS.map((minute) => (
-                        <option key={minute} value={minute}>
-                          {clock(minute)}
-                        </option>
-                      ))}
-                    </CompactSelect>
-                    <CompactSelect
-                      label={t.calendar.block.to}
-                      value={parseTime(rule.to) || DAY_MINUTES}
-                      onChange={(e) => setRule(index, { ...rule, to: closingText(Number(e.target.value)) })}
-                    >
-                      {HOURS.map((minute) => minute + 60).map((minute) => (
-                        <option key={minute} value={minute}>
-                          {minute <= parseTime(rule.from) ? fill(t.pitches.edit.nextDay, { time: clock(minute) }) : clock(minute)}
-                        </option>
-                      ))}
-                    </CompactSelect>
+                  <div className="flex items-center gap-2">
+                    <div className="grid min-w-0 flex-1 grid-cols-[repeat(auto-fit,minmax(min(100%,6.5rem),1fr))] gap-2">
+                      <CompactSelect
+                        label={t.calendar.block.from}
+                        value={parseTime(rule.from)}
+                        onChange={(e) => setRule(index, { ...rule, from: timeText(Number(e.target.value)) })}
+                      >
+                        {HOURS.map((minute) => (
+                          <option key={minute} value={minute}>
+                            {clock(minute)}
+                          </option>
+                        ))}
+                      </CompactSelect>
+                      <CompactSelect
+                        label={t.calendar.block.to}
+                        value={parseTime(rule.to) || DAY_MINUTES}
+                        onChange={(e) => setRule(index, { ...rule, to: closingText(Number(e.target.value)) })}
+                      >
+                        {HOURS.map((minute) => minute + 60).map((minute) => (
+                          <option key={minute} value={minute}>
+                            {minute <= parseTime(rule.from) ? fill(t.pitches.edit.nextDay, { time: clock(minute) }) : clock(minute)}
+                          </option>
+                        ))}
+                      </CompactSelect>
+                    </div>
                     <IconButton icon="trash" label={t.pitches.edit.removeRule} onClick={() => setRules(rules.filter((_, i) => i !== index))} />
                   </div>
                   {problem && <p className="text-sm text-bad">{problem}</p>}

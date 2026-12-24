@@ -26,7 +26,7 @@ function useModal(modal: boolean, onClose: () => void) {
     else dialog.show()
     // Start at the first field instead of the close button; on a phone that would bring up the keyboard.
     if (modal && window.matchMedia('(pointer: fine)').matches) {
-      dialog.querySelector<HTMLElement>('form :is(input, select, textarea):not([type=hidden], :disabled)')?.focus()
+      dialog.querySelector<HTMLElement>('form :is(input, textarea, [role=combobox]):not([type=hidden], :disabled)')?.focus()
     }
     const cancel = (event: Event) => {
       event.preventDefault()

@@ -53,7 +53,7 @@ export const common: typeof ar = {
   form: {
     required: 'This field is required',
     optional: 'optional',
-    invalidPhone: 'Enter a valid number, such as 01000001234',
+    invalidPhone: 'Not a valid number. Choose the country, then type the number as it is written there.',
     invalidMoney: 'Enter an amount above zero, with two decimals at most',
     invalidEmail: 'Enter a valid e-mail address',
     reason: 'Reason',
@@ -74,12 +74,18 @@ export const common: typeof ar = {
     verify: 'Check who is asking first: call back the number stored here, not one they give you now.',
     reference: 'Reference',
     stored: 'Stored phone',
-    phoneHint: 'Type all of it, even if it stays the same.',
+    phoneHint: 'Choose the country and type the whole number, even if it stays the same.',
     scope: "The name and phone change here only, not in the customer's account or their other bookings.",
     submit: 'Save correction',
     corrected: 'Contact details corrected',
     demoName: 'Sample player',
     demoNote: "Demo mode is on: sample details are saved instead of the customer's.",
+  },
+  phone: {
+    hint: 'Choose the country, then type the number as it is written there.',
+    country: 'Country',
+    countryHint: 'Search by the name of the country or its code',
+    search: 'Find a country',
   },
   erase: {
     reason: 'Reason for erasing',

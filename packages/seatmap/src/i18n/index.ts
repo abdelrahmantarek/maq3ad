@@ -20,16 +20,35 @@ function numberFormat(locale: string, options: Intl.NumberFormatOptions = {}): I
   return format;
 }
 
+/**
+ * The sign of the Saudi riyal, as tall as the figures next to it.
+ * Drawing: "saudi-riyal" from Lucide, ISC licence (see THIRD-PARTY-NOTICES.md).
+ */
+const RIYAL_SIGN =
+  '<svg class="sm-riyal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" ' +
+  'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' +
+  '<path d="m20 19.5-5.5 1.2"/><path d="M14.5 4v11.22a1 1 0 0 0 1.242.97L20 15.2"/>' +
+  '<path d="m2.978 19.351 5.549-1.363A2 2 0 0 0 10 16V2"/><path d="M20 10 4 13.5"/></svg>';
+
+const escapeText = (text: string) =>
+  text.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c] ?? c);
+
 /** Everything the picker says and how it writes numbers, in one language. */
 export interface I18n {
   lang: Lang;
   dir: 'rtl' | 'ltr';
   t(key: MessageKey, params?: Record<string, string | number>): string;
   /**
-   * An amount in the smallest unit; whole amounts drop the decimals. The Arabic symbol
-   * loses its final dot, so a price can end a sentence.
+   * An amount in the smallest unit as plain text, for places that take no markup; whole amounts
+   * drop the decimals. The Arabic symbol loses its final dot, so a price can end a sentence.
    */
   money(minor: number): string;
+  /**
+   * The same amount as markup, for everything a visitor sees. Riyals take their sign, which
+   * stands left of the figure in both languages, and their name for screen readers. Any other
+   * currency is written out: the sign never stands next to an amount that is not in riyals.
+   */
+  price(minor: number): string;
   number(n: number): string;
   /** Plain digits without grouping, for labels such as block 107. */
   label(text: string): string;
@@ -37,8 +56,21 @@ export interface I18n {
   dateTime(iso: string): string;
 }
 
+/** Whole amounts drop the decimals. */
+const decimalsOf = (minor: number) => (minor % 100 === 0 ? 0 : 2);
+
 export function createI18n(lang: Lang, currency: string, timeZone: string): I18n {
   const locale = locales[lang];
+  const money = (minor: number) => {
+    const digits = decimalsOf(minor);
+    const text = numberFormat(locale, {
+      style: 'currency',
+      currency,
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
+    }).format(minor / 100);
+    return lang === 'ar' ? text.replace(/(\p{L}\.\p{L})\./u, '$1') : text;
+  };
   return {
     lang,
     dir: lang === 'ar' ? 'rtl' : 'ltr',
@@ -49,15 +81,14 @@ export function createI18n(lang: Lang, currency: string, timeZone: string): I18n
       }
       return text;
     },
-    money(minor) {
-      const digits = minor % 100 === 0 ? 0 : 2;
-      const text = numberFormat(locale, {
-        style: 'currency',
-        currency,
-        minimumFractionDigits: digits,
-        maximumFractionDigits: digits,
-      }).format(minor / 100);
-      return lang === 'ar' ? text.replace(/(\p{L}\.\p{L})\./u, '$1') : text;
+    money,
+    price(minor) {
+      if (currency !== 'SAR') return escapeText(money(minor));
+      const digits = decimalsOf(minor);
+      const figure = numberFormat(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(
+        minor / 100,
+      );
+      return `<bdi dir="ltr" class="sm-money">${RIYAL_SIGN}${figure}<span class="sm-said">\u00a0${dictionaries[lang].riyals}</span></bdi>`;
     },
     number: (n) => numberFormat(locale).format(n),
     label: (text) => (/^\d+$/.test(text) ? numberFormat(locale, { useGrouping: false }).format(Number(text)) : text),
