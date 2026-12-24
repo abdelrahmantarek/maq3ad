@@ -2,7 +2,6 @@ import { test } from "@playwright/test";
 import {
   amount,
   basketCount,
-  declineButton,
   expect,
   goToCheckout,
   keepButton,
@@ -22,6 +21,7 @@ import {
   watchErrors,
   type Lang,
 } from "./tickets-helpers";
+import { refuseNext } from "./refusal";
 import { fillCheckout, keepSeats, live, matchOnSale, matchSoon, season, watchApi } from "./live-tickets-helpers";
 
 test.skip(!live, "plays against the real server: set E2E_API_URL");
@@ -42,14 +42,13 @@ for (const [n, lang] of (["ar", "en"] as Lang[]).entries()) {
     await main(page).locator(`a[href$="/matches/${match.slug}"]`).first().click();
     await main(page).getByRole("link", { name: t.matches.detail.choose }).filter({ visible: true }).first().click();
     await stadiumReady(page);
-    const twice = new Intl.NumberFormat(lang === "ar" ? "ar-EG" : "en").format(2);
-    await keepSeats(page, lang, 2);
+    await keepSeats(page, 2);
     const each = await amount(picker(page, "[data-part=card] .sm-price"));
 
     // The basket is the server's: another visit to the page finds it, with the time that is left.
     await page.reload();
     await stadiumReady(page);
-    await expect(basketCount(page)).toHaveText(twice);
+    await expect(basketCount(page)).toHaveText("2");
     await picker(page, "[data-part=basketBtn]").click();
     expect(await amount(picker(page, "[data-part=total]"))).toBe(2 * each);
     await picker(page, "[data-part=drawer] [data-action=checkout]").click();
@@ -57,7 +56,8 @@ for (const [n, lang] of (["ar", "en"] as Lang[]).entries()) {
     await onCheckout(page, lang);
     expect(await amount(total(page, lang))).toBe(2 * each);
     await fillCheckout(page, lang);
-    await declineButton(page, lang).click();
+    await refuseNext(page);
+    await payButton(page, lang).click();
     await expect(main(page).getByText(t.common.confirm.declinedTitle)).toBeVisible();
     // One deadline at a time: the bar of unpaid bookings leaves the checkout alone.
     await expect(page.getByRole("timer").filter({ visible: true })).toHaveCount(1);
@@ -128,7 +128,7 @@ test("two visitors want the same seats: the slower one is told and gets others",
   while ((await main(page).locator(".sm").getAttribute("data-mode")) !== "stadium") {
     await picker(page, "[data-part=backBtn]").click();
   }
-  await keepSeats(page, "en");
+  await keepSeats(page);
   expect(await seat(page).textContent()).not.toBe(wanted);
   await other.context().close();
 });
@@ -188,7 +188,7 @@ test("every match is shown the way the server sells it", async ({ page }) => {
 test("an account's limit of seats counts what it has already ordered", async ({ page }, info) => {
   const match = await matchOnSale(page, place(info.project.name, 4));
   await openStadium(page, "en", match.slug);
-  await keepSeats(page, "en", 6);
+  await keepSeats(page, 6);
   await goToCheckout(page, "en");
   await fillCheckout(page, "en");
   await payButton(page, "en").click();
@@ -204,7 +204,7 @@ test("a booking and its codes are for the visitor who made it alone", async ({ p
   const { order } = texts.en.tickets;
   const match = await matchOnSale(page, place(info.project.name, 1));
   await openStadium(page, "en", match.slug);
-  await keepSeats(page, "en");
+  await keepSeats(page);
   await goToCheckout(page, "en");
   await fillCheckout(page, "en");
   await payButton(page, "en").click();
@@ -226,7 +226,7 @@ test("close to kick-off a booking cannot be cancelled, which is said before payi
   const match = await matchSoon(page);
   test.skip(!match, "no match on sale within two days");
   await openStadium(page, "en", match!.slug);
-  await keepSeats(page, "en");
+  await keepSeats(page);
   await goToCheckout(page, "en");
   await expect(main(page).getByText(texts.en.common.cancellation.closedTitle)).toBeVisible();
   await fillCheckout(page, "en");

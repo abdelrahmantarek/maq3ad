@@ -12,6 +12,7 @@ import {
   words,
   type Lang,
 } from "./pitches-helpers";
+import { refuseNext } from "./refusal";
 import { choose as chooseOption } from "./select";
 import {
   allPitches,
@@ -60,7 +61,8 @@ for (const lang of ["ar", "en"] as Lang[]) {
     await chooseOption(playersField(page), "2");
     await fillDetails(page, lang);
     expect(minorOf(await payButton(page, lang).innerText())).toBe(totalMinor);
-    await page.getByRole("button", { name: words[lang].decline }).click();
+    await refuseNext(page);
+    await payButton(page, lang).click();
     await expect(page.getByText(lang === "ar" ? "لم يتأكد الحجز" : "The booking was not confirmed")).toBeVisible();
 
     await payDemo(page, lang);

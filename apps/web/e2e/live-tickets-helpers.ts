@@ -56,9 +56,8 @@ export function watchApi(page: Page): string[] {
  * Lets the finder pick `seats` neighbours and keeps them. Another visitor may be faster to
  * get the best ones, which is said and leaves the next best: so it is tried again.
  */
-export async function keepSeats(page: Page, lang: Lang, seats = 1): Promise<void> {
+export async function keepSeats(page: Page, seats = 1): Promise<void> {
   for (let i = 1; i < seats; i++) await picker(page, '[data-action=party][data-step="1"]').first().click();
-  const count = new Intl.NumberFormat(lang === "ar" ? "ar-EG" : "en").format(seats);
   for (let attempt = 0; attempt < 4; attempt++) {
     await picker(page, "[data-action=best-overall]").click();
     const answer = page.waitForResponse((r) => r.request().method() === "PUT" && r.url().endsWith("/hold"));
@@ -68,7 +67,7 @@ export async function keepSeats(page: Page, lang: Lang, seats = 1): Promise<void
       await picker(page, "[data-part=backBtn]").click();
     }
   }
-  await expect(basketCount(page)).toHaveText(count);
+  await expect(basketCount(page)).toHaveText(String(seats));
 }
 
 /** The form of a visitor nobody knows yet. A server in demo mode fills and locks it itself. */
