@@ -115,6 +115,17 @@ function accepts(): void {
     expect(toE164("+20 0161234567", "SA")).toBeNull();
     expect(toE164("+999 123456789", "SA")).toBeNull();
   });
+
+  it("takes only a number of the Saudi plan under the Saudi code", () => {
+    expect(toE164("+966 011 234 5678", "SA")).toBe("+966112345678");
+    expect(toE164("+966 800 123 4567", "SA")).toBe("+9668001234567");
+    expect(toE164("+966 9200 12345", "SA")).toBe("+966920012345");
+    // An Egyptian mobile typed without changing the country is not a Saudi number.
+    for (const mobile of ["0100 123 4567", "0111 123 4567", "0122 123 4567", "0155 123 4567"]) {
+      expect(toE164(`+966 ${mobile}`, "SA")).toBeNull();
+      expect(toE164(mobile, "SA")).toBeNull();
+    }
+  });
 }
 
 describe("before the numbering plans are loaded", () => {
@@ -145,6 +156,7 @@ describe("with the numbering plans", () => {
     expect(nationalForm("+966 501234567", "SA")).toEqual({ country: "SA", national: "050 123 4567" });
     expect(nationalForm("+1 4165550123", "US")).toEqual({ country: "CA", national: "(416) 555-0123" });
     expect(nationalForm("+966 0501", "SA")).toBeNull();
+    expect(nationalForm("+966 0100 123 4567", "SA")).toBeNull();
     expect(nationalForm("+966 +2", "SA")).toBeNull();
   });
 
