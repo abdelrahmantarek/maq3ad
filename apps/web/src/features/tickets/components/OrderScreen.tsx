@@ -1,39 +1,36 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { BookingStatusPill } from "@/components/booking/booking-status";
 import { HoldTimer } from "@/components/booking/hold-timer";
 import { useJustPaid } from "@/components/booking/just-paid";
-import { PriceSummary } from "@/components/booking/price-summary";
 import { usePresence } from "@/components/motion/use-motion";
 import { Button, buttonClass, LinkButton } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Countdown } from "@/components/ui/countdown";
 import { DateTime } from "@/components/ui/date-time";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
-import { CalendarIcon, LockIcon, MapPinIcon, TicketIcon } from "@/components/ui/icons";
+import { CalendarIcon, LockIcon, TicketIcon } from "@/components/ui/icons";
 import { Notice } from "@/components/ui/notice";
-import { Page } from "@/components/ui/page";
+import { Page, sectionTitle } from "@/components/ui/page";
 import { Price } from "@/components/ui/price";
 import { RichText } from "@/components/ui/rich-text";
 import { LoadingRegion, Skeleton } from "@/components/ui/skeleton";
 import { BackLink } from "@/features/matches/components/BackLink";
-import { Fact } from "@/features/matches/components/Fact";
-import { FaceOff } from "@/features/matches/components/FaceOff";
-import { placeName, roundName } from "@/features/matches/domain/names";
+import { MatchHead } from "@/features/matches/components/MatchHead";
+import { matchName, placeName, roundName } from "@/features/matches/domain/names";
 import { isApiError } from "@/lib/api";
 import { useNow } from "@/lib/clock";
 import { cx } from "@/lib/cx";
 import { useLocale, useMessages } from "@/lib/messages";
+import { formatPhone } from "@/lib/phone";
 import { localePath } from "@/lib/routes";
-import { fill } from "@/lib/text";
-import { ticketsApi, type TicketOrder } from "../api";
+import { plural } from "@/lib/text";
+import { ticketsApi, type Ticket, type TicketOrder } from "../api";
 import { neverConfirmed } from "../domain/order";
-import { seatText } from "../domain/seats";
 import { useOrder } from "../use-order";
+import { Row, Rows, SeatsAndTotal } from "./BookingSummary";
 import { CancelDialog, CancelRules } from "./CancelOrder";
-import { ContactLines } from "./CheckoutScreen";
 import { OrderChange } from "./OrderChange";
 import { TicketCard } from "./TicketCard";
 
@@ -56,9 +53,9 @@ export function OrderFallback() {
     <Page>
       <div className="grid gap-3">
         <AllBookings />
-        <LoadingRegion label={t.loading} className="grid gap-6">
-          <Skeleton className="h-96 w-full rounded-panel" />
-          <Skeleton turn={1} className="h-56 w-full rounded-card" />
+        <LoadingRegion label={t.loading} className="grid gap-4 md:gap-8">
+          <Skeleton className="h-65 w-full rounded-card md:h-112" />
+          <Skeleton turn={1} className="h-72 w-full rounded-card" />
         </LoadingRegion>
       </div>
     </Page>
@@ -108,10 +105,11 @@ function OrderView({
   const messages = useMessages("tickets");
   const t = messages.order;
   const names = useMessages("matches");
+  const common = useMessages("common");
   const locale = useLocale();
   const now = useNow();
   const [cancelling, setCancelling] = useState(false);
-  // Straight from the payment the lights go up and the teams walk on; later visits are quiet.
+  // Straight from the payment the page opens with the good news; later visits are quiet.
   const justPaid = useJustPaid(order.id);
   const [openedAs] = useState(order.status);
   const { match, status, pricing } = order;
@@ -125,11 +123,26 @@ function OrderView({
   const date = (iso: string) => (
     <DateTime iso={iso} timeZone={stadium.timeZone} locale={locale} format="dateTimeLong" showZone />
   );
+  const reference = (
+    <div className="flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm">
+      <p className="text-muted">
+        {t.code}{" "}
+        <bdi dir="ltr" className="font-bold tracking-wide text-text">
+          {order.code}
+        </bdi>
+      </p>
+      <BookingStatusPill
+        key={status}
+        status={incomplete ? "expired" : status}
+        className={changed ? "pick" : justPaid ? "stamp [--d:8]" : undefined}
+      />
+    </div>
+  );
 
   return (
     <Page>
-      <div className="arrive grid gap-6 lg:gap-8">
-        <div className="hidden md:-mb-3 md:grid lg:-mb-5">
+      <div className="arrive grid grid-cols-1 gap-4 md:gap-8">
+        <div className="hidden md:-mb-6 md:grid">
           <AllBookings />
         </div>
 
@@ -166,58 +179,23 @@ function OrderView({
           </Notice>
         ) : null}
 
-        <section
-          className={cx(
-            "grid gap-6 rounded-panel border border-line-soft bg-surface px-4 py-6 sm:px-8 sm:py-8",
-            justPaid && "printed",
-          )}
-        >
-          <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
-            <p className="text-muted">
-              {t.code}{" "}
-              <bdi dir="ltr" className="font-bold tracking-wide text-text">
-                {order.code}
-              </bdi>
-            </p>
-            <BookingStatusPill
-              key={status}
-              status={incomplete ? "expired" : status}
-              className={changed ? "pick" : justPaid ? "stamp [--d:8]" : undefined}
-            />
-          </div>
-          <div className="grid gap-5">
-            <p className="text-center text-sm text-muted">{roundName(match, locale, names)}</p>
-            <FaceOff
-              match={match}
-              locale={locale}
-              versus={fill(names.versus, { home: "", away: "" }).trim()}
-              entrance={justPaid ? "load" : undefined}
-            />
-          </div>
-          {status === "confirmed" && upcoming ? (
-            <div className="mx-auto grid w-full max-w-88 gap-2 text-center">
-              <p className="text-sm text-muted">{t.kickoffIn}</p>
-              <Countdown key={match.kickoffAt} to={match.kickoffAt} variant="board" />
-            </div>
-          ) : null}
-          <dl className="mx-auto flex flex-wrap justify-center gap-x-10 gap-y-4 text-sm">
-            <Fact icon={<CalendarIcon />} label={names.detail.when}>
-              {date(match.kickoffAt)}
-            </Fact>
-            <Fact icon={<MapPinIcon />} label={names.detail.where}>
-              {placeName(stadium, locale, names)}
-            </Fact>
-          </dl>
-        </section>
+        {justPaid && status === "confirmed" ? (
+          <Booked order={order}>{reference}</Booked>
+        ) : (
+          <MatchHead match={match} round={false} counting={status === "confirmed" && upcoming ? t.kickoffIn : null}>
+            {reference}
+          </MatchHead>
+        )}
 
         {/* Nothing but its details is left of an order that was never completed: no second column. */}
-        <div className={cx("grid gap-6", !incomplete && "lg:grid-cols-[1fr_23rem] lg:items-start lg:gap-10")}>
+        <div className={cx("flex flex-col gap-5 md:gap-8", !incomplete && "lg:grid lg:grid-cols-[1fr_23rem] lg:items-start lg:gap-10")}>
           {incomplete ? null : (
-            <div className="grid gap-8">
+            // One after the other on a phone: the codes, what to do with them, what was booked, and last how to give it up.
+            <div className="max-lg:contents lg:grid lg:gap-10">
               {status === "pendingPayment" && order.paymentDueAt ? (
-                <section className="grid gap-4">
+                <section className="grid gap-3 md:gap-4">
                   <div className="grid gap-1">
-                    <h2 className="text-xl">{t.pendingTitle}</h2>
+                    <h2 className={sectionTitle}>{t.pendingTitle}</h2>
                     <p className="text-sm text-muted">{t.pendingText}</p>
                   </div>
                   <HoldTimer expiresAt={order.paymentDueAt} kind="payment" onExpire={onOutdated} />
@@ -228,51 +206,48 @@ function OrderView({
                   >
                     {t.pay}
                   </LinkButton>
-                  <Button variant="ghost" className="justify-self-center" onClick={() => setCancelling(true)}>
+                  <Button variant="ghost" size="sm" className="justify-self-center text-danger! hover:bg-danger-soft" onClick={() => setCancelling(true)}>
                     {t.cancel.button}
                   </Button>
                 </section>
               ) : null}
-              {order.tickets.length > 0 ? (
-                <section className="grid gap-4">
-                  <h2 className="text-xl">{t.tickets}</h2>
-                  <ul className="grid gap-4">
-                    {order.tickets.map((ticket) => (
-                      <li key={ticket.id}>
-                        <TicketCard ticket={ticket} />
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              ) : null}
+              {order.tickets.length > 0 ? <Tickets tickets={order.tickets} /> : null}
               {status === "confirmed" && upcoming ? (
-                <CancelRules order={order} onCancel={() => setCancelling(true)} />
+                <div className="max-lg:order-last">
+                  <CancelRules order={order} onCancel={() => setCancelling(true)} />
+                </div>
               ) : null}
             </div>
           )}
 
           <aside aria-label={t.contact} className="grid gap-4">
-            {status === "confirmed" && upcoming ? <CalendarLink orderId={order.id} version={order.version} /> : null}
-            <Card className="grid gap-6">
+            {status === "confirmed" && upcoming ? (
+              <div className="grid gap-2.5 sm:max-lg:auto-cols-fr sm:max-lg:grid-flow-col">
+                {justPaid ? (
+                  <>
+                    <LinkButton href={localePath(locale, "/bookings")} block>
+                      {t.toBookings}
+                    </LinkButton>
+                    <LinkButton href={localePath(locale, "/calendar")} variant="secondary" block>
+                      {t.toCalendar}
+                    </LinkButton>
+                  </>
+                ) : null}
+                <CalendarLink orderId={order.id} version={order.version} quiet={justPaid} />
+              </div>
+            ) : null}
+            <Card padded={false} className="px-3 py-1.5 pb-3 md:px-5 md:py-3 md:pb-5">
+              <h2 className="pt-2 text-lg">{t.contact}</h2>
+              <Rows className={incomplete ? undefined : "border-b border-dashed border-line"}>
+                <Row label={messages.checkout.competition}>{roundName(match, locale, names)}</Row>
+                <Row label={common.contact.name}>{order.contact.name}</Row>
+                <Row label={common.contact.phone}>
+                  <bdi dir="ltr">{formatPhone(order.contact.phone)}</bdi>
+                </Row>
+                <Row label={t.bookedAt}>{date(order.createdAt)}</Row>
+              </Rows>
               {/* An amount beside an order that was never completed would read as money paid. */}
-              {incomplete ? null : (
-                <PriceSummary
-                  pricing={pricing}
-                  lines={order.seats.map((line) => ({
-                    key: String(line.seat),
-                    label: seatText(messages.seatLine, line, locale),
-                    totalMinor: line.totalMinor,
-                  }))}
-                />
-              )}
-              <section className={cx("grid gap-3", !incomplete && "border-t border-line pt-5")}>
-                <h2 className="text-lg">{t.contact}</h2>
-                <ContactLines name={order.contact.name} phone={order.contact.phone} />
-                <p className="text-sm">
-                  <span className="block text-muted">{t.bookedAt}</span>
-                  <span className="font-bold">{date(order.createdAt)}</span>
-                </p>
-              </section>
+              {incomplete ? null : <SeatsAndTotal seats={order.seats} pricing={pricing} />}
             </Card>
           </aside>
         </div>
@@ -290,6 +265,82 @@ function OrderView({
   );
 }
 
+/**
+ * The moment the booking is made, said large and read out first. What was booked is in words here,
+ * so that a phone shows the first ticket's code without scrolling.
+ */
+function Booked({ order, children }: { order: TicketOrder; children: ReactNode }) {
+  const t = useMessages("tickets").order;
+  const names = useMessages("matches");
+  const locale = useLocale();
+  const title = useRef<HTMLHeadingElement>(null);
+  useEffect(() => title.current?.focus({ preventScroll: true }), []);
+  const { match, seats } = order;
+  return (
+    <Card as="section" padded={false} className="printed grid justify-items-center gap-2 p-3 text-center md:gap-4 md:p-8">
+      <span className="stamp grid size-11 place-items-center rounded-full bg-accent-soft text-green md:size-17">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+          className="size-6 md:size-9"
+        >
+          <path d="m5 12.5 4.5 4.5L19 7.5" pathLength="1" className="draw [--d:3]" />
+        </svg>
+      </span>
+      <h1 ref={title} tabIndex={-1} className="text-3xl outline-none">
+        {plural(locale, seats.length, t.booked)}
+      </h1>
+      <div className="grid gap-0.5 text-sm text-muted md:gap-1 md:text-base">
+        <p className="font-bold text-text">{matchName(match, locale, names)}</p>
+        <p>
+          <DateTime
+            iso={match.kickoffAt}
+            timeZone={match.stadium.timeZone}
+            locale={locale}
+            format="dateTimeLong"
+            showZone
+          />
+        </p>
+        <p>{placeName(match.stadium, locale, names)}</p>
+      </div>
+      {children}
+    </Card>
+  );
+}
+
+/**
+ * A ticket for each seat. A phone shows one at a time, whole, with the edge of the next beside it:
+ * they are leafed through sideways, as at the gate.
+ */
+function Tickets({ tickets }: { tickets: readonly Ticket[] }) {
+  const t = useMessages("tickets").order;
+  const several = tickets.length > 1;
+  return (
+    <section className="grid grid-cols-1 gap-2.5 md:gap-5">
+      <h2 className={sectionTitle}>{t.tickets}</h2>
+      <ul
+        className={cx(
+          "grid gap-3 md:gap-4",
+          several &&
+            // `relative`: words for screen readers are placed, and would stick out of a row that is not their frame.
+            "no-scrollbar relative max-md:-mx-(--mq-gutter) max-md:snap-x max-md:snap-mandatory max-md:scroll-px-(--mq-gutter) max-md:auto-cols-[calc(100%-1.75rem)] max-md:grid-flow-col max-md:overflow-x-auto max-md:px-(--mq-gutter) max-md:pb-5 max-md:-mb-5",
+        )}
+      >
+        {tickets.map((ticket) => (
+          <li key={ticket.id} className="snap-start">
+            <TicketCard ticket={ticket} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 function BookAgain({ href }: { href: string }) {
   const t = useMessages("tickets").order;
   return (
@@ -300,7 +351,7 @@ function BookAgain({ href }: { href: string }) {
 }
 
 /** The match for the visitor's own calendar app; a new file after every change. */
-function CalendarLink({ orderId, version }: { orderId: string; version: number }) {
+function CalendarLink({ orderId, version, quiet }: { orderId: string; version: number; quiet: boolean }) {
   const t = useMessages("tickets").order;
   const locale = useLocale();
   const [href, setHref] = useState<string | null>(null);
@@ -320,11 +371,11 @@ function CalendarLink({ orderId, version }: { orderId: string; version: number }
   }, [orderId, version, locale]);
 
   return href ? (
-    <a href={href} download="maq3ad.ics" className={buttonClass("secondary", "md", "arrive w-full")}>
+    <a href={href} download="maq3ad.ics" className={buttonClass(quiet ? "ghost" : "secondary", "md", "arrive w-full")}>
       <CalendarIcon />
       {t.addToCalendar}
     </a>
   ) : (
-    <Skeleton className="h-11 w-full" />
+    <Skeleton className="h-9 w-full rounded-full md:h-11.5" />
   );
 }

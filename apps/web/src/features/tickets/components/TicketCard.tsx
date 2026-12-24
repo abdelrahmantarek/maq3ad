@@ -6,6 +6,7 @@ import { StatusPill, type Tone } from "@/components/ui/badge";
 import { Dialog } from "@/components/ui/dialog";
 import { RefreshIcon } from "@/components/ui/icons";
 import { Spinner } from "@/components/ui/spinner";
+import { TicketCut } from "@/components/ui/ticket";
 import { cx } from "@/lib/cx";
 import { formatNumber } from "@/lib/format";
 import { useLocale, useMessages } from "@/lib/messages";
@@ -27,50 +28,66 @@ export function TicketCard({ ticket }: { ticket: Ticket }) {
   return (
     <article
       aria-label={name}
-      className="grid overflow-hidden rounded-card border border-line-soft bg-surface sm:grid-cols-[1fr_auto]"
+      className="flex h-full flex-col rounded-card border border-line bg-surface shadow-raised md:flex-row"
     >
-      <div className="grid content-between gap-5 p-5">
-        <dl className="grid grid-cols-3 gap-3">
-          {[
-            [t.block, blockText(seat.block, locale)],
-            [t.row, formatNumber(seat.row, locale)],
-            [t.seat, formatNumber(seat.number, locale)],
-          ].map(([label, value]) => (
-            <div key={label}>
-              <dt className="text-xs text-muted">{label}</dt>
-              <dd className="text-2xl font-bold">{value}</dd>
-            </div>
-          ))}
-        </dl>
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <p className="grid text-sm">
-            <span className="text-xs text-muted">{t.ticketCode}</span>
+      <div className="grid gap-2.5 p-3 md:flex-1 md:gap-5 md:content-between md:p-6">
+        <div className="flex items-center justify-between gap-3 md:items-start">
+          {/* One line on a phone: the code below it is what the ticket is for. */}
+          <dl className="flex flex-wrap gap-x-4 md:gap-10">
+            {[
+              [t.block, blockText(seat.block, locale)],
+              [t.row, formatNumber(seat.row, locale)],
+              [t.seat, formatNumber(seat.number, locale)],
+            ].map(([label, value]) => (
+              <div key={label} className="flex items-baseline gap-1 md:block">
+                <dt className="text-xs text-muted">{label}</dt>
+                <dd className="text-lg font-bold md:text-2xl">{value}</dd>
+              </div>
+            ))}
+          </dl>
+          <StatusPill tone={tones[status]}>{t.ticketStatus[status]}</StatusPill>
+        </div>
+        {status === "cancelled" ? (
+          <p className="text-sm">
+            <span className="text-muted">{t.ticketCode}</span>{" "}
             <bdi dir="ltr" className="font-bold tracking-wide">
               {ticket.code}
             </bdi>
           </p>
-          <StatusPill tone={tones[status]}>{t.ticketStatus[status]}</StatusPill>
-        </div>
+        ) : (
+          <p className="text-sm text-muted max-md:hidden">{t.showAtGate}</p>
+        )}
       </div>
       {status === "cancelled" ? null : (
-        <div className="grid content-center justify-items-center gap-2.5 border-t border-dashed border-line bg-surface-2 p-5 sm:w-56 sm:border-s sm:border-t-0">
-          <button
-            type="button"
-            className="rounded-control press"
-            aria-label={fill(t.enlarge, { seat: name })}
-            onClick={() => setOpen(true)}
-          >
-            <TicketCode ticket={ticket} className="size-36" />
-          </button>
-          <Dialog open={open} onClose={() => setOpen(false)} title={name} size="sm">
-            <div className="grid justify-items-center gap-3 pb-2 text-center">
-              <TicketCode ticket={ticket} className="size-[min(18rem,70vw)]" />
-              <bdi dir="ltr" className="font-bold tracking-wide">
+        <>
+          <TicketCut from="md" />
+          <div className="grid justify-items-center gap-1 p-3 pt-2.5 text-center md:gap-2 md:p-6">
+            <button
+              type="button"
+              className="rounded-card border border-line bg-white p-2 shadow-raised press md:p-2.5"
+              aria-label={fill(t.enlarge, { seat: name })}
+              onClick={() => setOpen(true)}
+            >
+              <TicketCode ticket={ticket} className="size-36 md:size-40" />
+            </button>
+            <p>
+              <span className="sr-only">{t.ticketCode}</span>{" "}
+              <bdi dir="ltr" className="text-2xl font-bold tracking-widest text-green md:text-xl">
                 {ticket.code}
               </bdi>
-            </div>
-          </Dialog>
-        </div>
+            </p>
+            <p className="text-xs text-muted md:hidden">{t.showAtGate}</p>
+            <Dialog open={open} onClose={() => setOpen(false)} title={name} size="sm">
+              <div className="grid justify-items-center gap-3 pb-2 text-center">
+                <TicketCode ticket={ticket} className="size-[min(18rem,70vw)]" />
+                <bdi dir="ltr" className="text-2xl font-bold tracking-widest text-green">
+                  {ticket.code}
+                </bdi>
+                <p className="text-sm text-muted">{t.showAtGate}</p>
+              </div>
+            </Dialog>
+          </div>
+        </>
       )}
     </article>
   );
@@ -98,7 +115,7 @@ function TicketCode({ ticket, className }: { ticket: Ticket; className: string }
   }, [ticket.id]);
 
   return (
-    <span className={cx("grid place-items-center overflow-hidden rounded-control bg-white p-2 text-zinc-600", className)}>
+    <span className={cx("grid place-items-center overflow-hidden rounded-xs bg-white text-zinc-600", className)}>
       {failed ? (
         <span role="status" className="grid justify-items-center gap-2 text-center text-xs">
           <RefreshIcon />
@@ -111,6 +128,8 @@ function TicketCode({ ticket, className }: { ticket: Ticket; className: string }
           width={288}
           height={288}
           unoptimized
+          // At the gate there may be no connection: every code is there from the start.
+          loading="eager"
           className="arrive size-full"
           onError={() => setFailed(true)}
         />
