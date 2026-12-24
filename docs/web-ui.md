@@ -33,7 +33,7 @@ All raw values live in `src/styles/tokens.css`. Only the project's own scale com
 | Breakpoints | `sm` 480, `md` 768 (header replaces the bottom bar), `lg` 1024, `xl` 1280 |
 
 In plain CSS use the variables (`var(--mq-surface)`, `var(--mq-base)`, `var(--mq-ease)`).
-Motion durations become `0s` with reduced motion, so never write a raw duration.
+Motion durations become `0s` with reduced motion, so never write a raw duration (see Motion).
 Spacing uses Tailwind's numeric scale. Named widths: `max-w-prose` `max-w-narrow` `max-w-shell`;
 `max-w-md` and friends do not exist, use `max-w-112` (numbers are quarter rems).
 
@@ -108,7 +108,7 @@ Sizes to respect: sticky things start at `top-(--mq-header-h)`; the phone's bott
 The bottom bar hides while a text field has the focus, since an open keyboard would lift it into
 the form. The rule is in `globals.css` and covers every field that can be typed in; its room stays
 reserved, so nothing moves. Pages change softly inside the site only (`PageTransition`, already in
-`Page`); the first load does not animate.
+`Page`); a first load has no page transition.
 
 Wide screens are designed as a website: columns, a side column for the summary, dialogs in
 the centre. Do not stretch the phone layout.
@@ -130,6 +130,40 @@ because a large one is sent after the rest of the page and pushes it down when i
 page.
 `HomeNextUp` brings its own bottom margin, because most visitors never see it, and holds its
 height while it loads for visitors who have a session.
+
+## Motion
+
+All of it is CSS and the Web Animations API, in `styles/motion.css` and
+`components/motion/motion-root.tsx`. There is no animation library.
+
+| Layer | For | How |
+|---|---|---|
+| Load | what is on screen when a page opens | `data-load="up"`, `start`, `end`, `scale`, `pop` or `words`, with `--d` as its turn, counted in steps. CSS only. |
+| Reveal | what starts below the screen | `data-reveal` with the same kinds and `draw`, `--i` as its turn. `data-reveal-group` on a parent makes its pieces enter together. `MotionRoot` holds them and plays them once. |
+| Scroll-linked | the hero receding, the four steps lighting up | view timelines in `motion.css`, inside `@supports`. |
+| Pointer | a light under the mouse | `data-spot`, and `data-spot-within` on what holds it when something lies over it. `CardLink` has it. |
+| Feedback | answering a choice | `<Digits>` for numbers that change; utilities `arrive`, `pick`, `bar-up`, `draw`. |
+
+- Content is visible by default. Nothing is hidden before `MotionRoot` has run, and it never
+  hides what can already be seen: a page is complete without JavaScript.
+- Reduced motion: the rules live in `@media (prefers-reduced-motion: no-preference)`,
+  `MotionRoot` returns at once, and the durations from the tokens are `0s`. Use `--mq-fast`
+  (feedback), `--mq-base` (a state changes), `--mq-slow` (something opens), `--mq-enter` (an
+  entrance) and `--mq-step` (the gap between siblings).
+- Entrances ease with `--mq-expo` and never bounce. Only `opacity`, `translate`, `scale`,
+  `transform`, `filter` and `clip-path` move, never a size or a position that lays the page out
+  again.
+- The home page presents the site, so it opens with a sequence. Pages where a task is done
+  (lists, booking, checkout, account) play no entrance on their content: motion there answers an
+  action or shows that a state changed.
+- `<Words text>` cuts a heading into words for `words`. Never cut inside a word: Arabic letters
+  join.
+- `transform-origin` and `translate` take no logical side: use `--mq-start`, `--mq-end` and
+  `--mq-dir`.
+- A scroll-driven animation needs `view-timeline-inset: 0px`, because the page has scroll
+  padding, and a `1ms` duration for browsers that skip one without it.
+- In a full-page screenshot what is below the screen is still held: scroll first, or emulate
+  reduced motion.
 
 ## Components
 

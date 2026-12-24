@@ -4,6 +4,7 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useNow } from "@/lib/clock";
 import { formatClock, milestoneBetween, remainingOf } from "@/lib/countdown";
 import { cx } from "@/lib/cx";
+import { Digits } from "./digits";
 import { formatNumber } from "@/lib/format";
 import { useLocale, useMessages } from "@/lib/messages";
 
@@ -47,7 +48,9 @@ function ClockFace({ left, className }: { left: number | null; className?: strin
   const locale = useLocale();
   return (
     <span role="timer" className={cx("inline-block min-w-[5ch] text-center font-bold tabular-nums", className)}>
-      <bdi dir="ltr">{left === null ? "––:––" : formatClock(left, locale)}</bdi>
+      <bdi dir="ltr">
+        <Digits text={left === null ? "––:––" : formatClock(left, locale)} />
+      </bdi>
     </span>
   );
 }
@@ -70,7 +73,7 @@ function Board({ left, className }: { left: number | null; className?: string })
           className="grid min-w-0 justify-items-center rounded-seat border border-line-soft bg-surface-2 px-0.5 pt-2 pb-1.5"
         >
           <bdi dir="ltr" className="text-2xl leading-tight font-bold tabular-nums">
-            {cell.value === undefined ? "–" : formatNumber(cell.value, locale)}
+            <Digits text={cell.value === undefined ? "–" : formatNumber(cell.value, locale)} />
           </bdi>
           <span className="text-xs text-muted">{cell.label}</span>
         </div>

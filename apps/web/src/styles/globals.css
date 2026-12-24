@@ -2,6 +2,7 @@
 @import "@maq3ad/controls/styles.css" layer(components);
 @import "./tokens.css";
 @import "./fallback-fonts.css";
+@import "./motion.css";
 
 @layer base {
   html {
@@ -323,13 +324,7 @@ body:has(:read-write:focus:not([style*="display: none"] *)) [data-shell="bottom-
   mix-blend-mode: screen;
 }
 
-/* The one unprompted movement of the site: the seat's light comes on, once. */
-@media (prefers-reduced-motion: no-preference) {
-  .mq-hero-glow {
-    animation: mq-light 1.1s var(--mq-ease) 0.5s backwards;
-  }
-}
-
+/* The seat's light comes on once, after the floodlights: see styles/motion.css. */
 @keyframes mq-light {
   from {
     opacity: 0;

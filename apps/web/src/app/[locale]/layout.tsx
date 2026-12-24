@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
+import { MotionRoot } from "@/components/motion/motion-root";
 import { DemoStrip } from "@/components/shell/demo-strip";
 import { Footer } from "@/components/shell/footer";
 import { BottomNav, Header } from "@/components/shell/header";
@@ -58,6 +59,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[lo
             <Footer locale={locale} t={common} />
             <BottomNav locale={locale} t={common} />
             <Toaster />
+            <MotionRoot />
           </SessionProvider>
         </MessagesProvider>
       </body>

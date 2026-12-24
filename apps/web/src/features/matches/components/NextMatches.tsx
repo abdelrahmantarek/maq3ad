@@ -1,5 +1,6 @@
 "use client";
 
+import type { CSSProperties } from "react";
 import { LinkButton } from "@/components/ui/button";
 import { Countdown } from "@/components/ui/countdown";
 import { DateTime } from "@/components/ui/date-time";
@@ -21,6 +22,9 @@ import { useLatest, type Snapshot } from "../use-latest";
 import { FaceOff } from "./FaceOff";
 import { MatchCard } from "./MatchCard";
 import { SaleState } from "./SaleState";
+
+/** A piece that rises when its group is scrolled to, in its turn (styles/motion.css). */
+const rise = (turn: number) => ({ "data-reveal": "up", style: { "--i": turn } as CSSProperties });
 
 export function NextMatches({ season }: { season: Snapshot<MatchSummary[]> | null }) {
   const t = useMessages("matches");
@@ -56,10 +60,12 @@ export function NextMatches({ season }: { season: Snapshot<MatchSummary[]> | nul
       <Featured match={next} />
       {later.length > 0 ? (
         <>
-          <h3 className="text-lg text-muted">{t.home.more}</h3>
+          <h3 className="text-lg text-muted" data-reveal="up">
+            {t.home.more}
+          </h3>
           <ul className="-mt-2 grid gap-3 md:grid-cols-2">
-            {later.slice(0, 4).map((match) => (
-              <li key={match.id}>
+            {later.slice(0, 4).map((match, index) => (
+              <li key={match.id} {...rise(index)}>
                 <MatchCard match={match} />
               </li>
             ))}
@@ -78,16 +84,27 @@ function Featured({ match }: { match: MatchSummary }) {
   const { timeZone } = match.stadium;
   const details = localePath(locale, `/matches/${match.slug}`);
   return (
-    <article className="grid gap-6 rounded-panel border border-line-soft bg-surface px-4 py-6 sm:px-8 sm:py-8 lg:grid-cols-[1fr_20rem] lg:items-center lg:gap-12">
+    <article
+      data-reveal-group=""
+      className="grid gap-6 rounded-panel border border-line-soft bg-surface px-4 py-6 sm:px-8 sm:py-8 lg:grid-cols-[1fr_20rem] lg:items-center lg:gap-12"
+    >
       <div className="grid gap-5">
-        <p className="text-center text-sm text-muted">{roundName(match, locale, t)}</p>
-        <FaceOff match={match} locale={locale} as="h3" versus={fill(t.versus, { home: "", away: "" }).trim()} />
-        <p className="text-center text-sm">
+        <p className="text-center text-sm text-muted" {...rise(0)}>
+          {roundName(match, locale, t)}
+        </p>
+        <FaceOff
+          match={match}
+          locale={locale}
+          as="h3"
+          entrance="reveal"
+          versus={fill(t.versus, { home: "", away: "" }).trim()}
+        />
+        <p className="text-center text-sm" {...rise(4)}>
           <DateTime iso={match.kickoffAt} timeZone={timeZone} locale={locale} format="dateTimeLong" className="font-bold" />{" "}
           <span className="text-muted">{zoneName(timeZone, locale)}</span>
         </p>
       </div>
-      <div className="grid justify-items-center gap-5 lg:justify-items-stretch">
+      <div className="grid justify-items-center gap-5 lg:justify-items-stretch" {...rise(5)}>
         <Countdown to={match.kickoffAt} variant="board" />
         <div className="grid w-full max-w-88 gap-3">
           {status === "onSale" ? (

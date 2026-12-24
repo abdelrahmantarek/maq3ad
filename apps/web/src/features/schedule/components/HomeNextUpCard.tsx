@@ -33,7 +33,7 @@ export function HomeNextUpCard({ t }: { t: Words }) {
   return (
     <section
       aria-labelledby="home-next-up"
-      className="mb-12 grid min-h-72 items-center gap-5 rounded-panel border border-accent-line bg-surface bg-[radial-gradient(120%_140%_at_50%_-40%,var(--mq-accent-soft),transparent_60%)] p-5 md:min-h-44 md:grid-cols-[minmax(0,1fr)_minmax(0,20rem)] md:gap-8 md:px-7"
+      className="arrive mb-12 grid min-h-72 items-center gap-5 rounded-panel border border-accent-line bg-surface bg-[radial-gradient(120%_140%_at_50%_-40%,var(--mq-accent-soft),transparent_60%)] p-5 md:min-h-44 md:grid-cols-[minmax(0,1fr)_minmax(0,20rem)] md:gap-8 md:px-7"
     >
       <div className="grid gap-1.5">
         <h2 id="home-next-up" className="flex items-center gap-2 text-sm text-accent-text">

@@ -77,6 +77,21 @@
   --mq-ease: cubic-bezier(0.22, 0.8, 0.3, 1);
   --mq-spin: 900ms;
   --mq-pulse: 1.6s;
+  /* Authored entrances (styles/motion.css): how long one takes, and the gap between siblings. */
+  --mq-enter: 800ms;
+  --mq-step: 60ms;
+  --mq-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  /* transform-origin and translate take no logical side: the edge a line of text starts
+     from, its far one, and the sign of a move towards the far one. */
+  --mq-start: left;
+  --mq-end: right;
+  --mq-dir: 1;
+}
+
+[dir="rtl"] {
+  --mq-start: right;
+  --mq-end: left;
+  --mq-dir: -1;
 }
 
 /* The lists under fields, their sheets and the phone number, in this site's colours. */
@@ -108,6 +123,8 @@
     --mq-slow: 0s;
     --mq-spin: 0s;
     --mq-pulse: 0s;
+    --mq-enter: 0s;
+    --mq-step: 0s;
   }
 }
 

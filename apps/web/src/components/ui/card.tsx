@@ -15,7 +15,7 @@ export function Card({
   return <Element {...rest} className={cx(surface, padded && "p-4 sm:p-5", className)} />;
 }
 
-/** A surface that is one link. Put no other link or button inside it. */
+/** A surface that is one link. Put no other link or button inside it. A mouse lights it (`data-spot`). */
 export function CardLink({
   padded = true,
   className,
@@ -24,6 +24,7 @@ export function CardLink({
 }: ComponentProps<typeof Link> & { padded?: boolean; children: ReactNode }) {
   return (
     <Link
+      data-spot=""
       {...rest}
       className={cx(
         surface,
