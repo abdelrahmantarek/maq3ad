@@ -35,6 +35,8 @@ export function useText() {
       /** Joins short facts into one line with the comma of the language. */
       join: (...parts: (string | null | undefined | false)[]) => parts.filter(Boolean).join(lang === 'ar' ? '، ' : ', '),
       money: (minor: number) => format.formatMoney(minor, lang),
+      amount: (minor: number) => format.formatAmount(minor, lang),
+      amountCompact: (minor: number) => format.formatCompact(minor / 100, lang),
       moneyCompact: (minor: number) => format.formatMoneyCompact(minor, lang),
       number: (value: number) => format.formatNumber(value, lang),
       digits: (text: string) => format.localDigits(text, lang),

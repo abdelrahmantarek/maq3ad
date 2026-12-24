@@ -86,7 +86,7 @@ export function spanNote(slug: string, start: number, end: number, timeZone: str
   const [from, to] = [localDate(start, timeZone), localDate(end, timeZone)]
   return `${slug} ${from} ${time(start)} to ${to === from ? '' : `${to} `}${time(end)}`
 }
-export const amountNote = (minor: number) => `${(minor / 100).toFixed(2)} EGP`
+export const amountNote = (minor: number) => `${(minor / 100).toFixed(2)} SAR`
 
 export function maskPhone(phone: string): string {
   const digits = phone.replace(/\D/g, '')

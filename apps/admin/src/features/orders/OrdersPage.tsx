@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Money } from '../../components/Money'
 import { DataTable } from '../../components/ui/DataTable'
 import { SelectField } from '../../components/ui/Field'
 import { OwnText } from '../../components/ui/OwnText'
@@ -19,7 +20,7 @@ import { orderTone } from './look'
 const statuses: OrderStatus[] = ['confirmed', 'pendingPayment', 'cancelled', 'expired']
 
 export default function OrdersPage() {
-  const { t, of, join, money, instant, number, count } = useText()
+  const { t, of, join, instant, number, count } = useText()
   useTitle(t.orders.title)
   const filters = useFilters()
   const [text, setText] = useState('')
@@ -108,14 +109,14 @@ export default function OrdersPage() {
                 key: 'total',
                 head: t.orders.columns.total,
                 className: 'text-end tabular whitespace-nowrap font-medium',
-                cell: (o) => money(o.totalMinor),
+                cell: (o) => <Money minor={o.totalMinor} />,
               },
             ]}
             phone={(o) => (
               <div className="grid grid-cols-1 gap-1.5">
                 <div className="flex items-start justify-between gap-3">
                   <OwnText className="min-w-0 font-semibold">{who(o)}</OwnText>
-                  <span className="font-medium whitespace-nowrap">{money(o.totalMinor)}</span>
+                  <Money minor={o.totalMinor} className="font-medium" />
                 </div>
                 <p className="text-sm text-ink-2">
                   {join(of(o.match.title), instant(o.match.kickoffAt, DEFAULT_ZONE, 'dayMonth'), count(o.seats, t.orders.seats))}

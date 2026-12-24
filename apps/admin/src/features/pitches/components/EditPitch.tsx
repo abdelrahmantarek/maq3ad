@@ -15,7 +15,7 @@ import { weekdayDate } from '../hoursText'
 
 type Day = { opens: number; closes: number } | null
 const HOURS = Array.from({ length: 24 }, (_, i) => i * 60)
-const inPounds = (minor: number) => String(minor / 100)
+const inRiyals = (minor: number) => String(minor / 100)
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 
@@ -34,8 +34,8 @@ export function EditPitch({
   onConflict: () => void
 }) {
   const { t, of, fill, day, clock, number } = useText()
-  const [price, setPrice] = useState(inPounds(pitch.offPeak.priceMinor))
-  const [peakPrice, setPeakPrice] = useState(inPounds(pitch.peak.priceMinor))
+  const [price, setPrice] = useState(inRiyals(pitch.offPeak.priceMinor))
+  const [peakPrice, setPeakPrice] = useState(inRiyals(pitch.peak.priceMinor))
   const [active, setActive] = useState(pitch.active)
   const [days, setDays] = useState<Day[]>(() =>
     Array.from({ length: 7 }, (_, weekday) => {

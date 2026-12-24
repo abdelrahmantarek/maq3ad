@@ -65,7 +65,7 @@ export const common = {
   actors: { customer: 'العميل', staff: 'الموظف', system: 'النظام' },
   payment: { paid: 'مدفوع', unpaid: 'غير مدفوع', refunded: 'أُعيد المبلغ', demo: 'دفع تجريبي', onSite: 'دفع في الموقع', pending: 'بانتظار الدفع', none: 'لم يُسجَّل دفع' },
   chart: { hint: 'حرّك المؤشر أو استخدم الأسهم لقراءة القيم', table: 'عرض الأرقام في جدول' },
-  money: { price: 'السعر', fee: 'رسوم الخدمة', total: 'الإجمالي', withFee: 'شامل رسوم الخدمة ({fee})' },
+  money: { currency: 'ريال سعودي', price: 'السعر', fee: 'رسوم الخدمة', total: 'الإجمالي', withFee: 'شامل رسوم الخدمة ({fee})' },
   customer: { anonymous: 'بلا بيانات شخصية', phone: 'الهاتف', phoneSearch: 'الهاتف: الرقم كاملًا أو آخر ٤ أرقام.', name: 'الاسم', file: 'فتح ملف العميل' },
   contact: {
     name: 'اسم العميل',

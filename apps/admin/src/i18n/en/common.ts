@@ -65,7 +65,7 @@ export const common: typeof ar = {
   actors: { customer: 'Customer', staff: 'Staff', system: 'System' },
   payment: { paid: 'Paid', unpaid: 'Not paid', refunded: 'Refunded', demo: 'Demo payment', onSite: 'Paid on site', pending: 'Awaiting payment', none: 'No payment recorded' },
   chart: { hint: 'Hover or use the arrow keys to read the values', table: 'Show the numbers in a table' },
-  money: { price: 'Price', fee: 'Service fee', total: 'Total', withFee: 'including the service fee ({fee})' },
+  money: { currency: 'Saudi riyals', price: 'Price', fee: 'Service fee', total: 'Total', withFee: 'including the service fee ({fee})' },
   customer: { anonymous: 'No personal details', phone: 'Phone', phoneSearch: 'Phone: the whole number or its last 4 digits.', name: 'Name', file: "Open the customer's file" },
   contact: {
     name: "Customer's name",

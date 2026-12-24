@@ -32,11 +32,11 @@ const iso = (instant: number) => new Date(instant).toISOString().replace('.000Z'
 export function pricingOf(lines: { priceMinor: number; feeMinor: number }[]): Pricing {
   const subtotalMinor = lines.reduce((sum, l) => sum + l.priceMinor, 0)
   const feesMinor = lines.reduce((sum, l) => sum + l.feeMinor, 0)
-  return { subtotalMinor, feesMinor, totalMinor: subtotalMinor + feesMinor, currency: 'EGP' }
+  return { subtotalMinor, feesMinor, totalMinor: subtotalMinor + feesMinor, currency: 'SAR' }
 }
 
 export function payment(key: string, amountMinor: number, status: PaymentInfo['status'], provider: PaymentInfo['provider']): PaymentInfo {
-  return { id: uuid(`payment:${key}`), provider, status, amountMinor, currency: 'EGP', attempts: status === 'pending' ? 0 : 1 }
+  return { id: uuid(`payment:${key}`), provider, status, amountMinor, currency: 'SAR', attempts: status === 'pending' ? 0 : 1 }
 }
 
 function customers(now: number): StoredCustomer[] {

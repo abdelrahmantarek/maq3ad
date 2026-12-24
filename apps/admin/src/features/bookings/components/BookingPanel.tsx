@@ -5,7 +5,9 @@ import { CorrectContact } from '../../../components/CorrectContact'
 import { Countdown } from '../../../components/Countdown'
 import { CustomerLink } from '../../../components/CustomerLink'
 import { EraseDialog } from '../../../components/EraseDialog'
+import { Filled } from '../../../components/Filled'
 import { History } from '../../../components/History'
+import { Money } from '../../../components/Money'
 import { RevealPhone } from '../../../components/RevealPhone'
 import { Button } from '../../../components/ui/Button'
 import { SidePanel } from '../../../components/ui/Dialog'
@@ -53,7 +55,7 @@ export function BookingPanel({
   onClose: () => void
   onChanged: () => void
 }) {
-  const { t, of, fill, join, money, instant, range, number } = useText()
+  const { t, of, fill, join, instant, range, number } = useText()
   const { user } = useSession()
   const wide = useWide()
   const now = useNow(15_000)
@@ -193,13 +195,17 @@ export function BookingPanel({
               <Fact term={t.bookings.panel.source}>{t.bookings.source[booking.source]}</Fact>
               {booking.note !== null && <Fact term={t.bookings.panel.note}>{booking.note}</Fact>}
               <Fact term={t.money.total}>
-                {money(booking.pricing.totalMinor)}
+                <Money minor={booking.pricing.totalMinor} />
                 <span className="block text-sm font-normal text-ink-2">
-                  {fill(t.money.withFee, { fee: money(booking.pricing.feesMinor) })}
+                  <Filled text={t.money.withFee} values={{ fee: <Money minor={booking.pricing.feesMinor} /> }} />
                 </span>
               </Fact>
               <Fact term={t.bookings.columns.payment}>{paymentText(booking.payment, { t, join })}</Fact>
-              {booking.refundedMinor !== null && <Fact term={t.payment.refunded}>{money(booking.refundedMinor)}</Fact>}
+              {booking.refundedMinor !== null && (
+                <Fact term={t.payment.refunded}>
+                  <Money minor={booking.refundedMinor} />
+                </Fact>
+              )}
             </Facts>
 
             <div className="flex flex-wrap gap-x-6 empty:hidden">
@@ -274,7 +280,7 @@ export function BookingPanel({
       {booking && ask === 'paid' && (
         <ConfirmDialog
           title={t.bookings.paid.title}
-          text={fill(t.bookings.paid.text, { amount: money(booking.pricing.totalMinor) })}
+          text={<Filled text={t.bookings.paid.text} values={{ amount: <Money minor={booking.pricing.totalMinor} /> }} />}
           submit={t.bookings.paid.submit}
           busy={paid.busy}
           error={paid.error}

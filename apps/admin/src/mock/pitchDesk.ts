@@ -122,7 +122,7 @@ export function toPanelPitch(p: StoredPitch): PanelPitch {
     peak,
     fromTotalMinor: Math.min(offPeak.totalMinor, peak.totalMinor),
     feeRatePercent: 5,
-    currency: 'EGP',
+    currency: 'SAR',
     maxSlots: MAX_SLOTS,
     bookAheadDays: BOOK_AHEAD_DAYS,
   }

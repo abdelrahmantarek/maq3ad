@@ -64,3 +64,20 @@ test('a new price shows with its fee and leaves old bookings alone', async ({ pa
   await expect(row).toContainText(panel.money(34965))
   await expect(row).toContainText(t.pitches.inactive)
 })
+
+test('the riyal sign stands on the left of every amount and is read out as a word', async ({ page, panel, t }) => {
+  await panel.signIn('staff', '/bookings')
+  await panel.settled()
+  const amounts = page.locator('#main tbody [dir="ltr"]:has(> svg)').filter({ visible: true })
+  expect(await amounts.count()).toBeGreaterThan(5)
+  const places = await amounts.evaluateAll((all) =>
+    all.map((e) => {
+      const [sign, digits] = [e.querySelector('svg')!, e.querySelector('bdi')!].map((part) => part.getBoundingClientRect())
+      return { left: sign.right <= digits.left, text: e.textContent }
+    }),
+  )
+  for (const { left, text } of places) {
+    expect(left).toBe(true)
+    expect(text).toMatch(new RegExp(`^[\\d٠-٩.,٫٬]+ ${t.money.currency}$`))
+  }
+})

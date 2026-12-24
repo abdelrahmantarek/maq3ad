@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fill, formatCount, formatCountdown, formatMoney, normalizePhone, parseMoney } from './format'
+import { fill, formatAmount, formatCount, formatCountdown, formatMoney, normalizePhone, parseMoney } from './format'
 
 describe('typed values', () => {
   it('reads amounts in both kinds of digits', () => {
@@ -26,9 +26,11 @@ describe('written values', () => {
     expect([0, 1, 2, 3, 11, 100].map((n) => formatCount(n, forms, 'ar'))).toEqual(['none', 'one', 'two', '٣ few', '١١ many', '١٠٠ other'])
   })
 
-  it('shows piastres only when there are some', () => {
-    expect(formatMoney(31500, 'en')).toBe('EGP\u00a0315')
-    expect(formatMoney(47250, 'en')).toBe('EGP\u00a0472.50')
+  it('shows halalas only when there are some', () => {
+    expect(formatMoney(31500, 'en')).toBe('SAR\u00a0315')
+    expect(formatMoney(31500, 'ar')).toContain('٣١٥\u00a0ر.س')
+    expect([formatAmount(31500, 'en'), formatAmount(120050, 'en'), formatAmount(47250, 'ar')]).toEqual(['315', '1,200.50', '٤٧٢٫٥٠'])
+    expect(formatMoney(47250, 'en')).toBe('SAR\u00a0472.50')
   })
 
   it('counts down in whole seconds and stops at zero', () => {

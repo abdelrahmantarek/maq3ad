@@ -1,7 +1,7 @@
 import { test as base, expect, type Locator, type Page } from '@playwright/test'
 import { dictionaries, type Dictionary } from '../src/i18n'
 import type { Lang } from '../src/lib/format'
-import { fill, formatInstant, formatMoney } from '../src/lib/format'
+import { fill, formatAmount, formatInstant } from '../src/lib/format'
 
 export type PanelOptions = { lang: Lang; theme: 'dark' | 'light' }
 
@@ -78,7 +78,8 @@ export class Panel {
     return expect(this.page.locator('[role="status"][popover]').getByText(text)).toBeVisible()
   }
 
-  money = (minor: number) => formatMoney(minor, this.lang)
+  /** An amount as it reads on screen, beside the sign. */
+  money = (minor: number) => `${formatAmount(minor, this.lang)} ${this.t.money.currency}`
   time = (instant: number, style: 'time' | 'dateTime' = 'time') => formatInstant(instant, 'Africa/Cairo', this.lang, style)
   fill = fill
 }

@@ -3,14 +3,14 @@ export type Localized = { ar: string; en: string }
 
 export type Paged<T> = { items: T[]; total: number; page: number; pageSize: number }
 
-export type Pricing = { subtotalMinor: number; feesMinor: number; totalMinor: number; currency: 'EGP' }
+export type Pricing = { subtotalMinor: number; feesMinor: number; totalMinor: number; currency: 'SAR' }
 
 export type PaymentInfo = {
   id: string
   provider: 'demo' | 'onSite'
   status: 'pending' | 'succeeded' | 'refunded' | 'cancelled'
   amountMinor: number
-  currency: 'EGP'
+  currency: 'SAR'
   attempts: number
 }
 

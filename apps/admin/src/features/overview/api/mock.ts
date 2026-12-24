@@ -31,7 +31,7 @@ export const mock: OverviewApi = {
       return {
         from,
         to,
-        currency: 'EGP',
+        currency: 'SAR',
         totals: {
           bookings: sold.length,
           revenueMinor: money(sold),
@@ -97,7 +97,7 @@ export const mock: OverviewApi = {
         upcoming: live.filter((m) => m.kickoff > now).length,
         ticketsSold: byDay.reduce((n, d) => n + d.tickets, 0),
         revenueMinor: byDay.reduce((n, d) => n + d.revenueMinor, 0),
-        currency: 'EGP',
+        currency: 'SAR',
         byMatch: rows.map(({ matchId, title, kickoffAt, sold: n, seatCount, revenueMinor }) => ({
           matchId, title, kickoffAt, sold: n, seatCount, revenueMinor,
         })),

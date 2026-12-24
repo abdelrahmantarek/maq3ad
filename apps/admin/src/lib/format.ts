@@ -57,22 +57,28 @@ export function formatDay(date: string, lang: Lang, style: DateStyle): string {
   return dateFormat(lang, 'UTC', style).format(dateToUtc(date))
 }
 
-/** Money arrives in the smallest unit (piastres). Whole pounds drop the decimals. */
-export function formatMoney(minor: number, lang: Lang): string {
+const currency: Intl.NumberFormatOptions = { style: 'currency', currency: 'SAR' }
+const compact: Intl.NumberFormatOptions = { notation: 'compact', maximumFractionDigits: 1 }
+
+/** Money arrives in the smallest unit (halalas). Whole riyals drop the decimals. */
+function decimals(minor: number): Intl.NumberFormatOptions {
   const digits = minor % 100 === 0 ? 0 : 2
-  return numberFormat(lang, {
-    style: 'currency',
-    currency: 'EGP',
-    minimumFractionDigits: digits,
-    maximumFractionDigits: digits,
-  }).format(minor / 100)
+  return { minimumFractionDigits: digits, maximumFractionDigits: digits }
 }
 
-/** 12.9K-style money for tiles and axis ticks. */
+/** An amount with its currency in letters, where the sign cannot be drawn: labels, options and axes. */
+export function formatMoney(minor: number, lang: Lang): string {
+  return numberFormat(lang, { ...currency, ...decimals(minor) }).format(minor / 100)
+}
+
+/** The number of an amount alone, for beside the sign. */
+export function formatAmount(minor: number, lang: Lang): string {
+  return numberFormat(lang, decimals(minor)).format(minor / 100)
+}
+
+/** 12.9K-style money for axis ticks. */
 export function formatMoneyCompact(minor: number, lang: Lang): string {
-  return numberFormat(lang, { style: 'currency', currency: 'EGP', notation: 'compact', maximumFractionDigits: 1 }).format(
-    minor / 100,
-  )
+  return numberFormat(lang, { ...currency, ...compact }).format(minor / 100)
 }
 
 export function formatNumber(value: number, lang: Lang): string {
@@ -80,7 +86,7 @@ export function formatNumber(value: number, lang: Lang): string {
 }
 
 export function formatCompact(value: number, lang: Lang): string {
-  return numberFormat(lang, { notation: 'compact', maximumFractionDigits: 1 }).format(value)
+  return numberFormat(lang, compact).format(value)
 }
 
 export function formatPercent(percent: number, lang: Lang): string {
@@ -137,7 +143,7 @@ export function normalizePhone(typed: string): string | null {
   return /^\+[1-9]\d{7,14}$/.test(text) ? text : null
 }
 
-/** An amount typed in pounds to piastres, or null when it is not an amount. */
+/** An amount typed in riyals to halalas, or null when it is not an amount. */
 export function parseMoney(typed: string): number | null {
   const text = latinDigits(typed).trim().replace(/٫/g, '.').replace(/[٬,\s]/g, '')
   if (!/^\d{1,7}(\.\d{1,2})?$/.test(text)) return null

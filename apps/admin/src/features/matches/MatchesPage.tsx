@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { Meter } from '../../components/charts/Meter'
+import { Money } from '../../components/Money'
 import { Button } from '../../components/ui/Button'
 import { DataTable } from '../../components/ui/DataTable'
 import { CompactSelect, Segmented } from '../../components/ui/Field'
@@ -22,7 +23,7 @@ const statuses: SalesStatus[] = ['onSale', 'scheduled', 'soldOut', 'closed', 'fi
 const periods = ['upcoming', 'past', 'all'] as const
 
 export default function MatchesPage() {
-  const { t, of, fill, join, money, number, instant } = useText()
+  const { t, of, fill, join, number, instant } = useText()
   useTitle(t.matches.title)
   const { user } = useSession()
   const navigate = useNavigate()
@@ -108,7 +109,7 @@ export default function MatchesPage() {
                 key: 'revenue',
                 head: t.matches.revenue,
                 className: 'text-end tabular whitespace-nowrap font-medium',
-                cell: (m) => money(m.revenueMinor),
+                cell: (m) => <Money minor={m.revenueMinor} />,
               },
             ]}
             phone={(m) => (
@@ -120,7 +121,7 @@ export default function MatchesPage() {
                 <p className="text-sm text-ink-2">{join(instant(m.kickoffAt, m.stadium.timeZone, 'dateTime'), competition(m))}</p>
                 <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1.5">
                   <span className="min-w-0 flex-[1_1_9rem]">{sold(m)}</span>
-                  <span className="font-medium whitespace-nowrap">{money(m.revenueMinor)}</span>
+                  <Money minor={m.revenueMinor} className="font-medium" />
                 </div>
               </div>
             )}

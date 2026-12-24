@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { ContactFields } from '../../../components/ContactFields'
+import { Filled } from '../../../components/Filled'
+import { Money } from '../../../components/Money'
 import { Button } from '../../../components/ui/Button'
 import { Dialog } from '../../../components/ui/Dialog'
 import { Checkbox, SelectField, TextArea } from '../../../components/ui/Field'
@@ -28,7 +30,7 @@ export function NewBookingDialog({
   onDone: (booking: PanelBooking) => void
   onRejected?: () => void
 }) {
-  const { t, fill, money, count } = useText()
+  const { t, count } = useText()
   const pitches = usePitches()
   const [time, setTime] = useState(initial)
   const [slots, setSlots] = useState(1)
@@ -71,7 +73,12 @@ export function NewBookingDialog({
       onRejected?.()
       return
     }
-    toast(fill(t.bookings.create.done, { code: result.code, total: money(result.totalMinor) }))
+    toast(
+      <Filled
+        text={t.bookings.create.done}
+        values={{ code: <span className="code">{result.code}</span>, total: <Money minor={result.totalMinor} /> }}
+      />,
+    )
     onDone(result)
   }
 
@@ -113,9 +120,10 @@ export function NewBookingDialog({
           hint={
             pitch && peak !== null ? (
               <>
-                {fill(peak ? t.bookings.create.peakRate : t.bookings.create.normalRate, {
-                  price: money((peak ? pitch.peak : pitch.offPeak).totalMinor),
-                })}
+                <Filled
+                  text={peak ? t.bookings.create.peakRate : t.bookings.create.normalRate}
+                  values={{ price: <Money minor={(peak ? pitch.peak : pitch.offPeak).totalMinor} /> }}
+                />
                 . {t.bookings.create.totalNote}
               </>
             ) : (

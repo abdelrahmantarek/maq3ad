@@ -22,7 +22,7 @@ describe('what the mock server refuses', () => {
     expect(startProblem(at('2027-01-07', 17), 1, hours, zone, now)).toBe('too_far_ahead')
   })
 
-  it('rounds the fee to the nearest piastre', () => {
+  it('rounds the fee to the nearest halala', () => {
     expect(priceOf(30000)).toEqual({ priceMinor: 30000, feeMinor: 1500, totalMinor: 31500 })
     expect(priceOf(30010).feeMinor).toBe(1501)
   })
