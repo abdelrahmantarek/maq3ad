@@ -46,7 +46,8 @@ export function Hero({
                 src="/photos/stadium-hero.jpg"
                 alt={t.image}
                 fill
-                preload
+                loading="eager"
+                fetchPriority="high"
                 quality={70}
                 sizes="(min-width: 80rem) 51rem, (min-width: 64rem) 62vw, 94vw"
                 className="object-cover"
