@@ -4,12 +4,11 @@ import Link from "next/link";
 import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { LinkButton } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Countdown } from "@/components/ui/countdown";
 import { DateTime } from "@/components/ui/date-time";
 import { ErrorState } from "@/components/ui/error-state";
-import { CalendarIcon, ClockIcon, MapPinIcon, SeatIcon } from "@/components/ui/icons";
+import { ClockIcon, RefreshIcon, SeatIcon, TicketIcon } from "@/components/ui/icons";
 import { Notice } from "@/components/ui/notice";
-import { ActionBar } from "@/components/ui/page";
+import { ActionBar, Section } from "@/components/ui/page";
 import { Price } from "@/components/ui/price";
 import { RichText } from "@/components/ui/rich-text";
 import { LoadingRegion, Skeleton } from "@/components/ui/skeleton";
@@ -17,15 +16,13 @@ import { zoneName } from "@/i18n/zones";
 import { useNow } from "@/lib/clock";
 import { useLocale, useMessages } from "@/lib/messages";
 import { localePath } from "@/lib/routes";
-import { fill, plural } from "@/lib/text";
+import { plural } from "@/lib/text";
 import { matchesApi, type MatchDetail, type SalesStatus } from "../api";
-import { placeName, roundName } from "../domain/names";
 import { canStillCancel, statusAt } from "../domain/sale";
 import { isoOf } from "../domain/zoned";
 import { useLatest, type Snapshot } from "../use-latest";
 import { BackLink } from "./BackLink";
-import { Fact } from "./Fact";
-import { FaceOff } from "./FaceOff";
+import { MatchHead } from "./MatchHead";
 import { SaleState } from "./SaleState";
 
 const never = () => () => undefined;
@@ -51,6 +48,7 @@ export function MatchView({
   plan: ReactNode;
 }) {
   const t = useMessages("matches");
+  const common = useMessages("common").price;
   const locale = useLocale();
   const now = useNow();
   const firstPage = useFirstPage();
@@ -67,87 +65,80 @@ export function MatchView({
   const upcoming = status !== "finished" && status !== "cancelled";
 
   return (
-    <div className="grid gap-6 md:gap-8 lg:gap-12">
-      <div className="hidden md:-mb-6 md:grid lg:-mb-10">
+    <div className="grid gap-4 md:gap-8 lg:gap-10">
+      <div className="hidden md:-mb-6 md:grid lg:-mb-8">
         <BackLink href={localePath(locale, "/matches")}>{t.title}</BackLink>
       </div>
-      <section className="grid gap-4 rounded-panel border border-line-soft bg-surface p-3 sm:px-8 md:gap-6 md:py-10">
-        <p className="text-center text-sm text-muted">{roundName(match, locale, t)}</p>
-        <FaceOff
-          match={match}
-          locale={locale}
-          versus={fill(t.versus, { home: "", away: "" }).trim()}
-          entrance={firstPage ? "load" : undefined}
-        />
-        <div className="mx-auto grid w-full max-w-88 gap-1.5 text-center md:gap-2">
-          {upcoming ? (
-            <>
-              <p className="text-sm text-muted">{t.detail.kickoffIn}</p>
-              <Countdown to={match.kickoffAt} variant="board" className="mx-auto" />
-            </>
-          ) : (
-            <p className="font-bold">{t.status[status]}</p>
-          )}
-        </div>
-        <dl className="mx-auto grid w-fit gap-y-2.5 text-sm md:flex md:flex-wrap md:justify-center md:gap-x-10 md:gap-y-4">
-          <Fact icon={<CalendarIcon />} label={t.detail.when}>
-            {when(match.kickoffAt)} {zoneName(timeZone, locale)}
-          </Fact>
-          <Fact icon={<MapPinIcon />} label={t.detail.where}>
-            {placeName(match.stadium, locale, t)}
-          </Fact>
-          <Fact icon={<ClockIcon />} label={t.detail.gates}>
-            {when(gatesAt, "time")}
-          </Fact>
-        </dl>
-      </section>
+      <MatchHead
+        match={match}
+        counting={upcoming ? t.detail.kickoffIn : null}
+        entrance={firstPage ? "load" : undefined}
+      >
+        {upcoming ? null : <p className="text-center font-bold">{t.status[status]}</p>}
+      </MatchHead>
 
       {/* No box of its own on a phone: the bar with the price sticks within the whole page then. */}
       <div className="max-md:contents md:grid md:gap-8 lg:grid-cols-[1fr_22rem] lg:items-start">
-        <div className="grid gap-6 md:gap-8">
-          <section className="grid gap-3 md:gap-4">
-            <div className="grid gap-1">
-              <h2 className="text-2xl">{t.detail.categories}</h2>
-              <p className="text-sm text-muted">{t.detail.categoriesIntro}</p>
-            </div>
-            <div className="grid gap-4 md:grid-cols-2 md:items-center md:gap-6">
-              <ul className="grid divide-y divide-line-soft">
+        <div className="grid gap-5 md:gap-10">
+          <Section
+            title={t.detail.categories}
+            intro={<span className="max-md:hidden">{t.detail.categoriesIntro}</span>}
+            action={<span className="text-xs text-muted md:hidden">{common.inclusive}</span>}
+          >
+            {/* The stadium stands beside its prices at every width, so that both are seen at once. */}
+            <Card padded={false} className="flex items-center gap-3 p-3 md:gap-8 md:p-6">
+              <ul className="grid min-w-0 flex-1 divide-y divide-dashed divide-line">
                 {match.categories.map((category) => (
-                  <li key={category.id} className="flex items-center gap-3 py-2 md:py-3">
-                    <svg viewBox="0 0 12 12" aria-hidden="true" className="size-4 shrink-0">
-                      <rect width="12" height="12" rx="3" fill={category.color} />
-                    </svg>
-                    <span className="grid flex-1">
-                      <span className="font-bold">{category.name[locale]}</span>
+                  <li key={category.id} className="flex items-center gap-2 py-1 first:pt-0 last:pb-0 md:gap-3.5 md:py-3.5">
+                    <CategoryIcon color={category.color} />
+                    <span className="grid min-w-0 flex-1 grid-cols-[1fr_auto] items-center gap-x-2">
+                      <span className="font-bold md:text-lg">{category.name[locale]}</span>
+                      <Price
+                        minor={category.totalMinor}
+                        currency={match.currency}
+                        locale={locale}
+                        className="font-bold text-green md:justify-self-end md:text-xl"
+                      />
                       {status === "onSale" ? (
-                        <span className="text-xs text-muted">{plural(locale, category.seatsLeft, zeroed(t.seatsLeft, category.seatsLeft))}</span>
+                        <span className="text-xs text-muted max-md:col-span-2">
+                          {plural(locale, category.seatsLeft, zeroed(t.seatsLeft, category.seatsLeft))}
+                        </span>
                       ) : null}
+                      <span className="col-start-2 hidden text-xs text-muted md:block">{common.short}</span>
                     </span>
-                    <Price minor={category.totalMinor} currency={match.currency} locale={locale} className="font-bold" />
                   </li>
                 ))}
               </ul>
-              {plan}
-            </div>
-          </section>
+              <div className="w-[36%] shrink-0 empty:hidden md:w-[46%]">{plan}</div>
+            </Card>
+          </Section>
 
-          <section className="grid gap-3 md:gap-4">
-            <h2 className="text-2xl">{t.detail.rules}</h2>
-            <ul className="grid gap-2.5 text-sm text-muted">
-              <Rule icon={<SeatIcon />}>{plural(locale, match.policy.maxSeatsPerCustomer, t.detail.maxSeats)}</Rule>
-              <Rule icon={<ClockIcon />}>{plural(locale, match.policy.holdMinutes, t.detail.holdMinutes)}</Rule>
-              <Rule icon={<CalendarIcon />}>
-                {now === null || canStillCancel(match.cancelDeadlineAt, now) ? (
-                  <RichText
-                    text={t.detail.cancelUntil}
-                    values={{ deadline: when(match.cancelDeadlineAt), zone: zoneName(timeZone, locale) }}
-                  />
-                ) : (
-                  t.detail.cancelClosed
-                )}
-              </Rule>
-            </ul>
-          </section>
+          <Section title={t.detail.rules}>
+            <Card padded={false} className="px-3 md:px-6">
+              <dl className="grid divide-y divide-dashed divide-line">
+                <Rule icon={<RefreshIcon />} label={t.detail.cancelling}>
+                  {now === null || canStillCancel(match.cancelDeadlineAt, now) ? (
+                    <RichText
+                      text={t.detail.cancelUntil}
+                      values={{ deadline: when(match.cancelDeadlineAt), zone: zoneName(timeZone, locale) }}
+                    />
+                  ) : (
+                    t.detail.cancelClosed
+                  )}
+                </Rule>
+                <Rule icon={<TicketIcon />} label={t.detail.ticket}>
+                  {t.detail.ticketText}
+                </Rule>
+                <Rule icon={<SeatIcon />} label={t.detail.seats}>
+                  {plural(locale, match.policy.maxSeatsPerCustomer, t.detail.maxSeats)}{" "}
+                  {plural(locale, match.policy.holdMinutes, t.detail.holdMinutes)}
+                </Rule>
+                <Rule icon={<ClockIcon />} label={t.detail.gates}>
+                  {when(gatesAt, "time")} {zoneName(timeZone, locale)}
+                </Rule>
+              </dl>
+            </Card>
+          </Section>
         </div>
 
         <aside className="max-md:contents lg:sticky lg:top-[calc(var(--mq-header-h)+1.5rem)]">
@@ -166,12 +157,12 @@ export function MatchView({
 export function MatchSkeleton() {
   const common = useMessages("common");
   return (
-    <div className="grid gap-6 md:gap-8 lg:gap-12">
-      <div className="hidden md:-mb-6 md:grid lg:-mb-10">
+    <div className="grid gap-4 md:gap-8 lg:gap-10">
+      <div className="hidden md:-mb-6 md:grid lg:-mb-8">
         <BackLink href={localePath(useLocale(), "/matches")}>{common.nav.matches}</BackLink>
       </div>
-      <LoadingRegion label={common.ui.loading} className="grid gap-6 md:gap-8">
-        <Skeleton className="h-108 w-full rounded-panel md:h-112" />
+      <LoadingRegion label={common.ui.loading} className="grid gap-4 md:gap-8">
+        <Skeleton className="h-62 w-full rounded-card md:h-112" />
         <Skeleton turn={1} className="h-96 w-full rounded-card" />
       </LoadingRegion>
     </div>
@@ -238,11 +229,29 @@ function zeroed<T extends { zero: string; other: string }>(forms: T, n: number):
   return n === 0 ? { ...forms, other: forms.zero } : forms;
 }
 
-function Rule({ icon, children }: { icon: ReactNode; children: ReactNode }) {
+function Rule({ icon, label, children }: { icon: ReactNode; label: string; children: ReactNode }) {
   return (
-    <li className="flex items-start gap-3">
-      <span className="mt-0.5 text-accent-text">{icon}</span>
-      <span>{children}</span>
-    </li>
+    <div className="flex items-center gap-3 py-2.5 md:gap-3.5 md:py-4">
+      <span className="grid size-8 shrink-0 place-items-center rounded-full bg-accent-soft text-accent-text md:size-10.5 [&_svg]:size-4 md:[&_svg]:size-5">
+        {icon}
+      </span>
+      <div>
+        <dt className="text-xs text-muted">{label}</dt>
+        <dd className="text-sm font-bold md:text-base">{children}</dd>
+      </div>
+    </div>
+  );
+}
+
+/** A seat in the colour the category has in the stadium, dark enough to stand on a pale tile of it. */
+function CategoryIcon({ color }: { color: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="grid size-7 shrink-0 place-items-center rounded-xs md:size-11 md:rounded-control [&_svg]:size-4 md:[&_svg]:size-6"
+      style={{ background: `color-mix(in srgb, ${color} 30%, white)`, color: `color-mix(in srgb, ${color} 60%, black)` }}
+    >
+      <SeatIcon />
+    </span>
   );
 }
