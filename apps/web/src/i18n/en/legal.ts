@@ -66,7 +66,7 @@ const terms: LegalDocument = {
       id: "cancel",
       title: "Cancellations and changes",
       text: [
-        "The deadlines and refunds are on the {cancellation} page. If our staff move your booking, or your match is rescheduled, you will find a notice on it in {bookings}. You can accept the new time, or cancel for a full refund, even after the cancellation deadline.",
+        "The deadlines and refunds are on the {cancellation} page. If our staff move your booking, or your match is rescheduled, you will find a notice on it in {bookings}. You can accept the new time, or cancel for a full refund, even after the cancellation deadline. If you have not chosen when the new time starts, the booking stays on it.",
       ],
     },
     {
@@ -274,6 +274,7 @@ const cancellation: LegalDocument = {
         "Our staff move or cancel your pitch booking.",
       ],
       after: [
+        "After a change of time, the choice stays open until the new time starts. If you have not chosen by then, the booking stays on the new time.",
         "If you book after the deadline has already passed, we tell you clearly before you pay that the booking cannot be cancelled.",
       ],
     },

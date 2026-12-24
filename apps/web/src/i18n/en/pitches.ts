@@ -273,7 +273,7 @@ const pitches: typeof ar = {
     movedText: "It was {before} and is now {after}.",
     cancelledTitle: "The venue cancelled this booking",
     reason: "Reason: {reason}",
-    choice: "Accept the new time, or cancel for a full refund of {total}.",
+    choice: "Accept the new time, or cancel for a full refund of {total}. If you have not chosen when the new time starts, your booking stays on it.",
     accept: "Accept the new time",
     accepting: "Recording your answer",
     decline: "Cancel for a refund",

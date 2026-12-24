@@ -160,7 +160,7 @@ const tickets: typeof ar = {
       cancelledByStaff: "Our staff cancelled this booking",
       moved: "Our staff changed this booking",
       reason: "Reason: {reason}",
-      choose: "Accept the new time, or cancel for a full refund.",
+      choose: "Accept the new time, or cancel for a full refund. If you have not chosen when the new time starts, your booking stays on it.",
       accept: "The new time works for me",
       cancel: "Cancel for a refund",
       accepted: "Thank you. The new time is confirmed.",
