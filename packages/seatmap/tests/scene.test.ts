@@ -6,6 +6,7 @@ import { buildLayout, type Layout } from '../src/domain/layout';
 import { rebuildLayout } from '../src/domain/layoutExport';
 import type { StadiumShape } from '../src/domain/shape';
 import {
+  distancesAround,
   extentOf,
   homePosition,
   homeView,
@@ -39,8 +40,7 @@ describe('framing', () => {
     const scale = scaleOf(extent);
     expect(scale).toBe(1);
     expect(tourLook(extent).toArray()).toEqual([0, 8, 0]);
-    expect(homeView(venue, extent, 1.6)).toMatchObject({ distance: 278, lift: 0 });
-    expect(homeView(venue, extent, 0.5).distance).toBeCloseTo(523.3, 1);
+    expect(homeView(venue, extent, 1.6)).toMatchObject({ distance: 278, turn: 0, lift: 0 });
     expect(homeView(venue, extent, 1.6).look.toArray()).toEqual([0, 8, 0]);
     expect(stadiumReach(scale)).toBe(122);
     expect(stadiumLimits(278, scale)).toMatchObject({ minDistance: 110, maxDistance: 470 });
@@ -88,6 +88,30 @@ describe('framing', () => {
       expect(limits.maxDistance / distance).toBeGreaterThan(1.1);
       expect(limits.maxDistance / distance).toBeLessThan(1.75);
     }
+  });
+
+  it('keeps all of every stadium on an upright screen from any side of it', () => {
+    const aspect = 360 / 594;
+    for (const [name, design] of others) {
+      const { layout, shape } = built(design);
+      const extent = extentOf(layout);
+      const view = homeView(shape, extent, aspect);
+      expect(view.turn, name).toBe(extent.closed ? Math.PI / 2 : 0);
+      const distanceAt = distancesAround(extent, aspect, view)!;
+      expect(distanceAt(view.turn), name).toBeCloseTo(view.distance, 0);
+      const camera = new THREE.PerspectiveCamera(ORBIT_FOV, aspect, 0.3, 4000);
+      for (let turn = -3; turn < 3; turn += 0.25) {
+        camera.position.copy(homePosition(aspect, { ...view, turn, distance: distanceAt(turn) }));
+        camera.lookAt(view.look);
+        camera.updateMatrixWorld();
+        for (let i = 0; i < layout.pos.length; i += 300) {
+          const at = new THREE.Vector3(layout.pos[i], layout.pos[i + 1], layout.pos[i + 2]).project(camera);
+          expect(Math.abs(at.x), name).toBeLessThan(1);
+        }
+      }
+    }
+    const usual = extentOf(buildLayout(venue));
+    expect(distancesAround(usual, 1.6, homeView(venue, usual, 1.6))).toBeNull();
   });
 
   it('goes around the outside of every stadium', () => {

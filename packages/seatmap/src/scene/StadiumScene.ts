@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { SEAT_FREE, SEAT_MINE, SEAT_SOLD, type Block, type Layout } from '../domain/layout';
+import { onLight } from '../colour';
 import { hash01 } from '../domain/rng';
 import { seatingOf, type StadiumShape } from '../domain/shape';
 import { ledTexture, Scoreboard } from './builders';
@@ -12,6 +13,7 @@ import {
   blockApproach,
   blockDistance,
   blockRadius,
+  distancesAround,
   extentOf,
   EYE_HEIGHT,
   fingerDistance,
@@ -67,6 +69,8 @@ export interface SceneEvents {
   onSeatPick(seat: number): void;
   /** A finger landed on seats that are too small to tell apart, around this one. */
   onSeatApproach(seat: number): void;
+  /** The seats of the open block have become large enough for a finger, or no longer are. */
+  onCloseChange(close: boolean): void;
   onAutoRotateChange(on: boolean): void;
   rowLabel(row: number): string;
 }
@@ -88,6 +92,8 @@ interface Tween {
 /** Blocks this close to the open one are drawn with real chairs (m). */
 const DETAIL_RADIUS = 27;
 const DETAIL_SEATS = 4000;
+/** Seats this close to each other are moved between, not flown to (m). */
+const BESIDE = 6;
 /** Supporters who can still arrive while the stadium is open. */
 const SPARE_CROWD = 4096;
 
@@ -100,6 +106,7 @@ const CHAIR_SOLD = new THREE.Color(palette.chair.sold);
 const CHAIR_CHOSEN = new THREE.Color(palette.chair.chosen);
 const CHAIR_MINE = new THREE.Color(palette.chair.mine);
 
+const HAZE = new THREE.Color(palette.crowd.haze);
 const SKIN = palette.crowd.skin.map((c) => new THREE.Color(c));
 
 /** A box standing on y, without the bottom face nobody can see. */
@@ -167,18 +174,23 @@ export class StadiumScene {
   private pointerDown: { x: number; y: number; id: number } | null = null;
   /** Seats selected in the block view but not confirmed yet. */
   private selection: number[] = [];
+  /** Whether seats are large enough for a finger. */
+  private close = false;
   /** How far from its centre the current view can be pushed (m). */
   private reach = 0;
   /** Pointers currently held down on the stadium. */
   private readonly held = new Map<number, { x: number; y: number }>();
-  private crowdLight = palette.crowd.light.stadium;
+  /** How much of their own colour the supporters show right now. */
+  private presence = palette.crowd.presence.stadium;
   /** Pixels covered by panels at the top and bottom of the screen. */
   private insets = { top: 0, bottom: 0 };
   /** How far down the picture's centre belongs, to sit between the panels (px). */
   private framing = 0;
   private reframe = false;
   private viewShift = 0;
-  private home: HomeView = { look: HOME_LOOK.clone(), distance: 0, lift: 0 };
+  private home: HomeView = { look: HOME_LOOK.clone(), distance: 0, turn: 0, lift: 0 };
+  /** How far the whole stadium needs the camera to be, on a screen where that differs by the side it is seen from. */
+  private around: ((turn: number) => number) | null = null;
   private disposed = false;
   private frame = 0;
 
@@ -206,7 +218,7 @@ export class StadiumScene {
     this.applyControlLimits();
 
     for (const c of venue.categories) {
-      this.categoryColors.set(c.id, new THREE.Color(c.color));
+      this.categoryColors.set(c.id, new THREE.Color(onLight(c.color)));
       this.filter.add(c.id);
     }
 
@@ -515,6 +527,11 @@ export class StadiumScene {
     return fingerDistance(this.seating.seatWidth, this.container.clientHeight, this.blockDistance());
   }
 
+  /** Whether a finger can tell neighbouring seats apart from here. */
+  private fingerSized(): boolean {
+    return this.controls.getDistance() <= this.fingerDistance() * 1.25;
+  }
+
   /**
    * From the opening view one finger turns the stadium. Zoomed in, it pushes
    * the picture along instead, and two fingers twist to turn it. Zooming back
@@ -526,6 +543,21 @@ export class StadiumScene {
     const zoom = zoomBetween(opening, c.minDistance, c.getDistance());
     c.maxTargetRadius = this.reach * pushShare(zoom);
     c.touches.ONE = zoom > PUSH_ZOOM ? THREE.TOUCH.PAN : THREE.TOUCH.ROTATE;
+    const close = this.mode === 'block' && this.fingerSized();
+    if (close !== this.close) {
+      this.close = close;
+      this.events.onCloseChange(close);
+    }
+  }
+
+  /** Lets the controls move the camera, and keeps as much of the stadium in the picture from every side. */
+  private turnControls(): void {
+    const c = this.controls;
+    const from = c.getAzimuthalAngle();
+    c.update();
+    const to = c.getAzimuthalAngle();
+    if (this.mode !== 'stadium' || !this.around || from === to) return;
+    this.camera.position.sub(c.target).multiplyScalar(this.around(to) / this.around(from)).add(c.target);
   }
 
   private currentLook(): THREE.Vector3 {
@@ -595,6 +627,7 @@ export class StadiumScene {
     this.activeBlock = index;
     this.activeSeat = -1;
     this.selection = selection;
+    this.close = focus >= 0;
     this.crowdGroup.visible = false;
     if (changed) this.showDetail(index);
     else this.paintDetail();
@@ -644,9 +677,11 @@ export class StadiumScene {
     this.drawCursor();
   }
 
+  /** Sits down in a seat. From one close by the visitor only moves over, and keeps looking where they did. */
   flyToSeat(index: number): void {
     if (index < 0 || index >= this.layout.seatCount) return;
     const { pos } = this.layout;
+    const seated = this.mode === 'seat';
     this.mode = 'seat';
     this.activeSeat = index;
     const block = this.layout.seatBlock[index];
@@ -658,11 +693,14 @@ export class StadiumScene {
     else this.paintDetail();
     this.clearHover();
     const eye = new THREE.Vector3(pos[index * 3], pos[index * 3 + 1] + EYE_HEIGHT, pos[index * 3 + 2]);
-    const toPitch = new THREE.Vector3(0, 0.5, 0).sub(eye);
-    this.yaw = Math.atan2(toPitch.x, toPitch.z);
-    this.pitch = Math.atan2(toPitch.y, Math.hypot(toPitch.x, toPitch.z));
+    const beside = seated && eye.distanceTo(this.camera.position) < BESIDE;
+    if (!beside) {
+      const toPitch = new THREE.Vector3(0, 0.5, 0).sub(eye);
+      this.yaw = Math.atan2(toPitch.x, toPitch.z);
+      this.pitch = Math.atan2(toPitch.y, Math.hypot(toPitch.x, toPitch.z));
+    }
     const look = eye.clone().add(this.lookDir().multiplyScalar(20));
-    this.flyTo(eye, look, seatFov(this.camera.aspect), () => undefined);
+    this.flyTo(eye, look, beside ? this.camera.fov : seatFov(this.camera.aspect), () => undefined, beside ? 0.5 : 1.25);
   }
 
   setAutoRotate(on: boolean): void {
@@ -889,8 +927,7 @@ export class StadiumScene {
       const seat = this.pickSeat(x, y, precise);
       if (seat >= 0) {
         // Seats too small for a finger come closer first; the next tap picks one.
-        const small = !precise && this.controls.getDistance() > this.fingerDistance() * 1.25;
-        if (small) this.events.onSeatApproach(seat);
+        if (!precise && !this.fingerSized()) this.events.onSeatApproach(seat);
         else this.events.onSeatPick(seat);
         return;
       }
@@ -914,6 +951,7 @@ export class StadiumScene {
 
     const before = this.home;
     this.home = homeView(this.venue.shape, this.extent, this.camera.aspect);
+    this.around = distancesAround(this.extent, this.camera.aspect, this.home);
     this.applyControlLimits();
     // Rotating the device keeps the visitor's zoom relative to the new framing.
     if (before.distance > 0 && this.mode === 'stadium' && !this.tween) {
@@ -924,11 +962,12 @@ export class StadiumScene {
     }
   }
 
-  /** Eases towards the current framing and crowd lighting. */
+  /** Eases towards the current framing and the crowd's presence. */
   private updateAmbience(dt: number): void {
     const k = this.reducedMotion ? 1 : 1 - Math.exp(-dt * 5);
-    this.crowdLight += (palette.crowd.light[this.mode] - this.crowdLight) * k;
-    this.crowdMaterial.color.setScalar(this.crowdLight);
+    this.presence += (palette.crowd.presence[this.mode] - this.presence) * k;
+    this.crowdMaterial.color.setScalar(this.presence);
+    this.crowdMaterial.emissive.copy(HAZE).multiplyScalar(1 - this.presence);
 
     // In a block the picture only moves when the visitor or a flight moves it:
     // a panel that changes size must not slide seats away from under a finger.
@@ -975,7 +1014,7 @@ export class StadiumScene {
       this.camera.lookAt(this.camera.position.clone().add(this.lookDir()));
     } else {
       this.updateReach();
-      this.controls.update();
+      this.turnControls();
     }
 
     if (!this.reducedMotion) {

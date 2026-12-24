@@ -67,6 +67,7 @@ export function mountStadiumPreview(container: HTMLElement, options: StadiumPrev
         onSeatHover: () => undefined,
         onSeatPick: () => undefined,
         onSeatApproach: () => undefined,
+        onCloseChange: () => undefined,
         onAutoRotateChange: () => undefined,
         rowLabel: (row) => `${t('row')} ${number(row)}`,
       },

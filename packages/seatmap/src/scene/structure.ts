@@ -158,16 +158,8 @@ function apronOf(stands: readonly Stand[]): THREE.BufferGeometry {
   return geometry.rotateX(-Math.PI / 2).translate((left + right) / 2, 0, (far + near) / 2);
 }
 
-/** The land, the pitch and what stands on it. */
+/** The pitch, the ground around it and what stands on it. */
 export function buildPitch(scene: THREE.Scene, shape: StadiumShape): void {
-  const ground = new THREE.Mesh(
-    new THREE.CircleGeometry(1500, 64),
-    new THREE.MeshBasicMaterial({ color: palette.ground }),
-  );
-  ground.rotation.x = -Math.PI / 2;
-  ground.position.y = -0.2;
-  scene.add(ground);
-
   const apron = new THREE.Mesh(
     apronOf(buildingsOf(shape).map(({ stand }) => stand)),
     new THREE.MeshBasicMaterial({ color: palette.apron, side: THREE.DoubleSide }),
@@ -245,6 +237,19 @@ export function buildStands(scene: THREE.Scene, shape: StadiumShape): void {
     const offset = outsideOf(building);
     return [edgeBand(building.stand.edge, { offset, y: 0 }, { offset, y: building.rim.y + 5 }, pictures[i])];
   });
+
+  // The building keeps some light from the ground around it, less and less further out.
+  const { color, opacity, reach } = palette.shadow;
+  add(
+    new THREE.MeshBasicMaterial({ color, vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide }),
+    (building) => {
+      const offset = outsideOf(building);
+      const band = edgeBand(building.stand.edge, { offset, y: -0.1 }, { offset: offset + reach, y: -0.1 });
+      // Its corners take turns: one at the wall, one out on the lawn.
+      const shade = Array.from({ length: band.getAttribute('position').count }, (_, i) => [1, 1, 1, i % 2 === 0 ? opacity : 0]);
+      return [band.setAttribute('color', new THREE.Float32BufferAttribute(shade.flat(), 4))];
+    },
+  );
 
   const glass = { transparent: true, side: THREE.DoubleSide, depthWrite: false } as const;
   add(new THREE.MeshBasicMaterial({ ...palette.roof, ...glass }), (building) => {
