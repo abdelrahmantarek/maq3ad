@@ -69,7 +69,7 @@ export function DemoBadge() {
       className={cx(
         "relative min-h-7 items-center rounded-full border border-warn-line bg-warn-soft px-2.5 text-xs font-bold text-warn",
         "after:absolute after:-inset-2",
-        visible ? "inline-flex" : "hidden",
+        visible ? "arrive inline-flex" : "hidden",
       )}
     >
       {t.badge}

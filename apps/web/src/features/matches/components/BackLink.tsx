@@ -7,6 +7,7 @@ export function BackLink({ href, children }: { href: string; children: ReactNode
   return (
     <Link
       href={href}
+      transitionTypes={["back"]}
       className="inline-flex min-h-11 items-center gap-2 justify-self-start text-sm font-bold text-accent-text hover:underline"
     >
       <ArrowStartIcon className="size-4" />

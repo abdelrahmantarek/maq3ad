@@ -1,33 +1,34 @@
 "use client";
 
 import { useEffect } from "react";
+import { millis, play, readingDirection } from "./play";
 
-const EXPO = "cubic-bezier(0.16, 1, 0.3, 1)";
-/** How long an entrance takes, the gap between siblings, and how many of them wait their turn. */
-const ENTER = 800;
-const STEP = 60;
+/** How many siblings wait their turn; the ones after them come with the last. */
 const LAST_TURN = 6;
 
-type Entrance = { from: Keyframe; duration: number };
-
 /** Where each kind of entrance starts. It ends as the element was drawn. Mirrors styles/motion.css. */
-function entranceOf(kind: string | undefined, rtl: boolean): Entrance | null {
-  const far = rtl ? -1 : 1;
+function entranceOf(kind: string | undefined, element: Element): Keyframe | null {
   switch (kind) {
     case "up":
-      return { from: { opacity: 0, translate: "0 1.75rem" }, duration: ENTER };
+      return { opacity: 0, translate: "0 1.75rem" };
     case "start":
-      return { from: { opacity: 0, translate: `${-2.5 * far}rem 0` }, duration: ENTER };
+      return { opacity: 0, translate: `${-2.5 * readingDirection(element)}rem 0` };
     case "end":
-      return { from: { opacity: 0, translate: `${2.5 * far}rem 0` }, duration: ENTER };
+      return { opacity: 0, translate: `${2.5 * readingDirection(element)}rem 0` };
     case "scale":
-      return { from: { opacity: 0, scale: 0.94 }, duration: ENTER };
+      return { opacity: 0, scale: 0.94 };
     case "pop":
-      return { from: { opacity: 0, scale: 0.5 }, duration: ENTER * 0.7 };
+      return { opacity: 0, scale: 0.5 };
     default:
       return null;
   }
 }
+
+/** A line that draws itself; the shape has pathLength="1". Both ends are said: a dash does not fade into none. */
+const drawn = [
+  { strokeDasharray: "1", strokeDashoffset: "1" },
+  { strokeDasharray: "1", strokeDashoffset: "0" },
+];
 
 /** An element's turn among its siblings: --i, or --d where it also has a place in a page's opening. */
 const turnOf = (element: Element) => {
@@ -44,6 +45,7 @@ const turnOf = (element: Element) => {
 export function MotionRoot() {
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const step = millis("--mq-step");
     const stop = new AbortController();
     const { signal } = stop;
 
@@ -51,15 +53,10 @@ export function MotionRoot() {
     // lets go of the element, so nothing it did is left behind.
     const held = new Map<Element, Animation[]>();
     const decided = new WeakSet<Element>();
-    const hold = (element: Element, entrance: Entrance, delay: number) => {
-      const animation = element.animate([{ ...entrance.from, offset: 0 }], {
-        duration: entrance.duration,
-        delay,
-        easing: EXPO,
-        fill: "backwards",
-      });
-      animation.pause();
-      return animation;
+    const hold = (element: Element, from: Keyframe | Keyframe[], delay: number): Animation[] => {
+      const animation = play(element, from, { duration: "--mq-enter", easing: "--mq-expo", delay });
+      animation?.pause();
+      return animation ? [animation] : [];
     };
     const seen = new IntersectionObserver(
       (entries) => {
@@ -67,9 +64,9 @@ export function MotionRoot() {
       },
       { rootMargin: "0px 0px -10% 0px" },
     );
-    function release(anchor: Element, play: boolean) {
+    function release(anchor: Element, enter: boolean) {
       for (const animation of held.get(anchor) ?? []) {
-        if (play) animation.play();
+        if (enter) animation.play();
         else animation.cancel();
       }
       held.delete(anchor);
@@ -87,18 +84,18 @@ export function MotionRoot() {
         if (anchor.getBoundingClientRect().top < fold) continue;
         const list = held.get(anchor) ?? [];
         const kind = element.dataset.reveal;
-        const turn = turnOf(element) * STEP;
+        const turn = turnOf(element) * step;
         if (kind === "words") {
           for (const word of element.querySelectorAll(".mq-word > span")) {
-            list.push(hold(word, { from: { transform: "translateY(125%)" }, duration: ENTER }, turn + turnOf(word) * STEP));
+            list.push(...hold(word, { transform: "translateY(125%)" }, turn + turnOf(word) * step));
           }
         } else if (kind === "draw") {
           for (const line of element.querySelectorAll("[pathLength]")) {
-            list.push(hold(line, { from: { strokeDasharray: 1, strokeDashoffset: 1 }, duration: ENTER * 1.5 }, turn));
+            list.push(...hold(line, drawn, turn));
           }
         } else {
-          const entrance = entranceOf(kind, getComputedStyle(element).direction === "rtl");
-          if (entrance) list.push(hold(element, entrance, turn));
+          const from = entranceOf(kind, element);
+          if (from) list.push(...hold(element, from, turn));
         }
         if (list.length === 0) continue;
         held.set(anchor, list);

@@ -2,6 +2,7 @@
 
 import { CardLink } from "@/components/ui/card";
 import { DateTime } from "@/components/ui/date-time";
+import { Shared } from "@/components/ui/page-transition";
 import { Price } from "@/components/ui/price";
 import { RichText } from "@/components/ui/rich-text";
 import { useNow } from "@/lib/clock";
@@ -37,9 +38,9 @@ export function MatchCard({ match, headingLevel = 3 }: { match: MatchSummary; he
         <div className="grid content-center gap-1.5">
           <p className="text-xs text-muted">{roundName(match, locale, t)}</p>
           <Heading className="grid gap-1.5 text-base">
-            <TeamLine team={match.home} />
+            <TeamLine team={match.home} shared={`home-${match.slug}`} />
             <span className="sr-only">{fill(t.versus, { home: "", away: "" })}</span>
-            <TeamLine team={match.away} />
+            <TeamLine team={match.away} shared={`away-${match.slug}`} />
           </Heading>
         </div>
         <div className="col-span-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-t border-line-soft pt-3 @min-[36rem]:col-span-1 @min-[36rem]:grid @min-[36rem]:justify-items-end @min-[36rem]:border-0 @min-[36rem]:pt-0">
@@ -62,11 +63,13 @@ export function MatchCard({ match, headingLevel = 3 }: { match: MatchSummary; he
   );
 }
 
-function TeamLine({ team }: { team: Team }) {
+function TeamLine({ team, shared }: { team: Team; shared: string }) {
   const locale = useLocale();
   return (
     <span className="flex items-center gap-2.5 leading-snug">
-      <TeamCrest team={team} locale={locale} className="size-7" />
+      <Shared name={shared}>
+        <TeamCrest team={team} locale={locale} className="size-7" />
+      </Shared>
       <span className="min-w-0">{team.name[locale]}</span>
     </span>
   );

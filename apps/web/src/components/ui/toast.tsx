@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { millis } from "@/components/motion/play";
 import { cx } from "@/lib/cx";
 import { useMessages } from "@/lib/messages";
 import { IconButton } from "./button";
 import { AlertIcon, CheckIcon, CloseIcon, InfoIcon } from "./icons";
-import { dismissToast, toastStore, type Toast } from "./toast-store";
+import { dismissToast, removeToast, toastStore, type Toast } from "./toast-store";
 
 export { dismissToast, toast, type ToastInput } from "./toast-store";
 
@@ -51,13 +52,20 @@ function ToastCard({ toast, dismissLabel }: { toast: Toast; dismissLabel: string
   const duration = toast.duration ?? (toast.action || toast.tone === "danger" ? 9000 : 5000);
 
   useEffect(() => {
+    if (toast.leaving) {
+      // By the clock, not by the end of the animation: a hidden tab does not play one.
+      const timer = setTimeout(() => removeToast(toast.id), millis("--mq-fast"));
+      return () => clearTimeout(timer);
+    }
     if (paused || duration === 0) return;
     const timer = setTimeout(() => dismissToast(toast.id), duration);
     return () => clearTimeout(timer);
-  }, [paused, duration, toast.id]);
+  }, [paused, duration, toast.id, toast.leaving]);
 
   return (
     <div
+      data-leaving={toast.leaving ? "" : undefined}
+      inert={toast.leaving}
       onPointerEnter={() => setPaused(true)}
       onPointerLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}

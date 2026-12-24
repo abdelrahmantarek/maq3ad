@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
+import { PlayOnce } from "@/components/motion/play-once";
 import { cx } from "@/lib/cx";
 import { ImmersiveMark } from "./immersive-mark";
 import { PageTransition } from "./page-transition";
@@ -37,6 +38,7 @@ export function Page({
       >
         {children}
         {immersive ? <ImmersiveMark /> : null}
+        <PlayOnce />
       </main>
     </PageTransition>
   );

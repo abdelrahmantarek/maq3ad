@@ -22,7 +22,7 @@ export function EmptyState({
   return (
     <div
       className={cx(
-        "grid content-center justify-items-center gap-3 rounded-card border border-dashed border-line px-5 py-10 text-center md:py-14",
+        "arrive grid content-center justify-items-center gap-3 rounded-card border border-dashed border-line px-5 py-10 text-center md:py-14",
         className,
       )}
     >

@@ -1,15 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useId, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useSlidingThumb } from "@/components/motion/use-motion";
 import { cx } from "@/lib/cx";
 
-const track = "flex max-w-full gap-1 overflow-x-auto rounded-control border border-line bg-bg-raised p-1";
+const track = "isolate flex max-w-full gap-1 overflow-x-auto rounded-control border border-line bg-bg-raised p-1";
 const item =
   "relative inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-xs px-4 text-sm font-bold " +
   "whitespace-nowrap transition-colors after:absolute after:inset-x-0 after:-inset-y-0.5";
 const idle = "text-muted hover:text-text";
-const chosen = "bg-surface-3 text-text";
+const chosen = "text-text";
+/** The surface under the chosen item. There is one, and it slides to the next choice. */
+const thumb = <span data-thumb="" aria-hidden="true" className="absolute inset-0 -z-1 rounded-xs bg-surface-3" />;
 
 export type SegmentedOption<T extends string> = { value: T; label: ReactNode; icon?: ReactNode; disabled?: boolean };
 
@@ -29,8 +32,9 @@ export function Segmented<T extends string>({
   block?: boolean;
 }) {
   const name = useId();
+  const row = useSlidingThumb<HTMLDivElement>(value);
   return (
-    <div role="radiogroup" aria-label={label} className={cx(track, block ? "w-full" : "w-fit")}>
+    <div ref={row} role="radiogroup" aria-label={label} className={cx(track, block ? "w-full" : "w-fit")}>
       {options.map((option) => (
         <label
           key={option.value}
@@ -50,6 +54,7 @@ export function Segmented<T extends string>({
             onChange={() => onChange(option.value)}
             className="sr-only"
           />
+          {value === option.value ? thumb : null}
           {option.icon}
           {option.label}
         </label>
@@ -68,8 +73,9 @@ export function SegmentedLinks({
   items: readonly { href: string; label: ReactNode; icon?: ReactNode; current: boolean }[];
   block?: boolean;
 }) {
+  const row = useSlidingThumb<HTMLElement>(items.find((entry) => entry.current)?.href ?? null);
   return (
-    <nav aria-label={label} className={cx(track, block ? "w-full" : "w-fit")}>
+    <nav ref={row} aria-label={label} className={cx(track, block ? "w-full" : "w-fit")}>
       {items.map((entry) => (
         <Link
           key={entry.href}
@@ -78,6 +84,7 @@ export function SegmentedLinks({
           aria-current={entry.current ? "page" : undefined}
           className={cx(item, entry.current ? chosen : idle)}
         >
+          {entry.current ? thumb : null}
           {entry.icon}
           {entry.label}
         </Link>
@@ -104,7 +111,7 @@ export function Tabs({
   const base = useId();
   const [own, setOwn] = useState(tabs[0]?.id);
   const current = selected ?? own;
-  const list = useRef<HTMLDivElement>(null);
+  const list = useSlidingThumb<HTMLDivElement>(current ?? null);
 
   function select(id: string) {
     setOwn(id);
@@ -144,6 +151,7 @@ export function Tabs({
             onClick={() => select(tab.id)}
             className={cx(item, tab.id === current ? chosen : idle)}
           >
+            {tab.id === current ? thumb : null}
             {tab.label}
           </button>
         ))}

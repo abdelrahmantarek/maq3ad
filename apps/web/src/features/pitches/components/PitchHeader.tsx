@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArrowStartIcon, MapPinIcon, PitchIcon, UsersIcon } from "@/components/ui/icons";
+import { Shared } from "@/components/ui/page-transition";
 import type { Dictionary, Locale } from "@/i18n";
 import { localePath } from "@/lib/routes";
 import { plural } from "@/lib/text";
@@ -24,17 +25,20 @@ export function PitchHeader({ pitch, locale, t }: { pitch: PitchDetail; locale: 
     <header className="grid gap-4 md:gap-5">
       <Link
         href={localePath(locale, "/pitches")}
+        transitionTypes={["back"]}
         className="inline-flex min-h-11 items-center gap-2 justify-self-start text-sm font-bold text-accent-text"
       >
         <ArrowStartIcon className="size-4" />
         {t.detail.allPitches}
       </Link>
       <div className="grid gap-4 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:items-center md:gap-8">
-        <PitchArt
-          sport={pitch.sport}
-          surface={pitch.surface}
-          className="aspect-[3/1] rounded-card md:aspect-[5/3] md:rounded-panel"
-        />
+        <Shared name={`pitch-${pitch.slug}`} picture>
+          <PitchArt
+            sport={pitch.sport}
+            surface={pitch.surface}
+            className="aspect-[3/1] rounded-card md:aspect-[5/3] md:rounded-panel"
+          />
+        </Shared>
         <div className="grid gap-3 md:gap-4">
           <h1 className="text-3xl md:text-4xl">{pitch.name[locale]}</h1>
           <ul className="flex flex-wrap gap-x-5 gap-y-1.5">

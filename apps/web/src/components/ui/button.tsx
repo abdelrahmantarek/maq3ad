@@ -22,8 +22,7 @@ const sizes: Record<ButtonSize, string> = {
 
 const shared =
   "relative inline-flex items-center justify-center gap-2 text-center font-bold select-none " +
-  "transition-[background-color,color,border-color,translate] active:translate-y-px " +
-  "disabled:opacity-50 disabled:active:translate-y-0 aria-disabled:opacity-50";
+  "press disabled:opacity-50 aria-disabled:opacity-50";
 
 /** The look of a button, for the rare element that is neither a button nor a link. */
 export function buttonClass(variant: ButtonVariant = "primary", size: ButtonSize = "md", className?: string): string {
@@ -99,7 +98,7 @@ export function IconButton({ label, icon, variant = "ghost", className, type = "
       aria-label={label}
       title={label}
       className={cx(
-        "inline-grid size-11 shrink-0 place-items-center rounded-control transition-colors disabled:opacity-50",
+        "inline-grid size-11 shrink-0 place-items-center rounded-control press disabled:opacity-50",
         variant === "secondary"
           ? "border border-line bg-surface-2 text-text hover:bg-surface-3"
           : "text-muted hover:bg-surface-2 hover:text-text",

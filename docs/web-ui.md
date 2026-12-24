@@ -134,7 +134,7 @@ height while it loads for visitors who have a session.
 ## Motion
 
 All of it is CSS and the Web Animations API, in `styles/motion.css` and
-`components/motion/motion-root.tsx`. There is no animation library.
+`components/motion`. There is no animation library.
 
 | Layer | For | How |
 |---|---|---|
@@ -142,14 +142,41 @@ All of it is CSS and the Web Animations API, in `styles/motion.css` and
 | Reveal | what starts below the screen | `data-reveal` with the same kinds and `draw`, `--i` as its turn. `data-reveal-group` on a parent makes its pieces enter together. `MotionRoot` holds them and plays them once. |
 | Scroll-linked | the hero receding, the four steps lighting up | view timelines in `motion.css`, inside `@supports`. |
 | Pointer | a light under the mouse | `data-spot`, and `data-spot-within` on what holds it when something lies over it. `CardLink` has it. |
-| Feedback | answering a choice | `<Digits>` for numbers that change; utilities `arrive`, `pick`, `bar-up`, `draw`. |
+| Feedback | answering a finger, a choice or a new state | The utilities and hooks below, and `<Digits>` for numbers that change. |
+
+Feedback comes ready. A screen puts these together and never writes a keyframe of its own:
+
+| For | Use |
+|---|---|
+| Something pressable | `press` instead of `transition-colors`; `press-card` for a large one. Buttons and `CardLink` have them. |
+| A choice among a few | one mark that slides: `data-thumb` in the chosen item and `useSlidingThumb(value)` on the row. `Segmented`, `SegmentedLinks`, `Tabs` and the navigation have it. |
+| A picked day, hour or seat | `pick` |
+| Content after its skeleton, another day's hours | `arrive` |
+| A word from the site after an action | `drop` (a `Notice` with `live` has it) |
+| A menu out of its button | `open-menu` |
+| Something to act on, from the bottom edge | `bar-up` |
+| The next or the last day, week or month | `useTurn(date)` |
+| A list being narrowed down | `useShuffle(names)`: call `hold()` before the change, mark the pieces `data-piece` |
+| A total the visitor changes | `<Price rolling>` |
+| A mistake in a field | the `error` of the field: it shakes once |
+| One thing on two pages | `<Shared name>` around it on both (`ui/page-transition`) |
+| Deeper or back | `transitionTypes={["forward"]}` or `["back"]` on the link |
+| A line that draws itself | `draw` |
+| Something was paid for | `stamp`, `floodlit`, `lights-up`, `sheen`. Success only: nothing else is playful. |
+
+What CSS cannot know, such as where a thing was before, is played with `play()` from
+`components/motion/play.ts`, which takes its durations and curves from the tokens.
 
 - Content is visible by default. Nothing is hidden before `MotionRoot` has run, and it never
   hides what can already be seen: a page is complete without JavaScript.
 - Reduced motion: the rules live in `@media (prefers-reduced-motion: no-preference)`,
-  `MotionRoot` returns at once, and the durations from the tokens are `0s`. Use `--mq-fast`
-  (feedback), `--mq-base` (a state changes), `--mq-slow` (something opens), `--mq-enter` (an
-  entrance) and `--mq-step` (the gap between siblings).
+  `MotionRoot` returns at once, and the durations from the tokens are `0s`. Use `--mq-instant`
+  (a finger goes down), `--mq-fast` (feedback), `--mq-base` (a state changes, something leaves),
+  `--mq-slow` (something opens), `--mq-enter` (an entrance), `--mq-step` (the gap between
+  siblings) and `--mq-tick` (between digits).
+- What leaves is quicker than what comes. What is on its way can be interrupted: a second press
+  goes on from where the thing is.
+- An entrance plays once. A page that is shown again is where it was left (`PlayOnce`).
 - Entrances ease with `--mq-expo` and never bounce. Only `opacity`, `translate`, `scale`,
   `transform`, `filter` and `clip-path` move, never a size or a position that lays the page out
   again.

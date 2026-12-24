@@ -131,7 +131,7 @@ function Featured({ match }: { match: MatchSummary }) {
               <SaleState match={match} status={status} />
             </div>
           )}
-          <LinkButton href={details} variant="secondary" block>
+          <LinkButton href={details} transitionTypes={["forward"]} variant="secondary" block>
             {t.home.details}
           </LinkButton>
         </div>

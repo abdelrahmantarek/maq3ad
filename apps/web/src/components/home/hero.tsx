@@ -11,8 +11,8 @@ const turn = (d: number) => ({ "--d": d }) as CSSProperties;
 
 /**
  * The stadium at night with one seat lit: yours. The picture comes from our own 3D scene.
- * The page opens like the stadium does: the floodlights come up, the words rise, and last
- * the seat's own light comes on.
+ * The page opens like the stadium does: the floodlights come up, the words rise, the seat's
+ * own light comes on, and one light passes over the way to it.
  */
 export function Hero({ locale, title, t }: { locale: Locale; title: string; t: Dictionary["home"]["hero"] }) {
   return (
@@ -46,8 +46,9 @@ export function Hero({ locale, title, t }: { locale: Locale; title: string; t: D
             data-load="up"
             style={turn(6)}
           >
-            <LinkButton size="lg" href={localePath(locale, "/matches")}>
+            <LinkButton size="lg" href={localePath(locale, "/matches")} className="isolate">
               {t.seat}
+              <span className="sheen -z-1" style={turn(18)} aria-hidden="true" />
             </LinkButton>
             <LinkButton size="lg" variant="secondary" href={localePath(locale, "/pitches")}>
               {t.pitch}

@@ -74,6 +74,7 @@ export function Dialog({
   return (
     <dialog
       ref={ref}
+      data-placement={placement}
       aria-labelledby={`${id}-title`}
       aria-describedby={description ? `${id}-description` : undefined}
       onClose={() => {

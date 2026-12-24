@@ -8,10 +8,13 @@
  * 3. Scroll-linked: the hero recedes and the steps light up with the scroll position, only
  *    where the browser has scroll-driven animations.
  * 4. Pointer: a light that follows a mouse, never a finger.
- * 5. Feedback: digits that roll, and things that answer a choice.
+ * 5. Feedback: things that give way under a finger, digits that roll, and what answers a
+ *    choice. What needs to know where things were before (a mark that slides, a list that is
+ *    narrowed down, the next month) is played by components/motion/use-motion.ts.
  *
  * Durations come from tokens.css, where reduced motion sets them to 0s: every entrance is
- * then already at its end, and nothing here loops.
+ * then already at its end, and nothing here loops. Entrances fill backwards only: one that
+ * went on filling would keep its element in a layer of its own for as long as the page lives.
  */
 
 /* ---------------------------------------------------------------- keyframes */
@@ -85,7 +88,7 @@
 @keyframes mq-digit-in {
   from {
     opacity: 0;
-    translate: 0 70%;
+    translate: 0 calc(70% * var(--mq-roll, 1));
   }
 }
 
@@ -97,13 +100,61 @@
 
   to {
     opacity: 0;
-    translate: 0 -70%;
+    translate: 0 calc(-70% * var(--mq-roll, 1));
   }
 }
 
 @keyframes mq-pick {
   from {
     scale: 0.93;
+  }
+}
+
+@keyframes mq-drop {
+  from {
+    opacity: 0;
+    translate: 0 -0.5rem;
+  }
+}
+
+@keyframes mq-open {
+  from {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+
+/* Two short swings and a rest: enough to find the field, not enough to scold. */
+@keyframes mq-shake {
+  20% {
+    translate: -0.375rem 0;
+  }
+
+  45% {
+    translate: 0.25rem 0;
+  }
+
+  70% {
+    translate: -0.125rem 0;
+  }
+}
+
+/* A light on its way across, in the direction of reading. */
+@keyframes mq-cross {
+  from {
+    opacity: 1;
+    translate: calc(-110% * var(--mq-dir)) 0;
+  }
+
+  to {
+    opacity: 1;
+    translate: calc(260% * var(--mq-dir)) 0;
+  }
+}
+
+@keyframes mq-flood {
+  35% {
+    opacity: 1;
   }
 }
 
@@ -142,7 +193,7 @@
  */
 @media (prefers-reduced-motion: no-preference) {
   [data-load] {
-    animation: var(--mq-enter) var(--mq-expo) both;
+    animation: var(--mq-enter) var(--mq-expo) backwards;
     animation-delay: calc(var(--mq-step) * var(--d, 0));
   }
 
@@ -168,13 +219,13 @@
   }
 
   [data-load="words"] .mq-word > span {
-    animation: mq-word-up var(--mq-enter) var(--mq-expo) both;
+    animation: mq-word-up var(--mq-enter) var(--mq-expo) backwards;
     animation-delay: calc(var(--mq-step) * (var(--d, 0) + var(--i, 0)));
   }
 
   /* The home page: the floodlights come up on the stadium, then the seat's own light. */
   .mq-hero-frame > img {
-    animation: mq-lights-up calc(var(--mq-enter) * 2) var(--mq-expo) both;
+    animation: mq-lights-up calc(var(--mq-enter) * 2) var(--mq-expo) backwards;
   }
 
   .mq-hero-glow {
@@ -325,9 +376,13 @@
   display: inline-block;
 }
 
+.mq-digits[data-falling] {
+  --mq-roll: -1;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .mq-digit[data-was] > span {
-    animation: mq-digit-in var(--mq-slow) var(--mq-expo) both;
+    animation: mq-digit-in var(--mq-slow) var(--mq-expo) calc(var(--mq-tick) * var(--i, 0)) backwards;
   }
 
   .mq-digit[data-was]::before {
@@ -336,13 +391,60 @@
     position: absolute;
     inset: 0;
     text-align: center;
-    animation: mq-digit-out var(--mq-slow) var(--mq-expo) both;
+    animation: mq-digit-out var(--mq-slow) var(--mq-expo) calc(var(--mq-tick) * var(--i, 0)) both;
   }
 }
 
-/* Rows that arrive together after a filter or a page of results changes: quick, no travel. */
+/*
+ * What gives way under a finger, instead of transition-colors: down at once, up softly. Pressed
+ * at its very edge a thing would shrink from under the pointer and the press would be lost, so
+ * while it is down it reaches further than it looks.
+ */
+@utility press {
+  transition:
+    background-color var(--mq-fast) var(--mq-ease),
+    border-color var(--mq-fast) var(--mq-ease),
+    color var(--mq-fast) var(--mq-ease),
+    scale var(--mq-base) var(--mq-ease);
+
+  &:active:not(:disabled, [aria-disabled="true"], :has(:disabled)) {
+    scale: var(--mq-press);
+    transition-duration: var(--mq-fast), var(--mq-fast), var(--mq-fast), var(--mq-instant);
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: -0.5rem;
+    }
+  }
+}
+
+/*
+ * A card gives way less, and only under a finger: a mouse already lights it. It waits a moment,
+ * because a scroll begins on a card as well.
+ */
+@utility press-card {
+  transition:
+    background-color var(--mq-fast) var(--mq-ease),
+    border-color var(--mq-fast) var(--mq-ease),
+    scale var(--mq-base) var(--mq-ease);
+
+  @media (pointer: coarse) {
+    &:active {
+      scale: var(--mq-press-card);
+      transition-delay: 0s, 0s, var(--mq-instant);
+    }
+  }
+}
+
+/* What takes another's place without moving: the content after its skeleton, another day's hours. */
 @utility arrive {
-  animation: mq-fade var(--mq-base) var(--mq-ease) both;
+  animation: mq-fade var(--mq-base) var(--mq-ease) backwards;
+}
+
+/* A word from the site in answer to an action: it comes down a little from what it is about. */
+@utility drop {
+  animation: mq-drop var(--mq-base) var(--mq-ease) backwards;
 }
 
 /* What answers a choice: the picked day, hour or seat settles into place. */
@@ -350,14 +452,81 @@
   animation: mq-pick var(--mq-base) var(--mq-expo);
 }
 
+/* A menu, out of the button it hangs from (its end corner). */
+@utility open-menu {
+  transform-origin: var(--mq-end) top;
+  animation: mq-open var(--mq-fast) var(--mq-ease) backwards;
+}
+
 /* A bar that comes up from the bottom edge once there is something to act on. */
 @utility bar-up {
-  animation: mq-bar-up var(--mq-slow) var(--mq-expo) both;
+  animation: mq-bar-up var(--mq-slow) var(--mq-expo) backwards;
+}
+
+/* A field with a mistake in it, once, when the mistake is pointed out: data-wrong on the field. */
+[data-wrong] > label + *,
+[data-wrong] > :first-child > input {
+  animation: mq-shake var(--mq-slow) ease-out;
 }
 
 /* A line that draws itself. The shape needs pathLength="1". */
 @utility draw {
   stroke-dasharray: 1;
-  animation: mq-draw var(--mq-enter) var(--mq-expo) both;
+  animation: mq-draw var(--mq-enter) var(--mq-expo) backwards;
   animation-delay: calc(var(--mq-step) * var(--d, 0));
+}
+
+/*
+ * One light across something, once: the main button when the home page has come on, and a
+ * booking that was just paid for. An empty element laid over the thing, which is positioned;
+ * with -z-1 in an isolated thing the light stays under its text.
+ * --d is its turn, in steps.
+ */
+@utility sheen {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  border-radius: inherit;
+  pointer-events: none;
+
+  @media (prefers-reduced-motion: no-preference) {
+    &::before {
+      content: "";
+      position: absolute;
+      inset-block: 0;
+      inset-inline-start: 0;
+      width: 40%;
+      background: linear-gradient(100deg, transparent, color-mix(in oklab, var(--mq-text) 42%, transparent), transparent);
+      opacity: 0;
+      animation: mq-cross var(--mq-enter) ease-in-out calc(var(--mq-step) * var(--d, 0)) backwards;
+    }
+  }
+}
+
+/* The floodlights on something, up and down once. Success only. */
+@utility floodlit {
+  position: relative;
+
+  @media (prefers-reduced-motion: no-preference) {
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: radial-gradient(90% 100% at 50% 0%, var(--mq-accent-line), transparent 75%);
+      opacity: 0;
+      pointer-events: none;
+      animation: mq-flood calc(var(--mq-enter) * 2) var(--mq-ease);
+    }
+  }
+}
+
+/* The lights come up on a picture: a pitch that is now booked. */
+@utility lights-up {
+  animation: mq-lights-up calc(var(--mq-enter) * 1.5) var(--mq-expo) backwards;
+}
+
+/* The word "confirmed", at the moment it becomes true. Success only: nothing else overshoots. */
+@utility stamp {
+  animation: mq-pop var(--mq-slow) var(--mq-spring) calc(var(--mq-step) * var(--d, 0)) backwards;
 }
