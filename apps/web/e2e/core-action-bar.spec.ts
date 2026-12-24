@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import en from "../src/i18n/en/common";
+import schedule from "../src/i18n/en/schedule";
 import { expectNoSideScroll, guest, isPhone, seed } from "./account-support";
 
 /*
@@ -11,13 +12,16 @@ const pages = {
   "a match": { path: "/en/matches/oasis-falcons-marsa-stars", ready: "[role=timer]" },
   "the list of seats": { path: "/en/matches/oasis-falcons-marsa-stars/seats?view=list", ready: "input[type=radio]" },
 };
+const unpaid = schedule.pendingBar.many.two.replace("{n}", "2");
 const phones = [
   { width: 320, height: 640 },
   { width: 360, height: 740 },
   { width: 390, height: 844 },
 ];
 
-const bar = (page: Page) => page.locator("#main:visible .above-nav:visible");
+/** The bar the pages share, or the one of the list of seats, which goes from edge to edge. */
+const bar = (page: Page) =>
+  page.locator("#main:visible").locator(".above-nav:visible, .sticky[class*='--mq-bottom-inset']:visible");
 
 /** How far the bar reaches down behind the bottom navigation. */
 async function hiddenPart(page: Page): Promise<number> {
@@ -45,7 +49,7 @@ for (const [name, { path, ready }] of Object.entries(pages)) {
       await page.setViewportSize(size);
       await page.goto(path);
       await page.locator(`#main:visible ${ready}`).first().waitFor();
-      await expect(page.locator("[data-pending-bar]")).toContainText("2 unpaid bookings");
+      await expect(page.locator("[data-pending-bar]")).toContainText(unpaid);
       expect(await page.evaluate(() => window.scrollY)).toBe(0);
       // The two bars share a line of one pixel.
       await expect.poll(() => hiddenPart(page), `${size.width}, with unpaid bookings`).toBeLessThanOrEqual(1);

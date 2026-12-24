@@ -1,4 +1,5 @@
-import { test } from "@playwright/test";
+import { test, type Page } from "@playwright/test";
+import { expectNoSideScroll, isPhone } from "./account-support";
 import {
   acceptTerms,
   amount,
@@ -362,6 +363,43 @@ test.describe("checkout", () => {
     });
   }
 
+  test("on a phone the button with the total is in reach from the start, and covers nothing at the end", async ({ page }) => {
+    test.skip(!isPhone(page), "phones only");
+    await openStadium(page, "en");
+    await keepBestSeats(page, 2);
+    await goToCheckout(page, "en");
+    const nav = page.getByRole("navigation", { name: common.nav.main });
+    const under = async () => {
+      const [button, below] = [await payButton(page, "en").boundingBox(), await nav.boundingBox()];
+      return Math.round(button!.y + button!.height - below!.y);
+    };
+    for (const size of [
+      { width: 320, height: 640 },
+      { width: 360, height: 702 },
+      { width: 390, height: 844 },
+    ]) {
+      await page.setViewportSize(size);
+      for (const text of ["100%", "130%"]) {
+        await page.reload();
+        await onCheckout(page, "en");
+        await page.addStyleTag({ content: `html { font-size: ${text} !important }` });
+        await expect.poll(under, `${size.width} at ${text}`).toBeLessThan(0);
+        await expectNoSideScroll(page);
+        const covered = await main(page)
+          .locator("div.sticky")
+          .filter({ has: page.getByRole("button", { name: like(common.confirm.button) }) })
+          .evaluate((bar) => {
+            window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" });
+            const others = [...bar.closest("main")!.querySelectorAll("p, li, dl, h2, label")];
+            const seen = others.filter((other) => !bar.contains(other) && other.getClientRects().length > 0);
+            const bottoms = seen.map((other) => other.getBoundingClientRect().bottom);
+            return Math.round(Math.max(...bottoms) - bar.getBoundingClientRect().top);
+          });
+        expect(covered, `${size.width} at ${text}, at the end`).toBeLessThanOrEqual(0);
+      }
+    }
+  });
+
   test("nothing kept, nothing to pay for", async ({ page }) => {
     await page.goto(`/en/checkout/tickets/${openMatch}`);
     await expect(main(page).getByText(tickets.checkout.nothingTitle)).toBeVisible();
@@ -371,6 +409,24 @@ test.describe("checkout", () => {
 
 test.describe("a booking", () => {
   const cancel = tickets.order.cancel;
+
+  test("opens with the good news once, and with the match on later visits", async ({ page }) => {
+    await book(page, "en", { seats: 2 });
+    const title = main(page).getByRole("heading", { level: 1 });
+    await expect(title).toHaveText(tickets.order.booked.two);
+    await expect(title).toBeFocused();
+    const code = main(page).getByRole("article").first().getByRole("img");
+    // The code to show at the gate needs no scrolling on a phone.
+    if (isPhone(page)) await expect(code).toBeInViewport({ ratio: 1 });
+    await expect(main(page).getByRole("link", { name: tickets.order.toBookings })).toHaveAttribute("href", "/en/bookings");
+    await expect(main(page).getByRole("link", { name: tickets.order.toCalendar })).toHaveAttribute("href", "/en/calendar");
+
+    await page.reload();
+    await expect(title).toContainText("Oasis Falcons");
+    await expect(main(page).getByRole("link", { name: tickets.order.toBookings })).toHaveCount(0);
+    await expect(main(page).getByRole("timer")).toBeVisible();
+    if (isPhone(page)) await expect(code).toBeInViewport({ ratio: 1 });
+  });
 
   test("is cancelled with one question that names its total", async ({ page }) => {
     await book(page, "en", { seats: 2 });
@@ -447,17 +503,80 @@ test.describe("a booking", () => {
 });
 
 test.describe("matches", () => {
+  const { filters, empty } = matches;
+  const cards = (page: Page) => main(page).locator('a[href*="/en/matches/"]').filter({ visible: true });
+  const pill = (page: Page, name: string) => main(page).getByRole("radiogroup", { name: filters.competition }).getByText(name);
+
   test("filters live in the address, survive a reload and can be cleared", async ({ page }) => {
     await page.goto("/en/matches");
-    const cards = main(page).locator('a[href*="/en/matches/"]').filter({ visible: true });
-    await expect(cards.first()).toBeVisible();
-    const all = await cards.count();
-    await choose(main(page).getByRole("combobox", { name: matches.filters.team }), { index: 1 });
-    await expect(page).toHaveURL(/[?&]team=/);
-    await expect.poll(() => cards.count()).toBeLessThan(all);
-    const some = await cards.count();
+    await expect(cards(page).first()).toBeVisible();
+    const all = await cards(page).count();
+    if (isPhone(page)) {
+      // The team and the month wait in a sheet; its button says what is left before it is closed.
+      await main(page).getByRole("button", { name: filters.open }).click();
+      const sheet = page.getByRole("dialog", { name: filters.label });
+      const team = sheet.getByRole("group", { name: filters.team }).getByRole("button", { name: "Oasis Falcons" });
+      await team.click();
+      await expect(team).toHaveAttribute("aria-pressed", "true");
+      await sheet.getByRole("button", { name: like(filters.show.other) }).click();
+      await expect(sheet).toBeHidden();
+      await expect(main(page).getByRole("button", { name: `${filters.open} (1)` })).toBeVisible();
+    } else {
+      await choose(main(page).getByRole("combobox", { name: filters.team }), "oasis-falcons");
+    }
+    await expect(page).toHaveURL(/[?&]team=oasis-falcons/);
+    await expect.poll(() => cards(page).count()).toBeLessThan(all);
+    const some = await cards(page).count();
     await page.reload();
-    await expect.poll(() => cards.count()).toBe(some);
+    await expect.poll(() => cards(page).count()).toBe(some);
+
+    if (isPhone(page)) await main(page).getByRole("button", { name: filters.remove.replace("{name}", "Oasis Falcons") }).click();
+    else await main(page).getByRole("button", { name: filters.clear, exact: true }).click();
+    await expect.poll(() => cards(page).count()).toBe(all);
+    await expect(page).toHaveURL(/\/en\/matches$/);
+  });
+
+  test("a competition is one press away", async ({ page }) => {
+    await page.goto("/en/matches");
+    await expect(cards(page).first()).toBeVisible();
+    const all = await cards(page).count();
+    await pill(page, "Eight Oases League").click();
+    await expect(page).toHaveURL(/[?&]competition=eight-oases-league/);
+    await expect.poll(() => cards(page).count()).toBeLessThan(all);
+    await pill(page, filters.all).click();
+    await expect.poll(() => cards(page).count()).toBe(all);
+    await expect(page).toHaveURL(/\/en\/matches$/);
+  });
+
+  test("the search finds a team in either language, however it is spelt, and says when there is none", async ({ page }) => {
+    await page.goto("/en/matches");
+    await expect(cards(page).first()).toBeVisible();
+    const all = await cards(page).count();
+    const field = main(page).getByRole("searchbox", { name: filters.search });
+    // "صقور الواحة" as many people type it.
+    await field.fill("الواحه صقور");
+    await expect(page).toHaveURL(/[?&]q=/);
+    await expect.poll(() => cards(page).count()).toBeLessThan(all);
+    const some = await cards(page).count();
+    expect(some).toBeGreaterThan(0);
+    await page.reload();
+    await expect(field).toHaveValue("الواحه صقور");
+    await expect.poll(() => cards(page).count()).toBe(some);
+    await field.fill("OASIS falc");
+    await expect.poll(() => cards(page).count()).toBe(some);
+
+    await field.fill("nobody plays here");
+    await expect(main(page).getByText(empty.title)).toBeVisible();
+    await expect(cards(page)).toHaveCount(0);
+    await main(page).getByRole("button", { name: empty.showAll }).click();
+    await expect.poll(() => cards(page).count()).toBe(all);
+    await expect(field).toHaveValue("");
+
+    await field.fill("oasis");
+    await main(page).getByRole("button", { name: filters.clearSearch }).click();
+    await expect(field).toBeFocused();
+    await expect(field).toHaveValue("");
+    await expect(page).toHaveURL(/\/en\/matches$/);
   });
 
   test("an unknown match is a page that says so", async ({ page }) => {

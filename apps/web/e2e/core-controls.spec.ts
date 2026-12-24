@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import ar from "../src/i18n/ar";
 import en from "../src/i18n/en";
+import { samples } from "../src/app/[locale]/ui-kit/samples";
 import { expectNoSideScroll, isPhone, memberOf, seed } from "./account-support";
 import { choose, nativeOf, openList, valuesOf } from "./select";
 
@@ -9,8 +10,22 @@ import { choose, nativeOf, openList, valuesOf } from "./select";
 const texts = { ar, en };
 type Lang = keyof typeof texts;
 
-const filter = (page: Page, lang: Lang, name: "team" | "competition" | "month") =>
+const filter = (page: Page, lang: Lang, name: "team" | "month") =>
   page.locator("#main:visible").getByRole("combobox", { name: texts[lang].matches.filters[name], exact: true });
+
+/**
+ * A page with a list of teams. A phone filters the matches in a sheet with every team in sight
+ * (tickets-states.spec.ts), so there the list is the one of the page with all the parts.
+ */
+async function openTeams(page: Page, lang: Lang) {
+  if (!isPhone(page)) {
+    await page.goto(`/${lang}/matches`);
+    return { name: texts[lang].matches.filters.team, field: filter(page, lang, "team") };
+  }
+  await page.goto(`/${lang}/ui-kit`);
+  const name = samples[lang].team;
+  return { name, field: page.locator("#main:visible").getByRole("combobox", { name }) };
+}
 
 /** What holds the open list: a panel under the field, or a sheet. */
 const panel = (page: Page) => page.locator(".mqc-panel").filter({ visible: true });
@@ -33,15 +48,15 @@ async function openPhone(page: Page, lang: Lang) {
 test.describe("the select", () => {
   test("opens under its field on a wide screen and as a sheet on a phone", async ({ page }) => {
     for (const lang of ["ar", "en"] as const) {
-      await page.goto(`/${lang}/matches`);
-      const field = filter(page, lang, "competition");
+      const { name, field } = await openTeams(page, lang);
+      await field.scrollIntoViewIfNeeded();
       const before = (await field.boundingBox())!;
       await field.click();
       await openList(field);
       await expectNoSideScroll(page);
       const size = page.viewportSize()!;
       if (isPhone(page)) {
-        const sheet = page.getByRole("dialog", { name: texts[lang].matches.filters.competition });
+        const sheet = page.getByRole("dialog", { name });
         await expect
           .poll(async () => {
             const box = (await sheet.boundingBox())!;
@@ -77,10 +92,9 @@ test.describe("the select", () => {
   });
 
   test("a choice changes the address, and a press outside changes nothing", async ({ page }) => {
-    await page.goto("/ar/matches");
-    const field = filter(page, "ar", "competition");
+    const { field } = await openTeams(page, "ar");
     await choose(field, { index: 1 });
-    await expect(page).toHaveURL(/[?&]competition=/);
+    if (!isPhone(page)) await expect(page).toHaveURL(/[?&]team=/);
     const address = page.url();
     const chosen = await nativeOf(field).inputValue();
 
@@ -95,8 +109,9 @@ test.describe("the select", () => {
   });
 
   test("follows the keyboard, and Escape gives it back without choosing", async ({ page }) => {
-    await page.goto("/en/matches");
-    const field = filter(page, "en", "competition");
+    // A short list: a long one opens with a search field, where Home and End move in the words.
+    await page.goto("/en/ui-kit");
+    const field = page.locator("#main:visible").getByRole("combobox", { name: samples.en.sport });
     await field.focus();
     await page.keyboard.press("Enter");
     const list = await openList(field);
@@ -113,26 +128,26 @@ test.describe("the select", () => {
     await page.keyboard.press("Escape");
     await expect(panel(page)).toHaveCount(0);
     await expect(field).toBeFocused();
-    await expect(page).toHaveURL(/\/en\/matches$/);
+    await expect(nativeOf(field)).toHaveValue(samples.en.sports[0]!);
 
     await page.keyboard.press("ArrowDown");
     await openList(field);
     await page.keyboard.press("ArrowDown");
     await page.keyboard.press("Enter");
-    await expect(page).toHaveURL(/[?&]competition=/);
+    await expect(nativeOf(field)).toHaveValue(samples.en.sports[1]!);
     await expect(field).toBeFocused();
   });
 
-  test("the filters show the whole of what is chosen, at every width", async ({ page }) => {
+  test("the filters show the whole of what is chosen, at every width that has them", async ({ page }) => {
+    await page.setViewportSize({ width: 768, height: 900 });
     await page.goto("/en/matches");
-    // The longest names of a competition and a team.
-    await choose(filter(page, "en", "competition"), "eight-oases-league");
+    // The longest name of a team.
     await choose(filter(page, "en", "team"), "plateau-knights");
     const month = filter(page, "en", "month");
     await choose(month, (await valuesOf(month))[0]!);
-    for (const width of widths) {
+    for (const width of widths.filter((wide) => wide >= 768)) {
       await page.setViewportSize({ width, height: 900 });
-      for (const name of ["team", "competition", "month"] as const) {
+      for (const name of ["team", "month"] as const) {
         expect(await filter(page, "en", name).locator(".mqc-value").evaluate(hidden), `${name} at ${width}`).toBeLessThanOrEqual(0);
       }
       await expectNoSideScroll(page);
@@ -140,8 +155,7 @@ test.describe("the select", () => {
   });
 
   test("a long list is searched, whatever the spelling, and says when nothing matches", async ({ page }) => {
-    await page.goto("/ar/matches");
-    const field = filter(page, "ar", "team");
+    const { field } = await openTeams(page, "ar");
     await field.click();
     const list = await openList(field);
     await searchBox(page).fill("لا فريق بهذا الاسم");
@@ -152,7 +166,7 @@ test.describe("the select", () => {
     await expect(list.getByRole("option")).toHaveText(["صقور الواحة"]);
     await searchBox(page).press("Enter");
     await expect(field).toHaveText("صقور الواحة");
-    await expect(page).toHaveURL(/[?&]team=oasis-falcons/);
+    if (!isPhone(page)) await expect(page).toHaveURL(/[?&]team=oasis-falcons/);
   });
 });
 
