@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { palette } from './palette';
 
 /** As many people as can sit close enough to be told from the plain figures of the crowd. */
-const MOST = 90;
+const MOST = 220;
 
 const HAIR = palette.crowd.hair.map((c) => new THREE.Color(c));
 
@@ -10,10 +10,10 @@ const HAIR = palette.crowd.hair.map((c) => new THREE.Color(c));
 function figure(): { body: THREE.BufferGeometry; head: THREE.BufferGeometry; hair: THREE.BufferGeometry } {
   const oval = [1, 1.18, 1.08] as const;
   return {
-    body: new THREE.CapsuleGeometry(0.13, 0.27, 6, 16).scale(1.45, 1, 1).translate(0, 0.68, 0),
-    head: new THREE.SphereGeometry(0.103, 18, 12).scale(...oval).translate(0, 1.05, 0),
+    body: new THREE.CapsuleGeometry(0.13, 0.27, 4, 12).scale(1.45, 1, 1).translate(0, 0.68, 0),
+    head: new THREE.SphereGeometry(0.103, 14, 9).scale(...oval).translate(0, 1.05, 0),
     // A cap pushed back: over the crown and down to the neck.
-    hair: new THREE.SphereGeometry(0.112, 22, 10, 0, Math.PI * 2, 0, Math.PI * 0.56)
+    hair: new THREE.SphereGeometry(0.112, 20, 9, 0, Math.PI * 2, 0, Math.PI * 0.56)
       .scale(...oval)
       .rotateX(-0.75)
       .translate(0, 1.056, -0.004),

@@ -96,7 +96,7 @@ const DETAIL_SEATS = 4000;
 /** Seats this close to each other are moved between, not flown to (m). */
 const BESIDE = 6;
 /** Supporters this close to the visitor's seat are drawn in more detail (m). */
-const COMPANY = 4.5;
+const COMPANY = 9;
 /** Supporters who can still arrive while the stadium is open. */
 const SPARE_CROWD = 4096;
 

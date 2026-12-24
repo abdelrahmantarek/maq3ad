@@ -480,6 +480,11 @@
   inset-block-start: 45%;
 }
 
+/* Clear of the card below, which is tall on a small phone with large text. */
+.sm[data-layout='phone'] [data-action^='beside-'].sm-round {
+  inset-block-start: 34%;
+}
+
 [data-action='beside-left'] {
   left: 10px;
 }
@@ -705,6 +710,17 @@
 .sm-views .sm-picks {
   margin: 0;
   overflow: visible;
+}
+
+/* The panels of a larger screen have the height for another line. */
+.sm[data-layout='wide'] .sm-views {
+  flex-wrap: wrap;
+  overflow: visible;
+}
+
+.sm[data-layout='wide'] .sm-views .sm-picks {
+  flex: 0 1 auto;
+  flex-wrap: wrap;
 }
 
 .sm-party {
@@ -1156,7 +1172,7 @@
     block-size: calc(38cqh + var(--sm-gap));
     padding-block-start: 14px;
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template: auto 1fr / 1fr 1fr;
     align-items: start;
     align-content: start;
   }
