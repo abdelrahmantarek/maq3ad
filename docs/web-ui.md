@@ -13,24 +13,50 @@ Contents: [Look](#look) · [Font and pictures](#font-and-pictures) · [Page fram
 
 ## Look
 
-"Stadium night": dark, quiet surfaces and one lit thing. Turquoise is the lit seat, so use
-it for the main action, the selected item and links, and nothing else. Green (`pitch`) is
-only for what is about a pitch. One primary button per view.
+"Matchday": a printed match programme. Warm paper, flat blocks of grass green, cards cut like
+tickets, figures from a scoreboard. Orange is the booked seat, so use it for the next thing to do
+and for what was chosen, and for nothing else. Green carries the rest: a ticket's strip, the
+second button, the chosen tab, links, the footer. One primary button per view. Nothing glows,
+blurs or fades into the dark; depth is a hard edge below a thing, as if it were printed twice.
 
-All raw values live in `src/styles/tokens.css`. Only the project's own scale compiles:
+The site has this one appearance. All raw values live in `src/styles/tokens.css`. Only the
+project's own scale compiles:
 
 | Kind | Classes |
 |---|---|
-| Surfaces | `bg-bg` `bg-bg-raised` `bg-surface` `bg-surface-2` `bg-surface-3` |
+| Surfaces | `bg-bg` (paper) `bg-surface` `bg-bg-raised` (white) `bg-card` `bg-surface-2` `bg-surface-3` |
 | Text | `text-text` `text-muted` `text-subtle` |
-| Lines | `border-line-soft` `border-line` `border-line-control` (borders that alone show a control) |
-| Accent | `bg-accent` `text-accent-ink` (text on it) `text-accent-text` `bg-accent-soft` `border-accent-line` |
+| Lines | `border-line-soft` `border-line` (hairlines) `border-line-control` (borders that alone show a control) `border-line-strong` |
+| Green | `bg-green` `bg-green-hover` `bg-green-press`, on it `text-green-ink` `text-green-muted`; `on-green` for a whole block |
+| Accent | `bg-accent` `bg-accent-hover` `bg-accent-press`, on it `text-accent-ink`; `text-accent-text` on paper; `bg-accent-soft` `border-accent-line`; `bg-accent-bright` for areas and drawings without text |
 | Pitch | `bg-pitch` `text-pitch-text` `bg-pitch-soft` |
-| States | `warn` `danger` `success` `info`, each with `-soft`; `warn-line` `danger-line` `danger-solid` |
+| States | `warn` `danger` `success` `info`, each with `-soft`; `warn-line` `danger-line`; filled: `warn-solid` (dark text) `danger-solid` (white text) |
+| Scoreboard | `bg-board` `text-board-ink` `font-score` (digits only) |
 | Type | `text-xs` to `text-4xl` (fluid from `xl` up), `font-normal` and `font-bold` only |
-| Corners | `rounded-xs` `rounded-control` `rounded-card` `rounded-panel` `rounded-seat` `rounded-full` |
-| Shadows | `shadow-raised` `shadow-overlay` `shadow-lit` |
+| Corners | `rounded-xs` 4 `rounded-control` 8 `rounded-card` 12 `rounded-panel` 16 `rounded-sheet` 20 `rounded-full` |
+| Shadows | `shadow-raised` (the phone's bar) `shadow-print` (a card under the mouse) `shadow-overlay` (dialogs, menus) |
+| Focus | `outline-focus`: green on paper, white inside `on-green` |
 | Breakpoints | `sm` 480, `md` 768 (header replaces the bottom bar), `lg` 1024, `xl` 1280 |
+
+Contrast, measured. Text needs 4.5, a border that alone shows a control 3:
+
+| Pair | Ratio |
+|---|---|
+| `text` on paper | 16.1 |
+| `muted` on paper, `surface-2`, `surface-3` | 5.8, 5.5, 4.9 |
+| `subtle` on paper, `surface-2` | 5.0, 4.8 (not on `surface-3`: 4.3) |
+| `accent-text` on paper, white, `accent-soft` | 5.5, 6.2, 5.2 |
+| `success` and `pitch-text` on paper, on their `soft` | 5.9, 5.3 |
+| `warn` on paper, on `warn-soft` | 6.7, 6.3 |
+| `danger` on paper, on `danger-soft` | 6.0, 5.5 |
+| white on `accent`, hover, press | 4.6, 5.3, 6.5 |
+| white on `green`, hover | 10.8, 8.0 |
+| `green-muted` on `green` | 7.2 |
+| white on `danger-solid`, `success` | 5.5, 6.6 |
+| `text` on `warn-solid` | 9.9 |
+| `line-control` on paper, white, `surface-2` | 3.5, 3.9, 3.3 |
+| `accent-bright` on paper, on `green` | 2.8, 3.5: never for text |
+| white on the hero's picture, brightest 1% of what is behind it | 6.8 |
 
 In plain CSS use the variables (`var(--mq-surface)`, `var(--mq-base)`, `var(--mq-ease)`).
 Motion durations become `0s` with reduced motion, so never write a raw duration (see Motion).
@@ -38,7 +64,8 @@ Spacing uses Tailwind's numeric scale. Named widths: `max-w-prose` `max-w-narrow
 `max-w-md` and friends do not exist, use `max-w-112` (numbers are quarter rems).
 
 Utilities: `shell` (centred column), `link` (link in running text), `flip-rtl` (arrows),
-`above-nav` (bottom edge above the phone's bar), `short:` (a phone on its side).
+`above-nav` (bottom edge above the phone's bar), `short:` (a phone on its side), `on-green`, and
+the cuts of a [ticket](#ticket--uiticket).
 
 RTL: write `ms-` `me-` `ps-` `pe-` `start-` `end-` `text-start`, never left and right.
 `<ChevronEndIcon>` and `<ArrowEndIcon>` already point with the reading direction.
@@ -52,15 +79,27 @@ which allows commercial use and serving it from our own address (checked on 2026
 `next/font` downloads it from Google Fonts while building; the font files are not in the
 repository, and visitors get them from this site only.
 
-Until it arrives the page is drawn in a font the device already has, scaled in
-`styles/fallback-fonts.css` to Alexandria's widths, so that lines break in the same places and
-nothing moves. Those numbers belong to this font and these two weights: a new font or weight
-needs new ones. `e2e/core-font.spec.ts` watches over it.
+**Barlow Condensed** Bold, by Jeremy Tribby, for the digits of a scoreboard only (`font-score`):
+the countdown, the time left on a hold, the numbered steps. Copyright 2017 The Barlow Project
+Authors, under the
+[SIL Open Font License 1.1](https://github.com/google/fonts/blob/main/ofl/barlowcondensed/OFL.txt)
+(checked on 2026-12-24), served the same way. Its digits are all equally wide, so a running
+clock does not tremble. It has no Arabic letters: never set words in it. It is not preloaded,
+because no first screen waits for it.
 
-**The stadium on the home page** (`src/assets/hero-stadium.jpg`) and the pictures for shared links
-(`public/og`) are our own: drawn once with three.js from the geometry of the made-up stadium in
-`packages/seatmap`, with one seat lit. No photograph, no real stadium and nothing by anybody
-else is in them.
+Until they arrive the page is drawn in a font the device already has, scaled in
+`styles/fallback-fonts.css` to their widths, so that lines break in the same places and nothing
+moves. Those numbers belong to these fonts and weights: a new font or weight needs new ones.
+`e2e/core-font.spec.ts` watches over it.
+
+**Digits are Latin in both languages** (1, 2, 3), set once in `formatLocale` (`i18n/config.ts`).
+Text from the API may hold Arabic ones ("الجولة ٣"): pass it through `siteDigits()`.
+
+**The pictures** are our own, drawn with three.js: the stadium of the home page
+(`src/assets/hero-stadium*.jpg`) and of shared links (`public/og`) from the geometry of the
+made-up stadium in `packages/seatmap`, with one orange seat; the pitches
+(`src/assets/pitches`) from simple models of each sport's court. No photograph, no real venue
+and nothing by anybody else is in them. `PitchArt` shows the picture of a sport and its floor.
 
 **The sign of the Saudi riyal** (`src/components/ui/riyal-sign.tsx`) is the icon `saudi-riyal` of
 [Lucide 0.500.0](https://github.com/lucide-icons/lucide/blob/0.500.0/icons/saudi-riyal.svg), with a
@@ -82,7 +121,7 @@ slightly heavier line. Its licence asks for this notice in every copy:
 
 ## Page frame
 
-The root layout provides header, bottom bar, footer, demo strip, toasts, session and the
+The root layout provides header, bottom bar, footer, demo strip, the bar for no connection, toasts, session and the
 `common` texts. A page returns exactly one `<Page>`:
 
 ```tsx
@@ -101,8 +140,8 @@ import { Page, PageHeader, Section } from "@/components/ui/page";
 | `Section` | `title` (`h2`), `intro`, `action`, `id` |
 | `ActionBar` | Total and main button: sticks above the bottom bar on phones, an ordinary block from `md` up |
 
-Sizes to respect: sticky things start at `top-(--mq-header-h)`; the phone's bottom bar takes
-`--mq-bottom-inset`. A full-height screen is `h-[calc(100dvh-var(--mq-header-h))]` with
+Sizes to respect: sticky things start at `top-(--mq-header-h)`; the phone's bottom bar, a capsule
+that floats over the page, takes `--mq-bottom-inset` with the gap under it. A full-height screen is `h-[calc(100dvh-var(--mq-header-h))]` with
 `immersive`.
 
 The bottom bar hides while a text field has the focus, since an open keyboard would lift it into
@@ -126,8 +165,8 @@ On the home page `HomeNextUp`, `HomeMatches` and `HomePitches` stand in this ord
 hero and "How it works". They are part of the prerendered page: read public data in a
 `"use cache"` function and the visitor's in the browser. There is no `<Suspense>` around them,
 because a large one is sent after the rest of the page and pushes it down when it arrives.
-`HomeMatches` and `HomePitches` render a `Section`; the space between sections comes from the
-page.
+`HomePitches` renders a `Section` and `HomeMatches` a ticket whose strip is its heading; the space
+between them comes from the page.
 `HomeNextUp` brings its own bottom margin, because most visitors never see it, and holds its
 height while it loads for visitors who have a session.
 
@@ -140,15 +179,14 @@ All of it is CSS and the Web Animations API, in `styles/motion.css` and
 |---|---|---|
 | Load | what is on screen when a page opens | `data-load="up"`, `start`, `end`, `scale`, `pop` or `words`, with `--d` as its turn, counted in steps. CSS only. |
 | Reveal | what starts below the screen | `data-reveal` with the same kinds and `draw`, `--i` as its turn. `data-reveal-group` on a parent makes its pieces enter together. `MotionRoot` holds them and plays them once. |
-| Scroll-linked | the hero receding, the four steps lighting up | view timelines in `motion.css`, inside `@supports`. |
-| Pointer | a light under the mouse | `data-spot`, and `data-spot-within` on what holds it when something lies over it. `CardLink` has it. |
+| Scroll-linked | the hero coming closer, the four steps taking their colour | view timelines in `motion.css`, inside `@supports`. |
 | Feedback | answering a finger, a choice or a new state | The utilities and hooks below, and `<Digits>` for numbers that change. |
 
 Feedback comes ready. A screen puts these together and never writes a keyframe of its own:
 
 | For | Use |
 |---|---|
-| Something pressable | `press` instead of `transition-colors`; `press-card` for a large one. Buttons and `CardLink` have them. |
+| Something pressable | `press` instead of `transition-colors`; `press-card` for a large one, which a mouse also lifts off its printed edge. Buttons and `CardLink` have them. |
 | A choice among a few | one mark that slides: `data-thumb` in the chosen item and `useSlidingThumb(value)` on the row. `Segmented`, `SegmentedLinks`, `Tabs` and the navigation have it. |
 | A picked hour, or a next step that appears | `pick`, with `--i` when several are picked at once |
 | A picked day, month or seat, where one may be chosen when the page opens | `settle(element)` in the handler |
@@ -164,7 +202,7 @@ Feedback comes ready. A screen puts these together and never writes a keyframe o
 | One thing on two pages | `<Shared name>` around it on both (`ui/page-transition`) |
 | Deeper or back | `transitionTypes={["forward"]}` or `["back"]` on the link |
 | A line that draws itself | `draw` |
-| Something was paid for | `stamp`, `floodlit`, `lights-up`, `sheen`, on the page that `useJustPaid(id)` (`components/booking`) knows was opened from the payment. Success only: nothing else is playful. |
+| Something was paid for | `printed` on the ticket, `stamp` on its state, `settle-in` on its picture, on the page that `useJustPaid(id)` (`components/booking`) knows was opened from the payment. Success only: nothing else is playful. |
 
 What CSS cannot know, such as where a thing was before, is played with `play()` from
 `components/motion/play.ts`, which takes its durations and curves from the tokens.
@@ -204,7 +242,9 @@ What CSS cannot know, such as where a thing was before, is played with `play()` 
 <IconButton label={t.close} icon={<CloseIcon />} onClick={close} />
 ```
 
-`variant`: `primary` (default), `secondary`, `ghost`, `danger`. `size`: `sm`, `md`, `lg`.
+`variant`: `primary` (default, orange), `green` (the other main way, next to it), `secondary`
+(outlined, everything else), `ghost`, `danger`. `size`: `sm` 36px with a 44px target, `md` 44,
+`lg` 48. An `IconButton` is `ghost`, `secondary` or `on-green`.
 `block` fills the width. `busy` shows a spinner, keeps size and focus, and ignores presses.
 Use `LinkButton` whenever the address changes. `buttonClass(variant, size)` dresses other
 elements. `type` is `"button"` unless you pass `type="submit"`.
@@ -250,16 +290,43 @@ the visitor leaves the page are handled. First button in `footer` is the main on
 | `ErrorState` from `ui/error-state` | `error`, `onRetry`, `busy`, `title`, `action` |
 | `useErrorText()` from `ui/error-state` | `toast({ message: errorText(error), tone: "danger" })` |
 
+### Ticket — `ui/ticket`
+
+```tsx
+<Ticket as="article">
+  <TicketHeader><h2 className="text-sm">{t.title}</h2><span>{round}</span></TicketHeader>
+  <div className="p-5">…</div>
+  <TicketCut />
+  <div className="p-5">price and button</div>
+</Ticket>
+```
+
+A card in two parts with a line to tear along and a bite out of each of its ends. `TicketHeader`
+is the green strip and is optional. `<TicketCut from="md" />` stands up from that width on, for a
+stub at the side; lay the ticket out with `md:flex-row` or a grid. A `CardLink` with
+`padded={false}` takes a `TicketCut` as well, and a picture on top with `-mx-px -mt-px
+rounded-t-card`. `TicketSkeleton` holds the place.
+
+The line is an element, not a mask over the card, so the focus ring and the printed edge stay
+whole. Two things follow: never give a ticket `overflow-hidden`, and the bites are drawn in the
+colour behind the ticket. That is the paper; on a white surface set
+`[--mq-behind:var(--mq-surface)]` on what holds it (dialogs do).
+
+In plain CSS the shapes are `cut-x`, `cut-y`, `scallop-x` (small bites down both sides) and
+`scallop-t` (along the top), in `styles/ticket.css`.
+
 ### Showing things
 
 | Component | Use |
 |---|---|
 | `Card`, `CardLink` from `ui/card` | `Card` takes `as` and `padded`; `CardLink` is one link, with nothing pressable inside |
-| `Badge`, `StatusPill` from `ui/badge` | `tone`: `neutral` `accent` `success` `warn` `danger` `info` `pitch` |
+| `Ticket` and its parts from `ui/ticket` | See [Ticket](#ticket--uiticket) |
+| `Chip`, `ChipToggle` from `ui/chip` | One of several chosen things, `tone` `accent` (a seat) `green` (a filter) `plain`, with `onRemove` and `removeLabel`; a filter that is on or off |
+| `Badge`, `StatusPill` from `ui/badge` | `Badge` is a fact, on a soft ground; `StatusPill` is the state of something, filled. `tone`: `neutral` `accent` `success` `warn` `danger` `info` `pitch` |
 | `Price` from `ui/price` | `minor`, `currency`, `locale`. Always the total, fee included. Draws the riyal's sign left of the figure in both languages, a third of its height away from it, as the central bank's rules for the sign ask; a currency other than SAR is written out. Every price on screen goes through it, inside a sentence with `RichText`. `formatMoney` is for labels, titles and options only |
 | `DateTime` from `ui/date-time` | `iso`, `timeZone` (of the venue), `locale`, `format`, `showZone` for deadlines |
 | `RichText` from `ui/rich-text` | A sentence with components in its placeholders: `<RichText text={t.x} values={{ total: <Price …/> }} />` |
-| `Countdown` from `ui/countdown` | `to`, `variant`: `"clock"` or `"board"`, `onEnd`, `announce` |
+| `Countdown` from `ui/countdown` | `to`, `variant`: `"clock"` or `"board"` (a scoreboard, left to right in both languages), `onEnd`, `announce` |
 | `Segmented`, `SegmentedLinks`, `Tabs` from `ui/segmented` | Values in place; addresses; panels of one subject |
 | `Pagination` from `ui/pagination` | `path`, `query`, `page`, `pageSize`, `total`. Works from a server component |
 | `Skeleton`, `LoadingRegion` from `ui/skeleton` | See [Loading](#loading-empty-error) |
@@ -378,7 +445,8 @@ Countdowns show only real deadlines from the API.
 
 ## Formatting
 
-`lib/format.ts`: `formatMoney`, `formatNumber`, `formatInstant(iso, timeZone, locale, style)`,
+`lib/format.ts`: `formatMoney`, `formatNumber(value, locale, places)`, `siteDigits(text)`,
+`formatInstant(iso, timeZone, locale, style)`,
 `formatDay("2026-12-23", locale, style)`, `localDateOf(iso, timeZone)`, `countryName`.
 Styles: `date` `dateLong` `time` `dateTime` `dateTimeLong` `weekday` `dayMonth` `monthYear`.
 `lib/phone.ts`: `normalizePhone`, `formatPhone`, `toLatinDigits`. Phones, codes and references
@@ -393,6 +461,8 @@ go inside `<bdi dir="ltr">`.
 - **Empty** is an `EmptyState` that says what would be here and how to get it.
 - **Failed** is an `ErrorState` with `onRetry`, in place of the part that failed, never the
   whole page. Actions that fail say so next to the button or in a toast, and keep the input.
+- **No connection** is a bar at the very top (`shell/offline-bar`), placed once in the header, and
+  `useOnline()` from `lib/online` for what must not be pressed then: `DemoPayPanel` uses it.
 - A refetch keeps the old content on screen; skeletons are for the first load only.
 
 `app/[locale]/error.tsx`, `not-found.tsx` and the catch-all route give every feature a crash
