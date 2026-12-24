@@ -12,6 +12,7 @@ import { getDraft, setDraft, subscribeDraft } from "@/lib/contact-draft";
 import { sampleContact } from "@/lib/legal";
 import { useLocale, useMessages } from "@/lib/messages";
 import { formatPhone, normalizePhone } from "@/lib/phone";
+import { afterPress } from "@/lib/press";
 import { localePath } from "@/lib/routes";
 import { useSession, type Contact } from "@/lib/session";
 
@@ -70,7 +71,10 @@ export function useContactForm(): ContactForm {
       if (errors[field]) setErrors({ ...errors, [field]: contactProblem(field, next, t) });
     },
     check(field) {
-      if (!demo && value[field]) setErrors({ ...errors, [field]: contactProblem(field, value[field], t) });
+      if (demo || !value[field]) return;
+      const problem = contactProblem(field, value[field], t);
+      // Not under a button that is being pressed: the message would move it away from the click.
+      afterPress(() => setErrors((shown) => ({ ...shown, [field]: problem })));
     },
     validate() {
       if (demo) return value;
