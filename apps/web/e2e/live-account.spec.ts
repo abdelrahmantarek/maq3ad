@@ -193,6 +193,8 @@ test("bookings and the calendar show what the server holds, in both kinds", asyn
   expect(await open(first)).toBe(200);
   await main.getByRole("button", { name: schedule.feed.rotate }).click();
   await page.getByRole("dialog").getByRole("button", { name: schedule.feed.rotate }).click();
+  // A finger is lifted after a press; a mouse left there would hold the message over the buttons below it.
+  await page.mouse.move(0, 0);
   await expect(link).not.toHaveValue(first);
   const second = await link.inputValue();
   expect([await open(first), await open(second)]).toEqual([404, 200]);
@@ -293,7 +295,7 @@ test("the account is changed, downloaded and deleted without asking anybody", as
   await expect(page.getByText(account.marketing.turnedOff)).toBeVisible();
   await page.reload();
   await openPart(page, account.details.title);
-  await expect(main.getByLabel(auth.fields.phone)).toHaveValue(/100 ?000 ?0001$/);
+  await expect(main.getByLabel(auth.fields.phone)).toHaveValue(/^010 ?0000 ?0001$/);
   await expect(marketing).not.toBeChecked();
 
   // A new password: still signed in here, and the calendar link is shown as the server has it.
@@ -309,7 +311,7 @@ test("the account is changed, downloaded and deleted without asking anybody", as
   await expect(main.getByLabel(schedule.feed.url)).toHaveCount(active ? 1 : 0);
   await page.reload();
   await openPart(page, account.details.title);
-  await expect(main.getByLabel(auth.fields.phone)).toHaveValue(/100 ?000 ?0001$/);
+  await expect(main.getByLabel(auth.fields.phone)).toHaveValue(/^010 ?0000 ?0001$/);
   await expect(main.getByText(schedule.ended.title)).toHaveCount(0);
 
   const [download] = await Promise.all([
