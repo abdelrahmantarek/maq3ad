@@ -13,7 +13,7 @@ import { formatDay } from "@/lib/format";
 import { useLocale, useMessages } from "@/lib/messages";
 import { localePath } from "@/lib/routes";
 import type { ScheduleItem } from "../../api";
-import { dayOf, isPending, phaseOf } from "../../domain/agenda";
+import { dayOf, isPending, neverConfirmed, phaseOf } from "../../domain/agenda";
 import { completePath } from "../../domain/pending-bar";
 import { CalendarChoices } from "../AddToCalendar";
 import { ItemStatus, KindBadge, TimeRange, useQuantityText } from "../item-parts";
@@ -104,7 +104,7 @@ function Details({ item, now, pending }: { item: ScheduleItem; now: number; pend
           <span className="block text-sm text-muted">{pick(item.place.city, locale)}</span>
         </Fact>
         <Fact term={t.item.quantity}>{quantity(item)}</Fact>
-        {item.status === "expired" ? null : (
+        {neverConfirmed(item) ? null : (
           <Fact term={t.item.total}>
             <Price minor={item.totalMinor} currency={item.currency} locale={locale} className="font-bold" />{" "}
             <span className="text-sm text-muted">{t.item.totalNote}</span>

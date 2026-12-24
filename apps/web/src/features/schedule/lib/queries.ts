@@ -3,7 +3,6 @@
 import { useSession } from "@/lib/session";
 import { scheduleApi, type CalendarFeed, type NextItem, type PendingItems, type ScheduleItem, type SchedulePage } from "../api";
 import { addDays } from "../domain/dates";
-import { settleCancelled } from "./never-confirmed";
 import { useResource, type Resource } from "./resource";
 
 const RANGE_PAGES = 5;
@@ -33,7 +32,7 @@ async function loadPages(count: number, load: (page: number) => Promise<Schedule
   const items = pages
     .flatMap((page) => page.items)
     .filter((item) => !seen.has(item.id) && Boolean(seen.add(item.id)));
-  return { ...last, items: await settleCancelled(items) };
+  return { ...last, items };
 }
 
 /** The first `count` pages of a scope, as one list ("show more" adds a page). */
@@ -61,7 +60,7 @@ export function useRange(from: string | null, to: string | null): Resource<Sched
     const rest = await Promise.all(
       Array.from({ length: Math.max(0, pages - 1) }, (_, index) => scheduleApi.list({ ...query, page: index + 2 })),
     );
-    return settleCancelled([first, ...rest].flatMap((page) => page.items));
+    return [first, ...rest].flatMap((page) => page.items);
   });
 }
 

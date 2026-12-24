@@ -105,7 +105,7 @@ internal sealed class TicketSchedule(PlatformDbContext db, TimeProvider time) : 
                    && (filter.StartsBefore is null || match.KickoffAt < filter.StartsBefore)
                select Item(
                    match, hold.Id, "", ScheduleStatuses.Held, seats[hold.MatchId].Count, seats[hold.MatchId].Total,
-                   hold.ExpiresAt, notice: null, $"/matches/{match.Slug}/seats"),
+                   hold.ExpiresAt, confirmedAt: null, notice: null, $"/matches/{match.Slug}/seats"),
         ];
     }
 
@@ -122,12 +122,13 @@ internal sealed class TicketSchedule(PlatformDbContext db, TimeProvider time) : 
             : null;
         return Item(
             order.Match, order.Id, order.Code, status, order.Seats.Count, order.TotalMinor,
-            status == ScheduleStatuses.PendingPayment ? order.PaymentDueAt : null, notice, $"/bookings/tickets/{order.Id}");
+            status == ScheduleStatuses.PendingPayment ? order.PaymentDueAt : null, order.ConfirmedAt, notice,
+            $"/bookings/tickets/{order.Id}");
     }
 
     private static ScheduleItem Item(
         Match match, Guid id, string code, string status, int quantity, long totalMinor, DateTimeOffset? deadlineAt,
-        string? notice, string path) => new(
+        DateTimeOffset? confirmedAt, string? notice, string path) => new(
         ScheduleKinds.Match,
         id,
         code,
@@ -144,6 +145,7 @@ internal sealed class TicketSchedule(PlatformDbContext db, TimeProvider time) : 
         totalMinor,
         Money.Currency,
         deadlineAt,
+        confirmedAt,
         notice,
         path);
 }

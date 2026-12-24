@@ -7,7 +7,7 @@ import { cx } from "@/lib/cx";
 import { useLocale, useMessages } from "@/lib/messages";
 import { fill, plural } from "@/lib/text";
 import type { ScheduleItem, ScheduleStatus } from "../api";
-import { dayOf, endsNextDay, phaseOf } from "../domain/agenda";
+import { dayOf, endsNextDay, neverConfirmed, phaseOf } from "../domain/agenda";
 import { dateTile, endTime, startTime } from "../domain/labels";
 
 /** Colour of a kind wherever it appears: matches are the lit seat, pitches are grass. */
@@ -47,7 +47,9 @@ export function ItemStatus({ item, now }: { item: ScheduleItem; now: number | nu
   if (now !== null && item.status === "confirmed" && phaseOf(item, now) === "ongoing") {
     return <StatusPill tone="accent" className={wrap}>{t.status.ongoing}</StatusPill>;
   }
-  return <StatusPill tone={statusTone[item.status]} className={wrap}>{names[item.status]}</StatusPill>;
+  // "Not completed" for a hold that was given up, as for one whose time ran out.
+  const status = neverConfirmed(item) ? "expired" : item.status;
+  return <StatusPill tone={statusTone[status]} className={wrap}>{names[status]}</StatusPill>;
 }
 
 export function NoticeBadge({ notice }: { notice: NonNullable<ScheduleItem["notice"]> }) {

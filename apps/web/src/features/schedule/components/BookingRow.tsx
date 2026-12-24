@@ -10,7 +10,7 @@ import { formatDay } from "@/lib/format";
 import { useLocale, useMessages } from "@/lib/messages";
 import { localePath } from "@/lib/routes";
 import type { ScheduleItem } from "../api";
-import { dayOf, phaseOf } from "../domain/agenda";
+import { dayOf, neverConfirmed, phaseOf } from "../domain/agenda";
 import { DateLeaf, ItemStatus, KindBadge, NoticeBadge, TimeRange, useQuantityText } from "./item-parts";
 
 /**
@@ -79,7 +79,7 @@ export function BookingRow({
             <p className="text-sm text-muted">
               {quantity(item)}
               {/* An amount beside a hold that was never completed would read as money paid. */}
-              {item.status === "expired" ? null : (
+              {neverConfirmed(item) ? null : (
                 <>
                   {" · "}
                   <Price minor={item.totalMinor} currency={item.currency} locale={locale} className="font-bold text-text" />

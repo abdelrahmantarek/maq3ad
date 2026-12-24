@@ -1,6 +1,5 @@
 import { visitorApi } from "@/features/auth/lib/session-end";
 import type { Locale } from "@/i18n/config";
-import type { PitchBooking, TicketOrder } from "./booking-types";
 import type { ItemRef, ScheduleApi, ScheduleQuery } from "./types";
 
 export function scheduleQueryString(query: ScheduleQuery): string {
@@ -21,10 +20,6 @@ export const httpSchedule: ScheduleApi = {
   list: (query, signal) => visitorApi(`/me/schedule${scheduleQueryString(query)}`, { signal, cache: "no-store" }),
   next: (signal) => visitorApi("/me/schedule/next", { signal, cache: "no-store" }),
   pending: (signal) => visitorApi("/me/schedule/pending", { signal, cache: "no-store" }),
-  confirmedAt: async ({ kind, id }) => {
-    const path = `/${kind === "match" ? "ticket-orders" : "pitch-bookings"}/${encodeURIComponent(id)}`;
-    return (await visitorApi<TicketOrder | PitchBooking>(path, { cache: "no-store" })).confirmedAt;
-  },
   fileHref,
   file: async (locale, ref) => {
     const response = await fetch(fileHref(locale, ref), { credentials: "same-origin" });

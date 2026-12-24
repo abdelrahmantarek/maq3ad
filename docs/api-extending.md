@@ -250,7 +250,8 @@ Task<ScheduleItem?> FindAsync(Guid userId, Guid id, CancellationToken cancellati
 Apply `filter.Statuses`, `filter.EndsAfter` and `filter.StartsBefore` in the query. Sorting, paging and
 scopes are done centrally. An item whose deadline has passed is already `expired`.
 
-Fill `Notice`: a cancelled booking whose notice is `cancelledByStaff` or `matchCancelled` stays among the
+Fill `ConfirmedAt` with the time the booking was confirmed and keep it after a cancellation; it is null for
+a hold and for whatever ended before it was confirmed. Fill `Notice`: a cancelled booking whose notice is `cancelledByStaff` or `matchCancelled` stays among the
 upcoming ones until its time has passed, so that nobody travels for nothing. `FindAsync` also returns
 cancelled and expired items; their calendar file says so.
 

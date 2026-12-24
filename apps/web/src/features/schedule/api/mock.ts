@@ -71,16 +71,6 @@ export const mockSchedule: ScheduleApi = {
     return { items, serverTime: serverTime(now) };
   },
 
-  async confirmedAt({ kind, id }) {
-    await mockDelay();
-    requireUser();
-    const { ticketOrders, pitchBookings } = sessionBookings();
-    const rows = (kind === "match" ? ticketOrders : pitchBookings) as (TicketOrder | PitchBooking)[];
-    const row = rows.find((booking) => booking.id === id);
-    if (!row) throw problem(404, "not_found", "الحجز غير موجود.", "Booking not found.");
-    return row.confirmedAt;
-  },
-
   fileHref: () => null,
 
   async file(locale, ref) {

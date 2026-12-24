@@ -470,6 +470,7 @@ type ScheduleItem = {
   quantity: number;            // tickets or slots
   totalMinor: number; currency: 'SAR';
   deadlineAt: string | null;   // hold or payment deadline while unpaid
+  confirmedAt: string | null;  // when it was confirmed; stays after a cancellation, null when it never was
   notice: ChangeNotice['kind'] | null;   // a new date only while it needs an answer; a cancellation by staff stays
   path: string;                // site path without the locale, e.g. "/bookings/tickets/<id>"
 };
@@ -495,6 +496,8 @@ Guests have a schedule too: everything here works with any session. Site paths u
 - `upcoming` is everything that has not ended yet, whatever its status, so a booking that
   staff cancelled stays there with its notice until its time has passed. `next` is the
   nearest confirmed item that has not started.
+- `cancelled` with `confirmedAt: null` and no notice is a hold that its owner gave up. It was
+  never a booking: the site shows it as not completed, without an amount.
 - The `.ics` downloads take `?lang=ar|en`, because a plain link cannot send the site's
   language; without it `Accept-Language` decides. A downloaded file holds the confirmed
   items to come; the subscription link also keeps what ended in the last 30 days, so that

@@ -17,6 +17,10 @@ namespace Maq3ad.Platform.Api.Schedule;
 /// <param name="TotalMinor">What it costs, fee included.</param>
 /// <param name="Currency">ISO 4217.</param>
 /// <param name="DeadlineAt">Hold or payment deadline while unpaid, otherwise null.</param>
+/// <param name="ConfirmedAt">
+/// When it became a booking; null when it never did. It stays after a cancellation, and so tells a
+/// cancelled booking from a hold that was given up.
+/// </param>
 /// <param name="Notice">One of <see cref="ChangeNoticeKinds"/> when staff changed it, otherwise null.</param>
 /// <param name="Path">Site path without the locale: <c>/bookings/tickets/{id}</c>, <c>/bookings/pitches/{id}</c>.</param>
 public sealed record ScheduleItem(
@@ -34,6 +38,7 @@ public sealed record ScheduleItem(
     long TotalMinor,
     string Currency,
     DateTimeOffset? DeadlineAt,
+    DateTimeOffset? ConfirmedAt,
     string? Notice,
     string Path);
 

@@ -52,6 +52,33 @@ public sealed class PitchSeamTests(TestApp app) : PitchTest(app), IClassFixture<
     }
 
     [Fact]
+    public async Task The_schedule_tells_a_cancelled_booking_from_a_hold_that_was_given_up()
+    {
+        var (pitch, other) = (await PitchAsync(), await PitchAsync());
+        var guest = await App.GuestAsync();
+        var confirmed = await ConfirmAsync(guest, pitch, Friday);
+        // A customer has one open hold per pitch.
+        var held = await HoldAsync(guest, pitch, Friday.AddHours(2));
+        var pending = await CheckoutAsync(guest, (await HoldAsync(guest, other, Friday)).Id);
+        async Task<Dictionary<Guid, (string, DateTimeOffset?)>> StatesAsync() =>
+            (await guest.GetAsync("me/schedule?scope=all")).Read<SchedulePage>().Items.ToDictionary(item => item.Id, item => (item.Status, item.ConfirmedAt));
+
+        Assert.NotNull(confirmed.ConfirmedAt);
+        var states = await StatesAsync();
+        Assert.Equal(("confirmed", confirmed.ConfirmedAt), states[confirmed.Id]);
+        Assert.Equal((("held", null), ("pendingPayment", null)), (states[held.Id], states[pending.Id]));
+
+        foreach (var id in new[] { confirmed.Id, held.Id, pending.Id })
+        {
+            (await CancelAsync(guest, id)).Expect(200);
+        }
+
+        states = await StatesAsync();
+        Assert.Equal(("cancelled", confirmed.ConfirmedAt), states[confirmed.Id]);
+        Assert.Equal((("cancelled", null), ("cancelled", null)), (states[held.Id], states[pending.Id]));
+    }
+
+    [Fact]
     public async Task The_schedule_says_what_staff_changed_until_it_is_answered()
     {
         var pitch = await PitchAsync();

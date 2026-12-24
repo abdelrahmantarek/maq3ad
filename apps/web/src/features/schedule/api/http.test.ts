@@ -35,13 +35,6 @@ describe("calls to the real server", () => {
     expect(httpSchedule.fileHref("ar")).toBe("/api/app/v1/me/schedule.ics?lang=ar");
   });
 
-  it("asks the booking itself whether it was ever confirmed", async () => {
-    const calls = serve(200, { confirmedAt: null });
-    expect(await httpSchedule.confirmedAt({ kind: "pitch", id: "p1" })).toBeNull();
-    await httpSchedule.confirmedAt({ kind: "match", id: "o1" });
-    expect(calls.map((call) => call.url)).toEqual(["/api/app/v1/pitch-bookings/p1", "/api/app/v1/ticket-orders/o1"]);
-  });
-
   it("treats an accepted request without a body as a success", async () => {
     const calls = serve(202, undefined);
     await expect(httpAuth.forgotPassword("fan@example.com")).resolves.toBeUndefined();
