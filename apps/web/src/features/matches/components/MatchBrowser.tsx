@@ -2,6 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
+import { useShuffle } from "@/components/motion/use-motion";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
@@ -40,13 +41,14 @@ function Browser({ season, filters }: { season: Season; filters: MatchFilters })
   });
   const [view, setView] = useState<"list" | "calendar">("list");
   const [turnedTo, setTurnedTo] = useState<string | null>(null);
+  const { list, hold } = useShuffle<HTMLDivElement>();
 
   if (matches === null) {
     if (error) return <ErrorState error={error} onRetry={reload} busy={busy} />;
     return (
       <LoadingRegion label={common.ui.loading} className="grid gap-4">
-        {[1, 2, 3, 4].map((n) => (
-          <Skeleton key={n} className="h-36 w-full rounded-card" />
+        {[0, 1, 2, 3].map((n) => (
+          <Skeleton key={n} turn={n} className="h-36 w-full rounded-card" />
         ))}
       </LoadingRegion>
     );
@@ -61,6 +63,7 @@ function Browser({ season, filters }: { season: Season; filters: MatchFilters })
 
   // Replaces rather than adds: "back" leaves the page instead of undoing one choice at a time.
   const change = (next: Partial<MatchFilters>) => {
+    hold();
     window.history.replaceState(null, "", window.location.pathname + filterSearch({ ...filters, ...next }));
   };
 
@@ -134,6 +137,7 @@ function Browser({ season, filters }: { season: Season; filters: MatchFilters })
               <Button
                 variant="ghost"
                 size="sm"
+                className="arrive"
                 onClick={() => {
                   setTurnedTo(null);
                   change(noFilters);
@@ -175,7 +179,7 @@ function Browser({ season, filters }: { season: Season; filters: MatchFilters })
         />
       </aside>
 
-      <div className="grid gap-8">
+      <div ref={list} className="grid gap-8">
         {shown.length === 0 ? (
           <EmptyState
             icon={<CalendarIcon />}
@@ -191,14 +195,14 @@ function Browser({ season, filters }: { season: Season; filters: MatchFilters })
         ) : (
           monthsOf(shown).map((key) => (
             <section key={key} aria-labelledby={`month-${key}`} className="grid gap-3">
-              <h2 id={`month-${key}`} className="text-lg text-muted">
+              <h2 id={`month-${key}`} data-piece className="text-lg text-muted">
                 {formatDay(`${key}-01`, locale, "monthYear")}
               </h2>
               <ul className="grid gap-3 md:grid-cols-2 lg:grid-cols-1">
                 {shown
                   .filter((match) => dayOf(match).startsWith(key))
                   .map((match) => (
-                    <li key={match.id}>
+                    <li key={match.id} data-piece>
                       <MatchCard match={match} />
                     </li>
                   ))}

@@ -40,7 +40,7 @@ export function ForgotForm() {
 function StartOver() {
   const t = useMessages("auth").forgot.demo;
   return (
-    <Card className="grid gap-4">
+    <Card className="arrive grid gap-4">
       <div className="grid gap-2">
         <h2 className="text-xl">{t.title}</h2>
         <p className="text-muted">{t.body}</p>
@@ -71,7 +71,7 @@ function AskForLink() {
     return (
       <>
         {/* The same words whether or not the address has an account. */}
-        <Card className="grid gap-3">
+        <Card className="arrive grid gap-3">
           <div role="status" className="grid gap-2">
             <h2 className="text-xl">{t.forgot.sentTitle}</h2>
             <p className="text-muted">{t.forgot.sentBody}</p>
@@ -87,7 +87,7 @@ function AskForLink() {
     );
   }
   return (
-    <form noValidate onSubmit={form.onSubmit} className="grid gap-4">
+    <form noValidate onSubmit={form.onSubmit} className="arrive grid gap-4">
       <Input
         {...form.field("email")}
         type="email"

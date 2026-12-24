@@ -19,7 +19,7 @@ import { signOut } from "../lib/sign-out";
 type Words = Dictionary["auth"]["menu"];
 
 const row =
-  "flex min-h-11 w-full items-center gap-3 rounded-xs px-3 text-start text-sm font-bold transition-colors hover:bg-surface-3";
+  "flex min-h-11 w-full items-center gap-3 rounded-xs px-3 text-start text-sm font-bold press hover:bg-surface-3";
 
 /**
  * Who is here, in the header. The button has one size in every state, so nothing beside it
@@ -72,7 +72,7 @@ export function AccountMenuButton({ t }: { t: Words }) {
         aria-label={`${t.label}: ${label}`}
         onClick={() => setOpen(!open)}
         className={cx(
-          "flex size-11 items-center justify-center gap-2 rounded-control text-sm font-bold transition-colors hover:bg-surface-2 lg:w-44 lg:justify-start lg:border lg:border-line lg:px-3",
+          "flex size-11 items-center justify-center gap-2 rounded-control text-sm font-bold press hover:bg-surface-2 lg:w-44 lg:justify-start lg:border lg:border-line lg:px-3",
           open && "bg-surface-2",
         )}
       >
@@ -92,7 +92,7 @@ export function AccountMenuButton({ t }: { t: Words }) {
           id="account-menu"
           // Any choice in it closes it: the header stays while the page under it changes.
           onClick={() => setOpen(false)}
-          className="absolute end-0 top-full z-10 mt-2 grid w-72 max-w-[calc(100vw-2rem)] gap-1 rounded-card border border-line bg-surface p-2 shadow-overlay"
+          className="open-menu absolute end-0 top-full z-10 mt-2 grid w-72 max-w-[calc(100vw-2rem)] gap-1 rounded-card border border-line bg-surface p-2 shadow-overlay"
         >
           {member ? <MemberLinks t={t} user={member} /> : <VisitorLinks t={t} guest={user !== null} />}
         </div>

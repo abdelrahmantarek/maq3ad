@@ -32,7 +32,7 @@ function SwitchLink({ to, href }: { to: Locale; href: string }) {
       hrefLang={to}
       title={t.languageHint}
       data-language=""
-      className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-control px-1.5 text-sm @min-[22rem]:px-2.5 font-bold text-muted transition-colors hover:bg-surface-2 hover:text-text"
+      className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-control px-1.5 text-sm @min-[22rem]:px-2.5 font-bold text-muted press hover:bg-surface-2 hover:text-text"
     >
       <span lang={to} aria-hidden="true" className="@min-[22rem]:max-md:hidden md:@min-[44rem]:hidden">
         {t.languageShort}

@@ -1,5 +1,6 @@
 import { CardLink } from "@/components/ui/card";
 import { MapPinIcon, UsersIcon } from "@/components/ui/icons";
+import { Shared } from "@/components/ui/page-transition";
 import { Price } from "@/components/ui/price";
 import { RichText } from "@/components/ui/rich-text";
 import type { Dictionary, Locale } from "@/i18n";
@@ -69,7 +70,9 @@ export function PitchCard({
       padded={false}
       className="flex h-full flex-col overflow-hidden"
     >
-      <PitchArt sport={pitch.sport} surface={pitch.surface} className="aspect-[5/2] sm:aspect-[2/1]" />
+      <Shared name={`pitch-${pitch.slug}`} picture>
+        <PitchArt sport={pitch.sport} surface={pitch.surface} className="aspect-[5/2] sm:aspect-[2/1]" />
+      </Shared>
       <div className="flex flex-1 flex-col gap-3 p-4 sm:p-5">
         <div className="grid gap-1">
           <Heading className="text-lg">{pitch.name[locale]}</Heading>

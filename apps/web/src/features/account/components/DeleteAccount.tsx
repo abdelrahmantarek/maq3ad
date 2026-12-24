@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { usePresence } from "@/components/motion/use-motion";
 import { Button } from "@/components/ui/button";
 import { DateTime } from "@/components/ui/date-time";
 import { Dialog } from "@/components/ui/dialog";
@@ -29,6 +30,8 @@ type Preview = { data?: DeletionPreview; error?: unknown };
 export function DeleteAccount({ member, onDeleted }: { member: boolean; onDeleted: () => void }) {
   const t = useMessages("account").remove;
   const [open, setOpen] = useState(false);
+  // Gone as soon as it has left the screen, so a password never waits in a closed dialog.
+  const present = usePresence(open);
   const [preview, setPreview] = useState<Preview>({});
 
   async function load() {
@@ -56,16 +59,16 @@ export function DeleteAccount({ member, onDeleted }: { member: boolean; onDelete
           {member ? t.action : t.actionGuest}
         </Button>
       </div>
-      <DeleteDialog
-        // A fresh form every time, so a password never waits in a closed dialog.
-        key={String(open)}
-        open={open}
-        member={member}
-        preview={preview}
-        onRetry={() => void load()}
-        onClose={() => setOpen(false)}
-        onDeleted={onDeleted}
-      />
+      {present ? (
+        <DeleteDialog
+          open={open}
+          member={member}
+          preview={preview}
+          onRetry={() => void load()}
+          onClose={() => setOpen(false)}
+          onDeleted={onDeleted}
+        />
+      ) : null}
     </>
   );
 }
@@ -124,11 +127,11 @@ function DeleteDialog({
       ) : !preview.data ? (
         <LoadingRegion label={t.loading} className="grid gap-3">
           <Skeleton className="h-6 w-52" />
-          <Skeleton className="h-20 rounded-control" />
-          <Skeleton className="h-20 rounded-control" />
+          <Skeleton turn={1} className="h-20 rounded-control" />
+          <Skeleton turn={2} className="h-20 rounded-control" />
         </LoadingRegion>
       ) : (
-        <form noValidate onSubmit={form.onSubmit} className="grid gap-5">
+        <form noValidate onSubmit={form.onSubmit} className="arrive grid gap-5">
           <Cancellations preview={preview.data} demo={demo} />
           <section className="grid gap-1">
             <h3 className="text-base">{t.erasedTitle}</h3>

@@ -48,7 +48,7 @@ export function ErrorState({
     <div
       role="alert"
       className={cx(
-        "grid content-center justify-items-center gap-3 rounded-card border border-danger-line bg-danger-soft px-5 py-8 text-center",
+        "arrive grid content-center justify-items-center gap-3 rounded-card border border-danger-line bg-danger-soft px-5 py-8 text-center",
         className,
       )}
     >

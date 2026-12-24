@@ -19,6 +19,7 @@ export default async function HomePitches({ locale }: { locale: Locale }) {
       id="pitches"
       title={t.home.title}
       intro={t.home.intro}
+      reveal
       action={
         <Link className="link" href={localePath(locale, "/pitches")}>
           {t.home.all}

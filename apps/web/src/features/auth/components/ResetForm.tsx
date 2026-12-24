@@ -49,7 +49,7 @@ export function ResetForm() {
 
 export function Outcome({ title, body, children }: { title: string; body: string; children?: ReactNode }) {
   return (
-    <Card className="grid gap-4">
+    <Card className="arrive grid gap-4">
       <div role="status" className="grid gap-2">
         <h2 className="text-xl">{title}</h2>
         <p className="text-muted">{body}</p>
@@ -79,7 +79,7 @@ function NewPassword({ secret, onOutcome }: { secret: LinkSecret; onOutcome: (ou
     },
   });
   return (
-    <form noValidate onSubmit={form.onSubmit} className="grid gap-4">
+    <form noValidate onSubmit={form.onSubmit} className="arrive grid gap-4">
       <PasswordInput
         {...form.field("newPassword")}
         autoComplete="new-password"

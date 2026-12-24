@@ -68,7 +68,7 @@ function FieldShell({
 }: FieldProps & { id: string; children: ReactNode }) {
   const t = useMessages("common").ui;
   return (
-    <div className="grid content-start gap-1.5">
+    <div data-wrong={error ? "" : undefined} className="grid content-start gap-1.5">
       <label htmlFor={id} className={hideLabel ? "sr-only" : "text-sm font-bold text-text"}>
         {label}
         {optional ? <span className="ms-1.5 font-normal text-subtle">({t.optional})</span> : null}
@@ -249,7 +249,7 @@ export function PhoneInput({ label, hint, error, optional, hideLabel, id: givenI
 }
 
 const tick =
-  "mt-0.5 size-6 shrink-0 appearance-none border-2 border-line-control bg-bg-raised transition-colors " +
+  "mt-0.5 size-6 shrink-0 appearance-none border-2 border-line-control bg-bg-raised press " +
   "hover:border-muted checked:border-accent checked:bg-accent disabled:opacity-60 " +
   "bg-center bg-no-repeat aria-invalid:border-danger";
 
@@ -259,7 +259,7 @@ type CheckProps = Omit<ComponentProps<"input">, "type"> & Pick<FieldProps, "labe
 export function Checkbox({ label, hint, error, id: givenId, className, ...rest }: CheckProps) {
   const { id, aria } = useField({ hint, error }, givenId);
   return (
-    <div className={cx("grid gap-1.5", className)}>
+    <div data-wrong={error ? "" : undefined} className={cx("grid gap-1.5", className)}>
       <div className="flex min-h-11 items-start gap-3 py-2">
         <input
           {...rest}
@@ -312,7 +312,7 @@ export function RadioGroup<T extends string>({
         <label
           key={option.value}
           className={
-            "flex min-h-12 items-start gap-3 rounded-control border border-line px-3.5 py-3 transition-colors " +
+            "flex min-h-12 items-start gap-3 rounded-control border border-line px-3.5 py-3 press " +
             "hover:bg-surface-2 has-checked:border-accent has-checked:bg-accent-soft has-disabled:opacity-50"
           }
         >

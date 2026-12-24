@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { BookingStatusPill } from "@/components/booking/booking-status";
 import { HoldTimer } from "@/components/booking/hold-timer";
+import { useJustPaid } from "@/components/booking/just-paid";
 import { Button, LinkButton, buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Countdown } from "@/components/ui/countdown";
@@ -12,8 +13,10 @@ import { Notice } from "@/components/ui/notice";
 import { Price } from "@/components/ui/price";
 import { RichText } from "@/components/ui/rich-text";
 import { toast } from "@/components/ui/toast";
+import { Words } from "@/components/ui/words";
 import { zoneName } from "@/i18n/zones";
 import { useNow } from "@/lib/clock";
+import { cx } from "@/lib/cx";
 import { useLocale, useMessages } from "@/lib/messages";
 import { formatPhone } from "@/lib/phone";
 import { localePath } from "@/lib/routes";
@@ -33,18 +36,25 @@ export function PitchBookingView({ bookingId }: { bookingId: string }) {
   const t = useMessages("pitches").booking;
   const state = useBooking(bookingId);
   const { booking } = state;
+  const [waited] = useState(booking === null);
   if (!booking) return <BookingFallback state={state} label={t.loading} />;
-  return <Details booking={booking} state={state} />;
+  return <Details booking={booking} state={state} waited={waited} />;
 }
 
 type OpenDialog = "cancel" | "move" | null;
 
-function Details({ booking, state }: { booking: PitchBooking; state: BookingState }) {
+/** A place in the moment after a payment, counted in steps (styles/motion.css). */
+const turn = (d: number) => ({ "--d": d }) as CSSProperties;
+
+function Details({ booking, state, waited }: { booking: PitchBooking; state: BookingState; waited: boolean }) {
   const locale = useLocale();
   const t = useMessages("pitches");
   const [dialog, setDialog] = useState<OpenDialog>(null);
   const [changes, setChanges] = useState(0);
   const title = useRef<HTMLHeadingElement>(null);
+
+  // Straight from the payment the lights come up on the pitch. On any later visit they are on.
+  const justPaid = useJustPaid(booking.id);
 
   // What a change led to is told at the top; the buttons that made it are far below, or gone.
   useEffect(() => {
@@ -60,8 +70,8 @@ function Details({ booking, state }: { booking: PitchBooking; state: BookingStat
   const over = status === "completed" || status === "noShow" || status === "cancelled" || status === "expired";
 
   return (
-    <div className="grid gap-6">
-      <Heading booking={booking} state={state} title={title} />
+    <div className={cx("grid gap-6", waited && "arrive")}>
+      <Heading booking={booking} state={state} title={title} justPaid={justPaid} changed={changes > 0} />
       {booking.changeNotice ? (
         <ChangeNoticeCard booking={booking} state={state} onDecline={() => setDialog("cancel")} />
       ) : null}
@@ -69,7 +79,14 @@ function Details({ booking, state }: { booking: PitchBooking; state: BookingStat
       <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_20rem] md:gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="grid content-start gap-6">
           <Card padded={false} className="overflow-hidden">
-            <PitchArt sport={pitch.sport} surface={pitch.surface} className="aspect-[4/1]" />
+            <div className="relative overflow-hidden">
+              <PitchArt
+                sport={pitch.sport}
+                surface={pitch.surface}
+                className={cx("aspect-[4/1]", justPaid && "lights-up")}
+              />
+              {justPaid ? <span className="sheen" style={turn(12)} aria-hidden="true" /> : null}
+            </div>
             <Reference code={booking.code} />
             <dl className="grid gap-5 p-4 sm:grid-cols-2 sm:p-5">
               <Fact label={t.booking.when}>
@@ -160,10 +177,15 @@ function Heading({
   booking,
   state,
   title: heading,
+  justPaid,
+  changed,
 }: {
   booking: PitchBooking;
   state: BookingState;
   title: RefObject<HTMLHeadingElement | null>;
+  justPaid: boolean;
+  /** The visitor changed the booking on this page: its state settles into the new one. */
+  changed: boolean;
 }) {
   const locale = useLocale();
   const t = useMessages("pitches").booking;
@@ -198,11 +220,29 @@ function Heading({
   return (
     <header className="grid gap-4">
       <div className="grid justify-items-start gap-2">
-        <BookingStatusPill status={status} />
-        <h1 ref={heading} tabIndex={-1} className="text-3xl outline-none">
-          {title}
+        <BookingStatusPill
+          key={status}
+          status={status}
+          className={justPaid && !changed ? "stamp [--d:6]" : changed ? "pick" : undefined}
+        />
+        <h1
+          ref={heading}
+          tabIndex={-1}
+          className="text-3xl outline-none"
+          data-load={justPaid ? "words" : undefined}
+          style={justPaid ? turn(1) : undefined}
+        >
+          {justPaid ? <Words text={title} /> : title}
         </h1>
-        {text ? <p className="max-w-prose text-muted">{text}</p> : null}
+        {text ? (
+          <p
+            className="max-w-prose text-muted"
+            data-load={justPaid ? "up" : undefined}
+            style={justPaid ? turn(4) : undefined}
+          >
+            {text}
+          </p>
+        ) : null}
       </div>
       {deadline ? (
         <div className="grid gap-3 sm:max-w-112">

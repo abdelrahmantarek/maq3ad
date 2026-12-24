@@ -13,6 +13,7 @@ export default async function HomeMatches({ locale }: { locale: Locale }) {
     <Section
       id="matches"
       title={t.home.title}
+      reveal
       action={
         <Link className="link" href={localePath(locale, "/matches")}>
           {t.home.all}

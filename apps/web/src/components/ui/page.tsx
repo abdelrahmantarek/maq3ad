@@ -1,7 +1,9 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
+import { PlayOnce } from "@/components/motion/play-once";
 import { cx } from "@/lib/cx";
 import { ImmersiveMark } from "./immersive-mark";
 import { PageTransition } from "./page-transition";
+import { Words } from "./words";
 
 /**
  * Every route renders exactly one <Page>: it is the <main> landmark the skip link jumps to,
@@ -36,6 +38,7 @@ export function Page({
       >
         {children}
         {immersive ? <ImmersiveMark /> : null}
+        <PlayOnce />
       </main>
     </PageTransition>
   );
@@ -75,6 +78,7 @@ export function Section({
   action,
   id,
   className,
+  reveal = false,
   children,
 }: {
   title: ReactNode;
@@ -82,16 +86,31 @@ export function Section({
   action?: ReactNode;
   id?: string;
   className?: string;
+  /**
+   * The heading enters when it is scrolled to: its words rise, then the rest. For pages that
+   * present the site (the home page), not for pages where a task is done.
+   */
+  reveal?: boolean;
   children: ReactNode;
 }) {
+  const later = (turn: number) => (reveal ? { "data-reveal": "up", style: { "--i": turn } as CSSProperties } : {});
   return (
     <section id={id} className={cx("grid gap-5 md:gap-7", className)}>
-      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+      <div
+        data-reveal-group={reveal ? "" : undefined}
+        className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2"
+      >
         <div className="grid gap-1">
-          <h2 className="text-2xl">{title}</h2>
-          {intro ? <p className="max-w-prose text-sm text-muted">{intro}</p> : null}
+          <h2 className="text-2xl" data-reveal={reveal ? "words" : undefined}>
+            {reveal && typeof title === "string" ? <Words text={title} /> : title}
+          </h2>
+          {intro ? (
+            <p className="max-w-prose text-sm text-muted" {...later(2)}>
+              {intro}
+            </p>
+          ) : null}
         </div>
-        {action}
+        {action && reveal ? <div {...later(3)}>{action}</div> : action}
       </div>
       {children}
     </section>

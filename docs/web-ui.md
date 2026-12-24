@@ -33,7 +33,7 @@ All raw values live in `src/styles/tokens.css`. Only the project's own scale com
 | Breakpoints | `sm` 480, `md` 768 (header replaces the bottom bar), `lg` 1024, `xl` 1280 |
 
 In plain CSS use the variables (`var(--mq-surface)`, `var(--mq-base)`, `var(--mq-ease)`).
-Motion durations become `0s` with reduced motion, so never write a raw duration.
+Motion durations become `0s` with reduced motion, so never write a raw duration (see Motion).
 Spacing uses Tailwind's numeric scale. Named widths: `max-w-prose` `max-w-narrow` `max-w-shell`;
 `max-w-md` and friends do not exist, use `max-w-112` (numbers are quarter rems).
 
@@ -108,7 +108,7 @@ Sizes to respect: sticky things start at `top-(--mq-header-h)`; the phone's bott
 The bottom bar hides while a text field has the focus, since an open keyboard would lift it into
 the form. The rule is in `globals.css` and covers every field that can be typed in; its room stays
 reserved, so nothing moves. Pages change softly inside the site only (`PageTransition`, already in
-`Page`); the first load does not animate.
+`Page`); a first load has no page transition.
 
 Wide screens are designed as a website: columns, a side column for the summary, dialogs in
 the centre. Do not stretch the phone layout.
@@ -130,6 +130,69 @@ because a large one is sent after the rest of the page and pushes it down when i
 page.
 `HomeNextUp` brings its own bottom margin, because most visitors never see it, and holds its
 height while it loads for visitors who have a session.
+
+## Motion
+
+All of it is CSS and the Web Animations API, in `styles/motion.css` and
+`components/motion`. There is no animation library.
+
+| Layer | For | How |
+|---|---|---|
+| Load | what is on screen when a page opens | `data-load="up"`, `start`, `end`, `scale`, `pop` or `words`, with `--d` as its turn, counted in steps. CSS only. |
+| Reveal | what starts below the screen | `data-reveal` with the same kinds and `draw`, `--i` as its turn. `data-reveal-group` on a parent makes its pieces enter together. `MotionRoot` holds them and plays them once. |
+| Scroll-linked | the hero receding, the four steps lighting up | view timelines in `motion.css`, inside `@supports`. |
+| Pointer | a light under the mouse | `data-spot`, and `data-spot-within` on what holds it when something lies over it. `CardLink` has it. |
+| Feedback | answering a finger, a choice or a new state | The utilities and hooks below, and `<Digits>` for numbers that change. |
+
+Feedback comes ready. A screen puts these together and never writes a keyframe of its own:
+
+| For | Use |
+|---|---|
+| Something pressable | `press` instead of `transition-colors`; `press-card` for a large one. Buttons and `CardLink` have them. |
+| A choice among a few | one mark that slides: `data-thumb` in the chosen item and `useSlidingThumb(value)` on the row. `Segmented`, `SegmentedLinks`, `Tabs` and the navigation have it. |
+| A picked hour, or a next step that appears | `pick`, with `--i` when several are picked at once |
+| A picked day, month or seat, where one may be chosen when the page opens | `settle(element)` in the handler |
+| Content after its skeleton, another row of seats | `arrive` |
+| A word from the site after an action | `drop` (a `Notice` with `live` has it) |
+| A menu out of its button | `open-menu` |
+| Something to act on, from the bottom edge | `bar-up` |
+| The next or the last day, week or month | `useTurn(date)` |
+| A list being narrowed down | `useShuffle()`: call `hold()` before the change, mark the pieces `data-piece` |
+| A dialog that is not always there | `usePresence(open)` keeps it until it has left; `useWhileOpen(open, value)` keeps what it asked about |
+| A total the visitor changes | `<Price rolling>` |
+| A mistake in a field | the `error` of the field: it shakes once |
+| One thing on two pages | `<Shared name>` around it on both (`ui/page-transition`) |
+| Deeper or back | `transitionTypes={["forward"]}` or `["back"]` on the link |
+| A line that draws itself | `draw` |
+| Something was paid for | `stamp`, `floodlit`, `lights-up`, `sheen`, on the page that `useJustPaid(id)` (`components/booking`) knows was opened from the payment. Success only: nothing else is playful. |
+
+What CSS cannot know, such as where a thing was before, is played with `play()` from
+`components/motion/play.ts`, which takes its durations and curves from the tokens.
+
+- Content is visible by default. Nothing is hidden before `MotionRoot` has run, and it never
+  hides what can already be seen: a page is complete without JavaScript.
+- Reduced motion: the rules live in `@media (prefers-reduced-motion: no-preference)`,
+  `MotionRoot` returns at once, and the durations from the tokens are `0s`. Use `--mq-instant`
+  (a finger goes down), `--mq-fast` (feedback), `--mq-base` (a state changes, something leaves),
+  `--mq-slow` (something opens), `--mq-enter` (an entrance), `--mq-step` (the gap between
+  siblings) and `--mq-tick` (between digits).
+- What leaves is quicker than what comes. What is on its way can be interrupted: a second press
+  goes on from where the thing is.
+- An entrance plays once. A page that is shown again is where it was left (`PlayOnce`).
+- Entrances ease with `--mq-expo` and never bounce. Only `opacity`, `translate`, `scale`,
+  `transform`, `filter` and `clip-path` move, never a size or a position that lays the page out
+  again.
+- The home page presents the site, so it opens with a sequence. Pages where a task is done
+  (lists, booking, checkout, account) play no entrance on their content: motion there answers an
+  action or shows that a state changed.
+- `<Words text>` cuts a heading into words for `words`. Never cut inside a word: Arabic letters
+  join.
+- `transform-origin` and `translate` take no logical side: use `--mq-start`, `--mq-end` and
+  `--mq-dir`.
+- A scroll-driven animation needs `view-timeline-inset: 0px`, because the page has scroll
+  padding, and a `1ms` duration for browsers that skip one without it.
+- In a full-page screenshot what is below the screen is still held: scroll first, or emulate
+  reduced motion.
 
 ## Components
 
