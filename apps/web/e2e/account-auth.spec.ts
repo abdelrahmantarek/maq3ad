@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import en from "../src/i18n/en/common";
-import { expectNoSideScroll, guest, memberOf, memberPassword, seed } from "./account-support";
+import { expectNoSideScroll, guest, memberOf, memberPassword, openPart, seed } from "./account-support";
 
 test.describe("registering in a demo", () => {
   test("fills made-up details, keeps the real ones out and returns the visitor", async ({ page }) => {
@@ -216,6 +216,7 @@ test.describe("links sent by e-mail", () => {
     await seed(page, { user: memberOf("en"), config: { demo: false } });
     await page.goto("/en/account");
     const main = page.locator("#main:visible");
+    await openPart(page, "Calendar subscription link");
     await main.getByRole("button", { name: "Create the link" }).click();
     await expect(main.getByLabel("Subscription link")).toBeVisible();
     await page.goto("/en/forgot-password");
@@ -234,6 +235,7 @@ test.describe("links sent by e-mail", () => {
     await main.getByRole("button", { name: "Sign in" }).click();
     await expect(page).toHaveURL(/\/en\/bookings$/);
     await page.goto("/en/account");
+    await openPart(page, "Calendar subscription link");
     await expect(main.getByText("There is no active link.")).toBeVisible();
   });
 

@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import enCommon from "../src/i18n/en/common";
 import enTickets from "../src/i18n/en/tickets";
-import { isPhone, memberOf, seed } from "./account-support";
+import { isPhone, memberOf, openPart, seed } from "./account-support";
 import { hold, openPitch, words } from "./pitches-helpers";
 import { keepButton, onCheckout, openMatch, payButton, tickSeats } from "./tickets-helpers";
 
@@ -50,6 +50,7 @@ test.describe("the first press on a form's button counts, right after a field wi
   test("changing the details", async ({ page }) => {
     await seed(page, { user: memberOf("en"), ...real });
     await page.goto("/en/account");
+    await openPart(page, "My details");
     await main(page).getByLabel("Name").fill("");
     await mistype(main(page).getByLabel("Phone number"));
     await press(page, main(page).getByRole("button", { name: "Save changes" }));
@@ -60,6 +61,7 @@ test.describe("the first press on a form's button counts, right after a field wi
   test("changing the password", async ({ page }) => {
     await seed(page, { user: memberOf("en"), ...real });
     await page.goto("/en/account");
+    await openPart(page, "Password");
     await main(page).getByLabel("New password").pressSequentially("123");
     await press(page, main(page).getByRole("button", { name: "Change password" }));
     await expect(main(page).getByLabel("Current password")).toBeFocused();
