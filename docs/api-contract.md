@@ -199,13 +199,14 @@ before `salesOpenAt`; else `soldOut` when nothing is left; else `onSale`.
 | `GET /matches?from=&to=&teamId=&competitionId=&status=&page=&pageSize=` | `Paged<MatchSummary>`, ordered by kick-off; `from`/`to` are dates; past matches only when asked for |
 | `GET /matches/{slug}` | `MatchDetail` |
 | `GET /teams`, `GET /competitions` | arrays, for filters |
-| `GET /stadiums/{slug}/layout?v={layoutVersion}` | `StadiumLayout` (`ETag`). Immutable per `version`: with the current `v` it may be cached for a year, without it for an hour |
+| `GET /stadiums/{slug}/layout?v={layoutVersion}` | `StadiumLayout` (`ETag`). With `v` exactly that version, or `404`; it never changes and may be cached for a year. Without `v` the version new matches are planned with, for an hour. Always send the `layoutVersion` of the match: its seat numbers only mean something there |
 | `GET /matches/{id}/seats` | `SeatMapState`; supports `If-None-Match` |
 
 ```ts
 // The seat order is the canonical order of the layout: seat i belongs to the block whose
 // [seatStart, seatStart + seatCount) contains i, and to the row whose range contains i.
-type StadiumLayout = {
+type StadiumLayout = StadiumLayoutV1 | StadiumLayoutV2;      // V2 has `format: 2`, see section 8
+type StadiumLayoutV1 = {
   key: string; version: string; seatCount: number;
   shape: { bowl: { a: number; b: number; seatWidth: number; aisle: number };
            tiers: { id: number; rows: number; blocks: number; innerOffset: number; baseY: number;
@@ -225,9 +226,12 @@ type SeatMapState = {
 };
 ```
 
-The committed file `packages/seatmap/layouts/grand-oasis.json` is the `StadiumLayout` of the
-demo stadium; the server seeds from it and the 3D client rebuilds the same seats from `shape`
-and verifies them against `blocks`.
+The committed file `packages/seatmap/layouts/grand-oasis.json` is the `StadiumLayoutV1` of the
+demo stadium; the server keeps it byte for byte and the 3D client rebuilds the same seats from
+`shape` and verifies them against `blocks`. Section 8 describes the layouts staff make.
+
+The categories of a match are those of its layout version. `seatCount` counts every seat of the
+layout, closed ones included, because it is the length of the bitset.
 
 ### Holding seats
 
@@ -635,10 +639,10 @@ attendance are for every member of staff. Field codes of the timetable in
 
 ```ts
 type PanelMatch = MatchSummary & {
-  categories: MatchCategory[]; salesPaused: boolean;
+  categories: MatchCategory[]; layoutVersion: string; salesPaused: boolean;
   sold: number; held: number; revenueMinor: number; version: number;
 };
-type MatchSales = {
+type MatchSales = {                         // seatCount, here and in the overview: without closed seats
   matchId: string; seatCount: number; sold: number; held: number; available: number;
   revenueMinor: number; checkedIn: number;
   byCategory: { categoryId: number; name: Localized; seats: number; sold: number; held: number;
@@ -675,12 +679,13 @@ type CheckInResult = {
 |---|---|---|
 | `GET /matches` | `status=&from=&to=&page=&pageSize=` | `Paged<PanelMatch>` |
 | `GET /matches/{id}` | – | `PanelMatch` |
-| `POST /matches` | `{ competitionId, round?: Localized, homeTeamId, awayTeamId, stadiumId, kickoffAt, salesOpenAt?, salesCloseAt?, prices: { categoryId: number; priceMinor: number }[] }` | `201 PanelMatch` |
+| `POST /matches` | `{ competitionId, round?: Localized, homeTeamId, awayTeamId, stadiumId, kickoffAt, salesOpenAt?, salesCloseAt?, prices: { categoryId: number; priceMinor: number }[] }` | `201 PanelMatch`; planned on the stadium's current layout, whose categories `prices` refers to. A stadium that is not `active` is refused: `stadiumId`, `invalid` |
 | `PATCH /matches/{id}` | `{ kickoffAt?, salesOpenAt?, salesCloseAt?, salesPaused?, prices?, reason?, version }` | `PanelMatch`; a new `kickoffAt` needs `reason` and gives every confirmed order a `changeNotice`; new prices never touch existing orders |
 | `POST /matches/{id}/cancel` | `{ reason, version, requestId }` | `PanelMatch`; every order is cancelled and refunded in full |
 | `GET /matches/{id}/sales` | – | `MatchSales` |
 | `GET /matches/overview` | `days=7\|30\|90` | `MatchesOverview` |
-| `GET /teams`, `GET /competitions`, `GET /stadiums` | – | arrays, for the form; a stadium is `StadiumRef & { categories: { id: number; name: Localized; color: string; seats: number }[] }` |
+| `GET /teams`, `GET /competitions` | – | arrays, for the form |
+| `GET /stadiums` | – | `PanelStadium[]`, see section 8; the form offers the `active` ones |
 | `POST /ticket-orders/search` | `{ q?, status?: OrderStatus[], matchId?, page?, pageSize? }` | `Paged<PanelTicketOrder>` |
 | `GET /ticket-orders/{id}` | – | `PanelTicketOrderDetail` |
 | `POST /ticket-orders/{id}/cancel` | `{ reason, version, requestId }` | `PanelTicketOrderDetail`; full refund, `changeNotice` |
@@ -763,3 +768,168 @@ Mapped only when the server runs in development, never elsewhere:
 | `GET /api/dev/mailbox?to=` | the e-mails the server would have sent (verification, reset): `{ items: { to, kind, subject, text, sentAt }[] }` |
 | `GET /api/dev/totp?email=` | a two-factor code of a seeded staff account: `{ code, usableAt, serverTime }`. A code is accepted once, so when `usableAt` is later than `serverTime` the caller waits until then |
 | `POST /api/dev/clock/advance` `{ seconds }`, `DELETE /api/dev/clock` | shifts the server's clock forward (to watch holds and deadlines expire) and resets it: `{ serverTime, offsetSeconds }`. Sessions follow the same clock, so a staff session ends once it is 12 hours ahead |
+
+## 8. Stadium layouts
+
+A stadium is sold by seat number, and a seat number only means something in one version of the
+stadium's layout. So a layout version is never changed or deleted. Staff who edit a stadium
+create the next version: matches planned from then on use it, and **every match that already
+exists stays on the version it was created with**, with that version's seats, blocks and
+categories.
+
+The client generates the shape and the number of seats in every row; the server checks them,
+numbers the seats and names the version. Nobody but the server computes `index`, `seatStart`,
+`seatCount` or `version`; a client treats `version` as an opaque text of at most 32 characters.
+
+### The document
+
+```ts
+type LineEdge = {                     // a straight stand
+  type: 'line';
+  x: number; z: number;               // middle of the inner edge (m)
+  nx: number; nz: number;             // outward normal along an axis: one is 1 or -1, the other 0
+  length: number;
+};
+type ArcEdge = {                      // a ring, a horseshoe or a round corner
+  type: 'arc';
+  cx: number; cz: number;
+  a: number; b: number;               // semi-axes of the inner edge
+  span: [number, number] | null;      // ellipse parameters t0 < t1 in radians; null is a full ring
+};
+type StandTier = { id: number;        // 1..4, numbered from the pitch outwards
+                   rows: number; innerOffset: number; baseY: number; rowDepth: number; rowRise: number };
+type StandId = 'ring' | 'e' | 'se' | 's' | 'sw' | 'w' | 'nw' | 'n' | 'ne';
+type Stand = { id: StandId; edge: LineEdge | ArcEdge;
+               blocks: number[] };    // blocks per tier, in the order of the tiers; 0 = no such tier here
+type StandsShape = { kind: 'stands'; seatWidth: number; aisle: number; tiers: StandTier[]; stands: Stand[] };
+
+type StadiumLayoutV2 = {
+  format: 2;
+  key: string; version: string;
+  seatCount: number;                  // closed seats included
+  shape: StandsShape;
+  blocks: {
+    index: number; label: string; tier: number; stand: StandId;
+    category: number;                 // 0 = closed: never offered, never sold
+    away?: true;                      // sold as usual, marked for visiting supporters; left out otherwise
+    seatStart: number; seatCount: number;
+    rows: [row: number, seatStart: number, count: number][];
+  }[];
+};
+```
+
+- The origin is the centre of the pitch, `x` runs along its length, `y` is up; the pitch is
+  105 × 68 m. `e` looks at the pitch from +x, `s` from +z, `w` from −x, `n` from −z.
+- A point of an arc at parameter `t` and offset `off` is `cx + (a + off)·cos t`, `cz + (b + off)·sin t`.
+- Row `r` (from 1) of a tier lies `innerOffset + (r − 0.5) × rowDepth` behind the inner edge, at the
+  height `baseY + (r − 1) × rowRise`.
+- Canonical order: tier, then stand, then block, then row, then seat. The stands are listed as
+  `e, se, s, sw, w, nw, n, ne`; `ring` stands alone.
+- A block is called `tier.id × 100 + n`, where `n` counts from 1 through all stands of the tier.
+- The names and colours of the categories are not part of the document: renaming one makes no new
+  version. Customers read them from `MatchDetail.categories`, staff from `PanelStadium.categories`.
+- A category of the layout that a match has no price for is closed in that match.
+
+### Panel endpoints (`/api/panel/v1`)
+
+Every member of staff reads; writing is for `admin` (`forbidden` 403).
+
+```ts
+type DraftBlock = { stand: StandId; tier: number; label: string; category: number; away?: true;
+                    rows: number[] };                       // seats per row, from the first row
+type StadiumDraft = {
+  shape: StandsShape;
+  design: object;                     // what the builder needs to open the stadium again; stored, never read
+  categories: { id: number; name: Localized; color: string }[];
+  blocks: DraftBlock[];               // canonical order
+};
+type PanelStadium = StadiumRef & {
+  categories: { id: number; name: Localized; color: string; seats: number }[];   // of the current layout
+  layoutVersion: string;              // the one new matches are planned with
+  seatCount: number; sellableSeats: number;                 // all seats; seats that are not closed
+  active: boolean;                    // false: no new matches; the existing ones go on
+  upcomingMatches: number;            // neither cancelled nor over, on any version
+  version: number;
+};
+type PanelStadiumDetail = PanelStadium & {
+  design: object | null;              // of the current layout; null when it came with the application
+  layout: StadiumLayout;              // the current one
+  versions: {                         // newest first, the current one included
+    layoutVersion: string; seatCount: number; createdAt: string;
+    createdBy: string | null;         // name of the member of staff; null when it came with the application
+    upcomingMatches: number;
+  }[];
+};
+```
+
+| Method and path | Body | Result |
+|---|---|---|
+| `GET /stadiums` | – | `PanelStadium[]`, ordered by `slug`, inactive ones included |
+| `GET /stadiums/{id}` | – | `PanelStadiumDetail` |
+| `GET /stadiums/{id}/layouts/{layoutVersion}` | – | `StadiumLayout` of this stadium, current or earlier |
+| `POST /stadiums` | `{ requestId, name: Localized, city: Localized } & StadiumDraft` | `201 PanelStadiumDetail` |
+| `PUT /stadiums/{id}/layout` | `{ version } & StadiumDraft` | `PanelStadiumDetail` |
+| `PATCH /stadiums/{id}` | `{ name?: Localized, city?: Localized, active?: boolean, version }` | `PanelStadiumDetail` |
+
+- `POST` derives `slug` from the English name and numbers it when it is taken. The slug and the time
+  zone never change afterwards.
+- `PUT` replaces the whole layout, categories included. Existing matches keep their version. When
+  shape, blocks and their use equal an earlier version of this stadium, that version becomes the
+  current one again, keeps its `design`, and takes over the names and colours that were sent, also
+  for the matches that are on it. Sending what is current already changes nothing.
+- `PATCH` changes only what is sent. There is no deletion: set `active` to `false`.
+
+Codes: `not_found` 404, `forbidden` 403, `version_conflict` 409, `request_mismatch` 409, and
+`validation_failed` 400 with one entry per field. `does_not_fit` and `duplicate` are new field codes.
+
+| Field | Rule | Code when it is broken |
+|---|---|---|
+| `name.ar`, `name.en`, `city.ar`, `city.en` | both languages, 80 characters at most, one line | `required`, `too_long`, `invalid` |
+| `categories` | 1 to 8 | `required`, `out_of_range` |
+| `categories[i].id` | 1 to 255, each once | `required`, `out_of_range`, `duplicate` |
+| `categories[i].name.ar`, `….en` | like `name` | like `name` |
+| `categories[i].color` | `#rrggbb` | `invalid` |
+| `categories[i]` | at least one block uses it | `does_not_fit` |
+| `design` | a JSON object of at most 8 KB | `required`, `invalid`, `too_long` |
+| `shape`, `shape.kind` | present; `stands` | `required`, `invalid` |
+| `shape.seatWidth`, `shape.aisle` | 0.45 to 0.70; 0.9 to 2.5 | `out_of_range` |
+| `shape.tiers` | 1 to 4 | `required`, `out_of_range` |
+| `shape.tiers[i].id` | `i + 1` | `invalid` |
+| `shape.tiers[i].rows`, `.rowDepth`, `.rowRise` | 3 to 40; 0.7 to 1.2; 0.2 to 0.8 | `out_of_range` |
+| `shape.tiers[i].innerOffset`, `.baseY` | 0 to 200; 0 to 60 | `out_of_range` |
+| the same two | not before the tier in front ends (`rows × rowDepth`, `rows × rowRise`) | `does_not_fit` |
+| `shape.stands` | at least one; `ring` only alone | `required`, `invalid` |
+| `shape.stands[i].id` | a `StandId`, each once, in the order above | `invalid`, `duplicate` |
+| `shape.stands[i].blocks` | one number, 0 or more, for every tier | `does_not_fit`, `out_of_range` |
+| `shape.stands[i].edge` | a line for `e`, `s`, `w`, `n`; an arc for `ring` and the corners | `required`, `invalid` |
+| `….edge.nx`, `….edge.nz` | the direction of the stand's `id` | `invalid` |
+| `….edge.length` | 8 to 200 | `out_of_range` |
+| `….edge.a`, `….edge.b` | 5 to 200 | `out_of_range` |
+| `….edge.x`, `.z`, `.cx`, `.cz` | −200 to 200 | `out_of_range` |
+| `….edge.span` | `t0 < t1`, at most a full turn, both within −4π to 4π; not null for a corner | `invalid` |
+| `….edge` | a line at least 2 m behind the touchline or goal line; an arc that nowhere enters the pitch, and a `ring` that has all four corners of the pitch inside | `does_not_fit` |
+| `blocks` | exactly the blocks of the shape | `required`, `does_not_fit` |
+| `blocks` | at most 99 in a tier, 240 and 80,000 seats in all; not everything closed | `out_of_range`; `required` |
+| `blocks[i].tier`, `.stand`, `.label` | those of the block at this place in the canonical order | `does_not_fit` |
+| `blocks[i].category` | 0 or the id of a category | `invalid` |
+| `blocks[i].away` | not on a closed block | `invalid` |
+| `blocks[i].rows` | one number for every row of the tier | `does_not_fit` |
+| `blocks[i].rows` | 4 to 60 seats in a row | `out_of_range` |
+| `blocks[i].rows` | as many as fit, see below | `does_not_fit` |
+
+`blocks` are compared with the shape once the shape itself is right, so a second attempt can name
+fields the first one did not.
+
+Seats that fit: a row of a stand is shared evenly by its blocks, each block loses one `aisle`, and
+`floor((length / blocks − aisle) / seatWidth)` seats are left. On a line the number has to be exactly
+this one. On an arc `length` is the length of the row itself, which browsers approximate; there the
+number may be smaller, and larger by one.
+
+Audit: `stadium.create`, `stadium.layout` and `stadium.update`, with the subject `stadium`. The summary
+holds the slug, the layout versions and the number of seats.
+
+### Planned
+
+Not available yet, and not to be built against: moving a match that nobody has booked to the
+stadium's current layout (`POST /matches/{id}/adopt-layout`), the list of such matches in
+`PanelStadiumDetail`, and the layout version a client chose its seats on in `PUT /matches/{id}/hold`.
