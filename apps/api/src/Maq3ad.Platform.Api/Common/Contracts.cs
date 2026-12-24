@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Globalization;
 using Maq3ad.Platform.Api.Errors;
 using Microsoft.AspNetCore.Identity;
 
@@ -66,9 +67,12 @@ public static class ChangeNoticeKinds
 
 public static class Money
 {
-    public const string Currency = "EGP";
+    public const string Currency = "SAR";
 
     /// <summary>The service fee of one seat or slot: <c>round(price × rate)</c>, halves away from zero.</summary>
     public static long Fee(long priceMinor, decimal ratePercent) =>
         (long)Math.Round(priceMinor * ratePercent / 100m, 0, MidpointRounding.AwayFromZero);
+
+    /// <summary>An amount for staff to read in the audit log: <c>3150.00 SAR</c>.</summary>
+    public static string Text(long minor) => string.Create(CultureInfo.InvariantCulture, $"{minor / 100m:0.00} {Currency}");
 }

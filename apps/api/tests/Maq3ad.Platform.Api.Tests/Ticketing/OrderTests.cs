@@ -21,7 +21,7 @@ public sealed class OrderTests(TicketingApp app) : IClassFixture<TicketingApp>
         Assert.Equal(("pendingPayment", 1), (order.Status, order.Version));
         Assert.Matches("^MQ-[0-9A-Z]{4}-[0-9A-Z]{4}$", order.Code);
         Assert.Equal([0, TicketingApp.FirstClass], order.Seats.Select(line => line.Seat));
-        Assert.Equal(new Pricing(160_000, 8_000, 168_000, "EGP"), order.Pricing);
+        Assert.Equal(new Pricing(160_000, 8_000, 168_000, "SAR"), order.Pricing);
         Assert.Equal(new Contact("Mona Example", "+201001234567"), order.Contact);
         Assert.Equal(("demo", "pending", 168_000L, 0), (order.Payment!.Provider, order.Payment.Status, order.Payment.AmountMinor, order.Payment.Attempts));
         Assert.InRange(order.PaymentDueAt!.Value - order.ServerTime, TimeSpan.FromMinutes(4.9), TimeSpan.FromMinutes(5));

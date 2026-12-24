@@ -289,7 +289,7 @@ public sealed partial class AccountTests(TestApp app) : IClassFixture<TestApp>
         (await RegisterAsync(browser, "forget.me@maq3ad.test", name: "Forgetful Person", phone: "+201007776665")).Expect(200);
 
         var preview = (await browser.GetAsync("me/deletion-preview")).Json;
-        Assert.Equal((0, 0, "EGP"), (preview.GetProperty("items").GetArrayLength(), preview.GetProperty("totalRefundMinor").GetInt32(), preview.GetProperty("currency").GetString()));
+        Assert.Equal((0, 0, "SAR"), (preview.GetProperty("items").GetArrayLength(), preview.GetProperty("totalRefundMinor").GetInt32(), preview.GetProperty("currency").GetString()));
 
         (await browser.DeleteAsync("me", new { confirm = "yes", password = "abcdefg1" })).ExpectInvalid("confirm");
         (await browser.DeleteAsync("me", new { confirm = "DELETE" })).ExpectProblem(400, "password_required");

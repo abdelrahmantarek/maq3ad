@@ -1,6 +1,7 @@
 using Maq3ad.Platform.Api.Common;
 using Maq3ad.Platform.Api.Data;
 using Maq3ad.Platform.Api.Http;
+using Maq3ad.Platform.Api.Payments;
 using Maq3ad.Platform.Api.Tests.Harness;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -133,6 +134,40 @@ public sealed class DeploymentTests(SeededTestApp app) : IClassFixture<SeededTes
             await migrator.MigrateAsync();
             Assert.Empty(await db.Database.GetPendingMigrationsAsync());
         });
+    }
+
+    /// <summary>One booking never shows two currencies: payments from before the change follow it, amounts untouched.</summary>
+    [Fact]
+    public async Task Payments_from_before_the_riyal_are_read_in_riyals()
+    {
+        await using var own = await TestApp.StartAsync(_ => { });
+        var (before, after) = ("20261223210041_AddStaffTemporaryPasswords", "20261224014413_PaymentsInSaudiRiyals");
+
+        await own.DbAsync(async db =>
+        {
+            await db.GetService<IMigrator>().MigrateAsync(before);
+            db.Payments.AddRange(OldPayment(PaymentStatuses.Succeeded, 78_750), OldPayment(PaymentStatuses.Refunded, 31_505));
+            await db.SaveChangesAsync();
+        });
+        Assert.Equal([("EGP", 78_750, 0), ("EGP", 31_505, 0)], await PaymentsAsync());
+
+        await MigrateAsync(after);
+        Assert.Equal([("SAR", 78_750, 0), ("SAR", 31_505, 0)], await PaymentsAsync());
+
+        await MigrateAsync(before);
+        Assert.Equal([("EGP", 78_750, 0), ("EGP", 31_505, 0)], await PaymentsAsync());
+
+        Task MigrateAsync(string target) => own.DbAsync(db => db.GetService<IMigrator>().MigrateAsync(target));
+
+        Task<List<(string, long, int)>> PaymentsAsync() => own.DbAsync(async db =>
+            (await db.Payments.AsNoTracking().OrderByDescending(row => row.AmountMinor).ToListAsync())
+                .ConvertAll(row => (row.ToInfo().Currency, row.AmountMinor, row.Version)));
+
+        Payment OldPayment(string status, long amountMinor) => new()
+        {
+            Id = Guid.CreateVersion7(), Provider = PaymentProviders.Demo, SubjectKind = PaymentSubjectKinds.Pitch, SubjectId = Guid.NewGuid(), Status = status,
+            AmountMinor = amountMinor, Currency = "EGP", CreatedAt = own.Clock.GetUtcNow(),
+        };
     }
 
     [Fact]

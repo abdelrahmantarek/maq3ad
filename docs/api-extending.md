@@ -164,7 +164,8 @@ rolled back with it, so the customer can try again with the same id. Put everyth
 - Inject `TimeProvider` and call `time.Now()` (UTC, cut to what PostgreSQL stores). Never use
   `DateTimeOffset.UtcNow` or SQL `now()`: development and tests move the clock.
 - `ZonedTime.ToUtc(date, time, zone)`, `StartOfDay`, `EndOfDay`, `ToLocal`, `IsSkipped`, `IsRepeated`.
-- `Money.Fee(priceMinor, ratePercent)`, `Pricing.Of(subtotal, fees)`, `Money.Currency`.
+- `Money.Fee(priceMinor, ratePercent)`, `Pricing.Of(subtotal, fees)`, `Money.Currency`;
+  `Money.Text(minor)` writes an amount into an audit summary (`3150.00 SAR`).
 - `ReferenceCodes.New(ReferenceCodes.PitchBooking)`; `ReferenceCodes.Normalize(input, prefix)` reads
   what people type. Column length: `ReferenceCodes.Length`.
 - `query.ToPagedAsync(new PageRequest(page, pageSize), token)`.

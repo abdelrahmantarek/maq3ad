@@ -67,6 +67,14 @@ public sealed class CommonTests
     [InlineData("0100 123 4567", "+201001234567")]
     [InlineData("٠١٠٠١٢٣٤٥٦٧", "+201001234567")]
     [InlineData("0020 100-123-4567", "+201001234567")]
+    [InlineData("+966501234567", "+966501234567")]
+    [InlineData("050 123 4567", "+966501234567")]
+    [InlineData("٠٥٩١٢٣٤٥٦٧", "+966591234567")]
+    [InlineData("00966 50-123-4567", "+966501234567")]
+    [InlineData("050123456", null)]
+    [InlineData("05012345678", null)]
+    [InlineData("0112345678", null)]
+    [InlineData("501234567", null)]
     [InlineData("+44 (7700) 900123", "+447700900123")]
     [InlineData("12345", null)]
     [InlineData("call me", null)]
@@ -89,6 +97,13 @@ public sealed class CommonTests
     [InlineData(333, 7.5, 25)]
     public void Fees_round_halves_up(long price, decimal rate, long expected) =>
         Assert.Equal(expected, Money.Fee(price, rate));
+
+    [Theory]
+    [InlineData(315_000, "3150.00 SAR")]
+    [InlineData(5, "0.05 SAR")]
+    [InlineData(0, "0.00 SAR")]
+    public void Amounts_read_the_same_everywhere_in_the_audit_log(long minor, string expected) =>
+        Assert.Equal(expected, Money.Text(minor));
 
     [Theory]
     [InlineData("abcdEFGH", true)]
