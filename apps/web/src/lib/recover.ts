@@ -1,4 +1,4 @@
-const key = "mq-reloaded-at";
+const key = "mq:reloaded-at";
 const pauseMs = 60_000;
 
 /** Whether a page that failed may load itself again: once, and then not for a minute. */
