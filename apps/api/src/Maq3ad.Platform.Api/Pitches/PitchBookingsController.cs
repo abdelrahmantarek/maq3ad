@@ -1,5 +1,6 @@
 using Maq3ad.Platform.Api.Auth;
 using Maq3ad.Platform.Api.Common;
+using Maq3ad.Platform.Api.Errors;
 using Maq3ad.Platform.Api.Http;
 using Microsoft.AspNetCore.Mvc;
 
@@ -20,6 +21,23 @@ public sealed class PitchBookingsController(PitchBookingsService bookings, ICurr
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<PitchBookingView>> Find(Guid id, CancellationToken cancellationToken) =>
         Respond(await bookings.FindAsync(current.RequiredId, id, cancellationToken));
+
+    /// <summary>
+    /// The booking's reference as a QR code, for its owner only: read at the pitch, it is what the
+    /// search of the staff panel finds the booking by.
+    /// </summary>
+    [HttpGet("{id:guid}/qr.svg")]
+    [ProducesResponseType(typeof(string), StatusCodes.Status200OK, "image/svg+xml")]
+    public async Task<ActionResult> Qr(Guid id, CancellationToken cancellationToken)
+    {
+        if (await bookings.ReferenceAsync(current.RequiredId, id, cancellationToken) is not { } reference)
+        {
+            return Fail(CommonErrors.NotFound);
+        }
+
+        Response.Headers.CacheControl = "private, no-store";
+        return Content(QrPicture.Svg(reference), QrPicture.ContentType);
+    }
 
     [HttpPost("{id:guid}/checkout")]
     public async Task<ActionResult<PitchBookingView>> Checkout(Guid id, PitchCheckoutRequest request, CancellationToken cancellationToken) =>

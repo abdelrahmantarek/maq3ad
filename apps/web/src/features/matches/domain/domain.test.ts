@@ -33,11 +33,11 @@ describe("times of the stadium", () => {
 });
 
 describe("a month on the calendar", () => {
-  it("has whole weeks from Saturday to Friday", () => {
+  it("has whole weeks from Sunday to Saturday", () => {
     const weeks = monthWeeks("2027-01");
     // 1 January 2027 is a Friday, so the first week is almost all December.
-    expect(weeks[0]![0]).toEqual({ date: "2026-12-26", inMonth: false });
-    expect(weeks[0]![6]).toEqual({ date: "2027-01-01", inMonth: true });
+    expect(weeks[0]![0]).toEqual({ date: "2026-12-27", inMonth: false });
+    expect(weeks[0]![5]).toEqual({ date: "2027-01-01", inMonth: true });
     expect(weeks.at(-1)!.some((day) => day.date === "2027-01-31")).toBe(true);
     expect(weeks.every((week) => week.length === 7)).toBe(true);
   });

@@ -4,10 +4,10 @@ export type MonthDay = { date: string; inMonth: boolean };
 const day = 86_400_000;
 const keyOf = (time: number) => new Date(time).toISOString().slice(0, 10);
 
-/** Weeks of a month (YYYY-MM), Saturday first as on calendars where the stadium is. */
+/** Weeks of a month (YYYY-MM), Sunday first as on "My calendar" and on calendars where the stadium is. */
 export function monthWeeks(month: string): MonthDay[][] {
   const first = Date.parse(`${month}-01T00:00:00Z`);
-  const start = first - ((new Date(first).getUTCDay() + 1) % 7) * day;
+  const start = first - new Date(first).getUTCDay() * day;
   const weeks: MonthDay[][] = [];
   for (let week = start; week === start || keyOf(week).startsWith(month); week += 7 * day) {
     weeks.push(

@@ -86,6 +86,6 @@ public sealed class TicketsController(TicketOrdersService orders, ICurrentUser c
         }
 
         Response.Headers.CacheControl = "private, no-store";
-        return Content(TicketQr.Svg(token), "image/svg+xml; charset=utf-8");
+        return Content(QrPicture.Svg(token), QrPicture.ContentType);
     }
 }

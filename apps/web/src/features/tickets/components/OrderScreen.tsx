@@ -4,6 +4,8 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { BookingStatusPill } from "@/components/booking/booking-status";
 import { HoldTimer } from "@/components/booking/hold-timer";
 import { useJustPaid } from "@/components/booking/just-paid";
+import { ShareButton } from "@/components/booking/share-button";
+import { SuccessMark } from "@/components/booking/success-mark";
 import { usePresence } from "@/components/motion/use-motion";
 import { Button, buttonClass, LinkButton } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -29,6 +31,7 @@ import { plural } from "@/lib/text";
 import { ticketsApi, type Ticket, type TicketOrder } from "../api";
 import { neverConfirmed } from "../domain/order";
 import { useOrder } from "../use-order";
+import { orderContent, useShareTexts } from "../share";
 import { Row, Rows, SeatsAndTotal } from "./BookingSummary";
 import { CancelDialog, CancelRules } from "./CancelOrder";
 import { OrderChange } from "./OrderChange";
@@ -111,8 +114,9 @@ function OrderView({
   const [cancelling, setCancelling] = useState(false);
   const [givenUp, setGivenUp] = useState(false);
   // Straight from the payment the page opens with the good news; later visits are quiet.
-  const justPaid = useJustPaid(order.id);
+  const justBooked = useJustPaid(order.id) && order.status === "confirmed";
   const [openedAs] = useState(order.status);
+  const share = orderContent(order, useShareTexts(), locale);
   const { match, status, pricing } = order;
   const { stadium } = match;
   const upcoming = now === null || Date.parse(match.kickoffAt) > now;
@@ -132,11 +136,15 @@ function OrderView({
           {order.code}
         </bdi>
       </p>
-      <BookingStatusPill
-        key={status}
-        status={incomplete ? "expired" : status}
-        className={changed ? "pick" : justPaid ? "stamp [--d:8]" : undefined}
-      />
+      {justBooked ? (
+        <ShareButton size="sm" content={share} />
+      ) : (
+        <BookingStatusPill
+          key={status}
+          status={incomplete ? "expired" : status}
+          className={changed ? "pick" : undefined}
+        />
+      )}
     </div>
   );
 
@@ -185,7 +193,7 @@ function OrderView({
           </Notice>
         ) : null}
 
-        {justPaid && status === "confirmed" ? (
+        {justBooked ? (
           <Booked order={order}>{reference}</Booked>
         ) : (
           <MatchHead match={match} round={false} counting={status === "confirmed" && upcoming ? t.kickoffIn : null}>
@@ -217,7 +225,7 @@ function OrderView({
                   </Button>
                 </section>
               ) : null}
-              {order.tickets.length > 0 ? <Tickets tickets={order.tickets} /> : null}
+              {order.tickets.length > 0 ? <Tickets tickets={order.tickets} match={match} /> : null}
               {status === "confirmed" && upcoming ? (
                 <div className="max-lg:order-last">
                   <CancelRules order={order} onCancel={() => setCancelling(true)} />
@@ -229,7 +237,7 @@ function OrderView({
           <aside aria-label={t.contact} className="grid gap-4">
             {status === "confirmed" && upcoming ? (
               <div className="grid gap-2.5 sm:max-lg:auto-cols-fr sm:max-lg:grid-flow-col">
-                {justPaid ? (
+                {justBooked ? (
                   <>
                     <LinkButton href={localePath(locale, "/bookings")} block>
                       {t.toBookings}
@@ -238,8 +246,10 @@ function OrderView({
                       {t.toCalendar}
                     </LinkButton>
                   </>
-                ) : null}
-                <CalendarLink orderId={order.id} version={order.version} quiet={justPaid} />
+                ) : (
+                  <ShareButton block content={share} />
+                )}
+                <CalendarLink orderId={order.id} version={order.version} quiet={justBooked} />
               </div>
             ) : null}
             <Card padded={false} className="px-3 py-1.5 pb-3 md:px-5 md:py-3 md:pb-5">
@@ -287,20 +297,7 @@ function Booked({ order, children }: { order: TicketOrder; children: ReactNode }
   const { match, seats } = order;
   return (
     <Card as="section" padded={false} className="printed grid justify-items-center gap-2 p-3 text-center md:gap-4 md:p-8">
-      <span className="stamp grid size-11 place-items-center rounded-full bg-accent-soft text-green md:size-17">
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-          className="size-6 md:size-9"
-        >
-          <path d="m5 12.5 4.5 4.5L19 7.5" pathLength="1" className="draw [--d:3]" />
-        </svg>
-      </span>
+      <SuccessMark />
       <h1 ref={title} tabIndex={-1} className="text-3xl outline-none">
         {plural(locale, seats.length, t.booked)}
       </h1>
@@ -326,7 +323,7 @@ function Booked({ order, children }: { order: TicketOrder; children: ReactNode }
  * A ticket for each seat. A phone shows one at a time, whole, with the edge of the next beside it:
  * they are leafed through sideways, as at the gate.
  */
-function Tickets({ tickets }: { tickets: readonly Ticket[] }) {
+function Tickets({ tickets, match }: { tickets: readonly Ticket[]; match: TicketOrder["match"] }) {
   const t = useMessages("tickets").order;
   const several = tickets.length > 1;
   return (
@@ -342,7 +339,7 @@ function Tickets({ tickets }: { tickets: readonly Ticket[] }) {
       >
         {tickets.map((ticket) => (
           <li key={ticket.id} className="snap-start">
-            <TicketCard ticket={ticket} />
+            <TicketCard ticket={ticket} match={match} />
           </li>
         ))}
       </ul>

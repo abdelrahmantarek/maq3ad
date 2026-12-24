@@ -61,6 +61,10 @@
   /* The stand's arc in the logo, on teal only. */
   --mq-logo-arc: #68ebca;
 
+  /* The one green that is not teal: the check of a booking that was just made. */
+  --mq-done: #17a067;
+  --mq-done-ground: linear-gradient(145deg, #2dbd7e, #0f8f5f);
+
   /* A pitch, and a seat that is free. */
   --mq-pitch: #0e7268;
   --mq-pitch-text: #0b5c57;
@@ -286,6 +290,7 @@
   --color-accent-soft: var(--mq-accent-soft);
   --color-accent-line: var(--mq-accent-line);
   --color-logo-arc: var(--mq-logo-arc);
+  --color-done: var(--mq-done);
   --color-pitch: var(--mq-pitch);
   --color-pitch-text: var(--mq-pitch-text);
   --color-pitch-soft: var(--mq-pitch-soft);

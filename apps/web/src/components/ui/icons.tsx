@@ -115,6 +115,9 @@ export const AlertIcon = /* @__PURE__ */ icon(
 );
 export const RefreshIcon = /* @__PURE__ */ icon(<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3L19.5 9M19.5 4v5h-5" />);
 export const DownloadIcon = /* @__PURE__ */ icon(<path d="M12 4v11M7.5 11l4.5 4.5 4.5-4.5M4.5 19.5h15" />);
+export const ShareIcon = /* @__PURE__ */ icon(
+  <path d="M12 15V4M8 7.5 12 3.5l4 4M8 10.5H7a2 2 0 0 0-2 2V18a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5.5a2 2 0 0 0-2-2h-1" />,
+);
 export const ExternalIcon = /* @__PURE__ */ icon(<path d="M13.5 4.5h6v6M19.5 4.5 11 13M17.5 13.5v4a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2h4" />);
 export const LockIcon = /* @__PURE__ */ icon(
   <>

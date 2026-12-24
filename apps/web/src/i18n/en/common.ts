@@ -107,6 +107,20 @@ const common: typeof ar = {
     ended: "Time is up.",
   },
 
+  code: {
+    failed: "The code could not be shown. Reload the page and try again.",
+  },
+
+  share: {
+    button: "Share",
+    heading: "Booking confirmed",
+    when: "When",
+    where: "Where",
+    copied: "Booking details copied.",
+    save: "Save the picture",
+    failed: "Sharing did not work. Press again.",
+  },
+
   bookingStatus: {
     held: "Held for you",
     pendingPayment: "Awaiting confirmation",

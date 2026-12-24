@@ -1,5 +1,6 @@
 "use client";
 
+import { onLight } from "@maq3ad/seatmap/core";
 import Link from "next/link";
 import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { LinkButton } from "@/components/ui/button";
@@ -252,7 +253,7 @@ function CategoryIcon({ color }: { color: string }) {
     <span
       aria-hidden="true"
       className="grid size-7 shrink-0 place-items-center rounded-xs md:size-11 md:rounded-control [&_svg]:size-4 md:[&_svg]:size-6"
-      style={{ background: `color-mix(in srgb, ${color} 30%, white)`, color: `color-mix(in srgb, ${color} 60%, black)` }}
+      style={{ background: `color-mix(in srgb, ${onLight(color)} 22%, white)`, color: `color-mix(in srgb, ${onLight(color)} 85%, black)` }}
     >
       <SeatIcon />
     </span>

@@ -58,6 +58,25 @@ public sealed class PitchBookingTests(TestApp app) : PitchTest(app), IClassFixtu
     }
 
     [Fact]
+    public async Task The_reference_is_a_picture_for_the_owner_once_the_booking_is_made()
+    {
+        var guest = await App.GuestAsync();
+        var held = await HoldAsync(guest, await PitchAsync(), Tomorrow16);
+        var picture = $"pitch-bookings/{held.Id}/qr.svg";
+        (await guest.GetAsync(picture)).ExpectProblem(404, "not_found");
+
+        (await PayAsync(guest, await CheckoutAsync(guest, held.Id))).Expect(200);
+
+        var answer = await guest.GetAsync(picture);
+        answer.Expect(200);
+        Assert.Equal("image/svg+xml", answer.Message.Content.Headers.ContentType!.MediaType);
+        Assert.True(answer.Message.Headers.CacheControl!.NoStore);
+        Assert.Equal(QrPicture.Svg(held.Code), answer.Body);
+        (await (await App.GuestAsync()).GetAsync(picture)).ExpectProblem(404, "not_found");
+        (await App.Visitor().GetAsync(picture)).ExpectProblem(401, "unauthenticated");
+    }
+
+    [Fact]
     public async Task AP2_the_cancellation_deadline_is_known_from_the_hold_on()
     {
         var pitch = await PitchAsync();

@@ -1,4 +1,5 @@
 import { mockKeys, mockRead, mockWrite } from "@/lib/api";
+import { pretendQr } from "@/lib/api/mock-qr";
 import { sampleContact } from "@/lib/legal";
 import { localePath } from "@/lib/routes";
 import { fixtures, policy } from "@/features/matches/api/mock-catalogue";
@@ -29,7 +30,6 @@ import type { StadiumLayout } from "@/features/matches/api";
 import { placeOf } from "@/features/matches/domain/stadium";
 import { isoOf } from "@/features/matches/domain/zoned";
 import { toIcs } from "../domain/ics";
-import { pretendQr } from "./mock-qr";
 import type { Pricing, SeatLine, TicketHold, TicketOrder, TicketsApi } from "./types";
 
 /** What a real server reads from Accept-Language. */

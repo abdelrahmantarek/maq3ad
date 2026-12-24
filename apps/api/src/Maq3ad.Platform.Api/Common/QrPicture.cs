@@ -1,9 +1,12 @@
 using QRCoder;
 
-namespace Maq3ad.Platform.Api.Ticketing;
+namespace Maq3ad.Platform.Api.Common;
 
-public static class TicketQr
+/// <summary>The QR codes customers show: at a gate, or at a pitch.</summary>
+public static class QrPicture
 {
+    public const string ContentType = "image/svg+xml; charset=utf-8";
+
     /// <summary>
     /// A dark-on-white code with its quiet zone, scalable to any size. Medium error correction reads
     /// through a scratched or dimmed screen.

@@ -4,7 +4,11 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { BookingStatusPill } from "@/components/booking/booking-status";
 import { HoldTimer } from "@/components/booking/hold-timer";
+import { EntryCode } from "@/components/booking/entry-code";
 import { useJustPaid } from "@/components/booking/just-paid";
+import { ShareButton } from "@/components/booking/share-button";
+import { unbroken, type ShareContent } from "@/components/booking/share-content";
+import { SuccessMark } from "@/components/booking/success-mark";
 import { ViewablePicture } from "@/components/media/viewable-picture";
 import { Badge } from "@/components/ui/badge";
 import { Button, LinkButton, buttonClass } from "@/components/ui/button";
@@ -22,6 +26,7 @@ import { Words } from "@/components/ui/words";
 import { zoneName } from "@/i18n/zones";
 import { useNow } from "@/lib/clock";
 import { cx } from "@/lib/cx";
+import { formatDay } from "@/lib/format";
 import { useLocale, useMessages } from "@/lib/messages";
 import { formatPhone } from "@/lib/phone";
 import { localePath } from "@/lib/routes";
@@ -30,6 +35,7 @@ import { pitchesApi, type PitchBooking } from "../api";
 import { checkoutPath, neverConfirmed, pitchPath, unpaidDeadline } from "../domain/booking";
 import { photoOf } from "../domain/photo";
 import { useBooking, type BookingState } from "../hooks/use-booking";
+import { useLabels } from "../hooks/use-labels";
 import { BookingFallback } from "./BookingFallback";
 import { BookingRows, BookingTime, Row } from "./BookingFacts";
 import { CancelDialog } from "./CancelDialog";
@@ -76,11 +82,12 @@ function Details({ booking, state, waited }: { booking: PitchBooking; state: Boo
   const confirmed = status === "confirmed";
   const unpaid = unpaidDeadline(booking) !== null;
   const incomplete = neverConfirmed(booking);
+  const moment = justPaid && confirmed && changes === 0;
   const over = status === "completed" || status === "noShow" || status === "cancelled" || status === "expired";
 
   return (
     <div className={cx("grid gap-4 md:gap-7", waited && "arrive")}>
-      <Heading booking={booking} state={state} title={title} moment={justPaid && confirmed && changes === 0} />
+      <Heading booking={booking} state={state} title={title} moment={moment} />
       {booking.changeNotice ? (
         <ChangeNoticeCard booking={booking} state={state} onDecline={() => setDialog("cancel")} />
       ) : null}
@@ -93,16 +100,17 @@ function Details({ booking, state, waited }: { booking: PitchBooking; state: Boo
               slug={pitch.slug}
               sport={pitch.sport}
               sizes="(min-width: 80rem) 50rem, (min-width: 48rem) 60vw, 94vw"
-              className={cx("aspect-[3/1]", justPaid && "settle-in")}
+              className={cx("aspect-[3/1]", moment && "settle-in max-md:aspect-[4/1]")}
             />
           </ViewablePicture>
           <div className="grid gap-1.5 p-3.5 md:gap-2 md:p-5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
+            {/* Said large above, the moment it becomes true: a phone has the code to show instead. */}
+            <div className={cx("flex flex-wrap items-center justify-between gap-2", moment && "max-md:hidden")}>
               <Badge icon={<SportIcon sport={pitch.sport} className="size-3.5" />}>{t.booking.kind}</Badge>
               <BookingStatusPill
                 key={status}
                 status={incomplete ? "expired" : status}
-                className={changes > 0 ? "pick" : justPaid ? "stamp [--d:6]" : undefined}
+                className={changes > 0 ? "pick" : moment ? "stamp [--d:6]" : undefined}
               />
             </div>
             <h2 className="text-xl md:text-2xl">
@@ -119,7 +127,7 @@ function Details({ booking, state, waited }: { booking: PitchBooking; state: Boo
             </p>
           </div>
           <TicketCut />
-          <Reference code={booking.code} />
+          {confirmed ? <Entry booking={booking} /> : <Reference code={booking.code} />}
         </Ticket>
 
         <div className="grid content-start gap-4 md:col-start-2 md:row-span-3 md:row-start-1 md:gap-6">
@@ -129,7 +137,7 @@ function Details({ booking, state, waited }: { booking: PitchBooking; state: Boo
                 {t.booking.bookAgain}
               </LinkButton>
             ) : null}
-            <LinkButton block variant={confirmed ? "primary" : "secondary"} href={localePath(locale, "/bookings")}>
+            <LinkButton block variant="secondary" href={localePath(locale, "/bookings")}>
               {t.booking.inBookings}
             </LinkButton>
             <LinkButton block variant="secondary" href={localePath(locale, "/calendar")}>
@@ -266,30 +274,50 @@ function Heading({
   );
 }
 
-/** A check that draws itself in its circle. The title says it in words. */
-function SuccessMark() {
+/** What is shown at the pitch, as a picture and in letters, and the way to pass the booking on. */
+function Entry({ booking }: { booking: PitchBooking }) {
+  const t = useMessages("pitches").booking;
+  const content = useShareContent(booking);
   return (
-    <span
-      aria-hidden="true"
-      data-load="pop"
-      className="mb-1.5 grid size-14 place-items-center rounded-full bg-accent-soft text-green md:mb-3 md:size-20"
-    >
-      <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={2}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        className="size-7 md:size-10"
-      >
-        <path pathLength={1} d="M5 12.5 9.75 17 19 7.5" className="draw [--d:3]" />
-      </svg>
-    </span>
+    <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-3 p-3.5 pt-3 md:gap-x-12 md:p-5">
+      <EntryCode
+        id={booking.id}
+        load={pitchesApi.qrSrc}
+        code={booking.code}
+        codeLabel={t.reference}
+        alt={fill(t.qr, { code: booking.code })}
+        enlarge={t.enlarge}
+        title={t.reference}
+        hint={t.showAtPitch}
+      />
+      <div className="grid min-w-28 flex-1 gap-2.5 sm:max-w-52">
+        <ShareButton content={content} className="max-md:px-2" />
+        <CopyReference code={booking.code} />
+      </div>
+    </div>
   );
 }
 
-function Reference({ code }: { code: string }) {
+function useShareContent(booking: PitchBooking): ShareContent {
+  const locale = useLocale();
+  const t = useMessages("pitches").booking;
+  const { when, where } = useMessages("common").share;
+  const labels = useLabels(booking.timeZone);
+  const { pitch, startsAt, endsAt, timeZone, code, id } = booking;
+  const day = formatDay(labels.dayOf(startsAt), locale, "dateLong");
+  return {
+    title: pitch.name[locale],
+    rows: [
+      { label: when, value: `${day}\n${labels.range(startsAt, endsAt)} ${unbroken(zoneName(timeZone, locale))}` },
+      { label: where, value: pitch.facility.address[locale] },
+    ],
+    entry: { src: () => pitchesApi.qrSrc(id), code, hint: t.showAtPitch },
+    path: localePath(locale, pitchPath(pitch.slug)),
+    file: code,
+  };
+}
+
+function CopyReference({ code }: { code: string }) {
   const t = useMessages("pitches").booking;
 
   async function copy() {
@@ -302,6 +330,16 @@ function Reference({ code }: { code: string }) {
   }
 
   return (
+    <Button variant="secondary" className="max-md:px-2" icon={<CopyIcon className="size-4" />} onClick={copy}>
+      {t.copy}
+    </Button>
+  );
+}
+
+/** The reference of a booking that is not, or no longer, one to turn up for. */
+function Reference({ code }: { code: string }) {
+  const t = useMessages("pitches").booking;
+  return (
     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-3.5 py-2.5 md:px-5 md:py-4">
       <p className="grid">
         <span className="text-xs text-muted">{t.reference}</span>
@@ -312,9 +350,7 @@ function Reference({ code }: { code: string }) {
           {code}
         </bdi>
       </p>
-      <Button variant="secondary" size="sm" icon={<CopyIcon className="size-4" />} onClick={copy}>
-        {t.copy}
-      </Button>
+      <CopyReference code={code} />
     </div>
   );
 }

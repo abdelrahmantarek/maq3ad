@@ -185,6 +185,35 @@
   }
 }
 
+@keyframes mq-ripple {
+  from {
+    opacity: 0.4;
+    scale: 0.9;
+  }
+
+  to {
+    opacity: 0;
+    scale: 1.7;
+  }
+}
+
+@keyframes mq-burst {
+  from {
+    opacity: 0;
+    transform: rotate(var(--turn)) translateY(-0.35em) scale(0.4);
+  }
+
+  30%,
+  60% {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+    transform: rotate(var(--turn)) translateY(var(--far));
+  }
+}
+
 @keyframes mq-bar-up {
   from {
     opacity: 0;
@@ -512,6 +541,23 @@
   stroke-dasharray: 1;
   animation: mq-draw var(--mq-enter) var(--mq-expo) backwards;
   animation-delay: calc(var(--mq-step) * var(--d, 0));
+}
+
+/* The check of a booking that was just made, and what goes out from it: rings, three times, and
+   sparks, once. Neither is there before or after. Success only. */
+@utility done {
+  background: var(--mq-done-ground);
+  box-shadow: 0 0.12em 0.35em -0.1em color-mix(in srgb, var(--mq-done) 70%, transparent);
+}
+
+@utility ripple {
+  opacity: 0;
+  animation: mq-ripple calc(var(--mq-enter) * 2) var(--mq-expo) calc(var(--mq-step) * var(--d, 0)) 3;
+}
+
+@utility burst {
+  opacity: 0;
+  animation: mq-burst calc(var(--mq-enter) * 1.2) var(--mq-expo) calc(var(--mq-step) * 6);
 }
 
 /* A ticket that was just booked. Success only. */

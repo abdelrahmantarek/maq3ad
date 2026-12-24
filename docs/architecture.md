@@ -168,7 +168,7 @@ src/styles/               tokens (colours, type, motion) – the only place for 
 - `NEXT_PUBLIC_API_MODE=mock` swaps each feature's `http.ts` for its `mock.ts` so screens can
   be built and tested without the server; `live` is the default.
 - Text lives in dictionaries, never in components. Numbers, money and dates go through one
-  formatting module (`ar-EG` / `en-GB`, week starts on Saturday, times shown in the place's
+  formatting module (`ar-EG` / `en-GB`, week starts on Sunday, times shown in the place's
   time zone).
 - Motion is CSS and the Web Animations API with View Transitions; reduced motion is honoured.
 

@@ -233,7 +233,7 @@ Feedback comes ready. A screen puts these together and never writes a keyframe o
 | A line that draws itself | `draw` |
 | The button that goes on to a booking | `<GoOn />` from `ui/go-on` after its words: three chevrons that light up and a light that crosses it. One on a page |
 | A picture or a card that follows the mouse a little | `data-pointer="lean"` or `"drift"`; nothing happens under a finger |
-| Something was paid for | `printed` on the ticket, `stamp` on its state, `settle-in` on its picture, on the page that `useJustPaid(id)` (`components/booking`) knows was opened from the payment. Success only: nothing else is playful. |
+| Something was booked | `SuccessMark` (`components/booking`): a large green check with `ripple` and `burst` around it, over the title; `printed` on the ticket, `settle-in` on its picture. Only on the page that `useJustPaid(id)` knows was opened from the confirmation. Success only: nothing else is playful. |
 
 What CSS cannot know, such as where a thing was before, is played with `play()` from
 `components/motion/play.ts`, which takes its durations and curves from the tokens.
@@ -392,6 +392,12 @@ image viewer. Wrap the small picture, however it is cropped, and say what the pr
 
 Both checkouts use the same parts, so they feel like one product. Folder
 `components/booking`. All need the root layout's providers only; their texts are in `common`.
+
+The pages of what was booked share three more: `SuccessMark`, the check of the moment it is made;
+`EntryCode`, the QR code to show at the door, larger at a touch; and `ShareButton`, which hands a
+`ShareContent` to the device's share sheet as a picture and in words, or copies the words where
+there is no sheet. A booking of seats is shared without its tickets' codes: each ticket is sent by
+itself, from beside its own code. No phone number and no price is ever on a shared picture.
 
 ```tsx
 "use client";

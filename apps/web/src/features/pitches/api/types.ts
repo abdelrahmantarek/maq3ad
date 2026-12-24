@@ -193,6 +193,8 @@ export type PitchesApi = {
   acceptChange(id: string, input: { requestId: string }): Promise<PitchBooking>;
   rescheduleBooking(id: string, input: RescheduleInput): Promise<PitchBooking>;
   payDemo(paymentId: string, input: DemoPaymentInput): Promise<DemoPaymentResult>;
+  /** Address of the QR image of a confirmed booking's reference. */
+  qrSrc(id: string): Promise<string>;
   /** Address of the booking's iCalendar file, for a download link. */
   calendarHref(booking: PitchBooking, locale: "ar" | "en"): string;
 };

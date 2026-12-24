@@ -409,6 +409,7 @@ zone, and on daylight-saving changes a day simply has the slots that really exis
 | `POST /pitch-bookings/{id}/checkout` | `{ contact: Contact, players?: number, note?: string, acceptance, requestId }` | `PitchBooking` (`pendingPayment`) |
 | `GET /pitch-bookings?page=&pageSize=` | – | `Paged<PitchBooking>` of the customer |
 | `GET /pitch-bookings/{id}` | – | `PitchBooking` |
+| `GET /pitch-bookings/{id}/qr.svg` | – | `image/svg+xml`, owner only and once confirmed, `Cache-Control: private, no-store`: the booking's `code`, which the panel's search finds it by |
 | `POST /pitch-bookings/{id}/cancel` | `{ requestId, reason?: string }` | `PitchBooking` |
 | `POST /pitch-bookings/{id}/accept-change` | `{ requestId }` | `PitchBooking` |
 | `POST /pitch-bookings/{id}/reschedule` | `{ startsAt, version, requestId }` | `PitchBooking` (same length and same total only; optional feature) |

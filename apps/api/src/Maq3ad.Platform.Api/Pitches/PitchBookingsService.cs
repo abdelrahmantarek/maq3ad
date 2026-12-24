@@ -244,6 +244,13 @@ public sealed class PitchBookingsService(
         return booking is null ? CommonErrors.NotFound : (await ViewAsync([booking], cancellationToken))[0];
     }
 
+    /// <summary>The reference of a booking that is made; one that is not has nothing to show at the pitch.</summary>
+    public Task<string?> ReferenceAsync(Guid customerId, Guid bookingId, CancellationToken cancellationToken) =>
+        db.PitchBookings
+            .Where(row => row.Id == bookingId && row.CustomerId == customerId && row.ConfirmedAt != null)
+            .Select(row => row.Code)
+            .SingleOrDefaultAsync(cancellationToken);
+
     /// <summary>Newest first.</summary>
     public async Task<Paged<PitchBookingView>> ListAsync(Guid customerId, PageRequest page, CancellationToken cancellationToken)
     {

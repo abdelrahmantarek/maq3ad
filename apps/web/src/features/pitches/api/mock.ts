@@ -1,4 +1,5 @@
 import { ApiError, mockDelay, mockKeys, mockRead, mockWrite } from "@/lib/api";
+import { pretendQr } from "@/lib/api/mock-qr";
 import { addDays, isDateKey, isoOf, localParts } from "../domain/zoned-time";
 import { filterPitches, noFilters } from "../domain/filters";
 import { bookingToIcs } from "../domain/ics";
@@ -455,6 +456,10 @@ export const mockPitches: PitchesApi = {
     );
     remember(requestId, { paymentId, outcome }, booking.id, declined);
     return answer(next, declined);
+  },
+
+  async qrSrc(id) {
+    return pretendQr(id);
   },
 
   calendarHref(booking, locale) {
