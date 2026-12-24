@@ -103,7 +103,7 @@ test("seats chosen with a finger are the ones the server keeps", async ({ page, 
   await picker(page, "[data-part=card] [data-action=toggle-seat]").tap();
   const hold = await (await held).json();
   expect(hold.seats).toHaveLength(2);
-  await expect(basketCount(page)).toHaveText("٢");
+  await expect(basketCount(page)).toHaveText("2");
   await picker(page, "[data-part=card] [data-action=checkout]").tap();
   await onCheckout(page, "ar");
   expect(await amount(total(page, "ar"))).toBe(hold.pricing.totalMinor);

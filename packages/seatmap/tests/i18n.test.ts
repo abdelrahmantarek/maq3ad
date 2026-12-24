@@ -8,14 +8,14 @@ describe('price', () => {
     for (const lang of ['ar', 'en'] as const) {
       const html = createI18n(lang, 'SAR', zone).price(157_500);
       // The sign comes first in an island that reads left to right: it stands on the left.
-      expect(html).toMatch(/^<bdi dir="ltr" class="sm-money"><svg class="sm-riyal"[^]*<\/svg>[\d٠-٩]/);
+      expect(html).toMatch(/^<bdi dir="ltr" class="sm-money"><svg class="sm-riyal"[^]*<\/svg>\d/);
       expect(html).not.toMatch(/SAR|ر\.س/);
     }
   });
 
-  it('writes the figure in the digits of the language and names the currency for screen readers', () => {
+  it('writes the figure in the digits of the site and names the currency for screen readers', () => {
     expect(createI18n('en', 'SAR', zone).price(157_500)).toContain('</svg>1,575<span class="sm-said">\u00a0Saudi riyals</span>');
-    expect(createI18n('ar', 'SAR', zone).price(157_500)).toContain('</svg>١٬٥٧٥<span class="sm-said">\u00a0ريال سعودي</span>');
+    expect(createI18n('ar', 'SAR', zone).price(157_500)).toContain('</svg>1,575<span class="sm-said">\u00a0ريال سعودي</span>');
   });
 
   it('drops the decimals of whole riyals and keeps real halalas', () => {

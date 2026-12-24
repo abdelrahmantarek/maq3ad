@@ -36,7 +36,7 @@ for (const lang of ["ar", "en"] as Lang[]) {
     await main(page).getByRole("link", { name: t.matches.detail.choose }).filter({ visible: true }).first().click();
     await stadiumReady(page);
 
-    await keepBestSeats(page, lang, 2);
+    await keepBestSeats(page, 2);
     const each = await amount(picker(page, "[data-part=card] .sm-price"));
     await picker(page, "[data-part=basketBtn]").click();
     const basket = await amount(picker(page, "[data-part=total]"));
@@ -98,7 +98,7 @@ for (const lang of ["ar", "en"] as Lang[]) {
     // The stadium shows the same basket.
     await main(page).getByRole("button", { name: t.tickets.seats.as3d }).click();
     await stadiumReady(page);
-    await expect(basketCount(page)).toHaveText(lang === "ar" ? "٢" : "2");
+    await expect(basketCount(page)).toHaveText("2");
     await picker(page, "[data-action=tool]").click();
 
     const next = main(page).getByRole("link", { name: t.tickets.list.checkout }).filter({ visible: true });
@@ -139,7 +139,7 @@ test("seats are chosen with a finger: closer first, then seat by seat", async ({
 
 test("the seats of a paid booking are the visitor's own from then on", async ({ page }) => {
   await openStadium(page, "en");
-  await keepBestSeats(page, "en");
+  await keepBestSeats(page);
   const seat = await picker(page, "[data-part=card] h2").textContent();
   await goToCheckout(page, "en");
   await acceptTerms(page);

@@ -42,7 +42,7 @@ for (const lang of ["ar", "en"] as Lang[]) {
     await expect(plan.last()).toHaveAttribute("fill", "var(--mq-line-control)");
 
     await openStadium(page, lang, slug);
-    await keepBestSeats(page, lang, 2);
+    await keepBestSeats(page, 2);
     await goToCheckout(page, lang);
     await acceptTerms(page);
     await payButton(page, lang).click();
