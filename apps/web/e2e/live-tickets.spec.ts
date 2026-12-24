@@ -206,6 +206,42 @@ test("a basket changed in another tab is not confirmed until it was looked at", 
   await other.close();
 });
 
+test("the list tells a cancelled booking from one that was given up, without asking about each", async ({ page }, info) => {
+  const { common, tickets } = texts.en;
+  const match = await matchOnSale(page, place(info.project.name, 5));
+  for (const confirmed of [true, false]) {
+    await openStadium(page, "en", match.slug);
+    await keepSeats(page, 1);
+    await goToCheckout(page, "en");
+    await fillCheckout(page, "en");
+    if (!confirmed) await refuseNext(page);
+    await payButton(page, "en").click();
+    if (!confirmed) await main(page).getByRole("link", { name: tickets.checkout.orderDetails }).click();
+    await onBooking(page);
+    await main(page).getByRole("button", { name: tickets.order.cancel.button }).click();
+    await page.getByRole("dialog").getByRole("button", { name: tickets.order.cancel.confirm }).click();
+    const title = confirmed ? tickets.order.cancelledTitle : tickets.order.incompleteTitle;
+    await expect(main(page).getByText(title, { exact: true })).toBeVisible();
+    const amounts = main(page).getByText(common.price.riyals);
+    if (confirmed) await expect(amounts.first()).toBeAttached();
+    else await expect(amounts).toHaveCount(0);
+  }
+
+  const single: string[] = [];
+  page.on("request", (request) => {
+    if (/\/(ticket-orders|pitch-bookings)\/[\w-]+$/.test(request.url())) single.push(request.url());
+  });
+  await page.goto("/en/bookings?tab=past");
+  const rows = main(page).getByRole("article");
+  await expect(rows).toHaveCount(2);
+  const cancelled = rows.filter({ hasText: common.bookingStatus.cancelled });
+  const givenUp = rows.filter({ hasText: common.bookingStatus.expired });
+  await expect(cancelled.getByText(common.price.riyals)).toHaveCount(1);
+  await expect(givenUp).toHaveCount(1);
+  await expect(givenUp.getByText(common.price.riyals)).toHaveCount(0);
+  expect(single).toEqual([]);
+});
+
 test("a checkout without a visitor asks the server nothing it would refuse", async ({ page }, info) => {
   const errors = watchErrors(page);
   const match = await matchOnSale(page, place(info.project.name, 0));

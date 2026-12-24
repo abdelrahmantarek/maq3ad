@@ -29,6 +29,7 @@ import { useLocale, useMessages } from "@/lib/messages";
 import { localePath } from "@/lib/routes";
 import { fill } from "@/lib/text";
 import { ticketsApi, type TicketOrder } from "../api";
+import { neverConfirmed } from "../domain/order";
 import { seatText } from "../domain/seats";
 import { useOrder } from "../use-order";
 import { CancelDialog, CancelRules } from "./CancelOrder";
@@ -117,6 +118,7 @@ function OrderView({
   const { stadium } = match;
   const upcoming = now === null || Date.parse(match.kickoffAt) > now;
   const live = status === "confirmed" || status === "pendingPayment";
+  const incomplete = neverConfirmed(order);
   const cancellable = usePresence(live);
   const changed = status !== openedAs;
   const again = localePath(locale, match.salesStatus === "onSale" ? `/matches/${match.slug}/seats` : "/matches");
@@ -142,7 +144,11 @@ function OrderView({
             {t.expiredText}
           </Notice>
         ) : null}
-        {status === "cancelled" ? (
+        {status === "cancelled" && incomplete ? (
+          <Notice title={t.incompleteTitle} className={changed ? "drop" : undefined} action={<BookAgain href={again} />}>
+            {t.incompleteText}
+          </Notice>
+        ) : status === "cancelled" ? (
           <Notice title={t.cancelledTitle} className={changed ? "drop" : undefined} action={<BookAgain href={again} />}>
             {order.cancelledAt ? (
               <p>
@@ -175,7 +181,7 @@ function OrderView({
             </p>
             <BookingStatusPill
               key={status}
-              status={status}
+              status={incomplete ? "expired" : status}
               className={changed ? "pick" : justPaid ? "stamp [--d:8]" : undefined}
             />
           </div>
@@ -245,15 +251,18 @@ function OrderView({
           <aside aria-label={t.contact} className="grid gap-4">
             {status === "confirmed" && upcoming ? <CalendarLink orderId={order.id} version={order.version} /> : null}
             <Card className="grid gap-6">
-              <PriceSummary
-                pricing={pricing}
-                lines={order.seats.map((line) => ({
-                  key: String(line.seat),
-                  label: seatText(messages.seatLine, line, locale),
-                  totalMinor: line.totalMinor,
-                }))}
-              />
-              <section className="grid gap-3 border-t border-line pt-5">
+              {/* An amount beside an order that was never completed would read as money paid. */}
+              {incomplete ? null : (
+                <PriceSummary
+                  pricing={pricing}
+                  lines={order.seats.map((line) => ({
+                    key: String(line.seat),
+                    label: seatText(messages.seatLine, line, locale),
+                    totalMinor: line.totalMinor,
+                  }))}
+                />
+              )}
+              <section className={cx("grid gap-3", !incomplete && "border-t border-line pt-5")}>
                 <h2 className="text-lg">{t.contact}</h2>
                 <ContactLines name={order.contact.name} phone={order.contact.phone} />
                 <p className="text-sm">

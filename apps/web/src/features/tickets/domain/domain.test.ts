@@ -6,6 +6,7 @@ import type { TicketHold, TicketOrder } from "../api/types";
 import { findCheckout } from "./checkout";
 import { ticketErrorText, worded } from "./errors";
 import { forgetRequest, requestIdFor } from "./intent";
+import { neverConfirmed } from "./order";
 import { blockText, lostSeats, seatText } from "./seats";
 
 const now = "2027-01-10T12:00:00Z";
@@ -29,6 +30,25 @@ function server({ hold = null, orders = [] }: { hold?: TicketHold | null; orders
     listOrders: vi.fn(async () => ({ items: orders, total: orders.length, page: 1, pageSize: 20 })),
   };
 }
+
+describe("an order that was never confirmed", () => {
+  const ended = (over: Partial<TicketOrder>) => neverConfirmed(order({ status: "cancelled", changeNotice: null, ...over }));
+  const notice = (kind: NonNullable<TicketOrder["changeNotice"]>["kind"]) =>
+    ({ changeNotice: { kind, reason: "", at: now, previousStartsAt: null, needsAnswer: false } }) satisfies Partial<TicketOrder>;
+
+  it("ran out of time, or was given up, also after its match had moved", () => {
+    expect(ended({ status: "expired" })).toBe(true);
+    expect(ended({})).toBe(true);
+    expect(ended(notice("matchRescheduled"))).toBe(true);
+  });
+
+  it("is neither one that was confirmed first, nor one that staff ended, nor one that waits", () => {
+    expect(ended({ confirmedAt: now })).toBe(false);
+    expect(ended(notice("cancelledByStaff"))).toBe(false);
+    expect(ended(notice("matchCancelled"))).toBe(false);
+    expect(ended({ status: "pendingPayment" })).toBe(false);
+  });
+});
 
 describe("where a checkout stands", () => {
   const known = async () => true;

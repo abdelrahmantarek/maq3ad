@@ -305,6 +305,7 @@ test.describe("checkout", () => {
     await expect(main(page).getByText(tickets.order.expiredTitle)).toBeVisible();
     await expect(main(page).getByRole("link", { name: tickets.order.pay })).toHaveCount(0);
     await expect(main(page).getByRole("article")).toHaveCount(0);
+    await expect(main(page).getByText(common.price.riyals)).toHaveCount(0);
 
     // The checkout stops saying that only the payment is left.
     await mock(checkout, (server) => server.advance(0));
@@ -327,6 +328,39 @@ test.describe("checkout", () => {
     await onBooking(page);
     await expect(main(page).getByRole("article")).toHaveCount(1);
   });
+
+  for (const lang of ["ar", "en"] as const) {
+    test(`${lang}: a booking given up before it was confirmed reads as not completed, without an amount`, async ({ page }) => {
+      const { order: t, checkout } = texts[lang].tickets;
+      const { bookingStatus, price } = texts[lang].common;
+      await openStadium(page, lang);
+      await keepBestSeats(page, 2);
+      await goToCheckout(page, lang);
+      await acceptTerms(page);
+      await declineButton(page, lang).click();
+      await main(page).getByRole("link", { name: checkout.orderDetails }).click();
+      const id = await onBooking(page);
+      await expect(main(page).getByText(price.riyals).first()).toBeAttached();
+
+      await main(page).getByRole("button", { name: t.cancel.button }).click();
+      await page.getByRole("dialog").getByRole("button", { name: t.cancel.confirm }).click();
+      for (const again of [false, true]) {
+        if (again) await page.reload();
+        await expect(main(page).getByText(t.incompleteTitle, { exact: true })).toBeVisible();
+        await expect(main(page).getByText(bookingStatus.expired, { exact: true })).toBeVisible();
+        await expect(main(page).getByText(bookingStatus.cancelled, { exact: true })).toHaveCount(0);
+        await expect(main(page).getByText(t.cancelledTitle, { exact: true })).toHaveCount(0);
+        await expect(main(page).getByText(price.riyals)).toHaveCount(0);
+      }
+      expect(await orders(page)).toMatchObject([{ id, status: "cancelled" }]);
+
+      // The list says the same.
+      await page.goto(`/${lang}/bookings?tab=past`);
+      const row = main(page).getByRole("article");
+      await expect(row).toContainText(bookingStatus.expired);
+      await expect(row.getByText(price.riyals)).toHaveCount(0);
+    });
+  }
 
   test("nothing kept, nothing to pay for", async ({ page }) => {
     await page.goto(`/en/checkout/tickets/${openMatch}`);

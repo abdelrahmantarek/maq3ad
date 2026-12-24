@@ -138,6 +138,8 @@ const tickets: typeof ar = {
     cancelledTitle: "This booking is cancelled",
     cancelledOn: "Cancelled on {date}.",
     refunded: "Value of the cancelled booking: {total}.",
+    incompleteTitle: "This booking was not completed",
+    incompleteText: "It was given up before it was confirmed, so the seats are available to everyone again.",
     bookAgain: "Book again",
     cancel: {
       title: "Cancellation policy",

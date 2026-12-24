@@ -136,6 +136,8 @@ const tickets = {
     cancelledTitle: "أُلغي هذا الحجز",
     cancelledOn: "أُلغي في {date}.",
     refunded: "قيمة الحجز الملغى: {total}.",
+    incompleteTitle: "لم يكتمل هذا الحجز",
+    incompleteText: "أُلغي قبل تأكيده، فعادت المقاعد متاحة للجميع.",
     bookAgain: "احجز من جديد",
     cancel: {
       title: "سياسة الإلغاء",
