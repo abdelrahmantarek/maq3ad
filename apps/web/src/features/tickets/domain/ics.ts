@@ -7,6 +7,8 @@ export type CalendarEvent = {
   title: string;
   place: string;
   note: string;
+  /** The booking's own page. */
+  url?: string;
 };
 
 /** Lines longer than 75 octets are folded, and never inside a character (RFC 5545, 3.1). */
@@ -46,6 +48,7 @@ export function toIcs(event: CalendarEvent): string {
     `SUMMARY:${escape(event.title)}`,
     `LOCATION:${escape(event.place)}`,
     `DESCRIPTION:${escape(event.note)}`,
+    ...(event.url ? [`URL:${event.url}`] : []),
     "STATUS:CONFIRMED",
     "END:VEVENT",
     "END:VCALENDAR",

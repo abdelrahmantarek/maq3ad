@@ -28,6 +28,7 @@ type Mock = {
   advance(ms: number): void;
   scenario(next: { takeNextHold?: number; dropNext?: string[]; latencyMs?: number }): void;
   take(slug: string, seats: number[]): void;
+  basket(slug: string, change: (seats: number[]) => number[]): void;
   reschedule(slug: string, kickoffAt: string, reason: string): void;
   cancelMatch(slug: string, reason: string): void;
 };

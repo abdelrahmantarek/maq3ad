@@ -68,10 +68,12 @@ for (const lang of ["ar", "en"] as Lang[]) {
       expect(await code.evaluate((img: HTMLImageElement) => img.decode().then(() => img.naturalWidth))).toBeGreaterThan(0);
       await expect(ticket.getByText(t.tickets.order.demoTicket).first()).toBeVisible();
     }
-    await expect(main(page).getByRole("link", { name: t.tickets.order.addToCalendar })).toHaveAttribute(
-      "href",
-      /BEGIN%3AVCALENDAR|\/me\/schedule\/match\/[\w-]+\.ics$/,
-    );
+    // The file is in the language of the page, and leads back to it.
+    const calendar = main(page).getByRole("link", { name: t.tickets.order.addToCalendar });
+    await expect(calendar).toHaveAttribute("href", /BEGIN%3AVCALENDAR/);
+    const file = decodeURIComponent((await calendar.getAttribute("href"))!).replaceAll("\r\n ", "");
+    expect(file).toMatch(lang === "ar" ? /SUMMARY:صقور الواحة/ : /SUMMARY:Oasis Falcons/);
+    expect(file).toContain(new URL(page.url()).pathname);
     expect(errors).toEqual([]);
   });
 

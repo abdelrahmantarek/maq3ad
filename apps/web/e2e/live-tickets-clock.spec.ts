@@ -127,7 +127,7 @@ test.describe("a match that staff change", () => {
       await staff.callOff(match, "Storm warning");
       await page.reload();
       await expect(main(page).getByText(tickets.order.change.cancelledMatch, { exact: true })).toBeVisible();
-      await expect(main(page).getByText(like(tickets.order.refunded))).toBeVisible();
+      await expect(main(page).getByText(tickets.order.cancelledTitle)).toBeVisible();
       await expect(main(page).getByRole("article").getByRole("img")).toHaveCount(0);
     } finally {
       await staff.callOff(match, "End of a test").catch(() => {});

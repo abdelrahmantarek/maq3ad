@@ -167,6 +167,91 @@ test.describe("checkout", () => {
     await expect(main(page).getByRole("article")).toHaveCount(1);
   });
 
+  for (const lang of ["ar", "en"] as const) {
+    const { checkout, seatLine } = texts[lang].tickets;
+
+    test(`${lang}: a basket that was changed in another tab is shown before anything is paid`, async ({ page }) => {
+      await openStadium(page, lang);
+      await keepBestSeats(page, lang, 3);
+      await goToCheckout(page, lang);
+      const lines = main(page).getByRole("listitem").filter({ hasText: like(seatLine) });
+      await expect(lines).toHaveCount(3);
+      const three = await amount(payButton(page, lang));
+      await acceptTerms(page);
+      const elsewhere = await serverTab(page);
+      const kept = await elsewhere.evaluate(() => {
+        let seats: number[] = [];
+        window.maq3adMock.basket("oasis-falcons-marsa-stars", (now) => (seats = now).slice(0, 2));
+        return seats;
+      });
+      expect(kept).toHaveLength(3);
+      // The page cannot know yet; the button still has the old amount on it.
+      expect(await amount(payButton(page, lang))).toBe(three);
+
+      const told = main(page).getByRole("group", { name: texts[lang].tickets.errors.holdChanged });
+      await payButton(page, lang).click();
+      await expect(told).toBeFocused();
+      await expect(told).toBeInViewport({ ratio: 1 });
+      await expect(told).toContainText(checkout.changedText);
+      await expect(lines).toHaveCount(2);
+      const two = await amount(payButton(page, lang));
+      expect(two).toBe((three / 3) * 2);
+      expect(await amount(total(page, lang))).toBe(two);
+      expect(await orders(page)).toEqual([]);
+      // What was typed and ticked is still there.
+      await expect(main(page).getByRole("checkbox").first()).toBeChecked();
+
+      // Once more, and this time more seats than were on screen: the dearer basket is asked about too.
+      await mock(elsewhere, (server, seats) => server.basket("oasis-falcons-marsa-stars", () => seats), kept);
+      await payButton(page, lang).click();
+      await expect(lines).toHaveCount(3);
+      await expect(told).toBeFocused();
+      expect(await amount(payButton(page, lang))).toBe(three);
+      expect(await orders(page)).toEqual([]);
+
+      await payButton(page, lang).click();
+      const id = await onBooking(page);
+      expect(await amount(total(page, lang))).toBe(three);
+      await expect(main(page).getByRole("article")).toHaveCount(3);
+      expect(await orders(page)).toMatchObject([{ id, status: "confirmed" }]);
+    });
+
+    test(`${lang}: a basket that was emptied in another tab leads back to the seats`, async ({ page }) => {
+      await openStadium(page, lang);
+      await keepBestSeats(page, lang);
+      await goToCheckout(page, lang);
+      await acceptTerms(page);
+      await mock(await serverTab(page), (server) => server.basket("oasis-falcons-marsa-stars", () => []));
+      await payButton(page, lang).click();
+      await expect(page.getByRole("alert").filter({ hasText: checkout.emptied })).toBeVisible();
+      await expect(page).toHaveURL(new RegExp(`/${lang}/matches/${openMatch}/seats$`));
+      await stadiumReady(page);
+      await expect(basketCount(page)).toHaveText(lang === "ar" ? "٠" : "0");
+      expect(await orders(page)).toEqual([]);
+    });
+  }
+
+  test("an order made in another tab is paid for here only after it was shown", async ({ page }) => {
+    await openStadium(page, "en");
+    await keepBestSeats(page, "en", 2);
+    await goToCheckout(page, "en");
+    await acceptTerms(page);
+    const other = await page.context().newPage();
+    await other.goto(`/en/checkout/tickets/${openMatch}`);
+    await onCheckout(other, "en");
+    await acceptTerms(other);
+    await declineButton(other, "en").click();
+    await expect(main(other).getByText(common.pay.declinedTitle)).toBeVisible();
+
+    await payButton(page, "en").click();
+    await expect(main(page).getByRole("group", { name: tickets.errors.holdChanged })).toBeFocused();
+    await expect(main(page).getByText(like(tickets.checkout.pendingNote))).toBeVisible();
+    expect((await orders(page)).map((order) => order.status)).toEqual(["pendingPayment"]);
+    await payButton(page, "en").click();
+    const id = await onBooking(page);
+    expect(await orders(page)).toMatchObject([{ id, status: "confirmed" }]);
+  });
+
   test("the back button returns to the seats with the basket as it was", async ({ page }) => {
     await openStadium(page, "en");
     await keepBestSeats(page, "en");
@@ -253,7 +338,7 @@ test.describe("checkout", () => {
 test.describe("a booking", () => {
   const cancel = tickets.order.cancel;
 
-  test("is cancelled with one question that names the refund", async ({ page }) => {
+  test("is cancelled with one question that names its total", async ({ page }) => {
     await book(page, "en", { seats: 2 });
     const price = await amount(total(page, "en"));
     await main(page).getByRole("button", { name: cancel.button }).click();
@@ -267,7 +352,6 @@ test.describe("a booking", () => {
     await dialog.getByRole("button", { name: cancel.confirm }).dblclick();
 
     await expect(main(page).getByText(tickets.order.cancelledTitle)).toBeVisible();
-    await expect(main(page).getByText(like(tickets.order.refunded))).toBeVisible();
     // A cancelled ticket has no code left to show.
     await expect(main(page).getByRole("article")).toHaveCount(2);
     await expect(main(page).getByRole("article").getByRole("img")).toHaveCount(0);
@@ -299,22 +383,22 @@ test.describe("a booking", () => {
     await expect(main(page).getByRole("article")).toHaveCount(1);
   });
 
-  test("moved to another day asks for an answer: refund, even close to kick-off", async ({ page }) => {
+  test("moved to another day asks for an answer: cancel, even close to kick-off", async ({ page }) => {
     await book(page, "en", { slug: soonMatch });
     const later = new Date(Date.now() + 30 * 3_600_000).toISOString();
     await mock(page, (server, at) => server.reschedule("harbour-waves-dune-tigers", at, "Weather"), later);
     await page.reload();
     await main(page).getByRole("button", { name: tickets.order.change.cancel }).click();
     await page.getByRole("dialog").getByRole("button", { name: cancel.confirm }).click();
-    await expect(main(page).getByText(like(tickets.order.refunded))).toBeVisible();
+    await expect(main(page).getByText(tickets.order.cancelledTitle)).toBeVisible();
   });
 
-  test("of a match that is called off is refunded without being asked", async ({ page }) => {
+  test("of a match that is called off is cancelled without being asked", async ({ page }) => {
     await book(page, "en");
     await mock(page, (server) => server.cancelMatch("oasis-falcons-marsa-stars", "Storm warning"));
     await page.reload();
     await expect(main(page).getByText(tickets.order.change.cancelledMatch, { exact: true })).toBeVisible();
-    await expect(main(page).getByText(like(tickets.order.refunded))).toBeVisible();
+    await expect(main(page).getByText(tickets.order.cancelledTitle)).toBeVisible();
   });
 
   test("that does not exist, or belongs to nobody here, is explained", async ({ page }) => {

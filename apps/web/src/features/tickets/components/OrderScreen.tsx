@@ -13,7 +13,6 @@ import { ErrorState } from "@/components/ui/error-state";
 import { CalendarIcon, LockIcon, MapPinIcon, TicketIcon } from "@/components/ui/icons";
 import { Notice } from "@/components/ui/notice";
 import { Page } from "@/components/ui/page";
-import { Price } from "@/components/ui/price";
 import { RichText } from "@/components/ui/rich-text";
 import { LoadingRegion, Skeleton } from "@/components/ui/skeleton";
 import { BackLink } from "@/features/matches/components/BackLink";
@@ -141,14 +140,6 @@ function OrderView({
                 <RichText text={t.cancelledOn} values={{ date: date(order.cancelledAt) }} />
               </p>
             ) : null}
-            {order.refundedMinor ? (
-              <p>
-                <RichText
-                  text={t.refunded}
-                  values={{ total: <Price minor={order.refundedMinor} currency={pricing.currency} locale={locale} /> }}
-                />
-              </p>
-            ) : null}
           </Notice>
         ) : null}
 
@@ -268,11 +259,12 @@ function BookAgain({ href }: { href: string }) {
 /** The match for the visitor's own calendar app; a new file after every change. */
 function CalendarLink({ orderId, version }: { orderId: string; version: number }) {
   const t = useMessages("tickets").order;
+  const locale = useLocale();
   const [href, setHref] = useState<string | null>(null);
 
   useEffect(() => {
     let live = true;
-    ticketsApi.calendarHref(orderId).then(
+    ticketsApi.calendarHref(orderId, locale).then(
       (next) => {
         if (live) setHref(next);
       },
@@ -282,7 +274,7 @@ function CalendarLink({ orderId, version }: { orderId: string; version: number }
     return () => {
       live = false;
     };
-  }, [orderId, version]);
+  }, [orderId, version, locale]);
 
   return href ? (
     <a href={href} download="maq3ad.ics" className={buttonClass("secondary", "md", "w-full")}>

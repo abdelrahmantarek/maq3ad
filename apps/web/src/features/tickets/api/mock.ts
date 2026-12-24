@@ -1,5 +1,6 @@
 import { mockKeys, mockRead, mockWrite } from "@/lib/api";
 import { sampleContact } from "@/lib/legal";
+import { localePath } from "@/lib/routes";
 import { fixtures, policy, stadium } from "@/features/matches/api/mock-catalogue";
 import {
   advanceClock,
@@ -98,6 +99,8 @@ async function describeHold(matchId: string): Promise<TicketHold | null> {
     serverTime: isoOf(mockNow()),
   };
 }
+
+const ascending = (seats: number[]) => [...seats].sort((a, b) => a - b);
 
 // ------------------------------------------------------------------- orders
 
@@ -210,10 +213,11 @@ export const mockTickets: TicketsApi = {
     writeHold(matchId, null);
   },
 
-  async createOrder({ matchId, requestId, contact, acceptance }) {
+  async createOrder({ matchId, requestId, seats, totalMinor, contact, acceptance }) {
     await arrive("createOrder");
     requireUser();
-    const payload = JSON.stringify(["create", matchId]);
+    const wanted = ascending(seats);
+    const payload = JSON.stringify(["create", matchId, wanted, totalMinor]);
     const first = repeated(requestId, payload);
     if (first) return withMatch(orderBy(first.id));
 
@@ -224,6 +228,10 @@ export const mockTickets: TicketsApi = {
 
     const stored = storedHold(matchId);
     const hold = (await describeHold(matchId)) ?? fail(409, stored ? "hold_expired" : "hold_not_found");
+    const held = ascending(hold.seats.map((line) => line.seat));
+    if (String(held) !== String(wanted) || hold.pricing.totalMinor !== totalMinor) {
+      fail(409, "hold_changed", { seats: held, totalMinor: hold.pricing.totalMinor });
+    }
     const item = fixtureBy((match) => match.id === matchId);
     const now = mockNow();
     const demo = config.demo ?? true;
@@ -336,9 +344,8 @@ export const mockTickets: TicketsApi = {
     return pretendQr(ticketId);
   },
 
-  async calendarHref(orderId) {
+  async calendarHref(orderId, lang) {
     const order = await withMatch(orderBy(orderId));
-    const lang = pageLang();
     const { match } = order;
     const file = toIcs({
       uid: `match-${order.id}@maq3ad.test`,
@@ -348,7 +355,8 @@ export const mockTickets: TicketsApi = {
       endsAt: isoOf(Date.parse(match.kickoffAt) + 120 * minute),
       title: `${match.home.name[lang]} ${lang === "ar" ? "×" : "v"} ${match.away.name[lang]}`,
       place: `${stadium.name[lang]}, ${stadium.city[lang]}`,
-      note: lang === "ar" ? `حجز تجريبي ${order.code}` : `Demo booking ${order.code}`,
+      note: lang === "ar" ? `رقم الحجز ${order.code}` : `Booking number ${order.code}`,
+      url: `${globalThis.location?.origin ?? ""}${localePath(lang, `/bookings/tickets/${order.id}`)}`,
     });
     return `data:text/calendar;charset=utf-8,${encodeURIComponent(file)}`;
   },
@@ -379,6 +387,14 @@ export const mockControls = {
   /** Other customers take seats of a match. */
   take(slug: string, seats: number[]) {
     takeSeats(fixtureBy((item) => item.slug === slug).id, seats);
+  },
+  /** The visitor changes the kept seats in another tab or on another device; none at all empties the basket. */
+  basket(slug: string, change: (seats: number[]) => number[]) {
+    const { id } = fixtureBy((item) => item.slug === slug);
+    const hold = holdOf(id);
+    const seats = change(hold?.seats ?? []);
+    const expiresAt = hold?.expiresAt ?? isoOf(mockNow() + policy.holdMinutes * minute);
+    writeHold(id, seats.length > 0 ? { seats, expiresAt } : null);
   },
   /** Staff move a match: every confirmed order has to be answered. */
   reschedule(slug: string, kickoffAt: string, reason: string) {

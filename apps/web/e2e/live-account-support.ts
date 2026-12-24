@@ -82,10 +82,14 @@ export async function bookSeats(page: Page, until: Until): Promise<{ id: string;
   const taken = Buffer.from(map.taken, "base64");
   const free = (seat: number) => seat < map.seatCount && ((taken[seat >> 3] >> (seat & 7)) & 1) === 0;
   let seat = Math.floor(Math.random() * (map.seatCount - 2));
+  let totalMinor = 0;
   for (let attempt = 0; attempt < 40; attempt += 1) {
     while (!free(seat) || !free(seat + 1)) seat = (seat + 2) % (map.seatCount - 2);
     const held = await call(page, "PUT", `${app}/matches/${match.id}/hold`, { seats: [seat, seat + 1] });
-    if (held.ok()) break;
+    if (held.ok()) {
+      ({ totalMinor } = ((await held.json()) as { pricing: { totalMinor: number } }).pricing);
+      break;
+    }
     expect(held.status(), await held.text()).toBe(409);
     seat += 2;
   }
@@ -93,6 +97,8 @@ export async function bookSeats(page: Page, until: Until): Promise<{ id: string;
   const order = await json<{ id: string; code: string; payment: { id: string } }>(page, "POST", "/ticket-orders", {
     matchId: match.id,
     requestId: requestId(),
+    seats: [seat, seat + 1],
+    totalMinor,
     contact,
     acceptance: await acceptance(page),
   });

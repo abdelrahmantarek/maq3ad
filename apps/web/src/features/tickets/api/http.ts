@@ -19,5 +19,6 @@ export const httpTickets: TicketsApi = {
   payDemo: (paymentId, body) =>
     api<DemoPaymentResult>(`/payments/${segment(paymentId)}/demo`, { method: "POST", body }),
   qrSrc: async (ticketId) => `/api/app/v1/tickets/${segment(ticketId)}/qr.svg`,
-  calendarHref: async (orderId) => `/api/app/v1/me/schedule/match/${segment(orderId)}.ics`,
+  // A plain link cannot say which language the page is in, so the address does.
+  calendarHref: async (orderId, locale) => `/api/app/v1/me/schedule/match/${segment(orderId)}.ics?lang=${locale}`,
 };

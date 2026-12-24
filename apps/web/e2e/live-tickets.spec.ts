@@ -78,11 +78,14 @@ for (const [n, lang] of (["ar", "en"] as Lang[]).entries()) {
     const calendar = main(page).getByRole("link", { name: t.tickets.order.addToCalendar });
     const file = await page.request.get((await calendar.getAttribute("href"))!);
     expect(file.headers()["content-type"]).toContain("text/calendar");
-    expect(await file.text()).toContain("BEGIN:VEVENT");
+    const event = (await file.text()).replaceAll("\r\n ", "");
+    expect(event).toContain("BEGIN:VEVENT");
+    expect(event).toMatch(new RegExp(`^URL:.*/${lang}/bookings/tickets/${id}\\r$`, "m"));
+    expect(event).toContain(lang === "ar" ? "X-WR-CALNAME:مقعد" : "X-WR-CALNAME:Maq3ad");
 
     await main(page).getByRole("button", { name: t.tickets.order.cancel.button }).click();
     await page.getByRole("dialog").getByRole("button", { name: t.tickets.order.cancel.confirm }).click();
-    await expect(main(page).getByText(like(t.tickets.order.refunded))).toBeVisible();
+    await expect(main(page).getByText(t.tickets.order.cancelledTitle)).toBeVisible();
     await expect(tickets.getByRole("img")).toHaveCount(0);
 
     const order = await (await page.request.get(`/api/app/v1/ticket-orders/${id}`)).json();
@@ -155,6 +158,51 @@ test("a seat of the list that somebody else takes is named, and fewer are not ke
   await expect(page.getByText(list.held.two.replace("{n}", "2"))).toBeVisible();
   await expect(listBasket(page, "en")).toHaveCount(2);
   await other.request.delete(`/api/app/v1/matches/${match.id}/hold`);
+  await other.close();
+});
+
+test("a basket changed in another tab is not paid for until it was looked at", async ({ page }, info) => {
+  const { checkout, errors, seatLine } = texts.ar.tickets;
+  const refusals = watchApi(page);
+  const paid: string[] = [];
+  page.on("request", (request) => {
+    if (/\/payments\/[\w-]+\/demo$/.test(request.url())) paid.push(request.url());
+  });
+  const match = await matchOnSale(page, place(info.project.name, 4));
+  await openStadium(page, "ar", match.slug);
+  await keepSeats(page, "ar", 2);
+  await goToCheckout(page, "ar");
+  const lines = main(page).getByRole("listitem").filter({ hasText: like(seatLine) });
+  await expect(lines).toHaveCount(2);
+  const before = await amount(payButton(page, "ar"));
+  await fillCheckout(page, "ar");
+
+  // The same visitor adds a seat in a second tab, by hand.
+  const other = await page.context().newPage();
+  await other.goto(`/ar/matches/${match.slug}/seats?view=list`);
+  await expect(listBasket(other, "ar")).toHaveCount(2, { timeout: 30_000 });
+  await tickSeats(other, "ar", match.slug, 1, true);
+  await keepButton(other, "ar").click();
+  await expect(listBasket(other, "ar")).toHaveCount(3);
+  const hold = await (await page.request.get(`/api/app/v1/matches/${match.id}/hold`)).json();
+  expect(hold.pricing.totalMinor).toBeGreaterThan(before);
+
+  await payButton(page, "ar").click();
+  const told = main(page).getByRole("group", { name: errors.holdChanged });
+  await expect(told).toBeFocused();
+  await expect(told).toContainText(checkout.changedTitle);
+  await expect(lines).toHaveCount(3);
+  expect(await amount(payButton(page, "ar"))).toBe(hold.pricing.totalMinor);
+  expect(paid).toEqual([]);
+  expect(refusals).toEqual(["POST /api/app/v1/ticket-orders 409"]);
+  expect((await (await page.request.get("/api/app/v1/ticket-orders")).json()).total).toBe(0);
+
+  await payButton(page, "ar").click();
+  const id = await onBooking(page);
+  const order = await (await page.request.get(`/api/app/v1/ticket-orders/${id}`)).json();
+  expect(order).toMatchObject({ status: "confirmed", pricing: { totalMinor: hold.pricing.totalMinor } });
+  expect(order.tickets).toHaveLength(3);
+  expect(paid).toHaveLength(1);
   await other.close();
 });
 
