@@ -103,9 +103,11 @@ internal static class PitchesViews
 
     public static PanelPitch ToPanelView(this Pitch pitch, PitchesOptions options) => new(pitch.ToSummary(options))
     {
+        Description = pitch.Description,
         Active = pitch.Active,
         OpeningHours = pitch.OpeningHours,
         PeakRules = pitch.PeakRules,
+        SlotMinutes = pitch.SlotMinutes,
         MaxSlots = pitch.MaxSlots,
         BookAheadDays = options.BookAheadDays,
         Version = pitch.Version,

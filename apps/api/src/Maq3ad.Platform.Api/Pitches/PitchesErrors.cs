@@ -77,6 +77,10 @@ public static class PitchesErrors
         "هذا الحجز تابع لحساب عميل. امحُ بياناته من ملف العميل.",
         "This booking belongs to a customer's account. Erase the details from the customer's file.");
 
+    public static readonly ErrorDef PitchHasBookings = new("pitch_has_bookings", 409,
+        "لا تتغير مدة الخانة ما دام على الملعب حجز لم ينتهِ.",
+        "The length of a slot cannot change while the pitch has a booking that is not over.");
+
     private static readonly FieldErrorDef InvalidWeekday = new("invalid_weekday",
         "اختر يومًا واحدًا على الأقل من أيام الأسبوع، بلا تكرار.",
         "Choose at least one day of the week, each of them once.");

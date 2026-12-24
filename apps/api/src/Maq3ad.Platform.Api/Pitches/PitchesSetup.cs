@@ -20,6 +20,7 @@ internal static class PitchesSetup
         services.AddScoped<PitchesPanelBookings>();
         services.AddScoped<PitchesPanelCalendar>();
         services.AddScoped<PitchesPanelCatalogue>();
+        services.AddScoped<PitchesPanelPlaces>();
 
         services.AddScoped<IPaymentSubject, PitchPayments>();
         services.AddScoped<IScheduleSource, PitchesSchedule>();
