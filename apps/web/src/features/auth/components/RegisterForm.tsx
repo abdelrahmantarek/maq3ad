@@ -63,6 +63,7 @@ export function RegisterForm() {
       password: ({ password }) => checkNewPassword(password),
       phone: ({ phone }) => (demo ? null : checkOptionalPhone(phone)),
     },
+    alsoCheck: () => consent.validate() !== null,
     async submit(values) {
       const acceptance = consent.validate();
       if (!acceptance) return;

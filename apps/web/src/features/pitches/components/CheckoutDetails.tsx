@@ -59,14 +59,12 @@ export function CheckoutDetails({
   async function submit(event: FormEvent) {
     event.preventDefault();
     setProblem(null);
-    const person = contact.validate();
-    if (!person) return;
-    if (noteError) {
-      noteField.current?.focus();
-      return;
-    }
+    // Everything that is wrong shows at once. From the last to the first, so that the focus
+    // each check gives ends up on the first mistake.
     const acceptance = consent.validate();
-    if (!acceptance) return;
+    if (noteError) noteField.current?.focus();
+    const person = contact.validate();
+    if (!person || noteError || !acceptance) return;
 
     const input: Omit<CheckoutInput, "requestId"> = {
       contact: person,

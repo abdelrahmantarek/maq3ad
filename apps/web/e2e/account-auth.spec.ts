@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import en from "../src/i18n/en/common";
 import { expectNoSideScroll, guest, memberOf, memberPassword, seed } from "./account-support";
 
 test.describe("registering in a demo", () => {
@@ -74,6 +75,13 @@ test.describe("registering in a demo", () => {
     const main = page.locator("#main");
     await expect(main.getByLabel("Name")).toBeEditable();
     await expect(main.getByText("Please don't enter real details")).toHaveCount(0);
+
+    // Everything that is missing is said at once, down to both boxes; the focus is on the first.
+    await main.getByRole("button", { name: "Create account" }).click();
+    await expect(main.getByText("This field is required.")).toHaveCount(3);
+    await expect(main.getByText(en.consent.termsRequired)).toBeVisible();
+    await expect(main.getByText(en.consent.transferRequired)).toBeVisible();
+    await expect(main.getByLabel("Name")).toBeFocused();
     await main.getByLabel("Name").fill("Demo Visitor");
     await main.getByLabel("E-mail").fill("someone@example.org");
     await main.getByLabel("Password", { exact: true }).fill(memberPassword);

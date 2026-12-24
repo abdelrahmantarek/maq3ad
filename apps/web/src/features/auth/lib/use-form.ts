@@ -40,6 +40,7 @@ export function useForm<F extends string>({
   checks,
   submit,
   blame,
+  alsoCheck,
 }: {
   initial: Record<F, string>;
   checks: Checks<F>;
@@ -47,6 +48,11 @@ export function useForm<F extends string>({
   submit: (values: Record<F, string>) => Promise<"stay" | void>;
   /** The field a refusal of the whole form is about, such as a wrong password. */
   blame?: (error: unknown) => F | null;
+  /**
+   * Shows what is wrong below the fields, such as an empty consent, so that every mistake of
+   * the form is seen at once. False stops the form; the focus still goes to the first field.
+   */
+  alsoCheck?: () => boolean;
 }): Form<F> {
   const id = useId();
   const t = useMessages("auth").problems;
@@ -139,8 +145,9 @@ export function useForm<F extends string>({
       const found = Object.fromEntries(names.map((name) => [name, problemOf(name, values)])) as Record<F, string | null>;
       setErrors(found);
       const first = names.find((name) => found[name]);
+      const rest = alsoCheck?.() ?? true;
       if (first) focus(first);
-      else void run();
+      else if (rest) void run();
     },
   };
 }

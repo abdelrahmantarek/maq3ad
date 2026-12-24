@@ -22,6 +22,8 @@ import {
   toPayment,
   words,
 } from "./pitches-helpers";
+import en from "../src/i18n/en/common";
+import { seed } from "./account-support";
 import { choose as chooseOption, nativeOf } from "./select";
 import type { Page } from "@playwright/test";
 
@@ -224,6 +226,28 @@ test.describe("checkout", () => {
     });
     await page.waitForURL("**/bookings/pitches/*");
     expect((await stored(page))[0]).toMatchObject({ status: "confirmed", payment: { attempts: 2, status: "succeeded" } });
+  });
+
+  test("everything missing at the checkout is said at once, with the focus on the first", async ({ page }) => {
+    await seed(page, { user: null, config: { demo: false } });
+    await openPitch(page, "en");
+    await hold(page, "en");
+    await seen(page, "textarea[name=note]").fill("x".repeat(201));
+    await page.getByRole("button", { name: words.en.toPayment }).click();
+    const main = page.locator("#main:visible");
+    for (const text of [en.contact.nameRequired, en.contact.phoneRequired, en.consent.termsRequired]) {
+      await expect(main.getByText(text)).toBeVisible();
+    }
+    await expect(main.locator("input[name=name]")).toBeFocused();
+
+    await main.locator("input[name=name]").fill("Demo Visitor");
+    await main.locator("input[type=tel]").fill("050 123 4567");
+    await page.getByRole("button", { name: words.en.toPayment }).click();
+    await expect(seen(page, "textarea[name=note]")).toBeFocused();
+    await seen(page, "textarea[name=note]").fill("");
+    await page.getByRole("button", { name: words.en.toPayment }).click();
+    await expect(seen(page, "input[name=terms]")).toBeFocused();
+    expect((await stored(page))[0]?.status).toBe("held");
   });
 
   test("the note is limited to 200 characters and says so", async ({ page }) => {
