@@ -3,7 +3,7 @@ import { Customer, expect, HOUR, NEEDS_SERVER, requestId, test, type Server } fr
 
 test.skip(...NEEDS_SERVER)
 
-type Match = { id: string; kickoffAt: string; salesStatus: string; version: number; seatsAvailable?: number; prices?: unknown }
+type Match = { id: string; stadium: { slug: string }; kickoffAt: string; salesStatus: string; version: number; seatsAvailable?: number; prices?: unknown }
 type Named = { id: string }
 
 const iso = (at: number) => new Date(Math.floor(at / 60_000) * 60_000).toISOString().replace('.000', '')
@@ -13,7 +13,8 @@ test('an admin plans a match, moves it, stops its sales and calls it off', async
   const day = (offset: number) => new Date(Date.now() + offset * 24 * HOUR).toISOString().slice(0, 10)
   const far = 200 + Math.floor(Math.random() * 400)
   const { items } = await desk.get<Paged<Match>>('/matches?status=onSale&pageSize=100')
-  const other = items.at(-1)!
+  // Another stadium may well have a match on the same evening.
+  const other = items.filter((m) => m.stadium.slug === 'grand-oasis').at(-1)!
 
   await page.goto('/matches')
   await panel.button(t.matches.create).click()

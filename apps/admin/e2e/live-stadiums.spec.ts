@@ -3,7 +3,7 @@ import type { PanelStadium, PanelStadiumDetail } from '../src/features/stadiums/
 import { templates } from '../src/features/stadiums/builder'
 import { stadiumTexts } from '../src/i18n/stadiums'
 import { formatNumber } from '../src/lib/format'
-import { Customer, expect, HOUR, NEEDS_SERVER, test, type Server } from './live'
+import { Customer, expect, HOUR, NEEDS_SERVER, requestId, test, type Server } from './live'
 import type { Panel } from './support'
 
 test.skip(...NEEDS_SERVER)
@@ -26,7 +26,8 @@ async function build(page: Page, panel: Panel, desk: Server, template: (typeof t
   const s = stadiumTexts[panel.lang]
   const name = { ar: `استاد التجربة ${mark()}`, en: `Trial Stadium ${mark()}` }
   await page.goto('/stadiums/new')
-  await page.getByRole('radio', { name: s.builder.templates[template][0] }).check({ force: true })
+  // By how it begins: the description of another template may hold the same word.
+  await page.getByRole('radio', { name: new RegExp(`^${s.builder.templates[template][0]}`) }).check({ force: true })
   await next(panel)
   await expect(heading(page, s.builder.size.title)).toBeVisible()
   await next(panel)
@@ -91,7 +92,9 @@ for (const template of templates) {
     expect(changed.seatCount).toBe(stadium.seatCount)
     expect(changed.sellableSeats).toBeLessThan(stadium.sellableSeats)
     expect(changed.versions.map((v) => [v.layoutVersion, v.upcomingMatches])).toEqual([[changed.layoutVersion, 0], [stadium.layoutVersion, 1]])
-    expect((await desk.get<Match>(`/matches/${matchId}`)).layoutVersion).toBe(stadium.layoutVersion)
+    const kept = await desk.get<Match>(`/matches/${matchId}`)
+    expect(kept.layoutVersion).toBe(stadium.layoutVersion)
+    await desk.call('POST', `/matches/${matchId}/cancel`, { reason: 'End of the test', version: kept.version, requestId: requestId() })
     await switchOff(desk, stadium.id)
   })
 }
@@ -141,9 +144,11 @@ test('two desks and one layout: the second is told, keeps its work and decides',
   await page.unroute('**/layout')
 
   // All of it is in the log, with a name for every action.
-  await panel.go('/audit')
-  for (const action of ['stadium.create', 'stadium.layout'] as const) await expect(page.getByText(t.audit.actions[action]).first()).toBeVisible()
+  const logged = (action: 'stadium.create' | 'stadium.layout' | 'stadium.update') =>
+    page.locator('main :is(tr, li)').filter({ hasText: stadium.slug, visible: true }).filter({ hasText: t.audit.actions[action] })
   await switchOff(desk, stadium.id)
-  await page.goto('/audit')
-  await expect(page.getByText(t.audit.actions['stadium.update']).first()).toBeVisible()
+  await panel.go('/audit')
+  await expect(logged('stadium.create')).toHaveCount(1)
+  await expect(logged('stadium.layout')).toHaveCount(2)
+  await expect(logged('stadium.update')).toHaveCount(1)
 })
