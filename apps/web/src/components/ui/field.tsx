@@ -249,7 +249,7 @@ export function PhoneInput({ label, hint, error, optional, hideLabel, id: givenI
 }
 
 const tick =
-  "mt-0.5 size-6 shrink-0 appearance-none border-2 border-line-control bg-bg-raised transition-colors " +
+  "mt-0.5 size-6 shrink-0 appearance-none border-2 border-line-control bg-bg-raised press " +
   "hover:border-muted checked:border-accent checked:bg-accent disabled:opacity-60 " +
   "bg-center bg-no-repeat aria-invalid:border-danger";
 
@@ -312,7 +312,7 @@ export function RadioGroup<T extends string>({
         <label
           key={option.value}
           className={
-            "flex min-h-12 items-start gap-3 rounded-control border border-line px-3.5 py-3 transition-colors " +
+            "flex min-h-12 items-start gap-3 rounded-control border border-line px-3.5 py-3 press " +
             "hover:bg-surface-2 has-checked:border-accent has-checked:bg-accent-soft has-disabled:opacity-50"
           }
         >

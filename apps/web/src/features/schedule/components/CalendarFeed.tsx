@@ -72,7 +72,7 @@ export function CalendarFeed() {
       <p className="text-sm text-muted">{t.body}</p>
       <Notice tone="warn">{t.warning}</Notice>
       {url && !over ? (
-        <div className="grid gap-3">
+        <div className="drop grid gap-3">
           <Input
             label={t.url}
             hint={t.once}
@@ -93,7 +93,7 @@ export function CalendarFeed() {
         </div>
       ) : null}
       {feed.data ? (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5">
+        <div className="arrive flex flex-wrap items-center gap-x-4 gap-y-2.5">
           <p className="text-sm">
             {active && feed.data.createdAt
               ? fill(t.active, { date: formatInstant(feed.data.createdAt, PLACE_TIME_ZONE, locale, "date") })

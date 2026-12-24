@@ -15,7 +15,7 @@ export function SignedInPanel({ user }: { user: User }) {
   const t = useMessages("auth").signedIn;
   const [before, after = ""] = t.body.split("{email}");
   return (
-    <Card className="grid gap-4">
+    <Card className="arrive grid gap-4">
       <div className="grid gap-1">
         <h2 className="text-xl">{t.title}</h2>
         <p className="text-sm text-muted">

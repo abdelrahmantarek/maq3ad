@@ -80,7 +80,7 @@ function ToastCard({ toast, dismissLabel }: { toast: Toast; dismissLabel: string
       {toast.action ? (
         <button
           type="button"
-          className="min-h-11 rounded-control px-3 text-sm font-bold text-accent-text transition-colors hover:bg-surface-3"
+          className="min-h-11 rounded-control px-3 text-sm font-bold text-accent-text press hover:bg-surface-3"
           onClick={() => {
             toast.action?.onAction();
             dismissToast(toast.id);

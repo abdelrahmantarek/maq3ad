@@ -8,7 +8,7 @@ import { fill } from "@/lib/text";
 import { cx } from "@/lib/cx";
 import { ChevronEndIcon, ChevronStartIcon } from "./icons";
 
-const cell = "grid min-h-11 min-w-11 place-items-center rounded-control px-2 text-sm font-bold transition-colors";
+const cell = "grid min-h-11 min-w-11 place-items-center rounded-control px-2 text-sm font-bold press";
 
 /**
  * Pages of a list as real links; the page number lives in the URL (`?page=2`) next to the

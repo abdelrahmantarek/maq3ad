@@ -28,7 +28,7 @@ export function Mailbox({ kind }: { kind: MailboxMessage["kind"] }) {
 
   if (!message) return null;
   return (
-    <section className="grid gap-2 rounded-card border border-dashed border-line bg-bg-raised p-4">
+    <section className="drop grid gap-2 rounded-card border border-dashed border-line bg-bg-raised p-4">
       <h2 className="flex items-center gap-2 text-base">
         <MailIcon className="text-accent-text" />
         {t.title}

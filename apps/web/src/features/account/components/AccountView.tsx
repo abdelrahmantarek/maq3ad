@@ -55,7 +55,7 @@ function AccountSkeleton() {
   return (
     <LoadingRegion label={t.loading} className="grid gap-5 lg:grid-cols-2">
       <Skeleton className="h-80 rounded-card" />
-      <Skeleton className="h-80 rounded-card" />
+      <Skeleton turn={1} className="h-80 rounded-card" />
     </LoadingRegion>
   );
 }
@@ -100,7 +100,7 @@ function Sections({ onDeleted }: { onDeleted: () => void }) {
   if (!user) return null;
   const member = user.kind === "member";
   return (
-    <div className="grid grid-cols-1 content-start gap-5">
+    <div className="arrive grid grid-cols-1 content-start gap-5">
       {member ? <MemberLine user={user} /> : null}
       {member ? null : (
         <Notice

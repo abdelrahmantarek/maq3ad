@@ -36,7 +36,7 @@ export function BookingRow({
   return (
     <article
       className={cx(
-        "relative grid h-full grid-cols-1 content-start gap-3 rounded-card border p-4 transition-[background-color,border-color] sm:p-5",
+        "relative grid h-full grid-cols-1 content-start gap-3 rounded-card border p-4 press-card sm:p-5",
         "hover:border-accent-line hover:bg-surface-2 has-[h3_a:focus-visible]:border-accent-line",
         tone === "warn" ? "border-warn-line bg-surface" : "border-line-soft bg-surface",
       )}
