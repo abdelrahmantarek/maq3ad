@@ -23,7 +23,12 @@ session.close();
 
 - `element` needs a size and `position: relative`; the picker fills it. Sizes and
   breakpoints follow that element, not the window, and the font is inherited.
-- All class names start with `sm-` and every style is below `.sm`.
+- All class names start with `sm-` and every style is below `.sm`. Colours, shape and motion
+  are the page's own `--mq-*` properties, with a fallback for a page without them.
+- `picker.slot` and `picker.about` are empty places for the caller: a countdown beside the
+  seats that are kept, and words on the match.
+- Colours of categories are data and may be pale. `onLight(color)` is the shade of one that
+  stands out on the light paper; the scene, the buttons and the maps all use it.
 - `SeatSource` is the adapter to the server: availability as a bitset with the
   visitor's own seats, and a basket that is replaced as a whole. `SeatSession`
   polls it, follows changes from other tabs and lets go of the seats when the
@@ -52,16 +57,22 @@ session.close();
 ## Features
 
 - 3D stadium with ~50,000 individually selectable seats on three tiers
-- Three levels: whole stadium, block, and the view from a single seat (360° look-around)
-- View score (0–100) per seat, four price categories with a filter
+- Three levels: whole stadium, block, and the view from a single seat (360° look-around),
+  with the nearest free seat on either side one press away
+- On a phone the stadium has the screen: a row of categories over it, one bar below that
+  changes with each step, and everything else on a sheet. Larger screens have the panels in a
+  column beside the picture
+- All of the stadium stays on an upright screen while it turns
+- View score (0–100) per seat; pressing categories lights them up and narrows the best view
 - Finds the best neighbouring seats for groups of 1–6, in the stadium or in a block
-- Seats are selected one at a time, also across an aisle, and confirmed together,
-  which opens the view from each of them; on touch screens the first tap brings
-  seats close enough for a finger
+- Seats are selected one at a time, also across an aisle, and then added together or
+  looked from first; on touch screens the first tap brings seats close enough for a finger
 - Chairs with numbered rows up close: free, sold, selected, in-basket and booked
   seats are told apart at a glance
 - Touch: drag to turn, pinch to zoom, then drag to move and twist to turn
-- Back button on every step, and the phone's own back button does the same
+- One step back at a time, from the view to the seat, its block and the stadium: every step
+  is an entry of the browser's history (`ui/steps.ts`), so the browser's own button and that
+  of the page around the picker do the same
 - Basket (up to 6 seats) that survives a reload, demo checkout and demo tickets
 - "My bookings" reopens earlier tickets and the view from each seat
 - Arabic (RTL) and English, mouse and touch, laid out for phones from 320 px,
@@ -102,10 +113,12 @@ src/
     stands.ts            seats of every other stadium, on straight and curved stands
     layoutExport.ts      both kinds as the server stores them, checked and rebuilt
     design.ts            templates, limits and suggestions
+  colour.ts              categories' colours on light paper
   scene/                 Three.js scene, picking, ambient match
     palette.ts           every colour, light and material value: nothing else spells one out
-    environment.ts       sky, fog and lights
+    environment.ts       sky, ground, haze and lights
     structure.ts         pitch, steps, walls, roof, screens
+    company.ts           the people around the seat one looks from
     framing.ts           where the camera stands and how far it may go
   ui/                    the picker: panels, basket, steps of the back button
   i18n/                  Arabic and English strings
