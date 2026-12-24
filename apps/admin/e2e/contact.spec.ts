@@ -12,6 +12,7 @@ async function upcoming(panel: Panel, contact: 'guest' | 'account') {
 
 test('staff correct the contact of a booking after checking who is asking', async ({ page, panel, t }) => {
   await panel.signIn('staff', '/bookings')
+  const before = (await panel.read()).audit.length
   const { booking } = await upcoming(panel, 'guest')
   await panel.go(`/bookings?open=${booking.id}`)
   const details = panel.dialog(t.bookings.panel.title)
@@ -48,7 +49,7 @@ test('staff correct the contact of a booking after checking who is asking', asyn
   await expect(details).toContainText(PHONE.slice(-4))
   await expect(details).not.toContainText(old)
 
-  const noted = (await panel.read()).audit.filter((a) => a.action === 'pitchBooking.correctContact')
+  const noted = (await panel.read()).audit.slice(before).filter((a) => a.action === 'pitchBooking.correctContact')
   expect(noted).toEqual([{ action: 'pitchBooking.correctContact', summary: null }])
 })
 
@@ -97,6 +98,7 @@ test('an admin erases the contact of a booking without an account', async ({ pag
 
 test('staff correct the contact of a ticket order', async ({ page, panel, t }) => {
   await panel.signIn('staff', '/orders?status=confirmed')
+  const before = (await panel.read()).audit.length
   await page.locator('#main tbody tr').first().getByRole('button').click()
   const details = panel.dialog(t.orders.panel.title)
   await panel.button(t.contact.correct, details).click()
@@ -107,7 +109,7 @@ test('staff correct the contact of a ticket order', async ({ page, panel, t }) =
   await panel.toast(t.contact.corrected)
   await expect(details).toContainText('Sample Corrected')
   await expect(details).toContainText(PHONE.slice(-4))
-  expect((await panel.read()).audit.map((a) => a.action)).toContain('ticketOrder.correctContact')
+  expect((await panel.read()).audit.slice(before).map((a) => a.action)).toContain('ticketOrder.correctContact')
 })
 
 test('a demo says that it keeps sample details', async ({ page, panel, t }) => {

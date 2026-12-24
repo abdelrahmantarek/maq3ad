@@ -23,6 +23,16 @@ test('a booking is moved with a held finger and the page still scrolls', async (
   await expect(page.locator('[data-ghost]')).toHaveCount(0)
   await expect(page.getByRole('dialog')).toHaveCount(0)
 
+  // The swipe goes on for a while after the finger has left.
+  let last = NaN
+  await expect
+    .poll(async () => {
+      const { y } = (await card.boundingBox())!
+      const moved = y - last
+      last = y
+      return moved
+    }, { intervals: [150] })
+    .toBe(0)
   await card.scrollIntoViewIfNeeded()
   const again = (await card.boundingBox())!
   const from = again.y + again.height / 2
