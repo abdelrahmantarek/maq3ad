@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using Maq3ad.Platform.Api.Auth;
 using Maq3ad.Platform.Api.Common;
 using Maq3ad.Platform.Api.Payments;
@@ -113,6 +114,101 @@ public sealed class OrderTests(TicketingApp app) : IClassFixture<TicketingApp>
         (await app.PlaceAsync(guest, match)).ExpectProblem(409, "hold_not_found");
     }
 
+    /// <summary>
+    /// The basket was changed in another tab while the checkout showed the old one: nobody is charged
+    /// an amount that was not on the button.
+    /// </summary>
+    [Fact]
+    public async Task An_order_is_for_the_seats_and_the_total_the_customer_saw_or_not_at_all()
+    {
+        var match = await app.MatchAsync();
+        var guest = await app.GuestAsync();
+        var seen = Summary.Of((await app.HoldAsync(guest, match, 1, 2)).Read<TicketHold>());
+        var requestId = TestClient.NewRequestId();
+
+        // One seat more, one less, and another one for the same price.
+        foreach (var seats in new int[][] { [1, 2, 3], [2], [1, 4] })
+        {
+            var now = (await app.HoldAsync(guest, match, seats)).Read<TicketHold>();
+            var refused = (await app.PlaceAsync(guest, match, seen, requestId)).ExpectProblem(409, "hold_changed");
+            Assert.Equal(seats, refused.Params!["seats"].EnumerateArray().Select(seat => seat.GetInt32()));
+            Assert.Equal(now.Pricing.TotalMinor, refused.Params["totalMinor"].GetInt64());
+        }
+
+        Assert.False(await app.DbAsync(db => db.TicketOrders.AnyAsync(order => order.MatchId == match)));
+        Assert.False(await app.DbAsync(db => db.ConsentRecords.AnyAsync(row => row.UserId == guest.UserId && row.Source == ConsentSources.Tickets)));
+        var kept = (await guest.GetAsync($"matches/{match}/hold")).Read<TicketHold>();
+        Assert.Equal([1, 4], kept.Seats.Select(line => line.Seat));
+
+        // Once the customer has looked again it goes through, and the order of the numbers means nothing.
+        var order = (await app.PlaceAsync(guest, match, new Summary([4, 1], kept.Pricing.TotalMinor), requestId)).Read<TicketOrderInfo>(201);
+        Assert.Equal([1, 4], order.Seats.Select(line => line.Seat));
+        Assert.Equal(kept.Pricing, order.Pricing);
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(1)]
+    public async Task The_same_seats_for_another_total_are_not_ordered(int difference)
+    {
+        var match = await app.MatchAsync();
+        var guest = await app.GuestAsync();
+        var seen = Summary.Of((await app.HoldAsync(guest, match, 1, 2)).Read<TicketHold>());
+
+        var refused = (await app.PlaceAsync(guest, match, seen with { TotalMinor = seen.TotalMinor + difference }))
+            .ExpectProblem(409, "hold_changed");
+
+        Assert.Equal(84_000, refused.Params!["totalMinor"].GetInt64());
+        (await app.PlaceAsync(guest, match, seen)).Expect(201);
+    }
+
+    /// <summary>A lost answer is asked for again, however the basket looks by then.</summary>
+    [Fact]
+    public async Task Repeating_a_request_gives_its_order_although_there_is_another_basket()
+    {
+        var match = await app.MatchAsync();
+        var guest = await app.GuestAsync();
+        var seen = Summary.Of((await app.HoldAsync(guest, match, 1, 2)).Read<TicketHold>());
+        var requestId = TestClient.NewRequestId();
+        var order = (await app.PlaceAsync(guest, match, seen, requestId)).Read<TicketOrderInfo>(201);
+        (await app.HoldAsync(guest, match, 5)).Expect(200);
+
+        var again = (await app.PlaceAsync(guest, match, seen with { Seats = [2, 1] }, requestId)).Read<TicketOrderInfo>(201);
+
+        Assert.Equal((order.Id, order.Pricing), (again.Id, again.Pricing));
+        Assert.Equal([5], (await app.SeatsAsync(guest, match)).State.Mine.Held);
+        // The id belongs to those seats and that amount.
+        (await app.PlaceAsync(guest, match, new Summary([5], 42_000), requestId)).ExpectProblem(409, "request_mismatch");
+        (await app.PlaceAsync(guest, match, seen with { TotalMinor = 42_000 }, requestId)).ExpectProblem(409, "request_mismatch");
+    }
+
+    [Theory]
+    [InlineData("null", "84000", "seats", "required")]
+    [InlineData("[]", "84000", "seats", "invalid")]
+    [InlineData("[1,1,2]", "84000", "seats", "invalid")]
+    [InlineData("[1,-2]", "84000", "seats", "invalid")]
+    [InlineData("[1,2]", "null", "totalMinor", "required")]
+    [InlineData("[1,2]", "0", "totalMinor", "invalid")]
+    [InlineData("[1,2]", "-84000", "totalMinor", "invalid")]
+    public async Task The_summary_is_a_part_of_every_order(string seats, string totalMinor, string field, string code)
+    {
+        var match = await app.MatchAsync();
+        var guest = await app.GuestAsync();
+        (await app.HoldAsync(guest, match, 1, 2)).Expect(200);
+
+        (await guest.PostAsync("ticket-orders", new
+        {
+            matchId = match,
+            requestId = TestClient.NewRequestId(),
+            seats = JsonNode.Parse(seats),
+            totalMinor = JsonNode.Parse(totalMinor),
+            contact = TicketingApp.Contact,
+            acceptance = TicketingApp.Acceptance,
+        })).ExpectInvalid(field, code);
+
+        Assert.Equal([1, 2], (await app.SeatsAsync(guest, match)).State.Mine.Held);
+    }
+
     [Fact]
     public async Task Without_a_live_hold_there_is_no_order()
     {
@@ -133,17 +229,19 @@ public sealed class OrderTests(TicketingApp app) : IClassFixture<TicketingApp>
         (await app.HoldAsync(guest, match, 1)).Expect(200);
         var requestId = TestClient.NewRequestId();
 
-        (await guest.PostAsync("ticket-orders", new { requestId, contact = TicketingApp.Contact, acceptance = TicketingApp.Acceptance }))
+        var (seats, totalMinor) = (new[] { 1 }, 42_000);
+
+        (await guest.PostAsync("ticket-orders", new { requestId, seats, totalMinor, contact = TicketingApp.Contact, acceptance = TicketingApp.Acceptance }))
             .ExpectInvalid("matchId", "required");
-        (await guest.PostAsync("ticket-orders", new { matchId = match, contact = TicketingApp.Contact, acceptance = TicketingApp.Acceptance }))
+        (await guest.PostAsync("ticket-orders", new { matchId = match, seats, totalMinor, contact = TicketingApp.Contact, acceptance = TicketingApp.Acceptance }))
             .ExpectInvalid("requestId");
         (await app.PlaceAsync(guest, match, contact: new { name = "Mona", phone = "12" })).ExpectInvalid("contact.phone", "invalid_phone");
         (await app.PlaceAsync(guest, match, contact: new { name = " ", phone = "+201001234567" })).ExpectInvalid("contact.name");
-        (await guest.PostAsync("ticket-orders", new { matchId = match, requestId, contact = TicketingApp.Contact }))
+        (await guest.PostAsync("ticket-orders", new { matchId = match, requestId, seats, totalMinor, contact = TicketingApp.Contact }))
             .ExpectInvalid("acceptance", "required");
-        (await guest.PostAsync("ticket-orders", new { matchId = match, requestId, contact = TicketingApp.Contact, acceptance = new { terms = false, termsVersion = "2026-12" } }))
+        (await guest.PostAsync("ticket-orders", new { matchId = match, requestId, seats, totalMinor, contact = TicketingApp.Contact, acceptance = new { terms = false, termsVersion = "2026-12" } }))
             .ExpectInvalid("acceptance.terms");
-        (await guest.PostAsync("ticket-orders", new { matchId = match, requestId, contact = TicketingApp.Contact, acceptance = new { terms = true, termsVersion = "2020-01" } }))
+        (await guest.PostAsync("ticket-orders", new { matchId = match, requestId, seats, totalMinor, contact = TicketingApp.Contact, acceptance = new { terms = true, termsVersion = "2020-01" } }))
             .ExpectProblem(409, "terms_outdated");
         // None of the refusals cost the customer the seat.
         (await app.PlaceAsync(guest, match)).Expect(201);

@@ -136,6 +136,37 @@ public sealed class SeatRaceTests(TicketingApp app) : IClassFixture<TicketingApp
         Assert.Equal(1, await app.DbAsync(db => db.TicketOrders.CountAsync(order => order.MatchId == match)));
     }
 
+    /// <summary>One tab pays while the other one changes the basket: what is ordered is what the first one showed.</summary>
+    [Fact]
+    public async Task Ordering_while_the_basket_changes_never_orders_something_unseen()
+    {
+        var match = await app.MatchAsync();
+        for (var i = 0; i < 12; i++)
+        {
+            var guest = await app.GuestAsync();
+            var (first, second) = (i * 3, (i * 3) + 1);
+            var seen = Summary.Of((await app.HoldAsync(guest, match, first, second)).Read<TicketHold>());
+
+            var answers = await TestApp.RaceAsync(2, index => index == 0
+                ? app.PlaceAsync(guest, match, seen)
+                : app.HoldAsync(guest, match, first, second, second + 1));
+
+            if (answers[0].Status == 201)
+            {
+                var order = answers[0].Read<TicketOrderInfo>(201);
+                Assert.Equal(seen, Summary.Of(order), SameSummary);
+            }
+            else
+            {
+                answers[0].ExpectProblem(409, "hold_changed");
+                Assert.Equal([first, second, second + 1], (await app.SeatsAsync(guest, match)).State.Mine.Held);
+            }
+        }
+    }
+
+    private static bool SameSummary(Summary one, Summary other) =>
+        one.TotalMinor == other.TotalMinor && one.Seats.SequenceEqual(other.Seats);
+
     [Fact]
     public async Task Paying_and_cancelling_at_once_leaves_one_clear_outcome()
     {

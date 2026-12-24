@@ -32,6 +32,10 @@ public static class TicketingErrors
         "انتهت مهلة الحجز المؤقت وتحررت المقاعد. اختر مقاعدك من جديد.",
         "The time to complete your booking ran out and the seats were released. Please pick your seats again.");
 
+    public static readonly ErrorDef HoldChanged = new("hold_changed", 409,
+        "تغيّرت سلتك من مكان آخر. راجع المقاعد والمبلغ ثم ادفع.",
+        "Your basket was changed somewhere else. Check the seats and the amount, then pay.");
+
     public static readonly ErrorDef CancelWindowClosed = new("cancel_window_closed", 409,
         "انتهت مهلة الإلغاء لهذا الحجز.",
         "The time to cancel this booking has passed.");
@@ -39,6 +43,10 @@ public static class TicketingErrors
     public static readonly ErrorDef OrderNotCancellable = new("order_not_cancellable", 409,
         "لا يمكن إلغاء هذا الحجز في حالته الحالية.",
         "This booking cannot be cancelled in its current state.");
+
+    public static readonly ErrorDef TicketsUsed = new("tickets_used", 409,
+        "استُعملت تذاكر من هذا الطلب عند البوابة ({used}). أقرّ بذلك قبل الإلغاء.",
+        "Tickets of this order were used at the gate already ({used}). Acknowledge that before you cancel it.");
 
     public static readonly ErrorDef NoPendingChange = new("no_pending_change", 409,
         "لا يوجد تغيير ينتظر ردّك في هذا الحجز.",
