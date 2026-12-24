@@ -365,8 +365,28 @@ rounded-t-card`. `TicketSkeleton` holds the place. In plain CSS the line is `cut
 | `Skeleton`, `LoadingRegion` from `ui/skeleton` | See [Loading](#loading-empty-error) |
 | Icons from `ui/icons` | 1.25rem unless given a size class. Decorative: the words next to them carry the meaning |
 
-The photographs show what kind of place it is and are not content of their own, so there is no
-image viewer. If a pitch ever has pictures to look through, build one shared viewer here first.
+### Pictures — `components/media`
+
+Pressing a picture of something (a pitch, a file somebody chose) opens it whole, in the site's one
+image viewer. Wrap the small picture, however it is cropped, and say what the press does:
+
+```tsx
+<ViewablePicture images={[{ src: photoOf(slug, sport).src, alt: name }]} label={fill(t.viewPicture, { name })}>
+  <PitchArt … />
+</ViewablePicture>
+```
+
+- `images` are all the pictures to look through and `start` the one on the page. `src` is an address,
+  or a `File` or `Blob`: the viewer makes its address and gives it back. Only the site's own files go
+  through the image optimizer.
+- The viewer (`image-viewer.tsx`) and its texts (`i18n/<locale>/media.ts`) are fetched at the first
+  press. Those texts are not in the dictionary, so that no page carries them.
+- It is pinched, double-tapped, dragged, turned with the wheel, and has buttons and keys (`+` `-` `0`
+  and the arrows). Escape, its button and the browser's "back" close it: opening adds a step to the
+  history at the same address. While a picture loads, the small one stands in for it; one that fails
+  can be asked for again.
+- What lies over the small picture needs `pointer-events-none`; a control beside it goes outside.
+- Decoration (the stadium of the home page, the picture on a card that is itself a link) is not wrapped.
 
 ## Booking parts
 

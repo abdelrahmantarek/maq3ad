@@ -3,7 +3,6 @@ import { CardLink } from "@/components/ui/card";
 import { ChevronEndIcon } from "@/components/ui/icons";
 import { Shared } from "@/components/ui/page-transition";
 import { Price } from "@/components/ui/price";
-import { RichText } from "@/components/ui/rich-text";
 import type { Dictionary, Locale } from "@/i18n";
 import { localePath } from "@/lib/routes";
 import { plural } from "@/lib/text";
@@ -15,41 +14,6 @@ import { PitchArt } from "./PitchArt";
 export function placeOf(pitch: PitchSummary, locale: Locale, t: Dictionary["pitches"]): string {
   const { name, area } = pitch.facility;
   return name[locale] === pitch.name[locale] ? area.name[locale] : `${name[locale]}${t.separator}${area.name[locale]}`;
-}
-
-/** "From X per hour, fee included", with the peak price in words when it differs. */
-export function PitchPrice({
-  pitch,
-  locale,
-  t,
-  size = "text-xl",
-}: {
-  pitch: PitchSummary;
-  locale: Locale;
-  t: Dictionary["pitches"];
-  size?: string;
-}) {
-  const { offPeak, peak, currency } = pitch;
-  const oneTotal = offPeak.totalMinor === peak.totalMinor;
-  return (
-    <div className="grid gap-0.5">
-      <p className="flex flex-wrap items-baseline gap-x-1.5">
-        {oneTotal ? null : <span className="text-sm text-muted">{t.price.from}</span>}
-        <Price minor={pitch.fromTotalMinor} currency={currency} locale={locale} className={`font-bold text-success ${size}`} />
-        <span className="text-sm text-muted">{t.price.perHour}</span>
-      </p>
-      <p className="text-sm text-muted">
-        {oneTotal ? (
-          t.price.samePrice
-        ) : (
-          <RichText
-            text={t.price.peak}
-            values={{ total: <Price minor={peak.totalMinor} currency={currency} locale={locale} className="text-text" /> }}
-          />
-        )}
-      </p>
-    </div>
-  );
 }
 
 /** A pitch in a list: its picture, what and where it is, and the least an hour costs. The whole card leads to its page. */

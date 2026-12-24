@@ -5,27 +5,24 @@ import { useShuffle } from "@/components/motion/use-motion";
 import { NoneInCity } from "@/components/shell/none-in-city";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Input, Select } from "@/components/ui/field";
-import { CloseIcon, PitchIcon, SearchIcon } from "@/components/ui/icons";
-import { Segmented } from "@/components/ui/segmented";
+import { CloseIcon, SearchIcon } from "@/components/ui/icons";
 import { useCity } from "@/lib/city";
 import { inCity } from "@/lib/city-of";
 import { useLocale, useMessages } from "@/lib/messages";
 import { plural } from "@/lib/text";
-import { sports, type Area, type PitchSummary, type Sport } from "../api";
+import { sports, type Area, type PitchSummary } from "../api";
 import { cityOf } from "../domain/city";
 import {
   filterPitches,
   filtersToSearch,
   hasFilters,
-  maxQueryLength,
   noFilters,
   parseFilters,
-  type Cover,
   type PitchFilters,
 } from "../domain/filters";
 import { replaceUrlSearch, useUrlSearch } from "../hooks/use-url-search";
 import { PitchCard } from "./PitchCard";
+import { PitchFilterBar } from "./PitchFilterBar";
 
 const typingPause = 300;
 
@@ -46,7 +43,6 @@ export function PitchList(all: { pitches: PitchSummary[]; areas: Area[] }) {
 
   const filters: PitchFilters = { ...inAddress, q: typed ?? inAddress.q };
   const shown = filterPitches(pitches, filters);
-  const sportFilter = useRef<HTMLDivElement>(null);
   const { list, hold } = useShuffle<HTMLUListElement>();
   const offered = sports.filter((sport) => pitches.some((pitch) => pitch.sport === sport));
 
@@ -68,15 +64,6 @@ export function PitchList(all: { pitches: PitchSummary[]; areas: Area[] }) {
     apply(noFilters);
   }
 
-  // On a phone the sports scroll sideways: the chosen one must be in sight, also from a link.
-  useEffect(() => {
-    const track = sportFilter.current?.querySelector("[role=radiogroup]");
-    const current = track?.querySelector("input:checked")?.closest("label");
-    if (!track || !current) return;
-    const [around, inside] = [track.getBoundingClientRect(), current.getBoundingClientRect()];
-    track.scrollBy({ left: inside.left + inside.width / 2 - (around.left + around.width / 2) });
-  }, [filters.sport]);
-
   useEffect(
     () => () => {
       // A pause that ends after leaving must not touch the next page's address.
@@ -87,77 +74,28 @@ export function PitchList(all: { pitches: PitchSummary[]; areas: Area[] }) {
   );
 
   return (
-    <div className="grid grid-cols-1 gap-1.5 md:gap-6">
-      <section aria-label={t.list.filters} className="grid grid-cols-1 gap-2 md:gap-3">
-        <div ref={sportFilter}>
-          <Segmented<Sport | "all">
-            label={t.list.sport}
-            value={filters.sport ?? "all"}
-            onChange={(sport) => apply({ sport: sport === "all" ? null : sport })}
-            options={[
-              { value: "all", label: t.list.allSports },
-              ...offered.map((sport) => ({ value: sport, label: t.sports[sport] })),
-            ]}
-          />
-        </div>
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:gap-3 lg:grid-cols-[minmax(0,1fr)_14rem_auto] lg:items-center">
-          <Input
-            type="search"
-            name="q"
-            label={t.list.search}
-            hideLabel
-            optional
-            placeholder={t.list.search}
-            start={<SearchIcon />}
-            maxLength={maxQueryLength}
-            autoComplete="off"
-            enterKeyHint="search"
-            value={filters.q}
-            onChange={(event) => type(event.target.value)}
-            onBlur={() => {
-              if (typed === null) return;
-              apply({});
-              setTyped(null);
-            }}
-          />
-          <Select
-            name="area"
-            label={t.list.area}
-            hideLabel
-            optional
-            value={filters.area ?? ""}
-            onChange={(event) => apply({ area: event.target.value || null })}
-          >
-            <option value="">{t.list.allAreas}</option>
-            {areas.map((area) => (
-              <option key={area.id} value={area.slug}>
-                {area.name[locale]}
-              </option>
-            ))}
-          </Select>
-          <div className="sm:col-span-2 lg:col-span-1">
-            <Segmented<Cover | "all">
-              label={t.list.cover}
-              block
-              value={filters.cover ?? "all"}
-              onChange={(cover) => apply({ cover: cover === "all" ? null : cover })}
-              options={[
-                { value: "all", label: t.list.allCovers },
-                { value: "outdoor", label: t.covers.outdoor },
-                { value: "indoor", label: t.covers.indoor },
-              ]}
-            />
-          </div>
-        </div>
-      </section>
+    <div className="grid grid-cols-1 gap-1.5 md:gap-5">
+      <PitchFilterBar
+        offered={offered}
+        areas={areas}
+        filters={filters}
+        found={shown.length}
+        onType={type}
+        onTyped={() => {
+          if (typed === null) return;
+          apply({});
+          setTyped(null);
+        }}
+        onChange={apply}
+      />
 
-      <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-4">
+      <div className="flex min-h-8 flex-wrap items-center gap-x-2 md:min-h-11 md:gap-x-3">
         <p role="status" className="text-sm text-muted">
           {shown.length === 0 ? t.list.results.zero : plural(locale, shown.length, t.list.results)}
           {city ? ` · ${city[locale]}` : null}
         </p>
         {hasFilters(filters) ? (
-          <Button variant="ghost" size="sm" className="arrive" icon={<CloseIcon className="size-4" />} onClick={clear}>
+          <Button variant="ghost" size="sm" className="arrive px-2!" icon={<CloseIcon className="size-4" />} onClick={clear}>
             {t.list.clear}
           </Button>
         ) : null}
@@ -175,7 +113,7 @@ export function PitchList(all: { pitches: PitchSummary[]; areas: Area[] }) {
         <NoneInCity city={city} of="pitches" />
       ) : (
         <EmptyState
-          icon={<PitchIcon />}
+          icon={<SearchIcon />}
           title={t.list.emptyTitle}
           action={
             <Button variant="secondary" onClick={clear}>

@@ -51,7 +51,7 @@ for (const lang of ["ar", "en"] as Lang[]) {
     await expect(bookButton(page, lang)).toHaveCount(1);
     await bookButton(page, lang).click();
     await page.waitForURL(`**/${lang}/checkout/pitch/*`);
-    const checkout = page.getByRole("complementary", { name: lang === "ar" ? "ملخص الحجز" : "Booking summary" }).locator("dd").first();
+    const checkout = page.getByRole("complementary", { name: lang === "ar" ? "ملخص الحجز" : "Booking summary" }).locator("[data-total]");
     expect(minorOf(await checkout.innerText())).toBe(total);
 
     // Nothing is agreed to in advance, and going on without the box says so.

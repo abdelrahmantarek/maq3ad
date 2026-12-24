@@ -130,7 +130,9 @@ function PresentMoveDialog({ open, booking, state, onClose, onDone }: Props) {
                       className={cx(
                         "grid min-h-12 content-center rounded-control border px-3 py-2 text-center text-sm font-bold text-balance press",
                         "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus",
-                        on ? "pick border-accent bg-accent text-accent-ink" : "border-pitch bg-pitch-soft hover:border-pitch-text",
+                        on
+                          ? "action pick border-transparent shadow-pill"
+                          : "border-line bg-surface shadow-pill hover:border-line-strong hover:bg-accent-soft",
                       )}
                     >
                       <input

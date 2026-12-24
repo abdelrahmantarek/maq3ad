@@ -2,6 +2,8 @@
 
 import { CancellationNotice } from "@/components/booking/cancellation-notice";
 import { Button } from "@/components/ui/button";
+import { GoOn } from "@/components/ui/go-on";
+import { Notice } from "@/components/ui/notice";
 import { Price } from "@/components/ui/price";
 import { Segmented } from "@/components/ui/segmented";
 import { zoneName } from "@/i18n/zones";
@@ -24,10 +26,12 @@ export type BookingSummaryProps = {
   onCount: (count: number) => void;
   onBook: () => void;
   busy: boolean;
+  /** Why the last press did not book it, when the same press can still do it. */
+  problem: string | null;
 };
 
 /** What the visitor is about to book, its total and until when it can be cancelled. */
-export function BookingSummary({ pitch, date, slots, longest, now, onCount, onBook, busy }: BookingSummaryProps) {
+export function BookingSummary({ pitch, date, slots, longest, now, onCount, onBook, busy, problem }: BookingSummaryProps) {
   const locale = useLocale();
   const t = useMessages("pitches");
   const zone = pitch.facility.timeZone;
@@ -42,7 +46,7 @@ export function BookingSummary({ pitch, date, slots, longest, now, onCount, onBo
   const lengths = Array.from({ length: pitch.maxSlots }, (_, index) => index + 1);
 
   return (
-    <div className="arrive grid gap-4">
+    <div className="arrive grid gap-3 md:gap-4">
       <div className="grid gap-0.5">
         <p className="font-bold">{formatDay(date, locale, "dateLong")}</p>
         <p>
@@ -72,14 +76,14 @@ export function BookingSummary({ pitch, date, slots, longest, now, onCount, onBo
         {longest < pitch.maxSlots ? <p className="text-xs text-muted">{t.summary.durationUnavailable}</p> : null}
       </div>
 
-      <div className="grid gap-2 border-t border-line-soft pt-3">
+      <div className="grid gap-2 border-t border-dashed border-line pt-3">
         {slots.length > 1 ? (
           <ul aria-label={t.summary.lines} className="grid gap-1 text-sm text-muted">
             {slots.map((slot) => (
               <li key={slot.startsAt} className="flex items-baseline justify-between gap-4">
                 <span>
                   {labels.time(slot.startsAt)}
-                  {slot.peak ? <span className="text-xs text-warn"> {t.schedule.peak}</span> : null}
+                  {slot.peak ? <span className="text-xs font-bold text-warn"> {t.schedule.peak}</span> : null}
                 </span>
                 <Price minor={slot.totalMinor} currency={pitch.currency} locale={locale} />
               </li>
@@ -89,7 +93,7 @@ export function BookingSummary({ pitch, date, slots, longest, now, onCount, onBo
         <p aria-live="polite" className="relative flex flex-wrap items-baseline justify-between gap-x-4">
           <span className="font-bold">{t.summary.total}</span>
           <span aria-hidden="true">
-            <Price rolling minor={total} currency={pitch.currency} locale={locale} className="text-2xl font-bold" />
+            <Price rolling minor={total} currency={pitch.currency} locale={locale} className="text-2xl font-bold text-success" />
           </span>
           {/* What is read out is plain text: rolling digits are a picture to a screen reader. */}
           <span className="sr-only">
@@ -109,9 +113,15 @@ export function BookingSummary({ pitch, date, slots, longest, now, onCount, onBo
         hoursBefore={pitch.policy.cancelUntilHoursBefore}
       />
 
-      {/* Phones have the same button in the bar at the bottom of the screen. */}
+      {/* Phones have the same button in the bar at the bottom of the screen, and this above it. */}
+      {problem ? (
+        <Notice tone="danger" live className="max-md:hidden">
+          {problem}
+        </Notice>
+      ) : null}
       <Button size="lg" block busy={busy} onClick={onBook} className="max-md:hidden">
         {busy ? t.summary.booking : t.summary.book}
+        {busy ? null : <GoOn />}
       </Button>
       <p className="text-xs text-muted">
         {fill(t.summary.holdNote, { minutes: formatNumber(pitch.policy.holdMinutes, locale) })}

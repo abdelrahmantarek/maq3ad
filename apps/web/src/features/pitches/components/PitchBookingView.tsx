@@ -1,17 +1,22 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { BookingStatusPill } from "@/components/booking/booking-status";
 import { HoldTimer } from "@/components/booking/hold-timer";
 import { useJustPaid } from "@/components/booking/just-paid";
+import { ViewablePicture } from "@/components/media/viewable-picture";
+import { Badge } from "@/components/ui/badge";
 import { Button, LinkButton, buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Countdown } from "@/components/ui/countdown";
 import { DateTime } from "@/components/ui/date-time";
-import { CalendarIcon, CopyIcon } from "@/components/ui/icons";
+import { CalendarIcon, CopyIcon, MapPinIcon } from "@/components/ui/icons";
 import { Notice } from "@/components/ui/notice";
+import { sectionTitle } from "@/components/ui/page";
 import { Price } from "@/components/ui/price";
 import { RichText } from "@/components/ui/rich-text";
+import { Ticket, TicketCut } from "@/components/ui/ticket";
 import { toast } from "@/components/ui/toast";
 import { Words } from "@/components/ui/words";
 import { zoneName } from "@/i18n/zones";
@@ -20,16 +25,18 @@ import { cx } from "@/lib/cx";
 import { useLocale, useMessages } from "@/lib/messages";
 import { formatPhone } from "@/lib/phone";
 import { localePath } from "@/lib/routes";
-import { plural } from "@/lib/text";
+import { fill, plural } from "@/lib/text";
 import { pitchesApi, type PitchBooking } from "../api";
 import { checkoutPath, neverConfirmed, pitchPath, unpaidDeadline } from "../domain/booking";
+import { photoOf } from "../domain/photo";
 import { useBooking, type BookingState } from "../hooks/use-booking";
 import { BookingFallback } from "./BookingFallback";
-import { BookingPrice, BookingTime, Fact } from "./BookingFacts";
+import { BookingRows, BookingTime, Row } from "./BookingFacts";
 import { CancelDialog } from "./CancelDialog";
 import { ChangeNoticeCard } from "./ChangeNoticeCard";
 import { MoveDialog } from "./MoveDialog";
 import { PitchArt } from "./PitchArt";
+import { SportIcon } from "./SportIcon";
 
 /** One booking in any state: what it is, what it cost and what can still be done with it. */
 export function PitchBookingView({ bookingId }: { bookingId: string }) {
@@ -65,91 +72,100 @@ function Details({ booking, state, waited }: { booking: PitchBooking; state: Boo
   const changed = () => setChanges((n) => n + 1);
 
   const { status, pitch } = booking;
+  const name = pitch.name[locale];
   const confirmed = status === "confirmed";
   const unpaid = unpaidDeadline(booking) !== null;
   const incomplete = neverConfirmed(booking);
   const over = status === "completed" || status === "noShow" || status === "cancelled" || status === "expired";
 
   return (
-    <div className={cx("grid gap-6", waited && "arrive")}>
-      <Heading booking={booking} state={state} title={title} justPaid={justPaid} changed={changes > 0} />
+    <div className={cx("grid gap-4 md:gap-7", waited && "arrive")}>
+      <Heading booking={booking} state={state} title={title} moment={justPaid && confirmed && changes === 0} />
       {booking.changeNotice ? (
         <ChangeNoticeCard booking={booking} state={state} onDecline={() => setDialog("cancel")} />
       ) : null}
 
-      <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_20rem] md:gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <div className="grid content-start gap-6">
-          <Card padded={false} className="overflow-hidden">
-            <div className="relative overflow-hidden">
-              <PitchArt
-                slug={pitch.slug}
-                sport={pitch.sport}
-                sizes="(min-width: 80rem) 50rem, (min-width: 48rem) 60vw, 94vw"
-                className={cx("aspect-[3/1]", justPaid && "settle-in")}
+      {/* On wide screens what to do next stands beside the booking, from its top. */}
+      <div className="grid content-start gap-4 md:grid-cols-[minmax(0,1fr)_20rem] md:gap-x-8 md:gap-y-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <Ticket className="overflow-clip">
+          <ViewablePicture images={[{ src: photoOf(pitch.slug, pitch.sport).src, alt: name }]} label={fill(t.detail.viewPicture, { name })}>
+            <PitchArt
+              slug={pitch.slug}
+              sport={pitch.sport}
+              sizes="(min-width: 80rem) 50rem, (min-width: 48rem) 60vw, 94vw"
+              className={cx("aspect-[3/1]", justPaid && "settle-in")}
+            />
+          </ViewablePicture>
+          <div className="grid gap-1.5 p-3.5 md:gap-2 md:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Badge icon={<SportIcon sport={pitch.sport} className="size-3.5" />}>{t.booking.kind}</Badge>
+              <BookingStatusPill
+                key={status}
+                status={incomplete ? "expired" : status}
+                className={changes > 0 ? "pick" : justPaid ? "stamp [--d:6]" : undefined}
               />
             </div>
-            <Reference code={booking.code} />
-            <dl className="grid gap-5 p-4 sm:grid-cols-2 sm:p-5">
-              <Fact label={t.booking.when}>
-                <BookingTime booking={booking} />
-              </Fact>
-              <Fact label={t.booking.where}>
-                <span className="block font-bold">{pitch.name[locale]}</span>
-                {pitch.facility.name[locale] === pitch.name[locale] ? null : (
-                  <span className="block text-sm text-muted">{pitch.facility.name[locale]}</span>
-                )}
-                <span className="block text-sm text-muted">{pitch.facility.address[locale]}</span>
-              </Fact>
-              <Fact label={t.booking.duration}>{plural(locale, booking.slots, t.hours)}</Fact>
-              {booking.players ? (
-                <Fact label={t.booking.players}>{plural(locale, booking.players, t.playersCount)}</Fact>
-              ) : null}
-              {booking.contact ? (
-                <Fact label={t.booking.contact}>
-                  {booking.contact.name}
-                  <bdi dir="ltr" className="block text-sm text-muted rtl:text-right">
-                    {formatPhone(booking.contact.phone)}
-                  </bdi>
-                </Fact>
-              ) : null}
-              {booking.note ? (
-                <Fact label={t.booking.note}>
-                  <span className="whitespace-pre-line">{booking.note}</span>
-                </Fact>
-              ) : null}
-            </dl>
-          </Card>
-        </div>
+            <h2 className="text-xl md:text-2xl">
+              <Link href={localePath(locale, pitchPath(pitch.slug))} className="hover:underline hover:underline-offset-4">
+                {name}
+              </Link>
+            </h2>
+            <p>
+              <BookingTime booking={booking} />
+            </p>
+            <p className="flex items-center gap-1 text-sm text-muted">
+              <MapPinIcon className="size-4" />
+              {pitch.facility.address[locale]}
+            </p>
+          </div>
+          <TicketCut />
+          <Reference code={booking.code} />
+        </Ticket>
 
-        <div className="grid content-start gap-6">
-          {confirmed ? <StartsIn booking={booking} /> : null}
-          {incomplete ? null : (
-            <Card className="grid gap-4">
-              <BookingPrice booking={booking} title={t.checkout.summary} />
-            </Card>
-          )}
-          <div className="grid gap-2.5">
-            {confirmed ? <CalendarLink booking={booking} /> : null}
+        <div className="grid content-start gap-4 md:col-start-2 md:row-span-3 md:row-start-1 md:gap-6">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))] gap-2.5">
             {over ? (
-              <LinkButton block href={localePath(locale, pitchPath(pitch.slug))}>
+              <LinkButton block className="col-span-full" href={localePath(locale, pitchPath(pitch.slug))}>
                 {t.booking.bookAgain}
               </LinkButton>
             ) : null}
-            <LinkButton block variant="secondary" href={localePath(locale, "/bookings")}>
-              {t.booking.allBookings}
+            <LinkButton block variant={confirmed ? "primary" : "secondary"} href={localePath(locale, "/bookings")}>
+              {t.booking.inBookings}
             </LinkButton>
-            {over ? null : (
-              <LinkButton block variant="ghost" href={localePath(locale, pitchPath(pitch.slug))}>
-                {t.booking.viewPitch}
-              </LinkButton>
-            )}
+            <LinkButton block variant="secondary" href={localePath(locale, "/calendar")}>
+              {t.booking.inCalendar}
+            </LinkButton>
           </div>
+          {confirmed ? <StartsIn booking={booking} /> : null}
         </div>
-      </div>
 
-      {confirmed || unpaid ? (
-        <Manage booking={booking} onCancel={() => setDialog("cancel")} onMove={() => setDialog("move")} />
-      ) : null}
+        <Card className="grid gap-1">
+          <h2 className="text-lg">{t.checkout.summary}</h2>
+          <BookingRows booking={booking} priced={!incomplete}>
+            <Row label={t.booking.duration}>{plural(locale, booking.slots, t.hours)}</Row>
+            {booking.players ? (
+              <Row label={t.booking.players}>{plural(locale, booking.players, t.playersCount)}</Row>
+            ) : null}
+            {booking.contact ? (
+              <Row label={t.booking.contact}>
+                {booking.contact.name}
+                <bdi dir="ltr" className="block text-xs font-normal text-muted">
+                  {formatPhone(booking.contact.phone)}
+                </bdi>
+              </Row>
+            ) : null}
+            {booking.note ? (
+              <Row label={t.booking.note}>
+                <span className="font-normal whitespace-pre-line">{booking.note}</span>
+              </Row>
+            ) : null}
+          </BookingRows>
+        </Card>
+
+        {confirmed || unpaid ? (
+          <Manage booking={booking} onCancel={() => setDialog("cancel")} onMove={() => setDialog("move")} />
+        ) : null}
+      </div>
 
       <CancelDialog
         open={dialog === "cancel" && booking.canCancel}
@@ -175,15 +191,13 @@ function Heading({
   booking,
   state,
   title: heading,
-  justPaid,
-  changed,
+  moment,
 }: {
   booking: PitchBooking;
   state: BookingState;
   title: RefObject<HTMLHeadingElement | null>;
-  justPaid: boolean;
-  /** The visitor changed the booking on this page: its state settles into the new one. */
-  changed: boolean;
+  /** It was booked a second ago: the page opens as good news. */
+  moment: boolean;
 }) {
   const locale = useLocale();
   const t = useMessages("pitches").booking;
@@ -218,27 +232,23 @@ function Heading({
     incomplete && status === "cancelled" ? { title: t.incompleteTitle, text: t.incompleteText } : words[status];
 
   return (
-    <header className="grid gap-4">
-      <div className="grid justify-items-start gap-2">
-        <BookingStatusPill
-          key={status}
-          status={incomplete ? "expired" : status}
-          className={justPaid && !changed ? "stamp [--d:6]" : changed ? "pick" : undefined}
-        />
+    <header className="grid gap-3 md:gap-4">
+      <div className={cx("grid gap-1", moment ? "justify-items-center text-center" : "justify-items-start")}>
+        {moment ? <SuccessMark /> : null}
         <h1
           ref={heading}
           tabIndex={-1}
           className="text-3xl outline-none"
-          data-load={justPaid ? "words" : undefined}
-          style={justPaid ? turn(1) : undefined}
+          data-load={moment ? "words" : undefined}
+          style={moment ? turn(3) : undefined}
         >
-          {justPaid ? <Words text={title} /> : title}
+          {moment ? <Words text={t.doneTitle} /> : title}
         </h1>
         {text ? (
           <p
             className="max-w-prose text-muted"
-            data-load={justPaid ? "up" : undefined}
-            style={justPaid ? turn(4) : undefined}
+            data-load={moment ? "up" : undefined}
+            style={moment ? turn(5) : undefined}
           >
             {text}
           </p>
@@ -256,7 +266,29 @@ function Heading({
   );
 }
 
-/** The reference sits right next to the word "demo", so no screenshot can separate them. */
+/** A check that draws itself in its circle. The title says it in words. */
+function SuccessMark() {
+  return (
+    <span
+      aria-hidden="true"
+      data-load="pop"
+      className="mb-1.5 grid size-14 place-items-center rounded-full bg-accent-soft text-green md:mb-3 md:size-20"
+    >
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className="size-7 md:size-10"
+      >
+        <path pathLength={1} d="M5 12.5 9.75 17 19 7.5" className="draw [--d:3]" />
+      </svg>
+    </span>
+  );
+}
+
 function Reference({ code }: { code: string }) {
   const t = useMessages("pitches").booking;
 
@@ -270,29 +302,34 @@ function Reference({ code }: { code: string }) {
   }
 
   return (
-    <div className="grid gap-2 border-y border-line-soft bg-surface-2 px-4 py-3.5 sm:px-5">
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <p className="grid">
-          <span className="text-sm text-muted">{t.reference}</span>
-          <bdi dir="ltr" className="text-xl font-bold tracking-wide tabular-nums select-all rtl:text-right">
-            {code}
-          </bdi>
-        </p>
-        <Button variant="secondary" size="sm" icon={<CopyIcon className="size-4" />} onClick={copy}>
-          {t.copy}
-        </Button>
-      </div>
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-3.5 py-2.5 md:px-5 md:py-4">
+      <p className="grid">
+        <span className="text-xs text-muted">{t.reference}</span>
+        <bdi
+          dir="ltr"
+          className="text-xl font-bold tracking-widest text-green tabular-nums select-all md:text-2xl rtl:text-right"
+        >
+          {code}
+        </bdi>
+      </p>
+      <Button variant="secondary" size="sm" icon={<CopyIcon className="size-4" />} onClick={copy}>
+        {t.copy}
+      </Button>
     </div>
   );
 }
 
+/** How long until it starts, and the way into the visitor's own calendar. */
 function StartsIn({ booking }: { booking: PitchBooking }) {
   const t = useMessages("pitches").booking;
   const now = useNow();
   const started = now !== null && now >= Date.parse(booking.startsAt);
   return (
-    <Card className="grid gap-3">
-      <h2 className="text-lg">{started ? t.startedAlready : t.startsIn}</h2>
+    <Card className="grid gap-2.5 md:gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+        <h2 className="text-lg">{started ? t.startedAlready : t.startsIn}</h2>
+        <CalendarLink booking={booking} />
+      </div>
       {started ? null : <Countdown variant="board" to={booking.startsAt} />}
     </Card>
   );
@@ -314,8 +351,8 @@ function CalendarLink({ booking }: { booking: PitchBooking }) {
   }, [booking, locale]);
 
   return (
-    <a href={href} download={`${booking.code}.ics`} className={buttonClass("primary", "md", "w-full")}>
-      <CalendarIcon />
+    <a href={href} download={`${booking.code}.ics`} className={buttonClass("secondary", "sm")}>
+      <CalendarIcon className="size-4" />
       {t.addToCalendar}
     </a>
   );
@@ -341,8 +378,8 @@ function Manage({ booking, onCancel, onMove }: { booking: PitchBooking; onCancel
   const inWindow = booking.cancellableAfterPayment;
 
   return (
-    <section className="grid gap-4 border-t border-line-soft pt-6">
-      <h2 className="text-xl">{t.booking.manage}</h2>
+    <section className="grid gap-2.5 pt-2 md:gap-4">
+      <h2 className={sectionTitle}>{t.booking.manage}</h2>
       {status !== "confirmed" ? null : inWindow ? (
         <p className="max-w-prose text-sm text-muted">
           <RichText text={t.booking.cancelUntil} values={deadline} />
