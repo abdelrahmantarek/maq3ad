@@ -4,12 +4,17 @@ import { HOUR } from '../../../lib/time'
 import { checkVersion, fail, found, mockCall, once, pageOf, staffStep, writeAudit, type MockDb } from '../../../mock/db'
 import { reference } from '../../../mock/hash'
 import { attendanceUntil, clashes, dateOf, isBlocked, settle, toBooking, toEvent } from '../../../mock/pitchDesk'
-import { isPeak, phoneMatches, priceOf, startProblem } from '../../../mock/rules'
+import { contactProblems, isPeak, phoneMatches, priceOf, spanNote, startProblem } from '../../../mock/rules'
 import { payment, pricingOf } from '../../../mock/seed'
 import type { StoredBooking, StoredPitch, StoredStaff } from '../../../mock/state'
 import type { BookingsApi, PitchBookingStatus } from './types'
 
 const subject = (b: StoredBooking) => ({ kind: 'pitchBooking', id: b.id, code: b.code })
+
+function spanOf(db: MockDb, b: StoredBooking): string {
+  const pitch = found(db.pitches.get(b.pitchId))
+  return spanNote(pitch.slug, b.start, b.end, pitch.facility.timeZone)
+}
 
 function open(db: MockDb, id: string): StoredBooking {
   settle(db)
@@ -74,10 +79,7 @@ export const mock: BookingsApi = {
       once(db, requestId, input, () => {
         settle(db)
         const pitch = found(db.pitches.get(input.pitchId))
-        const errors = [
-          ...(input.customer.name.trim() ? [] : [{ field: 'customer.name', code: 'required', message: '' }]),
-          ...(/^\+[1-9]\d{7,14}$/.test(input.customer.phone) ? [] : [{ field: 'customer.phone', code: 'invalid_phone', message: '' }]),
-        ]
+        const errors = contactProblems(input.customer, 'customer.')
         if (errors.length > 0 || !input.informedOfPolicies) fail(400, 'validation_failed', undefined, errors)
         const start = Date.parse(input.startsAt)
         checkTime(db, pitch, start, input.slots)
@@ -109,7 +111,7 @@ export const mock: BookingsApi = {
           history: [staffStep<PitchBookingStatus | null>(actor, null, 'confirmed') as StoredBooking['history'][number]],
           version: 1,
         })
-        writeAudit(db, actor, 'pitchBooking.create', subject(booking))
+        writeAudit(db, actor, 'pitchBooking.create', subject(booking), spanOf(db, booking))
         return toBooking(db, booking)
       }),
     ),
@@ -132,7 +134,7 @@ export const mock: BookingsApi = {
           version: booking.version + 1,
           history: [...booking.history, staffStep(actor, booking.status, booking.status, input.reason)],
         })
-        writeAudit(db, actor, 'pitchBooking.move', subject(updated), input.reason)
+        writeAudit(db, actor, 'pitchBooking.move', subject(updated), `${spanOf(db, booking)} -> ${spanOf(db, updated)}`)
         return toBooking(db, updated)
       }),
     ),
@@ -155,7 +157,7 @@ export const mock: BookingsApi = {
           version: booking.version + 1,
           history: [...booking.history, staffStep<PitchBookingStatus>(actor, booking.status, 'cancelled', input.reason)],
         })
-        writeAudit(db, actor, 'pitchBooking.cancel', subject(updated), input.reason)
+        writeAudit(db, actor, 'pitchBooking.cancel', subject(updated), paid ? `refunded ${updated.refundedMinor}` : 'nothing to refund')
         return toBooking(db, updated)
       }),
     ),
@@ -176,5 +178,30 @@ export const mock: BookingsApi = {
       if (!phone) fail(404, 'not_found')
       writeAudit(db, actor, 'pitchBooking.revealPhone', subject(booking))
       return { phone }
+    }),
+
+  correctContact: (id, { version, ...contact }) =>
+    transition(id, version, 'pitchBooking.correctContact', (b) => {
+      const errors = contactProblems(contact)
+      if (errors.length > 0) fail(400, 'validation_failed', undefined, errors)
+      if (!b.person) return fail(409, 'contact_erased')
+      return { person: { ...b.person, name: contact.name.trim(), phone: contact.phone } }
+    }),
+
+  eraseContact: (id, reason) =>
+    mockCall('admin', (db, actor) => {
+      const booking = open(db, id)
+      if (reason.trim().length < 3) fail(400, 'validation_failed')
+      if (booking.person?.id) fail(409, 'booking_has_account')
+      if (!booking.person) return toBooking(db, booking)
+      const updated = db.bookings.put({
+        ...booking,
+        person: null,
+        note: null,
+        history: booking.history.map((h) => ({ ...h, reason: null })),
+        version: booking.version + 1,
+      })
+      writeAudit(db, actor, 'pitchBooking.eraseContact', subject(updated), reason.trim())
+      return toBooking(db, updated)
     }),
 }

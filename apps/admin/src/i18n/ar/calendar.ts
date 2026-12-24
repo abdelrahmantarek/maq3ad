@@ -74,6 +74,7 @@ export const calendar = {
     closed: 'لا يمكن النقل إلى هنا: خارج ساعات العمل.',
     past: 'لا يمكن النقل إلى وقت مضى.',
     inactive: 'لا يمكن النقل إلى ملعب موقوف.',
+    sport: 'لا يمكن النقل إلى ملعب رياضة أخرى.',
   },
   month: {
     bookings: { zero: 'لا حجوزات', one: 'حجز واحد', two: 'حجزان', few: '{n} حجوزات', many: '{n} حجزًا', other: '{n} حجز' } as PluralForms,

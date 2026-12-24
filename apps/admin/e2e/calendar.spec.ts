@@ -13,7 +13,8 @@ const slot = (panel: Panel, pitchId: string, at: number, date = TODAY) => column
 
 /** A paid booking later today, and free hours in the same pitch and in another one. */
 async function scene(panel: Panel, slots = 1) {
-  const { bookings } = await panel.read()
+  const { bookings, pitches } = await panel.read()
+  const sportOf = (id: string) => pitches.find((p) => p.id === id)!.sport
   const from = Date.parse(NOW) + HOUR
   const until = toInstant(TODAY, 22 * 60, zone)
   const today = bookings.filter((b) => b.status === 'confirmed' && b.start >= from && b.end <= until && b.slots === slots)
@@ -26,9 +27,10 @@ async function scene(panel: Panel, slots = 1) {
       .map((s) => toInstant(TODAY, Number(s.time.slice(0, 2)) * 60, zone))
       .filter((at) => at >= from && at < until)
   for (const booking of today) {
-    const other = free.map((s) => s.pitchId).find((id) => id !== booking.pitchId && starts(id).length > 1)
+    const other = free.map((s) => s.pitchId).find((id) => id !== booking.pitchId && sportOf(id) === sportOf(booking.pitchId) && starts(id).length > 1)
     if (starts(booking.pitchId).length > 0 && other) {
-      return { booking, near: starts(booking.pitchId)[0], other: { pitchId: other, starts: starts(other) }, all: today }
+      const foreign = free.map((s) => s.pitchId).find((id) => sportOf(id) !== sportOf(booking.pitchId) && starts(id).length > 0)!
+      return { booking, near: starts(booking.pitchId)[0], other: { pitchId: other, starts: starts(other) }, foreign: { pitchId: foreign, starts: starts(foreign) } }
     }
   }
   throw new Error('The seed has no booking to move')
@@ -95,8 +97,8 @@ test('staff book for a customer and the server sets the price', async ({ page, p
   await expect(dialog.getByText(t.form.required)).toBeVisible()
   await expect(dialog.getByText(t.form.invalidPhone)).toBeVisible()
   await expect(dialog.getByText(t.bookings.create.informedRequired)).toBeVisible()
-  await dialog.getByLabel(t.bookings.create.name, { exact: true }).fill('Test Player')
-  await dialog.getByLabel(t.bookings.create.phone, { exact: true }).fill('٠١٠٠٠٠٠٧٧٨٨')
+  await dialog.getByLabel(t.contact.name, { exact: true }).fill('Test Player')
+  await dialog.getByLabel(t.contact.phone, { exact: true }).fill('٠١٠٠٠٠٠٧٧٨٨')
   await dialog.getByLabel(t.bookings.create.paid, { exact: true }).check()
   await dialog.getByLabel(t.bookings.create.informed, { exact: true }).check()
   await panel.button(t.bookings.create.submit, dialog).click()
@@ -120,13 +122,13 @@ test('an hour taken meanwhile is refused with its reason and nothing is booked t
   await slot(panel, other.pitchId, other.starts[0]).click()
   await page.getByRole('menuitem', { name: t.calendar.slotMenu.book }).click()
   const dialog = panel.dialog(t.bookings.create.title)
-  await dialog.getByLabel(t.bookings.create.name, { exact: true }).fill('Test Player')
-  await dialog.getByLabel(t.bookings.create.phone, { exact: true }).fill('01000007788')
+  await dialog.getByLabel(t.contact.name, { exact: true }).fill('Test Player')
+  await dialog.getByLabel(t.contact.phone, { exact: true }).fill('01000007788')
   await dialog.getByLabel(t.bookings.create.informed, { exact: true }).check()
   await page.evaluate(([id, at]) => window.__mqMock!.bookFromSite(id as string, at as number), [other.pitchId, other.starts[0]])
   await panel.button(t.bookings.create.submit, dialog).click()
   await expect(dialog.getByText(t.errors.slot_unavailable)).toBeVisible()
-  await expect(dialog.getByLabel(t.bookings.create.name, { exact: true })).toHaveValue('Test Player')
+  await expect(dialog.getByLabel(t.contact.name, { exact: true })).toHaveValue('Test Player')
   // The answer is lost on the way back; pressing again must find the first booking, not make a second.
   await dialog.getByLabel(t.bookings.create.start, { exact: true }).selectOption({ label: panel.time(other.starts[1]) })
   const before = (await panel.read()).bookings.length
@@ -172,12 +174,20 @@ test('a move the server refuses puts the booking back', async ({ page, panel, t 
 })
 
 test('a taken hour shows it cannot take the booking, and Escape drops it', async ({ page, panel, t }) => {
-  const { booking, all, other } = await scene(panel)
-  const taken = all.find((b) => b.id !== booking.id)!
+  const { booking, near, other, foreign } = await scene(panel)
+  // Somebody takes a free hour of the same pitch on the site; the board shows it with its next reading.
+  const code = await page.evaluate(([id, start]) => window.__mqMock!.bookFromSite(id as string, start as number), [booking.pitchId, near])
+  const taken = (await panel.read()).bookings.find((b) => b.code === code)!
+  await expect(card(panel, taken.id)).toBeVisible({ timeout: 20_000 })
   await dragTo(panel, booking, card(panel, taken.id), false)
   await expect(page.locator('[data-ghost]')).toHaveAttribute('data-ghost', 'unavailable')
   await page.mouse.up()
   await panel.toast(t.calendar.drag.unavailable)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await dragTo(panel, booking, slot(panel, foreign.pitchId, foreign.starts[0]), false)
+  await expect(page.locator('[data-ghost]')).toHaveAttribute('data-ghost', 'sport')
+  await page.mouse.up()
+  await panel.toast(t.calendar.drag.sport)
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await dragTo(panel, booking, slot(panel, other.pitchId, other.starts[0]), false)
   await page.keyboard.press('Escape')

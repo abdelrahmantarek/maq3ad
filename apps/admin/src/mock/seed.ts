@@ -3,7 +3,7 @@ import type { PaymentInfo, Pricing } from '../lib/contract'
 import { addDays, DEFAULT_ZONE, HOUR, localDate, localMinutes, MINUTE, toInstant, weekdayOf } from '../lib/time'
 import { competitions, pitchSeeds, samplePeople, seatCategories, teams } from './catalogue'
 import { chance, hashOf, pick, reference, uuid } from './hash'
-import { isPeak, priceOf, SLOT_MINUTES, spanOf } from './rules'
+import { isPeak, priceOf, SLOT_MINUTES, spanNote, spanOf } from './rules'
 import type {
   Person,
   StoredAudit,
@@ -388,6 +388,15 @@ function staff(now: number, secrets: string[]): StoredStaff[] {
   ]
 }
 
+/** What the server notes about a booking, for the actions it has a note for. */
+function noteOf(action: string, b: StoredBooking): string | null {
+  const pitch = pitchSeeds.find((p) => p.id === b.pitchId)
+  const span = (from: number) => spanNote(pitch?.slug ?? '', from, from + b.end - b.start, DEFAULT_ZONE)
+  if (action === 'pitchBooking.create') return span(b.start)
+  if (action === 'pitchBooking.move') return `${span(b.start - HOUR)} -> ${span(b.start)}`
+  return action === 'pitchBooking.markPaid' ? String(b.pricing.totalMinor) : null
+}
+
 function audit(now: number, team: StoredStaff[], list: StoredBooking[], buyers: StoredOrder[], people: StoredCustomer[]): StoredAudit[] {
   const recent = list.filter((b) => b.source === 'panel' && b.createdAt > now - 10 * 24 * HOUR).slice(0, 70)
   const entries: StoredAudit[] = recent.map((b, i) => {
@@ -399,7 +408,7 @@ function audit(now: number, team: StoredStaff[], list: StoredBooking[], buyers: 
       actor: { id: actor.id, name: actor.name, role: actor.role },
       action,
       subject: { kind: 'pitchBooking', id: b.id, code: b.code },
-      summary: null,
+      summary: noteOf(action, b),
     }
   })
   const admin = { id: team[0].id, name: team[0].name, role: team[0].role }

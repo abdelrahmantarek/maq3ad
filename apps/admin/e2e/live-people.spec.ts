@@ -33,8 +33,8 @@ test("a customer's request for their data and for its erasure is carried out", a
   await panel.button(t.customers.erase.action).click()
   const dialog = panel.dialog(t.customers.erase.title)
   await panel.button(t.customers.erase.reasons[0], dialog).click()
-  await dialog.getByLabel(panel.fill(t.customers.erase.confirmLabel, { word: t.customers.erase.word }), { exact: true }).fill(t.customers.erase.word)
-  await panel.button(t.customers.erase.submit, dialog).click()
+  await dialog.getByLabel(panel.fill(t.erase.confirmLabel, { word: t.erase.word }), { exact: true }).fill(t.erase.word)
+  await panel.button(t.erase.submit, dialog).click()
   await panel.toast(t.customers.erase.done)
   await expect(page).toHaveURL(/\/customers$/)
   // The booking stays as a number without a person, and its hour is free again.

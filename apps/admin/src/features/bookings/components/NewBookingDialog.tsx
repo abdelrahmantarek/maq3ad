@@ -1,15 +1,15 @@
 import { useState } from 'react'
+import { ContactFields } from '../../../components/ContactFields'
 import { Button } from '../../../components/ui/Button'
 import { Dialog } from '../../../components/ui/Dialog'
-import { Checkbox, SelectField, TextArea, TextField } from '../../../components/ui/Field'
+import { Checkbox, SelectField, TextArea } from '../../../components/ui/Field'
 import { ActionError, Note } from '../../../components/ui/States'
 import { toast } from '../../../components/ui/toast'
-import { isApiError } from '../../../lib/api'
-import { normalizePhone } from '../../../lib/format'
+import { useContact } from '../../../components/useContact'
+import type { Contact } from '../../../lib/contract'
 import { useText } from '../../../lib/prefs'
 import { DEFAULT_ZONE, isoSeconds } from '../../../lib/time'
 import { useAction } from '../../../lib/useAction'
-import { useSession } from '../../auth/session'
 import { isPeak } from '../../pitches/hours'
 import { usePitches } from '../../pitches/usePitches'
 import { bookingsApi, type PanelBooking } from '../api'
@@ -29,12 +29,10 @@ export function NewBookingDialog({
   onRejected?: () => void
 }) {
   const { t, fill, money, count } = useText()
-  const { demo } = useSession()
   const pitches = usePitches()
   const [time, setTime] = useState(initial)
   const [slots, setSlots] = useState(1)
-  const [name, setName] = useState(demo ? t.bookings.create.demoName : '')
-  const [phone, setPhone] = useState(demo ? '01000001234' : '')
+  const contact = useContact()
   const [paid, setPaid] = useState(false)
   const [note, setNote] = useState('')
   const [informed, setInformed] = useState(false)
@@ -50,14 +48,13 @@ export function NewBookingDialog({
   )
   const length = lengths.includes(slots) ? slots : 1
   const peak = pitch && time.at !== null ? isPeak(time.at, pitch.peakRules, zone) : null
-  const e164 = normalizePhone(phone)
 
-  const create = useAction((at: number, requestId) =>
+  const create = useAction(({ at, customer }: { at: number; customer: Contact }, requestId) =>
     bookingsApi.create({
       pitchId,
       startsAt: isoSeconds(at),
       slots: length,
-      customer: { name: name.trim(), phone: e164 ?? '' },
+      customer,
       paid,
       note: note.trim() || undefined,
       informedOfPolicies: true,
@@ -67,8 +64,8 @@ export function NewBookingDialog({
 
   async function submit() {
     setChecked(true)
-    if (!pitchId || time.at === null || !name.trim() || !e164 || !informed) return
-    const result = await create.start(time.at)
+    if (!pitchId || time.at === null || !contact.value || !informed) return
+    const result = await create.start({ at: time.at, customer: contact.value })
     if (!result) {
       free.reload()
       onRejected?.()
@@ -77,9 +74,6 @@ export function NewBookingDialog({
     toast(fill(t.bookings.create.done, { code: result.code, total: money(result.totalMinor) }))
     onDone(result)
   }
-
-  const refused = isApiError(create.error) ? create.error.fieldErrors : []
-  const fieldError = (field: string) => refused.some((e) => e.field === field)
 
   return (
     <Dialog
@@ -96,7 +90,7 @@ export function NewBookingDialog({
       }
     >
       <div className="grid gap-4">
-        {demo && (
+        {contact.demo && (
           <Note tone="warn" icon="warning">
             {t.bookings.create.demoNote}
           </Note>
@@ -135,29 +129,7 @@ export function NewBookingDialog({
             </option>
           ))}
         </SelectField>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <TextField
-            label={t.bookings.create.name}
-            autoComplete="off"
-            maxLength={80}
-            disabled={demo}
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            error={(checked && !name.trim()) || fieldError('customer.name') ? t.form.required : null}
-          />
-          <TextField
-            label={t.bookings.create.phone}
-            type="tel"
-            dir="ltr"
-            inputClassName="text-start"
-            autoComplete="off"
-            maxLength={24}
-            disabled={demo}
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            error={(checked && !e164) || fieldError('customer.phone') ? t.form.invalidPhone : null}
-          />
-        </div>
+        <ContactFields contact={contact} checked={checked} error={create.error} path="customer." />
         <TextArea
           label={t.bookings.create.note}
           optional

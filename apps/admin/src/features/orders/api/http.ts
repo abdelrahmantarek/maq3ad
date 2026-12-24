@@ -6,4 +6,5 @@ export const http: OrdersApi = {
   get: (id, signal) => api(`/ticket-orders/${id}`, { signal }),
   cancel: (id, input) => api(`/ticket-orders/${id}/cancel`, { method: 'POST', body: input }),
   revealPhone: (id) => api(`/ticket-orders/${id}/reveal-phone`, { method: 'POST' }),
+  correctContact: (id, change) => api(`/ticket-orders/${id}/contact`, { method: 'PATCH', body: change }),
 }

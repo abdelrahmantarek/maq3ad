@@ -1,4 +1,4 @@
-import type { HistoryEntry, Localized, Paged, PanelCustomerRef, PaymentInfo, Pricing } from '../../../lib/contract'
+import type { Contact, HistoryEntry, Localized, Paged, PanelCustomerRef, PaymentInfo, Pricing } from '../../../lib/contract'
 
 export type OrderStatus = 'pendingPayment' | 'confirmed' | 'cancelled' | 'expired'
 
@@ -50,4 +50,5 @@ export interface OrdersApi {
   get(id: string, signal?: AbortSignal): Promise<PanelTicketOrderDetail>
   cancel(id: string, input: { reason: string; version: number; requestId: string }): Promise<PanelTicketOrderDetail>
   revealPhone(id: string): Promise<{ phone: string }>
+  correctContact(id: string, change: Contact & { version: number }): Promise<PanelTicketOrderDetail>
 }

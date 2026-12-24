@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { ConfirmDialog } from '../../../components/ConfirmDialog'
-import { CustomerLink } from '../../../components/CustomerLink'
+import { CorrectContact } from '../../../components/CorrectContact'
 import { Countdown } from '../../../components/Countdown'
+import { CustomerLink } from '../../../components/CustomerLink'
+import { EraseDialog } from '../../../components/EraseDialog'
 import { History } from '../../../components/History'
 import { RevealPhone } from '../../../components/RevealPhone'
 import { Button } from '../../../components/ui/Button'
@@ -16,6 +18,7 @@ import { localDate } from '../../../lib/time'
 import { useAction } from '../../../lib/useAction'
 import { useWide } from '../../../lib/useMedia'
 import { useQuery } from '../../../lib/useQuery'
+import { useSession } from '../../auth/session'
 import { isLive } from '../../calendar/model'
 import { bookingsApi, type PanelBooking } from '../api'
 import { bookedBy } from '../look'
@@ -33,7 +36,7 @@ function nextTurn(b: PanelBooking, now: number): number | null {
   return ahead.length > 0 ? Math.min(...ahead) : null
 }
 
-type Ask = 'move' | 'cancel' | 'paid' | 'noShow' | null
+type Ask = 'move' | 'cancel' | 'paid' | 'noShow' | 'correct' | 'erase' | null
 
 /** Everything about one booking and everything staff can do with it. */
 export function BookingPanel({
@@ -51,6 +54,7 @@ export function BookingPanel({
   onChanged: () => void
 }) {
   const { t, of, fill, join, money, instant, range, number } = useText()
+  const { user } = useSession()
   const wide = useWide()
   const now = useNow(15_000)
   const [ask, setAsk] = useState<Ask>(null)
@@ -181,7 +185,8 @@ export function BookingPanel({
               <Fact term={t.bookings.panel.pitch}>{of(booking.pitch.name)}</Fact>
               {booking.customer && (
                 <Fact term={t.customer.phone}>
-                  <RevealPhone masked={booking.customer.phoneMasked} reveal={() => bookingsApi.revealPhone(id)} />
+                  {/* A number shown before a correction must not stay on screen after it. */}
+                  <RevealPhone key={booking.version} masked={booking.customer.phoneMasked} reveal={() => bookingsApi.revealPhone(id)} />
                 </Fact>
               )}
               {booking.players !== null && <Fact term={t.bookings.panel.players}>{number(booking.players)}</Fact>}
@@ -209,6 +214,18 @@ export function BookingPanel({
               <CustomerLink id={booking.customer?.id} />
             </div>
 
+            {booking.customer && (
+              <div className="flex flex-wrap gap-2">
+                <Button onClick={() => setAsk('correct')}>{t.contact.correct}</Button>
+                {/* With an account, the whole customer is erased from their file instead. */}
+                {user.role === 'admin' && booking.customer.id === null && (
+                  <Button variant="dangerQuiet" onClick={() => setAsk('erase')}>
+                    {t.bookings.eraseContact.action}
+                  </Button>
+                )}
+              </div>
+            )}
+
             <History
               entries={booking.history}
               zone={booking.timeZone}
@@ -232,6 +249,27 @@ export function BookingPanel({
       )}
       {booking && ask === 'cancel' && (
         <CancelDialog booking={booking} onClose={() => setAsk(null)} onDone={changed} onFailed={refused} />
+      )}
+      {booking && ask === 'correct' && (
+        <CorrectContact
+          customer={booking.customer}
+          code={booking.code}
+          reveal={() => bookingsApi.revealPhone(id)}
+          save={(contact) => bookingsApi.correctContact(id, { ...contact, version: booking.version })}
+          onClose={() => setAsk(null)}
+          onDone={changed}
+          onFailed={refused}
+        />
+      )}
+      {booking && ask === 'erase' && (
+        <EraseDialog
+          texts={t.bookings.eraseContact}
+          name={bookedBy(booking, t)}
+          erase={(reason) => bookingsApi.eraseContact(id, reason)}
+          onClose={() => setAsk(null)}
+          onDone={changed}
+          onFailed={refused}
+        />
       )}
       {booking && ask === 'paid' && (
         <ConfirmDialog

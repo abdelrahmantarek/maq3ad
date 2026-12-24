@@ -59,6 +59,8 @@ export type NewBooking = {
 export type MoveBooking = { pitchId?: string; startsAt: string; reason: string; version: number; requestId: string }
 export type CancelBooking = { reason: string; version: number; requestId: string }
 
+export type ContactChange = Contact & { version: number }
+
 export interface BookingsApi {
   search(input: BookingSearch, signal?: AbortSignal): Promise<Paged<PanelBookingEvent>>
   get(id: string, signal?: AbortSignal): Promise<PanelBooking>
@@ -69,4 +71,7 @@ export interface BookingsApi {
   complete(id: string, version: number): Promise<PanelBooking>
   noShow(id: string, version: number): Promise<PanelBooking>
   revealPhone(id: string): Promise<{ phone: string }>
+  correctContact(id: string, change: ContactChange): Promise<PanelBooking>
+  /** Only for a booking without an account; otherwise the customer is erased instead. */
+  eraseContact(id: string, reason: string): Promise<PanelBooking>
 }

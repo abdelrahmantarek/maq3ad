@@ -20,6 +20,30 @@ const paths: Record<string, (id: string) => string> = {
   customer: (id) => `/customers/${id}`,
 }
 
+/** The only entries whose text somebody typed. */
+const REASONS = ['customer.erase', 'pitchBooking.eraseContact']
+
+/** Notes of the server are for whoever looks into an incident; they stay as written, and say so. */
+function Details({ entry }: { entry: AuditEntry }) {
+  const { t } = useText()
+  if (!entry.summary) return null
+  const typed = REASONS.includes(entry.action)
+  return (
+    <span className="block text-sm">
+      <span className="block text-ink-2">{typed ? t.audit.reason : t.audit.technical}</span>
+      {typed ? (
+        <span className="block" dir="auto">
+          {entry.summary}
+        </span>
+      ) : (
+        <code className="inline-block max-w-full font-mono text-[0.8125rem] wrap-anywhere" dir="ltr">
+          {entry.summary}
+        </code>
+      )}
+    </span>
+  )
+}
+
 export default function AuditPage() {
   const { t, fill, instant, join } = useText()
   useTitle(t.audit.title)
@@ -59,8 +83,6 @@ export default function AuditPage() {
       </span>
     )
   }
-  const outcomes = t.gate.results as Record<string, { title: string }>
-  const summary = (e: AuditEntry) => e.summary && (outcomes[e.summary]?.title ?? e.summary)
 
   return (
     <Page title={t.audit.title} intro={t.audit.intro}>
@@ -103,19 +125,15 @@ export default function AuditPage() {
               {
                 key: 'summary',
                 head: t.audit.columns.summary,
-                className: 'max-lg:hidden text-sm text-ink-2',
-                cell: (e) => e.summary && <span dir="auto">{summary(e)}</span>,
+                className: 'max-lg:hidden',
+                cell: (e) => <Details entry={e} />,
               },
             ]}
             phone={(e) => (
               <div className="grid grid-cols-1 gap-1">
                 <p className="font-medium">{actionOf(e)}</p>
                 <p className="text-sm">{subject(e)}</p>
-                {e.summary && (
-                  <p className="text-sm text-ink-2" dir="auto">
-                    {summary(e)}
-                  </p>
-                )}
+                <Details entry={e} />
                 <p className="text-sm text-ink-2">{join(isolate(e.actor.name), instant(e.at, DEFAULT_ZONE, 'dateTime'))}</p>
               </div>
             )}

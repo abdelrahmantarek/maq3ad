@@ -11,4 +11,6 @@ export const http: BookingsApi = {
   complete: (id, version) => api(`/pitch-bookings/${id}/complete`, { method: 'POST', body: { version } }),
   noShow: (id, version) => api(`/pitch-bookings/${id}/no-show`, { method: 'POST', body: { version } }),
   revealPhone: (id) => api(`/pitch-bookings/${id}/reveal-phone`, { method: 'POST' }),
+  correctContact: (id, change) => api(`/pitch-bookings/${id}/contact`, { method: 'PATCH', body: change }),
+  eraseContact: (id, reason) => api(`/pitch-bookings/${id}/erase-contact`, { method: 'POST', body: { confirm: 'ERASE', reason } }),
 }

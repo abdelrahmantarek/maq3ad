@@ -8,7 +8,9 @@ export const audit = {
   anyAction: 'كل الإجراءات',
   from: 'من تاريخ',
   to: 'إلى تاريخ',
-  columns: { at: 'الوقت', actor: 'الموظف', action: 'الإجراء', subject: 'العنصر', summary: 'ملاحظة' },
+  columns: { at: 'الوقت', actor: 'الموظف', action: 'الإجراء', subject: 'العنصر', summary: 'التفاصيل' },
+  reason: 'السبب',
+  technical: 'تفاصيل تقنية من الخادم',
   actions: {
     'pitchBooking.create': 'أنشأ حجزًا يدويًا',
     'pitchBooking.move': 'نقل حجزًا',

@@ -54,7 +54,7 @@ export const matches: typeof ar = {
     window: 'Sales have to open before they close, and close by the end of the match',
     past: 'Choose a time in the future',
     bothLanguages: 'Write the round in both languages or leave it empty',
-    rescheduleNote: 'Everyone who bought a ticket is told about the new time and can accept it or take a full refund.',
+    rescheduleNote: 'Buyers see the new time only in their bookings on the site, where they can accept it or take a full refund. Nobody gets a message, so tell them yourself.',
     createSubmit: 'Create match',
     created: 'Match created',
     saved: 'Match changes saved',

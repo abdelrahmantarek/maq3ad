@@ -22,6 +22,8 @@ export const errors: typeof ar = {
   order_not_cancellable: 'This order cannot be cancelled as it stands.',
   booking_not_movable: 'Only a confirmed booking that has not started can be moved.',
   attendance_not_open: 'Attendance is recorded once, from the start of the booking until 24 hours after its end.',
+  contact_erased: 'The personal details were erased here and cannot be put back.',
+  booking_has_account: "This booking has an account. Erase the data from the customer's file.",
   already_paid: 'This booking is already paid, or cannot be paid at the venue.',
   match_not_editable: 'This match cannot be changed or cancelled in its current state.',
   stadium_busy: 'The stadium has another match close to this time. Leave at least two hours between them.',

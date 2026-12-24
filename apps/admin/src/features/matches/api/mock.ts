@@ -4,6 +4,7 @@ import { competitions, SEAT_COUNT, seatCategories, stadium, teams } from '../../
 import { checkVersion, fail, found, mockCall, once, pageOf, writeAudit, type MockDb } from '../../../mock/db'
 import { chance } from '../../../mock/hash'
 import { admittedOf, cancelOrder, salesOf, settleOrders, toPanelMatch } from '../../../mock/matchDesk'
+import { amountNote } from '../../../mock/rules'
 import type { StoredMatch } from '../../../mock/state'
 import type { MatchesApi, MatchSales } from './types'
 
@@ -111,7 +112,7 @@ export const mock: MatchesApi = {
         version: match.version + 1,
       })
       const action = kickoff !== match.kickoff ? 'match.reschedule' : changes.salesPaused !== undefined ? (changes.salesPaused ? 'match.pauseSales' : 'match.resumeSales') : 'match.update'
-      writeAudit(db, actor, action, subject(id), changes.reason ?? null)
+      writeAudit(db, actor, action, subject(id), Object.keys(changes).filter((key) => key !== 'version' && key !== 'reason').join('; '))
       return toPanelMatch(db, updated)
     }),
 
@@ -122,13 +123,10 @@ export const mock: MatchesApi = {
         checkVersion(match.version, input.version)
         if (match.cancelled || match.kickoff + 2 * HOUR < Date.now()) fail(409, 'match_not_editable')
         if (!input.reason.trim()) fail(400, 'validation_failed')
-        for (const order of db.orders.all()) {
-          if (order.matchId === id && (order.status === 'confirmed' || order.status === 'pendingPayment')) {
-            cancelOrder(db, order, actor.name, input.reason)
-          }
-        }
+        const open = db.orders.all().filter((o) => o.matchId === id && (o.status === 'confirmed' || o.status === 'pendingPayment'))
+        const refunded = open.reduce((sum, order) => sum + (cancelOrder(db, order, actor.name, input.reason).refundedMinor ?? 0), 0)
         const updated = db.matches.put({ ...match, cancelled: true, version: match.version + 1 })
-        writeAudit(db, actor, 'match.cancel', subject(id), input.reason)
+        writeAudit(db, actor, 'match.cancel', subject(id), `${open.length} orders, ${amountNote(refunded)} refunded`)
         return toPanelMatch(db, updated)
       }),
     ),

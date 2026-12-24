@@ -67,7 +67,8 @@ export function useDrag({
       const target = targetAt(found, minute, timeZone)
       if (current && current.target.column === target.column && current.target.start === target.start) return
       const home = target.column === column && target.at === Date.parse(booking.startsAt)
-      current = { booking, target, problem: home ? null : dropProblem(found, target.start, booking), moved: !home }
+      const from = now.columns.find((c) => c.resource.pitchId === booking.pitchId)?.resource
+      current = { booking, target, problem: home ? null : dropProblem(found, target.start, booking, from), moved: !home }
       setDrag(current)
     }
 

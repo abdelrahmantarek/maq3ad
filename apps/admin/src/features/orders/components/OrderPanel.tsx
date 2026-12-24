@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { CorrectContact } from '../../../components/CorrectContact'
 import { CustomerLink } from '../../../components/CustomerLink'
 import { History } from '../../../components/History'
 import { ReasonField } from '../../../components/ReasonField'
@@ -19,10 +20,20 @@ import { orderTone } from '../look'
 export function OrderPanel({ id, onClose, onChanged }: { id: string; onClose: () => void; onChanged: () => void }) {
   const { t, of, fill, join, money, instant, number, count, digits } = useText()
   const wide = useWide()
-  const [cancelling, setCancelling] = useState(false)
+  const [ask, setAsk] = useState<'cancel' | 'correct' | null>(null)
   const query = useQuery(id, (signal) => ordersApi.get(id, signal))
   const order = query.data
   const zone = DEFAULT_ZONE
+  const changed = (next: PanelTicketOrderDetail) => {
+    query.setData(next)
+    setAsk(null)
+    onChanged()
+  }
+  /** After a refusal the details on screen may be old. */
+  const refused = () => {
+    query.reload()
+    onChanged()
+  }
   return (
     <>
       <SidePanel
@@ -32,7 +43,7 @@ export function OrderPanel({ id, onClose, onChanged }: { id: string; onClose: ()
         footer={
           order &&
           (order.status === 'confirmed' || order.status === 'pendingPayment') && (
-            <Button variant="dangerQuiet" icon="close" className="w-full" onClick={() => setCancelling(true)}>
+            <Button variant="dangerQuiet" icon="close" className="w-full" onClick={() => setAsk('cancel')}>
               {t.orders.cancel.action}
             </Button>
           )
@@ -59,7 +70,7 @@ export function OrderPanel({ id, onClose, onChanged }: { id: string; onClose: ()
               </Fact>
               {order.customer && (
                 <Fact term={t.customer.phone}>
-                  <RevealPhone masked={order.customer.phoneMasked} reveal={() => ordersApi.revealPhone(id)} />
+                  <RevealPhone key={order.version} masked={order.customer.phoneMasked} reveal={() => ordersApi.revealPhone(id)} />
                 </Fact>
               )}
               <Fact term={t.orders.columns.seats}>{count(order.seats, t.orders.seats)}</Fact>
@@ -73,7 +84,12 @@ export function OrderPanel({ id, onClose, onChanged }: { id: string; onClose: ()
               {order.refundedMinor !== null && <Fact term={t.payment.refunded}>{money(order.refundedMinor)}</Fact>}
               <Fact term={t.orders.columns.created}>{instant(order.createdAt, zone, 'dateTimeFull')}</Fact>
             </Facts>
-            <CustomerLink id={order.customer?.id} />
+            {order.customer && (
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+                <Button onClick={() => setAsk('correct')}>{t.contact.correct}</Button>
+                <CustomerLink id={order.customer.id} />
+              </div>
+            )}
             {order.tickets.length > 0 && (
               <section>
                 <h3 className="mb-2 font-semibold">{t.orders.panel.tickets}</h3>
@@ -109,19 +125,16 @@ export function OrderPanel({ id, onClose, onChanged }: { id: string; onClose: ()
           </div>
         )}
       </SidePanel>
-      {order && cancelling && (
-        <CancelOrder
-          order={order}
-          onClose={() => setCancelling(false)}
-          onFailed={() => {
-            query.reload()
-            onChanged()
-          }}
-          onDone={(next) => {
-            query.setData(next)
-            setCancelling(false)
-            onChanged()
-          }}
+      {order && ask === 'cancel' && <CancelOrder order={order} onClose={() => setAsk(null)} onFailed={refused} onDone={changed} />}
+      {order && ask === 'correct' && (
+        <CorrectContact
+          customer={order.customer}
+          code={order.code}
+          reveal={() => ordersApi.revealPhone(id)}
+          save={(contact) => ordersApi.correctContact(id, { ...contact, version: order.version })}
+          onClose={() => setAsk(null)}
+          onDone={changed}
+          onFailed={refused}
         />
       )}
     </>

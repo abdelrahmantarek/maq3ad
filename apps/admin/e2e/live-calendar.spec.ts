@@ -26,9 +26,9 @@ test('a booking is taken, moved, paid and cancelled against real rules', async (
   const field = (label: string) => dialog.getByLabel(label, { exact: true })
   const note = dialog.getByLabel(t.bookings.create.note)
   // Demo mode fills in and locks the details of the customer.
-  if (await field(t.bookings.create.name).isEnabled()) {
-    await field(t.bookings.create.name).fill('Sample Player')
-    await field(t.bookings.create.phone).fill('01000004321')
+  if (await field(t.contact.name).isEnabled()) {
+    await field(t.contact.name).fill('Sample Player')
+    await field(t.contact.phone).fill('01000004321')
   }
   await note.fill('By phone')
   await field(t.bookings.create.informed).check()

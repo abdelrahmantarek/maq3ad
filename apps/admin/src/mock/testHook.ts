@@ -13,8 +13,9 @@ const hook = {
     const db = database()
     return {
       pitches: db.pitches.all(),
-      bookings: db.bookings.all().map(({ id, code, pitchId, status, start, end, slots, version }) => ({
+      bookings: db.bookings.all().map(({ id, code, pitchId, status, start, end, slots, version, person }) => ({
         id, code, pitchId, status, start, end, slots, version,
+        contact: !person ? 'none' : person.id === null ? 'guest' : 'account',
       })),
       matches: db.matches.all().map(({ id, kickoff, cancelled }) => ({ id, kickoff, cancelled })),
       tickets: db.orders.all().flatMap((o) => o.tickets.map((t) => ({ code: t.code, status: t.status, matchId: o.matchId, order: o.code }))),

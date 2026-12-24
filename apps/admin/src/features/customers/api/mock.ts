@@ -93,6 +93,6 @@ export const mock: CustomersApi = {
         })
       }
       db.customers.remove(id)
-      writeAudit(db, actor, 'customer.erase', subject(id))
+      writeAudit(db, actor, 'customer.erase', subject(id), reason.trim())
     }),
 }

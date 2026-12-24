@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
+import { EraseDialog } from '../../components/EraseDialog'
 import { Button } from '../../components/ui/Button'
 import { Icon } from '../../components/ui/Icon'
 import { ActionError, Badge, Fact, Facts, LoadError, SkeletonRows } from '../../components/ui/States'
@@ -12,7 +13,6 @@ import { BookingBadge } from '../bookings/components/BookingBadge'
 import { orderTone } from '../orders/look'
 import { usePitches } from '../pitches/usePitches'
 import { customersApi } from './api'
-import { EraseCustomer } from './components/EraseCustomer'
 import { downloadJson } from './download'
 
 export default function CustomerPage() {
@@ -152,9 +152,10 @@ export default function CustomerPage() {
         </div>
       )}
       {c && erasing && (
-        <EraseCustomer
-          id={id}
+        <EraseDialog
+          texts={t.customers.erase}
           name={c.name ?? t.customers.unnamed}
+          erase={(reason) => customersApi.erase(id, reason)}
           onClose={() => setErasing(false)}
           onDone={() => void navigate('/customers', { replace: true })}
         />

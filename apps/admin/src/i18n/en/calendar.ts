@@ -71,6 +71,7 @@ export const calendar: typeof ar = {
     closed: "Can't move here: outside opening hours.",
     past: "Can't move to a time that has passed.",
     inactive: "Can't move to a pitch that is not bookable.",
+    sport: 'A booking cannot move to a pitch for another sport.',
   },
   month: {
     bookings: { zero: 'No bookings', one: '{n} booking', other: '{n} bookings' },

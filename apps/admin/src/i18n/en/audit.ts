@@ -10,7 +10,9 @@ export const audit: typeof ar = {
   anyAction: 'Every action',
   from: 'From date',
   to: 'To date',
-  columns: { at: 'Time', actor: 'Staff member', action: 'Action', subject: 'Item', summary: 'Note' },
+  columns: { at: 'Time', actor: 'Staff member', action: 'Action', subject: 'Item', summary: 'Details' },
+  reason: 'Reason',
+  technical: 'Technical details from the server',
   actions: {
     'pitchBooking.create': 'Booked for a customer',
     'pitchBooking.move': 'Moved a booking',

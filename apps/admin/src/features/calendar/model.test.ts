@@ -80,6 +80,8 @@ describe('moving a booking', () => {
     expect(dropProblem(column, 23 * 60, moving)).toBe('closed')
     expect(dropProblem(column, 9 * 60, moving)).toBe('past')
     expect(dropProblem({ ...column, resource: resource('08:00', '24:00', false) }, 16 * 60, moving)).toBe('inactive')
+    expect(dropProblem(column, 16 * 60, moving, { ...column.resource, sport: 'tennis' })).toBe('sport')
+    expect(dropProblem(column, 16 * 60, moving, column.resource)).toBeNull()
   })
 
   it('allows its own old place and cancelled ones', () => {

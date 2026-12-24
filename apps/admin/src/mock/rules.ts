@@ -1,8 +1,9 @@
 import { BOOK_AHEAD_DAYS, MAX_SLOTS } from './limits'
 import type { OpeningHours, SlotPrice } from '../features/pitches/api/types'
 import { spanOf } from '../features/pitches/hours'
+import type { Contact } from '../lib/contract'
 import { latinDigits, normalizePhone } from '../lib/format'
-import { addDays, localDate, MINUTE, toInstant, weekdayOf } from '../lib/time'
+import { addDays, localDate, localMinutes, MINUTE, timeText, toInstant, weekdayOf } from '../lib/time'
 
 export { isPeak, spanOf } from '../features/pitches/hours'
 
@@ -70,6 +71,22 @@ export function phoneMatches(phone: string | null | undefined, typed: string): b
   const ending = latinDigits(typed).trim()
   return /^\d{4}$/.test(ending) && phone.endsWith(ending)
 }
+
+/** What the server has against a name and a phone, by the fields of the request. */
+export function contactProblems(contact: Contact, path = ''): { field: string; code: string; message: string }[] {
+  return [
+    ...(contact.name.trim() ? [] : [{ field: `${path}name`, code: 'required', message: '' }]),
+    ...(/^\+[1-9]\d{7,14}$/.test(contact.phone) ? [] : [{ field: `${path}phone`, code: 'invalid_phone', message: '' }]),
+  ]
+}
+
+/** How the server's audit log writes a time on a pitch and an amount. They are not translated. */
+export function spanNote(slug: string, start: number, end: number, timeZone: string): string {
+  const time = (at: number) => timeText(localMinutes(at, timeZone))
+  const [from, to] = [localDate(start, timeZone), localDate(end, timeZone)]
+  return `${slug} ${from} ${time(start)} to ${to === from ? '' : `${to} `}${time(end)}`
+}
+export const amountNote = (minor: number) => `${(minor / 100).toFixed(2)} EGP`
 
 export function maskPhone(phone: string): string {
   const digits = phone.replace(/\D/g, '')
