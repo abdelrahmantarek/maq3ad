@@ -114,3 +114,27 @@ test('the history of a booking tells what changed no status', async ({ page, pan
   }
   await expect(history).not.toContainText('Nadia')
 })
+
+test('a chart of money says riyals once, in its title, and keeps its numbers inside the card', async ({ page, panel, t }) => {
+  await panel.signIn('admin', '/overview')
+  const inWords = panel.lang === 'ar' ? /ر\.س|ريال/ : /SAR|riyal/i
+  for (const [address, title] of [
+    ['/overview', t.overview.pitches.revenueByDay],
+    ['/overview?of=matches', t.overview.matches.revenueByDay],
+  ]) {
+    await panel.go(address)
+    const chart = page.getByRole('figure').filter({ has: page.getByText(title) })
+    await expect(chart.locator('figcaption svg')).toHaveCount(1)
+    await expect(chart.locator('figcaption')).toContainText(t.money.currency)
+    const labels = chart.locator('[data-axis] span')
+    for (const text of await labels.allTextContents()) expect(text).not.toMatch(inWords)
+    const outside = await chart.evaluate((figure) => {
+      const edge = figure.getBoundingClientRect()
+      return [...figure.querySelectorAll('[data-axis] span')].filter((label) => {
+        const box = label.getBoundingClientRect()
+        return box.left < edge.left - 0.5 || box.right > edge.right + 0.5
+      }).length
+    })
+    expect(outside).toBe(0)
+  }
+})

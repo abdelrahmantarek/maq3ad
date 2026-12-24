@@ -1,6 +1,6 @@
 import { Bars } from '../../../components/charts/Bars'
 import { Meter, Stat, Stats } from '../../../components/charts/Meter'
-import { Money } from '../../../components/Money'
+import { Money, Riyals } from '../../../components/Money'
 import { LoadError, SkeletonRows } from '../../../components/ui/States'
 import { useText } from '../../../lib/prefs'
 import { useQuery } from '../../../lib/useQuery'
@@ -8,7 +8,7 @@ import { overviewApi, type OverviewDays } from '../api'
 import { Card } from './Card'
 
 export function PitchesOverviewPanel({ days }: { days: OverviewDays }) {
-  const { t, of, fill, day, clock, money, moneyCompact, number, compact, percent } = useText()
+  const { t, of, fill, day, clock, money, amountCompact, number, compact, percent } = useText()
   const query = useQuery(`pitches:${days}`, (signal) => overviewApi.pitches(days, signal), { keep: true })
   const { data } = query
   if (query.error !== null) return <LoadError error={query.error} onRetry={query.reload} />
@@ -33,10 +33,11 @@ export function PitchesOverviewPanel({ days }: { days: OverviewDays }) {
       <Card>
         <Bars
           title={p.revenueByDay}
+          unit={<Riyals />}
           head={[t.overview.date, p.revenue]}
           bars={byDay('revenueMinor')}
           format={money}
-          axis={moneyCompact}
+          axis={amountCompact}
           show={(minor) => <Money minor={minor} />}
         />
       </Card>

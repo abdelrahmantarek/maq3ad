@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 import { Bars } from '../../../components/charts/Bars'
 import { Meter, Stat, Stats } from '../../../components/charts/Meter'
-import { Money } from '../../../components/Money'
+import { Money, Riyals } from '../../../components/Money'
 import { LoadError, SkeletonRows } from '../../../components/ui/States'
 import { useText } from '../../../lib/prefs'
 import { DEFAULT_ZONE } from '../../../lib/time'
@@ -10,7 +10,7 @@ import { overviewApi, type OverviewDays } from '../api'
 import { Card } from './Card'
 
 export function MatchesOverviewPanel({ days }: { days: OverviewDays }) {
-  const { t, of, fill, day, instant, money, moneyCompact, number, compact } = useText()
+  const { t, of, fill, day, instant, money, amountCompact, number, compact } = useText()
   const query = useQuery(`matches:${days}`, (signal) => overviewApi.matches(days, signal), { keep: true })
   const { data } = query
   if (query.error !== null) return <LoadError error={query.error} onRetry={query.reload} />
@@ -40,10 +40,11 @@ export function MatchesOverviewPanel({ days }: { days: OverviewDays }) {
       <Card>
         <Bars
           title={m.revenueByDay}
+          unit={<Riyals />}
           head={[t.overview.date, m.revenue]}
           bars={byDay('revenueMinor')}
           format={money}
-          axis={moneyCompact}
+          axis={amountCompact}
           show={(minor) => <Money minor={minor} />}
         />
       </Card>

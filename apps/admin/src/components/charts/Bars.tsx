@@ -30,6 +30,7 @@ function useRoom(bars: Bar[]) {
  */
 export function Bars({
   title,
+  unit,
   head,
   bars,
   format,
@@ -37,6 +38,8 @@ export function Bars({
   show = format,
 }: {
   title: string
+  /** What the numbers are, said once beside the title and not on the axis. */
+  unit?: ReactNode
   /** Names of the two columns of the table. */
   head: [string, string]
   bars: Bar[]
@@ -78,9 +81,16 @@ export function Bars({
     <figure className="min-w-0">
       <figcaption id={id} className="mb-3 font-semibold">
         {title}
+        {unit && <span className="font-normal text-ink-2"> ({unit})</span>}
       </figcaption>
       <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-2">
-        <div className="relative w-14 text-xs text-muted" aria-hidden="true">
+        <div data-axis="" className="relative text-xs text-muted" aria-hidden="true">
+          {/* The labels hang over the lines; unseen copies of them make the column as wide as the widest. */}
+          {ticks.map((tick) => (
+            <span key={tick} className="invisible block h-0 whitespace-nowrap tabular">
+              {axis(tick)}
+            </span>
+          ))}
           {ticks.map((tick) => (
             <span key={tick} className="absolute end-0 translate-y-1/2 whitespace-nowrap tabular" style={{ bottom: `${(tick / top) * 100}%` }}>
               {axis(tick)}
