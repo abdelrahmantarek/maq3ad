@@ -1,7 +1,8 @@
 import { test as base, expect, type Locator, type Page } from '@playwright/test'
-import { dictionaries, type Dictionary } from '../src/i18n'
+import { dictionaries } from '../src/i18n'
+import { stadiumTexts } from '../src/i18n/stadiums'
 import type { Lang } from '../src/lib/format'
-import { fill, formatAmount, formatInstant } from '../src/lib/format'
+import { fill, formatAmount, formatInstant, localDigits } from '../src/lib/format'
 
 export type PanelOptions = { lang: Lang; theme: 'dark' | 'light' }
 
@@ -13,17 +14,20 @@ export const TOMORROW = '2026-12-27'
 export type Who = 'admin' | 'staff' | 'gate' | 'former'
 export const PASSWORD = 'sample-pass-1'
 
+const textsOf = (lang: Lang) => ({ ...dictionaries[lang], stadiums: stadiumTexts[lang] })
+type Texts = ReturnType<typeof textsOf>
+
 type Fixtures = {
-  t: Dictionary
+  t: Texts
   panel: Panel
 }
 
 export class Panel {
   readonly page: Page
-  readonly t: Dictionary
+  readonly t: Texts
   readonly lang: Lang
 
-  constructor(page: Page, t: Dictionary, lang: Lang) {
+  constructor(page: Page, t: Texts, lang: Lang) {
     this.page = page
     this.t = t
     this.lang = lang
@@ -106,13 +110,14 @@ export class Panel {
   /** An amount as it reads on screen, beside the sign. */
   money = (minor: number) => `${formatAmount(minor, this.lang)} ${this.t.money.currency}`
   time = (instant: number, style: 'time' | 'dateTime' = 'time') => formatInstant(instant, 'Africa/Cairo', this.lang, style)
+  digits = (text: string) => localDigits(text, this.lang)
   fill = fill
 }
 
 export const test = base.extend<Fixtures & PanelOptions>({
   lang: ['ar', { option: true }],
   theme: ['dark', { option: true }],
-  t: async ({ lang }, provide) => provide(dictionaries[lang]),
+  t: async ({ lang }, provide) => provide(textsOf(lang)),
   page: async ({ page, lang, theme }, provide) => {
     const problems: string[] = []
     page.on('pageerror', (error) => problems.push(error.message))

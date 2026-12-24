@@ -3,6 +3,8 @@ import type { PanelBlock } from '../features/calendar/api/types'
 import type { PitchBookingStatus } from '../features/bookings/api/types'
 import type { OrderStatus, SeatLine, Ticket } from '../features/orders/api/types'
 import type { HistoryEntry, Localized, PaymentInfo, Pricing, Role } from '../lib/contract'
+import type { StadiumDesign } from '@maq3ad/seatmap/design'
+import type { StadiumLayout } from '@maq3ad/seatmap/core'
 import type { StadiumCategory } from '../features/stadiums/api/types'
 import type { PitchSeed } from './catalogue'
 
@@ -51,6 +53,9 @@ export type StoredLayout = {
   layoutVersion: string
   seatCount: number
   categories: StadiumCategory[]
+  design: StadiumDesign | null
+  /** Null for the one that comes with the application; its file is only loaded when somebody looks at it. */
+  document: StadiumLayout | null
   createdAt: number
   createdBy: string | null
 }

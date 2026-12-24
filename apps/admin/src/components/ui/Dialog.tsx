@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { useText } from '../../lib/prefs'
 import { IconButton } from './Button'
+import { showFirstProblem } from './showFirstProblem'
 
 type Common = {
   title: string
@@ -8,16 +9,6 @@ type Common = {
   children: ReactNode
   /** Buttons at the end; they stay visible while the body scrolls. */
   footer?: ReactNode
-}
-
-/** Goes to the first field a form marked as wrong, or to its message: in a long form either can be out of sight. */
-function showFirstProblem(form: ParentNode) {
-  const field = form.querySelector<HTMLElement>('[aria-invalid="true"]')
-  if (field) {
-    field.focus({ preventScroll: true })
-    // In the middle, so that its label and its message show with it.
-    field.scrollIntoView({ block: 'center' })
-  } else form.querySelector('[data-problem], [role="alert"]')?.scrollIntoView({ block: 'nearest' })
 }
 
 /** Keeps a native dialog open for as long as the component is mounted and returns the focus after it. */

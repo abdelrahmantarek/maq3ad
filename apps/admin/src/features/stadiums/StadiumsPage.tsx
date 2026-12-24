@@ -1,5 +1,7 @@
-import { useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
+import { buttonClass } from '../../components/ui/buttonClass'
 import { DataTable } from '../../components/ui/DataTable'
+import { Icon } from '../../components/ui/Icon'
 import { Badge, Empty, LoadError, Page, SkeletonRows } from '../../components/ui/States'
 import { useTitle } from '../../lib/prefs'
 import { useQuery } from '../../lib/useQuery'
@@ -32,8 +34,15 @@ export default function StadiumsPage() {
     </span>
   )
 
+  const create = (
+    <Link to="/stadiums/new" className={buttonClass('primary')}>
+      <Icon name="plus" />
+      {s.create}
+    </Link>
+  )
+
   return (
-    <Page title={s.title} intro={s.intro}>
+    <Page title={s.title} intro={s.intro} actions={create}>
       {!query.data && query.error !== null && <LoadError error={query.error} onRetry={query.reload} />}
       {!query.data && query.error === null && <SkeletonRows rows={4} />}
       {query.data?.length === 0 && <Empty icon="stadium" title={s.empty} text={s.emptyHint} />}

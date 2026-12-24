@@ -1,6 +1,6 @@
 import { expect, test } from './support'
 
-const adminOnly = ['customers', 'audit', 'staff'] as const
+const adminOnly = ['stadiums', 'customers', 'audit', 'staff'] as const
 
 test('staff neither see nor open the sections of admins', async ({ page, panel, t }) => {
   await panel.signIn('staff')

@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { dictionaries as shared } from '.'
-import { stadiumTexts } from '../features/stadiums/useStadiumText'
+import { stadiumTexts } from './stadiums'
 
-// The texts of the stadiums are apart from the others, but no less in two languages.
 const dictionaries = {
   ar: { ...shared.ar, stadiums: stadiumTexts.ar },
   en: { ...shared.en, stadiums: stadiumTexts.en },

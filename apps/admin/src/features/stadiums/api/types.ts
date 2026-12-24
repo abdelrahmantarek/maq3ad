@@ -1,3 +1,5 @@
+import type { DraftBlock, StadiumDesign, StandsShape } from '@maq3ad/seatmap/design'
+import type { StadiumLayout } from '@maq3ad/seatmap/core'
 import type { Localized } from '../../../lib/contract'
 import type { StadiumRef } from '../../matches/api/types'
 
@@ -28,8 +30,21 @@ export type LayoutVersion = {
 }
 
 export type PanelStadiumDetail = PanelStadium & {
+  /** What the builder opens the current layout with; null when it came with the application. */
+  design: StadiumDesign | null
+  /** The current one. */
+  layout: StadiumLayout
   /** Newest first, the current one included. */
   versions: LayoutVersion[]
+}
+
+/** A layout as the builder makes it. The server checks it, numbers its seats and names its version. */
+export type StadiumDraft = {
+  shape: StandsShape
+  design: StadiumDesign
+  categories: { id: number; name: Localized; color: string }[]
+  /** In the order of the shape: tier, then stand, then block. */
+  blocks: DraftBlock[]
 }
 
 export type StadiumChanges = { name?: Localized; city?: Localized; active?: boolean; version: number }
@@ -37,5 +52,8 @@ export type StadiumChanges = { name?: Localized; city?: Localized; active?: bool
 export interface StadiumsApi {
   list(signal?: AbortSignal): Promise<PanelStadium[]>
   get(id: string, signal?: AbortSignal): Promise<PanelStadiumDetail>
+  create(input: { requestId: string; name: Localized; city: Localized } & StadiumDraft): Promise<PanelStadiumDetail>
+  /** Existing matches keep the layout they have. */
+  saveLayout(id: string, input: { version: number } & StadiumDraft): Promise<PanelStadiumDetail>
   update(id: string, changes: StadiumChanges): Promise<PanelStadiumDetail>
 }

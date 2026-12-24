@@ -255,6 +255,8 @@ const layouts = (now: number): StoredLayout[] => [
     layoutVersion: stadiumSeed.layoutVersion,
     seatCount: seatCategories.reduce((sum, c) => sum + c.seats, 0),
     categories: seatCategories.map(({ id, name, color, seats }) => ({ id, name, color, seats })),
+    design: null,
+    document: null,
     createdAt: now - 90 * 24 * HOUR,
     createdBy: null,
   },
