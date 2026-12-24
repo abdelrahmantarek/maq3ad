@@ -121,7 +121,7 @@ const common: typeof ar = {
     cancellationLink: "Cancellation Policy",
     termsRequired: "Accept the terms and confirm your age to continue.",
     transfer: "I agree to my data being stored on a server in {country}, outside Egypt.",
-    transferRequired: "This consent is needed to complete the booking.",
+    transferRequired: "This consent is needed to continue.",
     marketing: "Send me Maq3ad offers and news by email. I can opt out at any time.",
     outdated: "The terms have changed. Reload the page and read the new version before you continue.",
   },
