@@ -168,6 +168,6 @@ describe("names", () => {
   it("describe a page by what only this match has", () => {
     const dated = { ...match, kickoffAt: "2027-01-22T18:00:00Z", stadium: { ...match.stadium, timeZone: "Africa/Cairo" } };
     expect(matchSummary(dated, "en", en)).toMatch(/^A v B, Friday,? 22 January 2027, Stadium, City\. League, Matchday 1\. /);
-    expect(matchSummary(dated, "ar", ar)).toContain("أ ضد ب، الجمعة، ٢٢ يناير ٢٠٢٧، ملعب، مدينة. دوري، الجولة ١.");
+    expect(matchSummary(dated, "ar", ar)).toContain("أ ضد ب، الجمعة، 22 يناير 2027، ملعب، مدينة. دوري، الجولة 1.");
   });
 });

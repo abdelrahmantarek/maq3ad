@@ -10,5 +10,8 @@ export function dirOf(locale: Locale): "rtl" | "ltr" {
   return locale === "ar" ? "rtl" : "ltr";
 }
 
-/** BCP 47 tags used for every number, price and date the site formats. */
-export const formatLocale: Record<Locale, string> = { ar: "ar-EG", en: "en-GB" };
+/**
+ * BCP 47 tags used for every number, price and date the site formats. Arabic is written with
+ * the digits 0 to 9, like the scoreboard's and like phone numbers and booking codes.
+ */
+export const formatLocale: Record<Locale, string> = { ar: "ar-EG-u-nu-latn", en: "en-GB" };

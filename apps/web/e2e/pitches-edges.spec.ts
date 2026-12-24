@@ -135,16 +135,16 @@ test.describe("checkout", () => {
     const checkout = page.url();
     await seen(page, "select[name=players]").selectOption("6");
     await page.clock.fastForward(120_000);
-    await expect(page.getByRole("timer")).toHaveText(/٠٧:/);
+    await expect(page.getByRole("timer")).toHaveText(/07:/);
     await page.reload();
-    await expect(page.getByRole("timer")).toHaveText(/٠٧:/);
+    await expect(page.getByRole("timer")).toHaveText(/07:/);
     await expect(seen(page, "select[name=players]")).toHaveValue("6");
 
     await toPayment(page, "ar");
     await page.clock.fastForward(60_000);
     await page.reload();
     await expect(payButton(page, "ar")).toBeVisible();
-    await expect(page.getByRole("timer")).toHaveText(/٠٣:/);
+    await expect(page.getByRole("timer")).toHaveText(/03:/);
     expect(page.url()).toBe(checkout);
 
     await payButton(page, "ar").click();
