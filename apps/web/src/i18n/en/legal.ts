@@ -185,7 +185,7 @@ const privacy: LegalDocument = {
       id: "where",
       title: "Where it is kept",
       text: [
-        "On a server in {country}. If the server is outside Egypt and the site keeps real data, we ask for your separate consent to that when you register and before every booking.",
+        "On a server in {country}. If the server is outside Saudi Arabia and the site keeps real data, we ask for your separate consent to that when you register and before every booking.",
       ],
     },
     {
@@ -210,7 +210,7 @@ const privacy: LegalDocument = {
       ],
       after: [
         "If you booked without an account, or want to correct the name or phone on a booking you already made, ask for it through the {contact} page. Our staff correct it on the booking itself once they have checked that it is you.",
-        "If that does not work for you, or you object to a particular use, write to us through the {contact} page and we will answer within {replyDays} working days. You may also complain to the Personal Data Protection Center in Egypt.",
+        "If that does not work for you, or you object to a particular use, write to us through the {contact} page and we will answer within {replyDays} working days. You may also complain to the Saudi authority, SDAIA, through its National Data Governance Platform.",
       ],
     },
     {

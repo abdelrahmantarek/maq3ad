@@ -9,7 +9,7 @@ public sealed class LegalOptions
     public const string Section = "Legal";
 
     /// <summary>The country whose customers the site serves.</summary>
-    public const string HomeCountry = "EG";
+    public const string HomeCountry = "SA";
 
     /// <summary>Version of the terms the site shows now, e.g. <c>2026-12</c>. Changing it asks everyone again.</summary>
     public string TermsVersion { get; set; } = "";
@@ -26,7 +26,7 @@ public sealed class LegalOptions
 
         if (options.DataRegion.Length != 2 || !options.DataRegion.All(char.IsAsciiLetterUpper))
         {
-            yield return "Legal:DataRegion must be the two-letter country the data is stored in, e.g. EG.";
+            yield return "Legal:DataRegion must be the two-letter country the data is stored in, e.g. SA.";
         }
     }
 }

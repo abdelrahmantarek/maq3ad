@@ -32,7 +32,7 @@ export const initialSession: SessionState = {
   status: "loading",
   user: null,
   demo: true,
-  legal: { termsVersion: TERMS_VERSION, dataCountry: "EG", transferConsentRequired: false },
+  legal: { termsVersion: TERMS_VERSION, dataCountry: "SA", transferConsentRequired: false },
 };
 
 /** Mock mode only: overrides of `demo` and `legal`, to try the site as another deployment. */

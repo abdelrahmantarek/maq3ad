@@ -287,7 +287,7 @@ public class TestApp : IAsyncLifetime, IAsyncDisposable
             {
                 values["Platform:SiteUrl"] = "https://localhost";
                 values["Api:AllowedOrigins:0"] = "https://localhost";
-                values["Legal:DataRegion"] = "EG";
+                values["Legal:DataRegion"] = "SA";
             }
 
             foreach (var (key, value) in values.Concat(settings.Values).GroupBy(pair => pair.Key).Select(group => group.Last()))

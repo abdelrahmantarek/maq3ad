@@ -100,7 +100,7 @@ public sealed class ProtectionTests(TestApp app) : IClassFixture<TestApp>
         var account = new
         {
             name = "Loggable Person", email = "loggable@maq3ad.test", password = TestClient.Password, phone = "+201009998887",
-            locale = "en", acceptance = new { terms = true, termsVersion = "2026-12-24" },
+            locale = "en", acceptance = new { terms = true, termsVersion = "2026-12-24.2" },
         };
         (await browser.PostAsync("auth/register", account)).Expect(200);
         (await logged.Visitor().PostAsync("auth/register", account)).ExpectProblem(409, "email_taken");

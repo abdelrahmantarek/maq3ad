@@ -18,7 +18,7 @@ export type ConsentForm = {
   id: string;
   terms: boolean;
   transfer: boolean;
-  /** The server asks for the separate consent to store data outside Egypt. */
+  /** The server asks for the separate consent to store data outside Saudi Arabia. */
   transferNeeded: boolean;
   country: string;
   showErrors: boolean;

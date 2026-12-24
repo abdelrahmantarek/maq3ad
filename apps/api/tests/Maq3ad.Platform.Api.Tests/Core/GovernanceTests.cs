@@ -16,7 +16,7 @@ namespace Maq3ad.Platform.Api.Tests.Core;
 /// <summary>Consents, the audit log, demo mode and the reach of erasure.</summary>
 public sealed class GovernanceTests(TestApp app) : IClassFixture<TestApp>
 {
-    private static readonly Acceptance Accepted = new(true, "2026-12-24");
+    private static readonly Acceptance Accepted = new(true, "2026-12-24.2");
 
     [Fact]
     public async Task AC2_each_consent_is_a_row_with_version_language_and_time()
@@ -27,11 +27,11 @@ public sealed class GovernanceTests(TestApp app) : IClassFixture<TestApp>
         var version = await app.UseAsync(services => services.GetRequiredService<IConsentLog>().AcceptAsync(
             guest.UserId, Accepted, ConsentSources.Tickets, order, "en", CancellationToken.None));
 
-        Assert.Equal("2026-12-24", version.Value);
+        Assert.Equal("2026-12-24.2", version.Value);
         var rows = await app.DbAsync(db => db.ConsentRecords.Where(row => row.UserId == guest.UserId).ToListAsync());
         Assert.Equal(["adult", "terms"], rows.Select(row => row.Kind).Order());
         Assert.All(rows, row => Assert.Equal(
-            (true, "2026-12-24", "en", "tickets", order), (row.Granted, row.TextVersion, row.Language, row.Source, row.SubjectId!.Value)));
+            (true, "2026-12-24.2", "en", "tickets", order), (row.Granted, row.TextVersion, row.Language, row.Source, row.SubjectId!.Value)));
     }
 
     [Fact]
@@ -50,7 +50,7 @@ public sealed class GovernanceTests(TestApp app) : IClassFixture<TestApp>
     }
 
     [Theory]
-    [InlineData(false, "2026-12-24", "validation_failed")]
+    [InlineData(false, "2026-12-24.2", "validation_failed")]
     [InlineData(true, "2025-01", "terms_outdated")]
     public async Task An_acceptance_must_be_ticked_and_current(bool terms, string version, string code)
     {
@@ -60,7 +60,7 @@ public sealed class GovernanceTests(TestApp app) : IClassFixture<TestApp>
         Assert.Equal(code, result.Error!.Code);
         if (code == "terms_outdated")
         {
-            Assert.Equal("2026-12-24", result.Error.Params!["current"]);
+            Assert.Equal("2026-12-24.2", result.Error.Params!["current"]);
         }
     }
 
@@ -68,7 +68,7 @@ public sealed class GovernanceTests(TestApp app) : IClassFixture<TestApp>
     [InlineData("false", "DE", null, "transfer_consent_required")]
     [InlineData("false", "DE", false, "transfer_consent_required")]
     [InlineData("false", "DE", true, null)]
-    [InlineData("false", "EG", null, null)]
+    [InlineData("false", "SA", null, null)]
     [InlineData("true", "DE", null, null)]
     public async Task AC3_storing_data_abroad_needs_its_own_consent(string demo, string region, bool? transfer, string? code)
     {
@@ -83,7 +83,7 @@ public sealed class GovernanceTests(TestApp app) : IClassFixture<TestApp>
             services.GetRequiredService<IConsentLog>().Check(Accepted with { DataTransfer = transfer })));
 
         Assert.Equal(region, session.Legal.DataCountry);
-        Assert.Equal(demo == "false" && region != "EG", session.Legal.TransferConsentRequired);
+        Assert.Equal(demo == "false" && region != "SA", session.Legal.TransferConsentRequired);
         Assert.Equal(code, result.Error?.Code);
     }
 

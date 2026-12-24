@@ -36,7 +36,7 @@ public class TicketingApp : TestApp, IAsyncLifetime
 
     public static readonly object Contact = new { name = "Mona Example", phone = "+201001234567" };
 
-    public static readonly object Acceptance = new { terms = true, termsVersion = "2026-12-24" };
+    public static readonly object Acceptance = new { terms = true, termsVersion = "2026-12-24.2" };
 
     public Stadium Stadium => stadium;
 

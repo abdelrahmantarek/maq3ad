@@ -92,7 +92,7 @@ public abstract class PitchTest
         contact = new { name, phone },
         players = 8,
         note,
-        acceptance = new { terms = true, termsVersion = "2026-12-24" },
+        acceptance = new { terms = true, termsVersion = "2026-12-24.2" },
         requestId = requestId ?? Id(),
     };
 

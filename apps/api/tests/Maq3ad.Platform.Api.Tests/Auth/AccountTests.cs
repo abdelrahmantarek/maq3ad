@@ -11,7 +11,7 @@ namespace Maq3ad.Platform.Api.Tests.Auth;
 
 public sealed partial class AccountTests(TestApp app) : IClassFixture<TestApp>
 {
-    private const string Terms = "2026-12-24";
+    private const string Terms = "2026-12-24.2";
 
     [Fact]
     public async Task A_guest_becomes_a_member_in_place()
