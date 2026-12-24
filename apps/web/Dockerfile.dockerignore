@@ -5,6 +5,7 @@
 !apps/web
 !apps/admin/package.json
 !packages/seatmap
+!packages/controls
 **/node_modules
 **/.next
 **/dist
