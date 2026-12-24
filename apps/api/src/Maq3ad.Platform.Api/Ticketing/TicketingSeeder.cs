@@ -65,7 +65,7 @@ internal sealed class TicketingSeeder(
         var member = await db.Users.SingleOrDefaultAsync(user => user.Email == AccountSeeder.MemberEmail, cancellationToken);
         if (member is not null)
         {
-            var contact = new Contact(member.Name ?? "عضو تجريبي", "+447700900100");
+            var contact = new Contact(member.Name ?? AccountSeeder.MemberName, "+447700900100");
             AddOrder(member.Id, contact, matches[1], picker.Take(matches[1], category: 2, count: 2), now.AddDays(-12));
             AddOrder(member.Id, contact, matches[2], picker.Take(matches[2], category: 2, count: 2), now.AddDays(-6));
             AddOrder(member.Id, contact, matches[5], picker.Take(matches[5], category: 3, count: 3), now.AddDays(-3));
@@ -78,7 +78,7 @@ internal sealed class TicketingSeeder(
             var guest = AccountsService.NewGuest(now.AddDays(-14), Http.Languages.Arabic);
             db.Users.Add(guest);
             AddOrder(
-                guest.Id, new Contact($"ضيف تجريبي {i + 1}", $"+447700900{i + 101}"), match,
+                guest.Id, new Contact($"ضيف {i + 1}", $"+447700900{i + 101}"), match,
                 picker.Take(match, category: (i % 4) + 1, count: (i % 4) + 1), match.SalesOpenAt.AddDays(1).AddMinutes(37 * i));
         }
     }

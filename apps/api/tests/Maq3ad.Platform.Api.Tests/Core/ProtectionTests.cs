@@ -177,7 +177,7 @@ public sealed class ProtectionTests(TestApp app) : IClassFixture<TestApp>
         var mail = Assert.Single((await dev.GetAsync("mailbox?to=Mailbox@maq3ad.test")).Read<DevMails>().Items);
 
         Assert.Equal((member.Email, "resetPassword"), (mail.To, mail.Kind));
-        Assert.Contains("مقعد موقع تجريبي", mail.Text);
+        Assert.Contains("افتح الرابط خلال ساعة", mail.Text);
         Assert.Empty((await dev.GetAsync("mailbox?to=nobody@maq3ad.test")).Read<DevMails>().Items);
     }
 
