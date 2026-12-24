@@ -22,7 +22,7 @@ public sealed class PanelStadiumTests(TicketingApp app) : IClassFixture<Ticketin
 
         var created = (await admin.PostAsync("stadiums", TestDrafts.New(TestDrafts.Single(), "Amber Yard"))).Read<StadiumView>(201);
 
-        Assert.Equal(("amber-yard", "Amber Yard", "Alexandria", "Africa/Cairo"), (created.Slug, created.Name.En, created.City.En, created.TimeZone));
+        Assert.Equal(("amber-yard", "Amber Yard", "Alexandria", "Asia/Riyadh"), (created.Slug, created.Name.En, created.City.En, created.TimeZone));
         Assert.Equal((102, 102, true, 0, 1), (created.SeatCount, created.SellableSeats, created.Active, created.UpcomingMatches, created.Version));
         Assert.Equal([(1, "Main", "#f5c542", 51), (2, "Family", "#38bdf8", 51)], created.Categories.Select(row => (row.Id, row.Name.En, row.Color, row.Seats)));
         Assert.Equal("single", created.Design!.Value.GetProperty("template").GetString());

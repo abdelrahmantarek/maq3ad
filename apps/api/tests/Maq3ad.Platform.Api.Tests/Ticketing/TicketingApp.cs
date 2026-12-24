@@ -10,7 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Maq3ad.Platform.Api.Tests.Ticketing;
 
 /// <summary>
-/// The application with teams, a competition and the stadium, but without matches: each test plans
+/// The application with teams, a competition and the stadiums, but without matches: each test plans
 /// its own, so that tests sharing the database do not get into each other's way.
 /// </summary>
 public class TicketingApp : TestApp, IAsyncLifetime
@@ -57,7 +57,7 @@ public class TicketingApp : TestApp, IAsyncLifetime
             var db = services.GetRequiredService<PlatformDbContext>();
             await db.SeatRevisions.ExecuteDeleteAsync();
             await db.Matches.ExecuteDeleteAsync();
-            stadium = await db.Stadiums.AsNoTracking().Include(row => row.Categories).SingleAsync();
+            stadium = await db.Stadiums.AsNoTracking().Include(row => row.Categories).SingleAsync(row => row.Slug == "grand-oasis");
             competitionId = await db.Competitions.OrderBy(row => row.Slug).Select(row => row.Id).FirstAsync();
             teamIds = await db.Teams.OrderBy(team => team.Slug).Select(team => team.Id).ToArrayAsync();
         });

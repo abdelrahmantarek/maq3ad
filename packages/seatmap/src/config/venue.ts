@@ -23,11 +23,11 @@ export interface TeamConfig {
 export const venue = {
   id: 'grand-oasis',
   name: { ar: 'ملعب الواحة الكبير', en: 'Grand Oasis Stadium' } as Localized,
-  timeZone: 'Africa/Cairo',
-  city: { ar: 'مدينة الواحة', en: 'Oasis City' } as Localized,
+  timeZone: 'Asia/Riyadh',
+  city: { ar: 'الرياض', en: 'Riyadh' } as Localized,
   fixture: {
     competition: { ar: 'دوري الواحات الثماني · الجولة ١٢', en: 'Eight Oases League · Matchday 12' } as Localized,
-    kickoff: '2027-01-22T20:00:00+02:00',
+    kickoff: '2027-01-22T20:00:00+03:00',
     home: {
       name: { ar: 'صقور الواحة', en: 'Oasis Falcons' },
       short: 'SQW',

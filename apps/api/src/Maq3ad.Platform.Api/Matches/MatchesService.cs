@@ -10,7 +10,7 @@ namespace Maq3ad.Platform.Api.Matches;
 
 /// <summary>The public catalogue: matches with what is left of them, and the lists behind the filters.</summary>
 public sealed class MatchesService(
-    PlatformDbContext db, SeatMaps seatMaps, IOptions<TicketingOptions> ticketing, TimeProvider time)
+    PlatformDbContext db, SeatMaps seatMaps, IOptions<TicketingOptions> ticketing, IOptions<PlatformOptions> platform, TimeProvider time)
 {
     /// <summary>
     /// A match with everything a summary shows. Read-only. One query on purpose: a layout has a
@@ -28,7 +28,7 @@ public sealed class MatchesService(
     public async Task<Result<Paged<MatchSummary>>> ListAsync(MatchQuery query, CancellationToken cancellationToken)
     {
         var now = time.Now();
-        var filtered = Filter(Catalogue, query, now);
+        var filtered = Filter(query, now);
         if (filtered.Failed)
         {
             return filtered.Error;
@@ -132,10 +132,10 @@ public sealed class MatchesService(
     }
 
     /// <summary>
-    /// Applies the filters both surfaces share. Dates are days in the time zone of the stadium, and
-    /// <c>to</c> is the last day included.
+    /// The catalogue with the filters both surfaces share. Dates are days in the platform's time zone, which every
+    /// stadium is in, and <c>to</c> is the last day included.
     /// </summary>
-    public static Result<IQueryable<Match>> Filter(IQueryable<Match> matches, MatchQuery query, DateTimeOffset now)
+    public Result<IQueryable<Match>> Filter(MatchQuery query, DateTimeOffset now)
     {
         var checks = new InputChecks()
             .That(query.Status is null || SalesStatuses.All.Contains(query.Status), "status", FieldErrors.Invalid)
@@ -146,7 +146,8 @@ public sealed class MatchesService(
             return error;
         }
 
-        var zone = ZonedTime.Zone(MatchesRules.TimeZone);
+        var matches = Catalogue;
+        var zone = ZonedTime.Zone(platform.Value.TimeZone);
         if (query.From is { } from)
         {
             var start = ZonedTime.StartOfDay(from, zone);

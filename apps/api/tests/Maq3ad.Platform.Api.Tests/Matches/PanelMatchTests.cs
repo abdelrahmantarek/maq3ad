@@ -164,8 +164,10 @@ public sealed class PanelMatchTests(TicketingApp app) : IClassFixture<TicketingA
     [Fact]
     public async Task The_form_of_a_new_match_knows_the_stadiums_categories()
     {
-        var stadium = Assert.Single((await (await app.StaffAsync()).GetAsync("stadiums")).Read<List<PanelStadium>>());
+        var stadiums = (await (await app.StaffAsync()).GetAsync("stadiums")).Read<List<PanelStadium>>();
 
+        Assert.Equal(["blue-coral", "grand-oasis", "white-sail"], stadiums.Select(row => row.Slug).Order(StringComparer.Ordinal));
+        var stadium = stadiums.Single(row => row.Slug == "grand-oasis");
         Assert.Equal([(1, 7_512), (2, 11_068), (3, 25_088), (4, 12_000)], stadium.Categories.Select(category => (category.Id, category.Seats)));
     }
 

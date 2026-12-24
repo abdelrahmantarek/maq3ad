@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createI18n } from '../src/i18n';
 
-const zone = 'Africa/Cairo';
+const zone = 'Asia/Riyadh';
 
 describe('price', () => {
   it('draws the sign of the riyal left of the figure in both languages', () => {

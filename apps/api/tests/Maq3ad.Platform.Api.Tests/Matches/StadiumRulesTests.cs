@@ -8,6 +8,9 @@ namespace Maq3ad.Platform.Api.Tests.Matches;
 /// <summary>Every rule of the contract refuses what breaks it, names the field and stores nothing.</summary>
 public sealed class StadiumRulesTests(StadiumRulesTests.OneAdmin app) : IClassFixture<StadiumRulesTests.OneAdmin>
 {
+    /// <summary>The stadiums that come with the application, each with one layout.</summary>
+    private const int Shipped = 3;
+
     private const string Text81 = "\"aaaaaaaaaabbbbbbbbbbaaaaaaaaaabbbbbbbbbbaaaaaaaaaabbbbbbbbbbaaaaaaaaaabbbbbbbbbbc\"";
     private const string Category = """{ "id": 1, "name": { "ar": "فئة", "en": "Category" }, "color": "#000000" }""";
 
@@ -131,8 +134,8 @@ public sealed class StadiumRulesTests(StadiumRulesTests.OneAdmin app) : IClassFi
 
         (await app.Admin.PostAsync("stadiums", request)).ExpectInvalid(field, code);
 
-        Assert.Equal(1, await app.DbAsync(db => db.Stadiums.CountAsync()));
-        Assert.Equal(1, await app.DbAsync(db => db.StadiumLayoutVersions.CountAsync()));
+        Assert.Equal(Shipped, await app.DbAsync(db => db.Stadiums.CountAsync()));
+        Assert.Equal(Shipped, await app.DbAsync(db => db.StadiumLayoutVersions.CountAsync()));
     }
 
     [Theory]
