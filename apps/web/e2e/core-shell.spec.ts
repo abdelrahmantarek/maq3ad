@@ -245,6 +245,48 @@ test.describe("demo notice", () => {
   });
 });
 
+test.describe("no connection", () => {
+  test("a bar over the header says so, and nothing can be paid until it is back", async ({ page, context }) => {
+    await page.goto("/en/ui-kit");
+    const bar = page.getByRole("banner").or(page.getByRole("status")).getByText(en.errors.offline);
+    const pay = page.getByRole("button", { name: /^Pay .*no charge/ }).first();
+    await expect(pay).toBeEnabled();
+    await expect(bar).toHaveCount(0);
+
+    await context.setOffline(true);
+    await expect(bar).toBeInViewport();
+    await expect(pay).toBeDisabled();
+    // It stays on top while the page scrolls, and the header's links stay clear of it.
+    await pay.scrollIntoViewIfNeeded();
+    await expect(bar).toBeInViewport();
+    const home = await page.getByRole("banner").getByRole("link", { name: en.siteName }).boundingBox();
+    expect(home!.y).toBeGreaterThanOrEqual((await bar.boundingBox())!.y + 20);
+
+    await context.setOffline(false);
+    await expect(bar).toHaveCount(0);
+    await expect(pay).toBeEnabled();
+  });
+});
+
+test.describe("the sign-in pages", () => {
+  test("stand in a box of their own on wide screens, and on the page itself on a phone", async ({ page }) => {
+    for (const path of ["login", "register", "forgot-password", "reset-password", "verify-email"]) {
+      await page.goto(`/en/${path}`);
+      const box = page.locator("#main > div");
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      const { width } = (await box.boundingBox())!;
+      const border = await box.evaluate((element) => getComputedStyle(element).borderTopWidth);
+      if (isPhone(page)) {
+        expect(border, path).toBe("0px");
+        expect(width, path).toBeGreaterThan(page.viewportSize()!.width - 40);
+      } else {
+        expect(border, path).toBe("1px");
+        expect(width, path).toBe(440);
+      }
+    }
+  });
+});
+
 test.describe("unknown addresses", () => {
   for (const [locale, t] of [
     ["ar", ar],

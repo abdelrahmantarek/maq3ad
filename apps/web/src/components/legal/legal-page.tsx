@@ -66,7 +66,8 @@ export function LegalPage({
             </nav>
           </details>
         ) : null}
-        <div className="max-w-prose min-w-0">
+        {/* A printed sheet from tablets up; a phone has no room to spare for its margins. */}
+        <div className="max-w-prose min-w-0 md:max-w-[calc(var(--container-prose)+6rem)] md:rounded-panel md:border md:border-line md:bg-surface md:px-12 md:py-10">
           {children}
           <div className="grid gap-10 md:gap-12">
             {doc.sections.map((section) => (
@@ -100,7 +101,7 @@ function Part({ section, values }: { section: LegalSection; values: Values }) {
       </h2>
       {section.text?.map(paragraph)}
       {section.list ? (
-        <ul className="grid list-disc gap-2 ps-5 marker:text-accent">
+        <ul className="grid list-disc gap-2 ps-5 marker:text-green">
           {section.list.map((item) => (
             <li key={item} className="ps-1">
               <RichText text={item} values={values} />

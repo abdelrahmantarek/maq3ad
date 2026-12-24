@@ -467,6 +467,11 @@ go inside `<bdi dir="ltr">`.
 - **Empty** is an `EmptyState` that says what would be here and how to get it.
 - **Failed** is an `ErrorState` with `onRetry`, in place of the part that failed, never the
   whole page. Actions that fail say so next to the button or in a toast, and keep the input.
+- **A page with nothing to show** (404, a crash) is `shell/dead-end`: one ticket, the row of seats,
+  and the ways on in its stub. `DeadEndTicket` is the same without the page around it.
+- **The sign-in pages** share `features/auth/components/AuthLayout`: on the paper on phones, a white
+  box 440 px wide from `md` up. What they say instead of a form is an `AuthAnswer`, which is a card
+  only where there is no box; the way to another of these pages is an `OtherWay` at the foot.
 - **No connection** is a bar at the very top (`shell/offline-bar`), placed once in the header, and
   `useOnline()` from `lib/online` for what must not be pressed then: `DemoPayPanel` uses it.
 - A refetch keeps the old content on screen; skeletons are for the first load only.
