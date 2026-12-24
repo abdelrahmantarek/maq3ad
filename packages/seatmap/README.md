@@ -33,6 +33,11 @@ session.close();
 - `@maq3ad/seatmap/core` has the session without the picture, for a list of
   seats. Three.js is only downloaded once a picker is mounted, or a little
   earlier with `preloadStadium()`, while the data is still on its way.
+- `@maq3ad/seatmap/design` makes stadiums: a template and a few numbers become
+  blocks, seats per row and a map (`planStadium`), a suggestion of what to sell each
+  block as (`suggestUse`), and the document the server would store (`draftLayout`).
+  It is plain arithmetic, fast enough to run on every keystroke, and a design that
+  breaks a limit comes back with keyed `problems` and something to draw all the same.
 - The picker never adds prices up: totals come from the hold.
 - Amounts in riyals take the riyal's sign, left of the figure in both languages; any other
   `currency` is written out. The drawing's notice is in `THIRD-PARTY-NOTICES.md`.
@@ -82,10 +87,19 @@ pnpm dev
 
 ```
 src/
-  index.ts, core.ts      what other packages may import
+  index.ts, core.ts,
+  design.ts              what other packages may import
   data/seatSession.ts    availability, basket and deadline, in step with a SeatSource
   domain/                seat layout, bitset, view score, selection (pure, tested)
-  scene/                 Three.js scene, camera modes, picking, ambient match
+    layout.ts            the bowl of the first stadium: never changes a seat again
+    stands.ts            seats of every other stadium, on straight and curved stands
+    layoutExport.ts      both kinds as the server stores them, checked and rebuilt
+    design.ts            templates, limits and suggestions
+  scene/                 Three.js scene, picking, ambient match
+    palette.ts           every colour, light and material value: nothing else spells one out
+    environment.ts       sky, fog and lights
+    structure.ts         pitch, steps, walls, roof, screens
+    framing.ts           where the camera stands and how far it may go
   ui/                    the picker: panels, basket, steps of the back button
   i18n/                  Arabic and English strings
   styles/picker.css      styles of the picker
@@ -93,6 +107,8 @@ src/
   standalone/            the demo page around the picker
 layouts/                 stadiums as the server stores them
 tests/
+  fixtures/stadiums/     one stadium of every kind, also read by the API and the panel;
+                         `pnpm test -u` writes them again after an intended change
 ```
 
 ## Configuration

@@ -1,35 +1,6 @@
 import * as THREE from 'three';
-
-/** Band between two concentric ellipses at (possibly) different heights. */
-export function ellipseBand(
-  a1: number, b1: number, y1: number,
-  a2: number, b2: number, y2: number,
-  t0 = 0, t1 = Math.PI * 2, segments = 160, uRepeat = 1,
-): THREE.BufferGeometry {
-  const pos: number[] = [];
-  const uv: number[] = [];
-  const idx: number[] = [];
-  for (let i = 0; i <= segments; i++) {
-    const f = i / segments;
-    const t = t0 + (t1 - t0) * f;
-    const c = Math.cos(t);
-    const s = Math.sin(t);
-    pos.push(a1 * c, y1, b1 * s, a2 * c, y2, b2 * s);
-    uv.push(f * uRepeat, 0, f * uRepeat, 1);
-  }
-  for (let i = 0; i < segments; i++) {
-    const k = i * 2;
-    idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2);
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  g.setIndex(idx);
-  g.computeVertexNormals();
-  return g;
-}
-
-export const PITCH = { length: 105, width: 68 };
+import { PITCH } from '../domain/shape';
+import { palette } from './palette';
 
 export function pitchTexture(): THREE.CanvasTexture {
   const scale = 16; // px per metre
@@ -41,7 +12,7 @@ export function pitchTexture(): THREE.CanvasTexture {
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext('2d')!;
-  ctx.fillStyle = '#1f7a3a';
+  ctx.fillStyle = palette.pitch.surround;
   ctx.fillRect(0, 0, W, H);
 
   const ox = marginX * scale;
@@ -49,13 +20,13 @@ export function pitchTexture(): THREE.CanvasTexture {
   const stripes = 18;
   const stripeW = (PITCH.length * scale) / stripes;
   for (let i = 0; i < stripes; i++) {
-    ctx.fillStyle = i % 2 === 0 ? '#2a9148' : '#237f3e';
+    ctx.fillStyle = palette.pitch.stripes[i % 2];
     ctx.fillRect(ox + i * stripeW, oz, stripeW + 1, PITCH.width * scale);
   }
 
   const m = (v: number) => v * scale;
-  ctx.strokeStyle = 'rgba(255,255,255,0.92)';
-  ctx.fillStyle = 'rgba(255,255,255,0.92)';
+  ctx.strokeStyle = palette.pitch.lines;
+  ctx.fillStyle = palette.pitch.lines;
   ctx.lineWidth = Math.max(2, m(0.14));
   const cx = ox + m(PITCH.length / 2);
   const cz = oz + m(PITCH.width / 2);
@@ -113,14 +84,14 @@ export function ledTexture(text: string, accent: string): THREE.CanvasTexture {
   canvas.width = 2048;
   canvas.height = 64;
   const ctx = canvas.getContext('2d')!;
-  ctx.fillStyle = '#05070c';
+  ctx.fillStyle = palette.led.base;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.font = '700 40px system-ui, "Segoe UI", Tahoma, sans-serif';
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'center';
   const slots = 4;
   for (let i = 0; i < slots; i++) {
-    ctx.fillStyle = i % 2 === 0 ? '#ffffff' : accent;
+    ctx.fillStyle = i % 2 === 0 ? palette.led.text : accent;
     ctx.fillText(text, (canvas.width / slots) * (i + 0.5), 34);
   }
   const tex = new THREE.CanvasTexture(canvas);
@@ -134,14 +105,12 @@ export function facadeTexture(): THREE.CanvasTexture {
   canvas.width = 256;
   canvas.height = 256;
   const ctx = canvas.getContext('2d')!;
-  ctx.fillStyle = '#10151f';
+  ctx.fillStyle = palette.facade.base;
   ctx.fillRect(0, 0, 256, 256);
   for (let i = 0; i < 8; i++) {
     const x = i * 32;
     const grad = ctx.createLinearGradient(0, 0, 0, 256);
-    grad.addColorStop(0, 'rgba(120,200,255,0.05)');
-    grad.addColorStop(0.5, 'rgba(120,200,255,0.55)');
-    grad.addColorStop(1, 'rgba(120,200,255,0.08)');
+    palette.facade.fins.forEach((color, k) => grad.addColorStop(k / 2, color));
     ctx.fillStyle = grad;
     ctx.fillRect(x + 12, 14, 6, 228);
   }
@@ -164,8 +133,10 @@ export class Scoreboard {
   private readonly ctx: CanvasRenderingContext2D;
   private readonly canvas: HTMLCanvasElement;
   private lastMinute = -1;
+  private readonly info: ScoreboardInfo;
 
-  constructor(private readonly info: ScoreboardInfo) {
+  constructor(info: ScoreboardInfo) {
+    this.info = info;
     this.canvas = document.createElement('canvas');
     this.canvas.width = 1024;
     this.canvas.height = 384;
@@ -183,7 +154,7 @@ export class Scoreboard {
   private draw(minute: number): void {
     this.lastMinute = minute;
     const { ctx, canvas, info } = this;
-    ctx.fillStyle = '#04060a';
+    ctx.fillStyle = palette.scoreboard.base;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'center';
@@ -191,42 +162,23 @@ export class Scoreboard {
     ctx.fillRect(40, 60, 24, 150);
     ctx.fillStyle = info.awayColor;
     ctx.fillRect(canvas.width - 64, 60, 24, 150);
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = palette.scoreboard.text;
     ctx.font = '800 150px system-ui, "Segoe UI", Tahoma, sans-serif';
     ctx.fillText('0 : 0', canvas.width / 2, 140);
     ctx.font = '700 64px system-ui, "Segoe UI", Tahoma, sans-serif';
     ctx.fillText(info.home, 230, 140);
     ctx.fillText(info.away, canvas.width - 230, 140);
-    ctx.fillStyle = '#facc15';
+    ctx.fillStyle = palette.scoreboard.clock;
     ctx.font = '700 72px system-ui, "Segoe UI", Tahoma, sans-serif';
     ctx.fillText(`${String(minute).padStart(2, '0')}'`, canvas.width / 2, 300);
     this.texture.needsUpdate = true;
   }
 }
 
-export function starField(count = 1800, radius = 1400): THREE.Points {
-  const pos = new Float32Array(count * 3);
-  let seed = 1337;
-  const rnd = () => {
-    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-    return seed / 4294967296;
-  };
-  for (let i = 0; i < count; i++) {
-    const theta = rnd() * Math.PI * 2;
-    const phi = Math.acos(rnd() * 0.96);
-    pos[i * 3] = radius * Math.sin(phi) * Math.cos(theta);
-    pos[i * 3 + 1] = radius * Math.cos(phi) + 20;
-    pos[i * 3 + 2] = radius * Math.sin(phi) * Math.sin(theta);
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  const m = new THREE.PointsMaterial({ color: 0xdbe7ff, size: 2.2, sizeAttenuation: false, fog: false });
-  return new THREE.Points(g, m);
-}
-
 export function goal(x: number, facing: 1 | -1): THREE.Group {
   const group = new THREE.Group();
-  const mat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const { frame, net: netColor, netOpacity } = palette.goal;
+  const mat = new THREE.MeshBasicMaterial({ color: frame });
   const w = 7.32;
   const h = 2.44;
   const d = 2;
@@ -245,7 +197,7 @@ export function goal(x: number, facing: 1 | -1): THREE.Group {
   add(post(d), (-d / 2) * facing, 0.05, w / 2, 0, Math.PI / 2);
   const net = new THREE.Mesh(
     new THREE.BoxGeometry(d, h, w),
-    new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true, transparent: true, opacity: 0.18 }),
+    new THREE.MeshBasicMaterial({ color: netColor, wireframe: true, transparent: true, opacity: netOpacity }),
   );
   net.position.set((-d / 2) * facing, h / 2, 0);
   group.add(net);

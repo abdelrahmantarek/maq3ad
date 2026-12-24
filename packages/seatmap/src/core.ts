@@ -12,6 +12,6 @@ export {
 } from './data/seatSession';
 export { decodeSeats, encodeSeats } from './domain/bitset';
 export { SEAT_FREE, SEAT_MINE, SEAT_SOLD } from './domain/layout';
-export type { StadiumLayout } from './domain/layoutExport';
+export type { StadiumLayout as StadiumLayoutV1, StadiumLayoutV2, StoredLayout as StadiumLayout } from './domain/layoutExport';
 export { stadiumMap, type StadiumMap } from './domain/stadiumMap';
 export type { Lang, Localized } from './i18n';

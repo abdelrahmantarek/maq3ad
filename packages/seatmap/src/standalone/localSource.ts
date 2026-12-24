@@ -27,14 +27,25 @@ export class LocalSeatSource implements SeatSource {
   private loading: Promise<void> | null = null;
   private basket: number[] = [];
   private booked: number[] = [];
+  private readonly venue: Venue;
+  private readonly layout: Layout;
+  private readonly sold: Uint8Array;
+  private readonly store: BasketStore;
+  private readonly bookings: BookingRepository;
 
   constructor(
-    private readonly venue: Venue,
-    private readonly layout: Layout,
-    private readonly sold: Uint8Array,
-    private readonly store: BasketStore,
-    private readonly bookings: BookingRepository,
-  ) {}
+    venue: Venue,
+    layout: Layout,
+    sold: Uint8Array,
+    store: BasketStore,
+    bookings: BookingRepository,
+  ) {
+    this.venue = venue;
+    this.layout = layout;
+    this.sold = sold;
+    this.store = store;
+    this.bookings = bookings;
+  }
 
   async seats(has: number | null): Promise<SeatSnapshot | null> {
     this.loading ??= this.load();

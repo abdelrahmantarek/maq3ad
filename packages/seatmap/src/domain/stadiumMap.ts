@@ -1,7 +1,6 @@
-import { ellipsePoint } from './geometry';
-import type { Layout } from './layout';
-import { rebuildLayout, type StadiumLayout } from './layoutExport';
-import type { BowlShape } from './shape';
+import type { Block } from './layout';
+import { rebuildLayout, type StoredLayout } from './layoutExport';
+import { isBowl, PITCH, type StadiumShape } from './shape';
 
 /** The stadium from above, in metres around the centre spot. */
 export interface StadiumMap {
@@ -9,28 +8,52 @@ export interface StadiumMap {
   blocks: { index: number; label: string; category: number; points: string }[];
 }
 
-const SEGMENTS = 6;
+type MapBlock = Pick<Block, 'index' | 'label' | 'category' | 'at' | 'margin' | 'innerOffset' | 'outerOffset'>;
 
-export function mapOf({ bowl }: BowlShape, layout: Layout): StadiumMap {
-  const { a, b } = bowl;
-  const outer = Math.max(...layout.blocks.map((block) => block.outerOffset)) + 3;
+const SEGMENTS = 6;
+/** Room around the stadium (m). */
+const FRAME = 3;
+
+function outline({ at, margin, innerOffset, outerOffset }: MapBlock, fixedGap: number | null): { x: number; z: number }[] {
+  const side = (offset: number) => {
+    const gap = fixedGap ?? margin(offset);
+    return Array.from({ length: SEGMENTS + 1 }, (_, i) => at(offset, gap + ((1 - 2 * gap) * i) / SEGMENTS));
+  };
+  return [...side(innerOffset), ...side(outerOffset).reverse()];
+}
+
+/** The smallest frame around the blocks and the pitch. */
+function frameAround(points: { x: number; z: number }[]): string {
+  const [halfLength, halfWidth] = [PITCH.length / 2, PITCH.width / 2];
+  let [left, right, top, bottom] = [-halfLength, halfLength, -halfWidth, halfWidth];
+  for (const { x, z } of points) {
+    left = Math.min(left, x);
+    right = Math.max(right, x);
+    top = Math.min(top, z);
+    bottom = Math.max(bottom, z);
+  }
+  const rounded = [left - FRAME, top - FRAME, right - left + 2 * FRAME, bottom - top + 2 * FRAME].map((n) => Number(n.toFixed(1)));
+  return rounded.join(' ');
+}
+
+export function mapOf(shape: StadiumShape, blocks: readonly MapBlock[]): StadiumMap {
+  const bowl = isBowl(shape) ? shape.bowl : null;
+  const outlines = blocks.map((block) => outline(block, bowl ? 0.06 : null));
+  let viewBox: string;
+  if (bowl) {
+    const outer = Math.max(...blocks.map((block) => block.outerOffset)) + FRAME;
+    viewBox = `${-(bowl.a + outer)} ${-(bowl.b + outer)} ${2 * (bowl.a + outer)} ${2 * (bowl.b + outer)}`;
+  } else viewBox = frameAround(outlines.flat());
   return {
-    viewBox: `${-(a + outer)} ${-(b + outer)} ${2 * (a + outer)} ${2 * (b + outer)}`,
-    blocks: layout.blocks.map((block) => {
-      const points: string[] = [];
-      const pad = (block.t1 - block.t0) * 0.06;
-      const edge = (offset: number, i: number) => {
-        const p = ellipsePoint(a + offset, b + offset, block.t0 + pad + ((block.t1 - block.t0 - 2 * pad) * i) / SEGMENTS);
-        points.push(`${p.x.toFixed(1)},${p.z.toFixed(1)}`);
-      };
-      for (let i = 0; i <= SEGMENTS; i++) edge(block.innerOffset, i);
-      for (let i = SEGMENTS; i >= 0; i--) edge(block.outerOffset, i);
-      return { index: block.index, label: block.label, category: block.category, points: points.join(' ') };
-    }),
+    viewBox,
+    blocks: blocks.map(({ index, label, category }, i) => ({
+      index,
+      label,
+      category,
+      points: outlines[i].map(({ x, z }) => `${x.toFixed(1)},${z.toFixed(1)}`).join(' '),
+    })),
   };
 }
 
 /** The same map for a page that has the stored stadium only. */
-export function stadiumMap(stored: StadiumLayout): StadiumMap {
-  return mapOf(stored.shape, rebuildLayout(stored));
-}
+export const stadiumMap = (stored: StoredLayout): StadiumMap => mapOf(stored.shape, rebuildLayout(stored).blocks);

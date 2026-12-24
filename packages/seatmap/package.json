@@ -9,6 +9,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./core": "./src/core.ts",
+    "./design": "./src/design.ts",
     "./styles.css": "./src/styles/picker.css",
     "./layouts/*": "./layouts/*"
   },
