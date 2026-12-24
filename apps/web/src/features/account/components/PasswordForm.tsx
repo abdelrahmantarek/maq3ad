@@ -6,6 +6,7 @@ import { toast } from "@/components/ui/toast";
 import { PasswordInput } from "@/features/auth/components/PasswordInput";
 import { checkNewPassword } from "@/features/auth/domain/validation";
 import { useForm } from "@/features/auth/lib/use-form";
+import { useFeed } from "@/features/schedule/lib/queries";
 import { isApiError } from "@/lib/api";
 import { useMessages } from "@/lib/messages";
 import { accountApi } from "../api";
@@ -13,6 +14,7 @@ import { accountApi } from "../api";
 export function PasswordForm({ email }: { email: string }) {
   const t = useMessages("account").password;
   const auth = useMessages("auth");
+  const feed = useFeed();
   const form = useForm({
     initial: { currentPassword: "", newPassword: "" },
     checks: {
@@ -23,7 +25,10 @@ export function PasswordForm({ email }: { email: string }) {
       await accountApi.changePassword(values);
       form.fill({ currentPassword: "", newPassword: "" });
       toast({ message: t.done, tone: "success" });
+      // The server ends the calendar link along with the old password.
+      feed.reload();
     },
+    blame: (error) => (isApiError(error, "invalid_credentials") ? "currentPassword" : null),
   });
   const wrong = isApiError(form.failure?.error, "invalid_credentials");
   const current = form.field("currentPassword");

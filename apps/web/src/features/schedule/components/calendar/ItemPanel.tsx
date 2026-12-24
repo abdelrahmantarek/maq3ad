@@ -107,11 +107,14 @@ function Details({ item, now, pending }: { item: ScheduleItem; now: number; pend
           <Price minor={item.totalMinor} currency={item.currency} locale={locale} className="font-bold" />{" "}
           <span className="text-sm text-muted">{t.item.totalNote}</span>
         </Fact>
-        <Fact term={t.item.code}>
-          <bdi dir="ltr" className="font-bold tabular-nums select-all">
-            {item.code}
-          </bdi>
-        </Fact>
+        {/* A basket of seats gets its reference when it becomes an order. */}
+        {item.code ? (
+          <Fact term={t.item.code}>
+            <bdi dir="ltr" className="font-bold tabular-nums select-all">
+              {item.code}
+            </bdi>
+          </Fact>
+        ) : null}
       </dl>
       {item.status === "confirmed" && ahead ? (
         <section className="grid gap-3 border-t border-line-soft pt-5">

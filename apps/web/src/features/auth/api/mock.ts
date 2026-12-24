@@ -6,6 +6,7 @@ import {
   consentsTable,
   currentUser,
   digestOf,
+  feedTable,
   mailboxTable,
   problem,
   randomToken,
@@ -32,6 +33,12 @@ function parkSession(user: User | null): void {
   if (user?.kind !== "member") return;
   const row = accountsTable.byId(user.id);
   if (row) accountsTable.save({ ...row, parked: sessionBookings() });
+}
+
+function endSession(): void {
+  parkSession(currentUser());
+  setSessionBookings({ ticketOrders: [], pitchBookings: [] });
+  setCurrentUser(null);
 }
 
 export const mockAuth: AuthApi = {
@@ -109,9 +116,7 @@ export const mockAuth: AuthApi = {
 
   async logout() {
     await mockDelay(120);
-    parkSession(currentUser());
-    setSessionBookings({ ticketOrders: [], pitchBookings: [] });
-    setCurrentUser(null);
+    endSession();
   },
 
   async forgotPassword(email) {
@@ -129,6 +134,9 @@ export const mockAuth: AuthApi = {
     if (!row || !mailboxTable.redeem("resetPassword", userId, token)) throw badToken();
     const salt = randomToken();
     accountsTable.save({ ...row, salt, digest: await digestOf(newPassword, salt) });
+    // As on the server: a new password ends every session and the calendar link.
+    feedTable.write(null);
+    if (currentUser()?.id === userId) endSession();
   },
 
   async verifyEmail({ userId, token }) {

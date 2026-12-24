@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useEffect, useEffectEvent, useSyncExternalStore } from "react";
+import { useEffect, useEffectEvent, useState, useSyncExternalStore } from "react";
 import { LinkButton } from "@/components/ui/button";
 import { Countdown } from "@/components/ui/countdown";
 import { ClockIcon } from "@/components/ui/icons";
@@ -10,7 +10,9 @@ import { useLocale } from "@/lib/messages";
 import { localePath } from "@/lib/routes";
 import { useSession } from "@/lib/session";
 import { fill, plural } from "@/lib/text";
+import type { PendingItems } from "../api";
 import { isPending } from "../domain/agenda";
+import { hasOwnCountdown } from "../domain/pending-bar";
 import { readPendingHint, writePendingHint } from "../lib/pending-hint";
 import { usePending } from "../lib/queries";
 import { useMinute } from "../lib/use-minute";
@@ -48,12 +50,18 @@ export function PendingBarView({ t }: { t: Dictionary["schedule"]["pendingBar"] 
     if (answered) writePendingHint(last === null ? null : Date.parse(last));
   }, [answered, last]);
 
-  // Its own page and the list of bookings already show the deadline and the button.
+  // What was known while such a page was open may have changed on it: seats that were kept
+  // become an order with another deadline. It is not shown again before a new answer.
+  const own = hasOwnCountdown(pathname, items);
+  const [outdated, setOutdated] = useState<PendingItems>();
+  if (own && outdated !== pending.data) setOutdated(pending.data);
+  const waiting = !answered || (pending.data !== undefined && pending.data === outdated);
+
+  if (now === null || own) return null;
   const list = localePath(locale, "/bookings");
-  if (now === null || pathname === list || items.some((item) => pathname.includes(item.id))) return null;
-  if (!nearest?.deadlineAt) {
+  if (waiting || !nearest?.deadlineAt) {
     const failed = status === "error" || pending.error !== undefined;
-    const expected = !answered && !failed && hint > now && !pathname.startsWith(list);
+    const expected = waiting && !failed && hint > now && !pathname.startsWith(list);
     return expected ? <div data-pending-bar aria-hidden="true" className={frame} /> : null;
   }
 

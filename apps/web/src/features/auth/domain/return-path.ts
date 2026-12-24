@@ -30,16 +30,20 @@ export function withReturnPath(authPath: string, current: string | null): string
   return safe ? `${authPath}?next=${encodeURIComponent(safe)}` : authPath;
 }
 
+const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
 /**
  * The ids of an e-mailed link. They are written after "#", which browsers keep out of
  * requests, logs and the Referer header; a plain query string is understood as well.
+ * A link that was cut short on its way is no link: asking the server would only earn
+ * "check the fields" on a page without any.
  */
 export function readLinkSecret(location: { hash: string; search: string }): { userId: string; token: string } | null {
   for (const source of [location.hash.replace(/^#/, ""), location.search.replace(/^\?/, "")]) {
     const params = new URLSearchParams(source);
     const userId = params.get("userId");
     const token = params.get("token");
-    if (userId && token) return { userId, token };
+    if (userId && uuid.test(userId) && token) return { userId, token };
   }
   return null;
 }

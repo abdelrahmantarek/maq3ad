@@ -10,14 +10,14 @@ import { Notice } from "@/components/ui/notice";
 import { Price } from "@/components/ui/price";
 import { LoadingRegion, Skeleton } from "@/components/ui/skeleton";
 import { PasswordInput } from "@/features/auth/components/PasswordInput";
+import { forgetVisitor } from "@/features/auth/lib/forget-visitor";
 import { useForm } from "@/features/auth/lib/use-form";
 import { KindIcon } from "@/features/schedule/components/item-parts";
 import { PLACE_TIME_ZONE } from "@/features/schedule/domain/dates";
-import { clearResources } from "@/features/schedule/lib/resource";
 import { pick } from "@/i18n";
 import { isApiError } from "@/lib/api";
 import { useLocale, useMessages } from "@/lib/messages";
-import { setSessionUser, useSession } from "@/lib/session";
+import { useSession } from "@/lib/session";
 import { accountApi, type DeletionPreview } from "../api";
 
 type Preview = { data?: DeletionPreview; error?: unknown };
@@ -93,10 +93,10 @@ function DeleteDialog({
     async submit({ password }) {
       await accountApi.deleteAccount(member ? { password } : {});
       onDeleted();
-      setSessionUser(null);
-      clearResources();
+      forgetVisitor();
       return "stay";
     },
+    blame: (error) => (isApiError(error, "invalid_credentials") ? "password" : null),
   });
   const wrong = isApiError(form.failure?.error, "invalid_credentials");
   const password = form.field("password");

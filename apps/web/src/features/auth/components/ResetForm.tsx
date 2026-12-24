@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { isApiError } from "@/lib/api";
 import { useLocale, useMessages } from "@/lib/messages";
 import { localePath } from "@/lib/routes";
+import { refreshSession, useSession } from "@/lib/session";
 import { authApi } from "../api";
 import { checkNewPassword } from "../domain/validation";
 import { useForm } from "../lib/use-form";
@@ -17,6 +18,7 @@ import { PasswordInput } from "./PasswordInput";
 export function ResetForm() {
   const locale = useLocale();
   const t = useMessages("auth").reset;
+  const { status, demo } = useSession();
   const secret = useLinkSecret();
   const [outcome, setOutcome] = useState<"done" | "bad" | null>(null);
   useForgetAnswer(() => setOutcome(null));
@@ -28,9 +30,15 @@ export function ResetForm() {
       </Outcome>
     );
   }
-  if (secret === undefined) return <Skeleton className="h-48 rounded-card" />;
-  if (secret === null || outcome === "bad") {
-    return (
+  const bad = secret === null || outcome === "bad";
+  if (secret === undefined || (bad && status === "loading")) return <Skeleton className="h-48 rounded-card" />;
+  if (secret === null || bad) {
+    // A demo sends no e-mail: asking for another link would lead nowhere.
+    return demo ? (
+      <Outcome title={t.badTitle} body={t.badBodyDemo}>
+        <LinkButton href={localePath(locale, "/register")}>{t.startOver}</LinkButton>
+      </Outcome>
+    ) : (
       <Outcome title={t.badTitle} body={t.badBody}>
         <LinkButton href={localePath(locale, "/forgot-password")}>{t.request}</LinkButton>
       </Outcome>
@@ -66,6 +74,8 @@ function NewPassword({ secret, onOutcome }: { secret: LinkSecret; onOutcome: (ou
       }
       onOutcome("done");
       clearLinkSecret();
+      // Every session of the account is over, the one of this browser included.
+      void refreshSession();
     },
   });
   return (

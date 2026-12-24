@@ -4,7 +4,7 @@ const auth: typeof ar = {
   meta: {
     login: { title: "Sign in", description: "Sign in to Maq3ad to see your bookings and calendar." },
     register: { title: "Create an account", description: "One account for your match tickets and pitch bookings." },
-    forgot: { title: "Forgotten password", description: "Ask for a link to set a new password." },
+    forgot: { title: "Forgotten password", description: "What to do when you have forgotten the password of your Maq3ad account." },
     reset: { title: "New password", description: "Set a new password for your account." },
     verify: { title: "Confirm your e-mail", description: "Confirm your e-mail address on Maq3ad." },
   },
@@ -32,10 +32,9 @@ const auth: typeof ar = {
     title: "Please don't enter real details",
     body: "This is a demo site. Use the sample data provided, and an address on example.com only.",
     fill: "Fill in sample details",
-    filled: "We filled in a sample e-mail and password. Keep them if you want to sign in later.",
+    filled: "We filled in a sample e-mail and password. Keep them if you want to sign in later: this demo can't reset a password.",
     locked: "A fixed sample value; nothing else is stored.",
     passwordWarning: "Don't use a password you use anywhere else.",
-    noMail: "The demo does not send real e-mail.",
   },
   login: {
     title: "Welcome back",
@@ -50,7 +49,7 @@ const auth: typeof ar = {
   },
   register: {
     title: "Create your account",
-    lead: "A name, an e-mail and a password. We ask for nothing else.",
+    lead: "A name, an e-mail and a password. A phone number is optional, and we ask for nothing else.",
     submit: "Create account",
     submitting: "Creating your account",
     haveAccount: "Already have an account?",
@@ -67,10 +66,16 @@ const auth: typeof ar = {
     sentBody: "If there is an account with this address, it will receive a link that works once and for a short time.",
     again: "Try another address",
     back: "Back to sign in",
+    demo: {
+      lead: "This demo doesn't send e-mail, so a password can't be reset here.",
+      title: "Start with a new demo account",
+      body: "If you have forgotten your password, create a new account. Bookings of the old one don't move to it.",
+      action: "Create a new account",
+    },
   },
   reset: {
     title: "New password",
-    lead: "Choose a new password for your account. You'll be signed out on your other devices.",
+    lead: "Choose a new password for your account. It ends all your open sessions and turns your calendar link off.",
     submit: "Save password",
     submitting: "Saving",
     doneTitle: "Password changed",
@@ -79,6 +84,8 @@ const auth: typeof ar = {
     badTitle: "This link doesn't work",
     badBody: "It may have been used already or have expired. Ask for a new one.",
     request: "Ask for a new link",
+    startOver: "Create a new account",
+    badBodyDemo: "It may have been used already or have expired. This demo doesn't send e-mail, so there won't be another one. If you have forgotten your password, create a new demo account.",
   },
   verify: {
     title: "Confirm your e-mail",
@@ -90,6 +97,7 @@ const auth: typeof ar = {
     toAccount: "Go to my account",
     badTitle: "This link doesn't work",
     badBody: "It may have been used already or have expired. Ask for a new one from your account page.",
+    badBodyDemo: "It may have been used already or have expired. This demo doesn't send e-mail, so there won't be another one. Your account and bookings work without it.",
   },
   signedIn: {
     title: "You're signed in",
@@ -135,6 +143,7 @@ const auth: typeof ar = {
   },
   errors: {
     emailTaken: "An account can't be created with this e-mail. If you have one, sign in or reset your password.",
+    emailTakenDemo: "An account can't be created with this e-mail. If you have one, sign in, or use another sample address.",
   },
 };
 

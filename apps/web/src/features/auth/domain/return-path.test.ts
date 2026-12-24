@@ -35,8 +35,10 @@ describe("return path", () => {
   });
 
   it("reads e-mailed links from the fragment first", () => {
-    expect(readLinkSecret({ hash: "#userId=u1&token=a%2Bb", search: "" })).toEqual({ userId: "u1", token: "a+b" });
-    expect(readLinkSecret({ hash: "", search: "?userId=u1&token=t" })).toEqual({ userId: "u1", token: "t" });
+    const userId = "00000009-0000-4000-8000-000000000002";
+    expect(readLinkSecret({ hash: `#userId=${userId}&token=a%2Bb`, search: "" })).toEqual({ userId, token: "a+b" });
+    expect(readLinkSecret({ hash: "", search: `?userId=${userId}&token=t` })).toEqual({ userId, token: "t" });
     expect(readLinkSecret({ hash: "#token=t", search: "" })).toBeNull();
+    expect(readLinkSecret({ hash: `#userId=${userId.slice(0, 20)}&token=t`, search: "" })).toBeNull();
   });
 });

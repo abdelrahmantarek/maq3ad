@@ -18,18 +18,19 @@ export function AuthLayout({
   locale: Locale;
   auth: Dictionary["auth"];
   title: string;
-  lead: string;
+  /** The line under the title; text that depends on the session comes as a client component. */
+  lead: ReactNode;
   children: ReactNode;
 }) {
   return (
     <Page>
       <div className="mx-auto grid max-w-narrow items-start gap-10 lg:max-w-240 lg:grid-cols-[minmax(0,28rem)_minmax(0,1fr)] lg:gap-14">
         <div className="grid grid-cols-1 gap-6">
-          <header className="grid gap-2">
-            <h1 className="text-3xl">{title}</h1>
-            <p className="text-muted">{lead}</p>
-          </header>
           <MessagesProvider locale={locale} messages={{ auth }}>
+            <header className="grid gap-2">
+              <h1 className="text-3xl">{title}</h1>
+              <p className="text-muted">{lead}</p>
+            </header>
             {children}
           </MessagesProvider>
         </div>

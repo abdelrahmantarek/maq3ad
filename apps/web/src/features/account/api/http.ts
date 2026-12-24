@@ -1,14 +1,14 @@
-import { api } from "@/lib/api";
+import { visitorApi } from "@/features/auth/lib/session-end";
 import type { AccountApi } from "./types";
 
 export const httpAccount: AccountApi = {
-  update: (patch) => api("/me", { method: "PATCH", body: patch }),
-  changePassword: (input) => api("/me/password", { method: "POST", body: input }),
+  update: (patch) => visitorApi("/me", { method: "PATCH", body: patch }),
+  changePassword: (input) => visitorApi("/me/password", { method: "POST", body: input }),
   exportData: async () => {
-    const data = await api<unknown>("/me/export", { cache: "no-store" });
+    const data = await visitorApi<unknown>("/me/export", { cache: "no-store" });
     return new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
   },
-  deletionPreview: (signal) => api("/me/deletion-preview", { signal, cache: "no-store" }),
+  deletionPreview: (signal) => visitorApi("/me/deletion-preview", { signal, cache: "no-store" }),
   deleteAccount: ({ password }) =>
-    api("/me", { method: "DELETE", body: { confirm: "DELETE", ...(password ? { password } : {}) } }),
+    visitorApi("/me", { method: "DELETE", body: { confirm: "DELETE", ...(password ? { password } : {}) } }),
 };

@@ -20,6 +20,8 @@ test.describe("my bookings", () => {
     for (const badge of ["نُقل موعده", "أُلغيت المباراة", "تغيّر الموعد"]) {
       await expect(main.getByText(badge, { exact: true })).toBeVisible();
     }
+    // What happens without an answer, for both changes that wait for one.
+    await expect(main.getByText(/إن لم تختر قبل الموعد الجديد يبقى حجزك عليه\./)).toHaveCount(2);
     await expect(main.getByRole("heading", { name: "حجزك القادم" })).toBeVisible();
     await expect(main.getByText("ثانية").first()).toBeVisible();
     await expect(main.getByText("احفظ حجوزاتك بحساب")).toBeVisible();
@@ -149,6 +151,19 @@ test.describe("slots of the site's frame", () => {
     await bar.getByRole("link", { name: "View" }).click();
     await expect(page).toHaveURL(/\/en\/bookings$/);
     await expect(bar).toHaveCount(0);
+  });
+
+  test("the bar stays away from a checkout, which has a clock of its own", async ({ page }) => {
+    await seed(page, { user: guest, bookings: true });
+    const bar = page.locator("[data-pending-bar]");
+    for (const path of ["tickets/oasis-falcons-marsa-stars", "pitch/not-a-booking"]) {
+      await page.goto("/en/login");
+      await expect(bar).toContainText("2 unpaid bookings");
+      await page.goto(`/en/checkout/${path}`);
+      await expect(page.locator("button[aria-controls=account-menu]")).toBeVisible();
+      await page.waitForTimeout(800);
+      await expect(bar).toHaveCount(0);
+    }
   });
 
   test("after a reload the bar has its place before the answer, so nothing moves under a finger", async ({ page }) => {
