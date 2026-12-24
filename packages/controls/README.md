@@ -33,6 +33,10 @@ was typed: `+966 050 123 4567`. `toE164` from `@maq3ad/controls/phone` turns it
 into what is stored (`+966501234567`) or `null` when it cannot be a number;
 `displayPhone` writes a stored number for reading.
 
+A page that has no phone field need not load the phone field's code: import each control from
+its own entry, `@maq3ad/controls/select` and `@maq3ad/controls/phone-field`, in separate
+modules of the application.
+
 An application that uses the package:
 
 - lists it in its `package.json` (`"@maq3ad/controls": "workspace:*"`) and lets
