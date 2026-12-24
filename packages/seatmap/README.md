@@ -38,6 +38,13 @@ session.close();
   block as (`suggestUse`), and the document the server would store (`draftLayout`).
   It is plain arithmetic, fast enough to run on every keystroke, and a design that
   breaks a limit comes back with keyed `problems` and something to draw all the same.
+- `@maq3ad/seatmap/preview` shows a stadium in 3D without a match or prices, for whoever
+  is designing it (`mountStadiumPreview`). It brings the 3D code with it: load it with
+  `import()` when there is something to show.
+- A block whose category has no price in this match is there to look at only. It reads
+  "not on sale", its seats cannot be chosen and nobody sits in them. Blocks marked for
+  visiting supporters say so, and the best view is only looked for there by visitors who
+  open one.
 - The picker never adds prices up: totals come from the hold.
 - Amounts in riyals take the riyal's sign, left of the figure in both languages; any other
   `currency` is written out. The drawing's notice is in `THIRD-PARTY-NOTICES.md`.
@@ -88,7 +95,7 @@ pnpm dev
 ```
 src/
   index.ts, core.ts,
-  design.ts              what other packages may import
+  design.ts, preview.ts  what other packages may import
   data/seatSession.ts    availability, basket and deadline, in step with a SeatSource
   domain/                seat layout, bitset, view score, selection (pure, tested)
     layout.ts            the bowl of the first stadium: never changes a seat again

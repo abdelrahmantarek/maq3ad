@@ -10,6 +10,7 @@
     ".": "./src/index.ts",
     "./core": "./src/core.ts",
     "./design": "./src/design.ts",
+    "./preview": "./src/preview.ts",
     "./styles.css": "./src/styles/picker.css",
     "./layouts/*": "./layouts/*"
   },
