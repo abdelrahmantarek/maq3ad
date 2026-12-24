@@ -33,6 +33,20 @@ test.describe("my bookings", () => {
     await expect(main.getByText("ملغى").first()).toBeVisible();
   });
 
+  test("a match that was called off is among the cancelled ones at once, and still told about", async ({ page }) => {
+    await seed(page, { user: guest, bookings: true });
+    await page.goto("/en/bookings");
+    const main = page.locator("#main:visible");
+    const calledOff = main.getByRole("article").filter({ hasText: "Match cancelled" });
+    await expect(calledOff).toHaveCount(1);
+
+    await main.getByRole("link", { name: "Past and cancelled" }).click();
+    await expect(page).toHaveURL(/\?tab=past$/);
+    await expect(calledOff).toHaveCount(1);
+    await expect(calledOff).toContainText("Cancelled");
+    await expect(main.getByText("6 of 6", { exact: true })).toBeVisible();
+  });
+
   test("a member is not asked to make an account", async ({ page }) => {
     await seed(page, { user: memberOf("en"), bookings: true });
     await page.goto("/en/bookings");

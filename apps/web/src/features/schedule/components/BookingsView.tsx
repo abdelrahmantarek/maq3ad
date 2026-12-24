@@ -17,7 +17,7 @@ import { useLocale, useMessages } from "@/lib/messages";
 import { localePath } from "@/lib/routes";
 import { fill } from "@/lib/text";
 import type { ScheduleItem } from "../api";
-import { isPending, needingAttention, splitUpcoming } from "../domain/agenda";
+import { isPending, needingAttention, splitUpcoming, withCalledOff } from "../domain/agenda";
 import { PLACE_TIME_ZONE, addDays, localParts } from "../domain/dates";
 import { usePending, useRange, useScopePages } from "../lib/queries";
 import { useMinute } from "../lib/use-minute";
@@ -107,16 +107,21 @@ function NoticeRow({ item, now }: { item: ScheduleItem; now: number | null }) {
   );
 }
 
+/** Everything from today on, whatever its state. */
+function useComing(now: number | null) {
+  const today = now === null ? null : localParts(now, PLACE_TIME_ZONE).date;
+  return useRange(today, today === null ? null : addDays(today, NOTICE_DAYS));
+}
+
 function UpcomingBookings() {
   const locale = useLocale();
   const t = useMessages("schedule").bookings;
   const now = useMinute();
   const [pages, setPages] = useState(1);
-  const today = now === null ? null : localParts(now, PLACE_TIME_ZONE).date;
   const upcoming = useScopePages("upcoming", pages, PAGE_SIZE);
   const pending = usePending();
   // Bookings staff cancelled are no longer "upcoming", yet their owner must hear about them here.
-  const range = useRange(today, today === null ? null : addDays(today, NOTICE_DAYS));
+  const range = useComing(now);
 
   if (upcoming.error !== undefined && !upcoming.data) {
     return <ErrorState error={upcoming.error} onRetry={upcoming.reload} busy={upcoming.loading} />;
@@ -212,21 +217,26 @@ function PastBookings() {
   const now = useMinute();
   const [pages, setPages] = useState(1);
   const past = useScopePages("past", pages, PAGE_SIZE);
+  // What staff cancelled belongs here at once, not only when its time would have been over.
+  const range = useComing(now);
 
-  if (past.error !== undefined && !past.data) {
-    return <ErrorState error={past.error} onRetry={past.reload} busy={past.loading} />;
+  const failed = past.data === undefined ? past : range.data === undefined ? range : null;
+  if (failed?.error !== undefined) {
+    return <ErrorState error={failed.error} onRetry={failed.reload} busy={failed.loading} />;
   }
-  if (now === null || !past.data) return <BookingsSkeleton />;
-  if (past.data.items.length === 0) return <NoPastBookings />;
-  const shown = past.data.items.length;
+  if (now === null || !past.data || !range.data) return <BookingsSkeleton />;
+  const items = withCalledOff(past.data.items, range.data, now);
+  if (items.length === 0) return <NoPastBookings />;
+  const shown = items.length;
+  const total = past.data.total + shown - past.data.items.length;
   return (
     <div className="grid gap-5">
-      <BookingList items={past.data.items} now={now} />
+      <BookingList items={items} now={now} />
       <div className="grid justify-items-center gap-3">
         <p role="status" className="text-sm text-muted">
-          {fill(t.showing, { shown: formatNumber(shown, locale), total: formatNumber(past.data.total, locale) })}
+          {fill(t.showing, { shown: formatNumber(shown, locale), total: formatNumber(total, locale) })}
         </p>
-        {past.data.total > shown ? (
+        {total > shown ? (
           <Button variant="secondary" busy={past.loading} onClick={() => setPages(pages + 1)}>
             {t.more}
           </Button>
