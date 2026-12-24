@@ -1,8 +1,9 @@
+import { toE164 } from '@maq3ad/controls/phone'
 import { BOOK_AHEAD_DAYS, MAX_SLOTS } from './limits'
 import type { OpeningHours, SlotPrice } from '../features/pitches/api/types'
 import { spanOf } from '../features/pitches/hours'
 import type { Contact } from '../lib/contract'
-import { latinDigits, normalizePhone } from '../lib/format'
+import { latinDigits } from '../lib/format'
 import { addDays, localDate, localMinutes, MINUTE, timeText, toInstant, weekdayOf } from '../lib/time'
 
 export { isPeak, spanOf } from '../features/pitches/hours'
@@ -66,9 +67,10 @@ export function percentOf(part: number, whole: number): number {
  */
 export function phoneMatches(phone: string | null | undefined, typed: string): boolean {
   if (!phone) return false
-  const whole = normalizePhone(typed)
-  if (whole) return phone === whole
   const ending = latinDigits(typed).trim()
+  // Written locally, the server's search only completes the numbers of Egypt (010…).
+  const whole = /^(\+|0)/.test(ending) ? toE164(ending, 'EG') : null
+  if (whole) return phone === whole
   return /^\d{4}$/.test(ending) && phone.endsWith(ending)
 }
 

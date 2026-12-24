@@ -4,7 +4,7 @@ export const customers: typeof ar = {
   title: 'Customers',
   intro: "Opening a customer's file or showing their details is written to the audit log.",
   searchLabel: 'Name, phone or e-mail',
-  searchHint: 'Phone: the whole number or its last 4 digits. E-mail: the whole address.',
+  searchHint: 'Phone: the whole number with its country code, or its last 4 digits. E-mail: the whole address.',
   kinds: { guest: 'Guest', member: 'Member' },
   columns: { name: 'Customer', contact: 'Contact', bookings: 'Bookings', lastActivity: 'Last active', since: 'Since' },
   unnamed: 'Guest without a name',

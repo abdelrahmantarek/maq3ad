@@ -1,3 +1,4 @@
+import { displayPhone } from '@maq3ad/controls/phone'
 import { useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { EraseDialog } from '../../components/EraseDialog'
@@ -33,10 +34,10 @@ export default function CustomerPage() {
   const booked = c && [...c.pitchBookings, ...c.ticketOrders].find((item) => item.customer)?.customer
   const pitchOf = (pitchId: string) => pitches.data?.find((p) => p.id === pitchId)
 
-  const value = (full: string | null | undefined, masked: string | null, link: string) =>
+  const value = (full: string | null | undefined, masked: string | null, link: 'mailto' | 'tel') =>
     full ? (
       <a href={`${link}:${full}`} className="code text-accent-text underline underline-offset-4">
-        {full}
+        {link === 'tel' ? displayPhone(full) : full}
       </a>
     ) : masked ? (
       <span className="code">{masked}</span>

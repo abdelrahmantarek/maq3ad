@@ -43,9 +43,9 @@ test('every answer of the gate is told apart by words, not only by colour', asyn
   await expect(field).toHaveValue('TK-0000-0000')
   await expect(inside).toHaveAttribute('data-admitted', String(before + 1))
 
-  await page.getByLabel(t.gate.match, { exact: true }).selectOption(sample.tonight.id)
+  await panel.choose(t.gate.match, sample.tonight.id)
   await panel.go(`/gate?match=${sample.later.id}`)
-  await expect(page.getByLabel(t.gate.match, { exact: true })).toHaveValue(sample.later.id)
+  await panel.chosen(t.gate.match, sample.later.id)
   await check(sample.early.code, 'notYetOpen')
   await expect(page).not.toHaveURL(/TK-/)
 })

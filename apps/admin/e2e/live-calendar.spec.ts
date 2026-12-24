@@ -28,16 +28,16 @@ test('a booking is taken, moved, paid and cancelled against real rules', async (
   // Demo mode fills in and locks the details of the customer.
   if (await field(t.contact.name).isEnabled()) {
     await field(t.contact.name).fill('Sample Player')
-    await field(t.contact.phone).fill('01000004321')
+    await field(t.contact.phone).fill('+20 100 000 4321')
   }
   await note.fill('By phone')
   await field(t.bookings.create.informed).check()
-  await expect(field(t.bookings.create.start)).toHaveValue(String(Date.parse(slots[0].startsAt)))
+  await panel.chosen(t.bookings.create.start, String(Date.parse(slots[0].startsAt)), dialog)
   await (await Customer.arrive()).takeHour(pitchId, slots[0].startsAt)
   await panel.button(t.bookings.create.submit, dialog).click()
   await expect(dialog.getByText(t.errors.slot_unavailable).first()).toBeVisible()
   await expect(note).toHaveValue('By phone')
-  await field(t.bookings.create.start).selectOption(String(Date.parse(slots[1].startsAt)))
+  await panel.choose(t.bookings.create.start, String(Date.parse(slots[1].startsAt)), dialog)
   await panel.button(t.bookings.create.submit, dialog).click()
   await expect(dialog).toHaveCount(0)
 
@@ -56,7 +56,7 @@ test('a booking is taken, moved, paid and cancelled against real rules', async (
   if (isMobile) {
     await panel.button(t.bookings.actions.move, details).click()
     dialog = panel.dialog(t.bookings.move.title)
-    await field(t.bookings.create.start).selectOption(String(Date.parse(slots[2].startsAt)))
+    await panel.choose(t.bookings.create.start, String(Date.parse(slots[2].startsAt)), dialog)
   } else {
     await panel.button(t.actions.close, details).click()
     const card = page.locator(`[data-item="${id}"]`)
@@ -103,7 +103,7 @@ test('time is blocked and freed, but never over a booking', async ({ page, panel
   await slot(0).click()
   await page.getByRole('menuitem', { name: t.calendar.slotMenu.block }).click()
   const dialog = panel.dialog(t.calendar.block.title)
-  await dialog.getByLabel(t.calendar.block.to, { exact: true }).selectOption(String(Date.parse(slots[1].endsAt)))
+  await panel.choose(t.calendar.block.to, String(Date.parse(slots[1].endsAt)), dialog)
   await panel.button(t.calendar.block.reasons[0], dialog).click()
 
   refusals.add('409 slot_unavailable')

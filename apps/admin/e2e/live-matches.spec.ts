@@ -20,9 +20,9 @@ test('an admin plans a match, moves it, stops its sales and calls it off', async
   let dialog = panel.dialog(t.matches.form.createTitle)
   const field = (label: string) => dialog.getByLabel(label, { exact: true })
   const kickoff = (label: string) => field(`${t.orders.panel.kickoff}: ${label}`)
-  await field(t.matches.form.home).selectOption({ index: 1 })
-  await field(t.matches.form.away).selectOption({ index: 2 })
-  await field(t.matches.form.competition).selectOption({ index: 1 })
+  await panel.choose(t.matches.form.home, { index: 1 }, dialog)
+  await panel.choose(t.matches.form.away, { index: 2 }, dialog)
+  await panel.choose(t.matches.form.competition, { index: 1 }, dialog)
   const prices = dialog.locator('input[inputmode="decimal"]')
   const { length } = (await desk.get<{ categories: Named[] }[]>('/stadiums'))[0].categories
   await expect(prices).toHaveCount(length)
@@ -131,7 +131,7 @@ test('the gate tells its six answers apart on real tickets', async ({ page, pane
     await check(tickets[1].code, 'admitted')
     await expect(inside).toHaveAttribute('data-admitted', '2')
     await panel.go(`/gate?match=${later.id}`)
-    await expect(page.getByLabel(t.gate.match, { exact: true })).toHaveValue(later.id)
+    await panel.chosen(t.gate.match, later.id)
     await check(early[0].code, 'notYetOpen')
     await expect(page).not.toHaveURL(/TK-/)
   } finally {

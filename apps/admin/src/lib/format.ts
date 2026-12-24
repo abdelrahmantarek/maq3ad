@@ -132,17 +132,6 @@ export function localDigits(text: string, lang: Lang): string {
   return lang === 'ar' ? text.replace(/\d/g, (d) => String.fromCharCode(0x660 + Number(d))) : text
 }
 
-/**
- * An Egyptian or international number as E.164, or null. `01xxxxxxxxx` is how people say it
- * on the phone, so it is accepted and completed.
- */
-export function normalizePhone(typed: string): string | null {
-  const text = latinDigits(typed).replace(/[\s\-().\u200e\u200f]/g, '')
-  if (/^01\d{9}$/.test(text)) return `+2${text}`
-  if (/^00\d{8,15}$/.test(text)) return `+${text.slice(2)}`
-  return /^\+[1-9]\d{7,14}$/.test(text) ? text : null
-}
-
 /** An amount typed in riyals to halalas, or null when it is not an amount. */
 export function parseMoney(typed: string): number | null {
   const text = latinDigits(typed).trim().replace(/٫/g, '.').replace(/[٬,\s]/g, '')

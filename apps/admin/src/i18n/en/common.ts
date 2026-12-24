@@ -53,7 +53,7 @@ export const common: typeof ar = {
   form: {
     required: 'This field is required',
     optional: 'optional',
-    invalidPhone: 'Enter a valid number, such as 01000001234',
+    invalidPhone: 'Not a valid number. Choose the country, then type the number as it is written there.',
     invalidMoney: 'Enter an amount above zero, with two decimals at most',
     invalidEmail: 'Enter a valid e-mail address',
     reason: 'Reason',
@@ -66,7 +66,7 @@ export const common: typeof ar = {
   payment: { paid: 'Paid', unpaid: 'Not paid', refunded: 'Refunded', demo: 'Demo payment', onSite: 'Paid on site', pending: 'Awaiting payment', none: 'No payment recorded' },
   chart: { hint: 'Hover or use the arrow keys to read the values', table: 'Show the numbers in a table' },
   money: { currency: 'Saudi riyals', price: 'Price', fee: 'Service fee', total: 'Total', withFee: 'including the service fee ({fee})' },
-  customer: { anonymous: 'No personal details', phone: 'Phone', phoneSearch: 'Phone: the whole number or its last 4 digits.', name: 'Name', file: "Open the customer's file" },
+  customer: { anonymous: 'No personal details', phone: 'Phone', phoneSearch: 'Phone: the whole number with its country code, or its last 4 digits.', name: 'Name', file: "Open the customer's file" },
   contact: {
     name: "Customer's name",
     phone: "Customer's phone",
@@ -74,12 +74,18 @@ export const common: typeof ar = {
     verify: 'Check who is asking first: call back the number stored here, not one they give you now.',
     reference: 'Reference',
     stored: 'Stored phone',
-    phoneHint: 'Type all of it, even if it stays the same.',
+    phoneHint: 'Choose the country and type the whole number, even if it stays the same.',
     scope: "The name and phone change here only, not in the customer's account or their other bookings.",
     submit: 'Save correction',
     corrected: 'Contact details corrected',
     demoName: 'Sample player',
     demoNote: "Demo mode is on: sample details are saved instead of the customer's.",
+  },
+  phone: {
+    hint: 'Choose the country, then type the number as it is written there.',
+    country: 'Country',
+    countryHint: 'Search by the name of the country or its code',
+    search: 'Find a country',
   },
   erase: {
     reason: 'Reason for erasing',

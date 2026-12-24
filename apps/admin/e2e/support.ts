@@ -74,6 +74,31 @@ export class Panel {
     return within.getByRole('button', typeof name === 'string' ? { name, exact: true } : { name })
   }
 
+  /** The button of a select, by the label of its field. The hidden select after it holds the options and the value. */
+  list(label: string, within: Locator | Page = this.page): Locator {
+    return within.getByRole('combobox', { name: label, exact: true })
+  }
+
+  options(label: string, within: Locator | Page = this.page): Locator {
+    return this.list(label, within).locator('xpath=following-sibling::select/option')
+  }
+
+  /** Chooses by value, place or text the way people do: opens the list or the sheet and presses the row. */
+  async choose(label: string, want: string | { index: number } | { label: string }, within: Locator | Page = this.page) {
+    const button = this.list(label, within)
+    await button.click()
+    await expect(button).toHaveAttribute('aria-expanded', 'true')
+    const rows = this.page.locator(`[id="${await button.getAttribute('aria-controls')}"] [role="option"]`)
+    if (typeof want === 'string') await rows.and(this.page.locator(`[data-value="${want}"]`)).click()
+    else if ('index' in want) await rows.nth(want.index).click()
+    else await rows.getByText(want.label, { exact: true }).click()
+    await expect(button).toHaveAttribute('aria-expanded', 'false')
+  }
+
+  async chosen(label: string, value: string, within: Locator | Page = this.page) {
+    await expect(this.list(label, within).locator('xpath=following-sibling::select')).toHaveValue(value)
+  }
+
   toast(text: string | RegExp) {
     return expect(this.page.locator('[role="status"][popover]').getByText(text)).toBeVisible()
   }

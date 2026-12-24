@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fill, formatAmount, formatCount, formatCountdown, formatMoney, normalizePhone, parseMoney } from './format'
+import { fill, formatAmount, formatCount, formatCountdown, formatMoney, parseMoney } from './format'
 
 describe('typed values', () => {
   it('reads amounts in both kinds of digits', () => {
@@ -10,13 +10,6 @@ describe('typed values', () => {
 
   it('refuses what is not an amount', () => {
     for (const text of ['', '-5', '12.345', 'abc', '1e3']) expect(parseMoney(text)).toBeNull()
-  })
-
-  it('completes local phone numbers', () => {
-    expect(normalizePhone('0100 000 1234')).toBe('+201000001234')
-    expect(normalizePhone('٠١٠٠٠٠٠١٢٣٤')).toBe('+201000001234')
-    expect(normalizePhone('00201000001234')).toBe('+201000001234')
-    expect(normalizePhone('12345')).toBeNull()
   })
 })
 
