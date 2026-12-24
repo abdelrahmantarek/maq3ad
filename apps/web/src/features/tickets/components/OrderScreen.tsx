@@ -210,43 +210,46 @@ function OrderView({
           </dl>
         </section>
 
-        <div className="grid gap-6 lg:grid-cols-[1fr_23rem] lg:items-start lg:gap-10">
-          <div className="grid gap-8">
-            {status === "pendingPayment" && order.paymentDueAt ? (
-              <section className="grid gap-4">
-                <div className="grid gap-1">
-                  <h2 className="text-xl">{t.pendingTitle}</h2>
-                  <p className="text-sm text-muted">{t.pendingText}</p>
-                </div>
-                <HoldTimer expiresAt={order.paymentDueAt} kind="payment" onExpire={onOutdated} />
-                <LinkButton
-                  href={`${localePath(locale, `/checkout/tickets/${match.slug}`)}?order=${encodeURIComponent(order.id)}`}
-                  size="lg"
-                  block
-                >
-                  {t.pay}
-                </LinkButton>
-                <Button variant="ghost" className="justify-self-center" onClick={() => setCancelling(true)}>
-                  {t.cancel.button}
-                </Button>
-              </section>
-            ) : null}
-            {order.tickets.length > 0 ? (
-              <section className="grid gap-4">
-                <h2 className="text-xl">{t.tickets}</h2>
-                <ul className="grid gap-4">
-                  {order.tickets.map((ticket) => (
-                    <li key={ticket.id}>
-                      <TicketCard ticket={ticket} />
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ) : null}
-            {status === "confirmed" && upcoming ? (
-              <CancelRules order={order} onCancel={() => setCancelling(true)} />
-            ) : null}
-          </div>
+        {/* Nothing but its details is left of an order that was never completed: no second column. */}
+        <div className={cx("grid gap-6", !incomplete && "lg:grid-cols-[1fr_23rem] lg:items-start lg:gap-10")}>
+          {incomplete ? null : (
+            <div className="grid gap-8">
+              {status === "pendingPayment" && order.paymentDueAt ? (
+                <section className="grid gap-4">
+                  <div className="grid gap-1">
+                    <h2 className="text-xl">{t.pendingTitle}</h2>
+                    <p className="text-sm text-muted">{t.pendingText}</p>
+                  </div>
+                  <HoldTimer expiresAt={order.paymentDueAt} kind="payment" onExpire={onOutdated} />
+                  <LinkButton
+                    href={`${localePath(locale, `/checkout/tickets/${match.slug}`)}?order=${encodeURIComponent(order.id)}`}
+                    size="lg"
+                    block
+                  >
+                    {t.pay}
+                  </LinkButton>
+                  <Button variant="ghost" className="justify-self-center" onClick={() => setCancelling(true)}>
+                    {t.cancel.button}
+                  </Button>
+                </section>
+              ) : null}
+              {order.tickets.length > 0 ? (
+                <section className="grid gap-4">
+                  <h2 className="text-xl">{t.tickets}</h2>
+                  <ul className="grid gap-4">
+                    {order.tickets.map((ticket) => (
+                      <li key={ticket.id}>
+                        <TicketCard ticket={ticket} />
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ) : null}
+              {status === "confirmed" && upcoming ? (
+                <CancelRules order={order} onCancel={() => setCancelling(true)} />
+              ) : null}
+            </div>
+          )}
 
           <aside aria-label={t.contact} className="grid gap-4">
             {status === "confirmed" && upcoming ? <CalendarLink orderId={order.id} version={order.version} /> : null}
