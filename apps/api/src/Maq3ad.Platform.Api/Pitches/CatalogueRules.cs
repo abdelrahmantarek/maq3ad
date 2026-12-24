@@ -9,6 +9,7 @@ namespace Maq3ad.Platform.Api.Pitches;
 internal static class CatalogueRules
 {
     public const int AreaNameLength = 80;
+    public const int CityLength = 80;
     public const int NameLength = 120;
     public const int AddressLength = 200;
     public const int DescriptionLength = 600;

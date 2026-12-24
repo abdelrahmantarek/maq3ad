@@ -23,9 +23,9 @@ public sealed class PitchCatalogueCacheTests(SiteCacheApp app) : PitchTest(app),
             return response.Text("id")!;
         }
 
-        var areaId = await WriteAsync(HttpMethod.Post, "areas", new { name = Text("حي النخيل", "Nakheel"), requestId = Id() }, 201);
+        var areaId = await WriteAsync(HttpMethod.Post, "areas", new { name = Text("حي النخيل", "Nakheel"), city = Text("الرياض", "Riyadh"), requestId = Id() }, 201);
         await WriteAsync(HttpMethod.Patch, $"areas/{areaId}", new { name = Text("النخيل", "Nakheel") }, 200);
-        var place = new { name = Text("مجمع النخيل الرياضي", "Nakheel Sports Park"), address = Text("حي النخيل، مدينة الواحة", "Nakheel, Oasis City"), areaId, requestId = Id() };
+        var place = new { name = Text("مجمع النخيل الرياضي", "Nakheel Sports Park"), address = Text("حي النخيل، الرياض", "Nakheel, Riyadh"), areaId, requestId = Id() };
         var facilityId = await WriteAsync(HttpMethod.Post, "facilities", place, 201);
         await WriteAsync(HttpMethod.Patch, $"facilities/{facilityId}", new { amenities = new[] { "lights" } }, 200);
         var pitch = new

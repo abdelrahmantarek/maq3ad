@@ -8,6 +8,7 @@ namespace Maq3ad.Platform.Api.Auth;
 internal sealed class AccountSeeder(UserManager<AppUser> users, TimeProvider time, IConfiguration configuration) : IDevelopmentSeeder
 {
     public const string MemberEmail = "member@maq3ad.test";
+    public const string MemberName = "عضو مقعد";
 
     public int Order => 10;
 
@@ -22,7 +23,7 @@ internal sealed class AccountSeeder(UserManager<AppUser> users, TimeProvider tim
         member.Kind = UserKinds.Member;
         member.Email = MemberEmail;
         member.EmailConfirmed = true;
-        member.Name = "عضو تجريبي";
+        member.Name = MemberName;
         var password = SeedPasswords.Resolve(configuration, "Seed:CustomerPassword", MemberEmail);
         var created = await users.CreateAsync(member, password);
         if (!created.Succeeded)

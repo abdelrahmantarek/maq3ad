@@ -5,7 +5,7 @@ using Maq3ad.Platform.Api.Http;
 
 namespace Maq3ad.Platform.Api.Mail;
 
-/// <summary>An e-mail in plain text. Texts say that the site is a demo wherever a booking is mentioned.</summary>
+/// <summary>An e-mail in plain text.</summary>
 /// <param name="To">The recipient.</param>
 /// <param name="Kind">What it is, e.g. <c>resetPassword</c>.</param>
 /// <param name="Subject">In the recipient's language.</param>

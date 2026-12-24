@@ -109,7 +109,8 @@ public sealed class GovernanceTests(TestApp app) : IClassFixture<TestApp>
         var stored = demo.Contact(new Contact("Mona Real", "+201001234567"), "en");
 
         Assert.True((await demoApp.Visitor().GetAsync("auth/session")).Read<SessionInfo>().Demo);
-        Assert.StartsWith("Sample ", stored.Name);
+        Assert.Contains(stored.Name, new[] { "Guest", "Visitor", "Fan", "Player" });
+        Assert.Contains(demo.Name("منى", "ar"), new[] { "ضيف", "زائر", "مشجّع", "لاعب" });
         Assert.Matches("^\\+447700900\\d{3}$", stored.Phone);
         Assert.Equal(stored.Phone, Phones.Normalize(stored.Phone));
         Assert.Null(demo.Phone(null));

@@ -14,12 +14,12 @@ public sealed class PitchPanelManageTests(TestApp app) : PitchTest(app), IClassF
     private static object Text(string ar, string en) => new { ar, en };
 
     private static Dictionary<string, object?> AreaBody(string en = "Waterfront", string? requestId = null) =>
-        new() { ["name"] = Text("الواجهة البحرية", en), ["requestId"] = requestId ?? Id() };
+        new() { ["name"] = Text("الواجهة البحرية", en), ["city"] = Text(" جدة ", " Jeddah "), ["requestId"] = requestId ?? Id() };
 
     private static Dictionary<string, object?> FacilityBody(Guid areaId, string en = "Waterfront Sports Park") => new()
     {
         ["name"] = Text("مجمع الواجهة الرياضي", en),
-        ["address"] = Text("الواجهة البحرية، مدينة الواحة", "Waterfront, Oasis City"),
+        ["address"] = Text("الواجهة البحرية، جدة", "Waterfront, Jeddah"),
         ["areaId"] = areaId,
         ["amenities"] = new[] { "wifi", "parking", "lights" },
         ["requestId"] = Id(),
@@ -73,7 +73,7 @@ public sealed class PitchPanelManageTests(TestApp app) : PitchTest(app), IClassF
         pitch.Expect(201);
 
         Assert.Equal(("zaytoun", "zaytoun-sports-hall", "zaytoun-padel"), (area.Text("slug"), facility.Text("slug"), pitch.Text("slug")));
-        Assert.Equal((area.Text("id"), "Africa/Cairo"), (facility.Text("area.id"), facility.Text("timeZone")));
+        Assert.Equal((area.Text("id"), "Asia/Riyadh"), (facility.Text("area.id"), facility.Text("timeZone")));
         Assert.Equal(["parking", "lights", "wifi"], facility.At("amenities").EnumerateArray().Select(item => item.GetString()));
         Assert.Equal(("نادي المرسى", "Zaytoun Padel", "A wide pitch.\nFloodlit."), (pitch.Text("name.ar"), pitch.Text("name.en"), pitch.Text("description.en")));
         Assert.Equal((60L, 3L, 14L, 14L, 0L), (pitch.Number("slotMinutes"), pitch.Number("maxSlots"), pitch.Number("players"), pitch.Number("bookAheadDays"), pitch.Number("version")));
@@ -84,6 +84,8 @@ public sealed class PitchPanelManageTests(TestApp app) : PitchTest(app), IClassF
         var id = pitch.At("id").GetGuid();
         var listed = await guest.GetAsync($"pitches?areaId={area.Text("id")}");
         Assert.Equal(id, Assert.Single(listed.At("items").EnumerateArray().ToList()).At("id").GetGuid());
+        Assert.Equal(("جدة", "Jeddah"), (area.Text("city.ar"), area.Text("city.en")));
+        Assert.Equal("Jeddah", listed.At("items")[0].At("facility.area.city.en").GetString());
         Assert.Contains(area.Text("id"), (await guest.GetAsync("areas")).Json.EnumerateArray().Select(row => row.At("id").GetString()));
         Assert.Equal(id, (await guest.GetAsync("pitches/zaytoun-padel")).At("id").GetGuid());
         Assert.Equal("confirmed", (await ConfirmAsync(guest, id, Ten, 3)).Status);
@@ -158,20 +160,20 @@ public sealed class PitchPanelManageTests(TestApp app) : PitchTest(app), IClassF
         var (first, second) = (await CreatedAsync(admin, "areas", AreaBody("City Centre")), await CreatedAsync(admin, "areas", AreaBody("Rawda District")));
         var facilityId = await CreatedAsync(admin, "facilities", FacilityBody(first, "City Centre Rooftop"));
 
-        var area = await admin.PatchAsync($"areas/{first}", new { name = Text("مدينة الواحة", " Oasis City ") });
+        var area = await admin.PatchAsync($"areas/{first}", new { name = Text("وسط المدينة", " Old Town "), city = Text("الدمام", " Dammam ") });
         var facility = await admin.PatchAsync($"facilities/{facilityId}", new { areaId = second, amenities = new[] { "ac", "ac" } });
 
         area.Expect(200);
         facility.Expect(200);
-        Assert.Equal(("city-centre", "Oasis City"), (area.Text("slug"), area.Text("name.en")));
+        Assert.Equal(("city-centre", "Old Town", "Dammam"), (area.Text("slug"), area.Text("name.en"), area.Text("city.en")));
         Assert.Equal(("city-centre-rooftop", "City Centre Rooftop", second.ToString()), (facility.Text("slug"), facility.Text("name.en"), facility.Text("area.id")));
         Assert.Equal("ac", Assert.Single(facility.At("amenities").EnumerateArray().ToList()).GetString());
-        Assert.Equal("Waterfront, Oasis City", facility.Text("address.en"));
-        Assert.Equal([("area.update", "city-centre: Name"), ("facility.update", "city-centre-rooftop: Amenities, AreaId")],
+        Assert.Equal("Waterfront, Jeddah", facility.Text("address.en"));
+        Assert.Equal([("area.update", "city-centre: City, Name"), ("facility.update", "city-centre-rooftop: Amenities, AreaId")],
             (await AuditAsync(admin)).Skip(3).Select(row => (row.Action, Sorted(row.Summary!))));
 
         // The same again is no change.
-        (await admin.PatchAsync($"areas/{first}", new { name = Text("مدينة الواحة", "Oasis City") })).Expect(200);
+        (await admin.PatchAsync($"areas/{first}", new { city = Text("الدمام", "Dammam") })).Expect(200);
         (await admin.PatchAsync($"areas/{first}", new { })).Expect(200);
         (await admin.PatchAsync($"facilities/{facilityId}", new { areaId = second, amenities = new[] { "ac" } })).Expect(200);
         Assert.Equal(5, (await AuditAsync(admin)).Count);
@@ -348,6 +350,9 @@ public sealed class PitchPanelManageTests(TestApp app) : PitchTest(app), IClassF
         { "areas", "name", """{ "ar": " ", "en": "Area" }""", "name.ar", "required" },
         { "areas", "name", """{ "ar": "a\u202Eb", "en": "Area" }""", "name.ar", "invalid" },
         { "areas", "name.en", "81", "name.en", "too_long" },
+        { "areas", "city", null, "city.ar", "required" },
+        { "areas", "city", """{ "ar": "جدة" }""", "city.en", "required" },
+        { "areas", "city.ar", "81", "city.ar", "too_long" },
         { "areas", "requestId", "\"short\"", "requestId", "invalid_request_id" },
         { "facilities", "name", null, "name.en", "required" },
         { "facilities", "name.ar", "121", "name.ar", "too_long" },
@@ -418,7 +423,7 @@ public sealed class PitchPanelManageTests(TestApp app) : PitchTest(app), IClassF
             "facilities" => await NewFacilityAsync(admin),
             _ => await CreatedAsync(admin, path, PitchBody(await NewFacilityAsync(admin))),
         };
-        var change = new Dictionary<string, object?> { ["name"] = Text("اسم", "Name"), ["address"] = Text("عنوان", "Address"), ["version"] = 0 };
+        var change = new Dictionary<string, object?> { ["name"] = Text("اسم", "Name"), ["address"] = Text("عنوان", "Address"), ["city"] = Text("مدينة", "City"), ["version"] = 0 };
         Spoil(change, field, value);
         (await admin.PatchAsync($"{path}/{id}", change)).ExpectInvalid(wrong, code);
     }

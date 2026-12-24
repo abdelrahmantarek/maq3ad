@@ -117,12 +117,12 @@ public sealed class PitchCatalogueTests(TestApp app) : PitchTest(app), IClassFix
     public async Task Without_a_date_the_week_starts_today_in_the_time_zone_of_the_pitch()
     {
         var pitch = await PitchAsync();
-        // 23:30 UTC is already tomorrow in Cairo.
+        // 23:30 UTC is already tomorrow in Riyadh.
         App.Clock.SetUtcNow(DateTimeOffset.Parse("2027-01-19T23:30:00Z"));
 
         var week = (await App.Visitor().GetAsync($"pitches/{pitch}/availability")).Read<Availability>();
 
-        Assert.Equal("Africa/Cairo", week.TimeZone);
+        Assert.Equal("Asia/Riyadh", week.TimeZone);
         Assert.Equal(7, week.Days.Count);
         Assert.Equal((new DateOnly(2027, 1, 20), 3), (week.Days[0].Date, week.Days[0].Weekday));
     }
@@ -138,9 +138,9 @@ public sealed class PitchCatalogueTests(TestApp app) : PitchTest(app), IClassFix
     [Fact]
     public async Task On_the_day_the_clocks_go_forward_the_skipped_hour_is_not_sold()
     {
-        // Friday 30 April 2027 has no 00:00 to 01:00 in Cairo.
-        var pitch = await PitchAsync("20:00", "03:00");
-        App.Clock.SetUtcNow(Local("2027-04-28 12:00"));
+        // Riyadh never changes its clocks. Cairo does: Friday 30 April 2027 has no 00:00 to 01:00 there.
+        var pitch = await PitchAsync("20:00", "03:00", timeZone: "Africa/Cairo");
+        App.Clock.SetUtcNow(DateTimeOffset.Parse("2027-04-28T10:00:00Z"));
 
         var days = (await AvailabilityAsync(pitch, "2027-04-29", 2)).Days;
 
@@ -151,19 +151,20 @@ public sealed class PitchCatalogueTests(TestApp app) : PitchTest(app), IClassFix
 
         // 23:00 to 02:00 is two hours of play that night, across midnight and the change.
         var guest = await App.GuestAsync();
-        var held = await HoldAsync(guest, pitch, Local("2027-04-29 23:00"), 2);
+        var held = await HoldAsync(guest, pitch, DateTimeOffset.Parse("2027-04-29T21:00:00Z"), 2);
         Assert.Equal(["23:00", "01:00"], held.Lines.Select(line => line.LocalStart));
-        Assert.Equal(Local("2027-04-30 02:00"), held.EndsAt);
+        Assert.Equal(DateTimeOffset.Parse("2027-04-29T23:00:00Z"), held.EndsAt);
     }
 
     [Fact]
     public async Task On_the_day_the_clocks_go_back_the_repeated_hour_is_two_slots()
     {
         // Thursday 28 October 2027 has 23:00 twice in Cairo.
-        var pitch = await PitchAsync("20:00", "02:00");
-        App.Clock.SetUtcNow(Local("2027-10-27 12:00"));
+        var pitch = await PitchAsync("20:00", "02:00", timeZone: "Africa/Cairo");
+        App.Clock.SetUtcNow(DateTimeOffset.Parse("2027-10-27T09:00:00Z"));
+        var opens = DateTimeOffset.Parse("2027-10-28T17:00:00Z");
 
-        var evening = (await AvailabilityAsync(pitch, "2027-10-28")).Days.Single().Slots.Where(slot => slot.StartsAt >= Local("2027-10-28 20:00")).ToList();
+        var evening = (await AvailabilityAsync(pitch, "2027-10-28")).Days.Single().Slots.Where(slot => slot.StartsAt >= opens).ToList();
 
         Assert.Equal(["20:00", "21:00", "22:00", "23:00", "23:00"], evening.Select(slot => slot.LocalStart));
         Assert.Equal(evening[3].EndsAt, evening[4].StartsAt);

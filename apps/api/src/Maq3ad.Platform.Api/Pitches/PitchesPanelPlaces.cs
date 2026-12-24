@@ -32,18 +32,21 @@ public sealed class PitchesPanelPlaces(
 
     public async Task<Result<AreaView>> CreateAreaAsync(NewAreaRequest request, CancellationToken cancellationToken)
     {
-        var checks = new InputChecks().BothLanguages(request.Name, "name", CatalogueRules.AreaNameLength).RequestId(request.RequestId);
+        var checks = new InputChecks()
+            .BothLanguages(request.Name, "name", CatalogueRules.AreaNameLength)
+            .BothLanguages(request.City, "city", CatalogueRules.CityLength)
+            .RequestId(request.RequestId);
         if (checks.Failed(out var invalid))
         {
             return invalid;
         }
 
-        var name = request.Name!.Trimmed();
+        var (name, city) = (request.Name!.Trimmed(), request.City!.Trimmed());
         return await db.InTransactionAsync<AreaView>(async token =>
         {
             var id = Guid.CreateVersion7(time.Now());
             var claim = await requests.ClaimAsync(
-                current.RequiredId, "panel.area.create", request.RequestId, RequestIds.Fingerprint(name), id, token);
+                current.RequiredId, "panel.area.create", request.RequestId, RequestIds.Fingerprint(name, city), id, token);
             if (claim.Failed)
             {
                 return claim.Error;
@@ -57,6 +60,7 @@ public sealed class PitchesPanelPlaces(
                     Id = id,
                     Slug = await db.Areas.FreeSlugAsync(row => row.Slug, CatalogueSlugs.From(name.En, "area"), token),
                     Name = name,
+                    City = city,
                     SortOrder = (await db.Areas.MaxAsync(row => (int?)row.SortOrder, token) ?? 0) + 1,
                 };
                 db.Areas.Add(area);
@@ -77,6 +81,11 @@ public sealed class PitchesPanelPlaces(
             checks.BothLanguages(changes.Name, "name", CatalogueRules.AreaNameLength);
         }
 
+        if (changes.City is not null)
+        {
+            checks.BothLanguages(changes.City, "city", CatalogueRules.CityLength);
+        }
+
         if (checks.Failed(out var invalid))
         {
             return invalid;
@@ -91,6 +100,7 @@ public sealed class PitchesPanelPlaces(
             }
 
             area.Name = changes.Name?.Trimmed() ?? area.Name;
+            area.City = changes.City?.Trimmed() ?? area.City;
             await SaveAsync("area", area, area.Id, area.Slug, token);
             return area.ToView();
         }, cancellationToken);

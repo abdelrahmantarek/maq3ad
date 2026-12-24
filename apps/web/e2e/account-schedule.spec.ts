@@ -117,7 +117,7 @@ test.describe("my calendar", () => {
     await main.locator("[data-day] a").first().click();
     const dialog = page.getByRole("dialog");
     await expect(dialog.getByRole("link", { name: "Open booking" })).toHaveAttribute("href", /^\/en\/bookings\//);
-    await expect(dialog.getByText("Cairo time")).toBeVisible();
+    await expect(dialog.getByText("Riyadh time")).toBeVisible();
     await expect(page).toHaveURL(/item=(match|pitch):/);
     const shared = page.url();
     await page.goBack();

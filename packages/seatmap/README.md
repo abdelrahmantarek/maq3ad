@@ -112,7 +112,8 @@ src/
   styles/picker.css      styles of the picker
   config/venue.ts        placeholder venue and match of the demo
   standalone/            the demo page around the picker
-layouts/                 stadiums as the server stores them
+layouts/                 stadiums as the server stores them; `<key>.design.json` is what the panel's
+                         builder made one from
 tests/
   fixtures/stadiums/     one stadium of every kind, also read by the API and the panel;
                          `pnpm test -u` writes them again after an intended change

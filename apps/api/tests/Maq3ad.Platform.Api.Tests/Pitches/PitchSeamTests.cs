@@ -33,7 +33,7 @@ public sealed class PitchSeamTests(TestApp app) : PitchTest(app), IClassFixture<
 
         var item = items[confirmed.Id];
         Assert.Equal((confirmed.Code, "confirmed", 2, confirmed.Pricing.TotalMinor), (item.Code, item.Status, item.Quantity, item.TotalMinor));
-        Assert.Equal((Friday, Friday.AddHours(2), "Africa/Cairo"), (item.StartsAt, item.EndsAt, item.TimeZone));
+        Assert.Equal((Friday, Friday.AddHours(2), "Asia/Riyadh"), (item.StartsAt, item.EndsAt, item.TimeZone));
         Assert.Equal(("North Court", "الملعب الشمالي"), (item.Title.En, item.Title.Ar));
         Assert.EndsWith("Test Facility", item.Subtitle.En);
         Assert.Equal($"/bookings/pitches/{confirmed.Id}", item.Path);

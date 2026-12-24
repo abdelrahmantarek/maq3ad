@@ -17,7 +17,7 @@ partial class PlatformDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261224051137_AddStadiumLayoutVersions";
+    public override string LastMigrationId => "20261224071309_SaudiCities";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -995,6 +995,23 @@ partial class PlatformDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<int>("SortOrder")
                     .HasColumnType("integer");
+
+                b.ComplexProperty(typeof(Dictionary<string, object>), "City", "Maq3ad.Platform.Api.Pitches.Area.City#Localized", b1 =>
+                    {
+                        b1.IsRequired();
+
+                        b1.Property<string>("Ar")
+                            .IsRequired()
+                            .HasMaxLength(80)
+                            .HasColumnType("character varying(80)")
+                            .HasColumnName("CityAr");
+
+                        b1.Property<string>("En")
+                            .IsRequired()
+                            .HasMaxLength(80)
+                            .HasColumnType("character varying(80)")
+                            .HasColumnName("CityEn");
+                    });
 
                 b.ComplexProperty(typeof(Dictionary<string, object>), "Name", "Maq3ad.Platform.Api.Pitches.Area.Name#Localized", b1 =>
                     {

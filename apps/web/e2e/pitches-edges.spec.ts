@@ -330,7 +330,7 @@ test.describe("a confirmed booking", () => {
 
   test("less than six hours ahead cannot be cancelled, and that is said before paying", async ({ page }) => {
     await openPitch(page, "ar", "2027-01-20");
-    const soon = Date.parse("2027-01-20T16:00:00+02:00");
+    const soon = Date.parse("2027-01-20T16:00:00+03:00");
     const [hour] = await freeRun(page, 1, (at) => Date.parse(at) < soon);
     await choose(page, [hour!]);
     const warning = page.getByText("لا يمكن إلغاء هذا الحجز", { exact: true }).filter({ visible: true });

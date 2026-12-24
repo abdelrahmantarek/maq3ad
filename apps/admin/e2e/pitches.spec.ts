@@ -1,7 +1,8 @@
 import type { Locator } from '@playwright/test'
 import { expect, test, type Panel } from './support'
 
-const AREA = { ar: 'مدينة الواحة', en: 'Oasis City' }
+const AREA = { ar: 'حي الهضبة', en: 'Plateau District' }
+const CITY = { ar: 'جدة', en: 'Jeddah' }
 const FACILITY = { ar: 'ملعب الواحة الكبير', en: 'Grand Oasis Stadium' }
 const PITCH = { ar: 'نجوم المرسى', en: 'Marsa Stars' }
 
@@ -29,6 +30,7 @@ test('an area, a facility and a pitch are added from one form, which keeps what 
   await panel.button(t.pitches.area.create, facility).click()
   const area = panel.dialog(t.pitches.area.create)
   await panel.fillBoth(t.pitches.area.name, AREA, area)
+  await panel.fillBoth(t.pitches.area.city, CITY, area)
   // Enter sends the form in front and neither of those behind it.
   await page.keyboard.press('Enter')
   await panel.toast(panel.fill(t.pitches.area.created, { name: AREA[panel.lang] }))
@@ -54,7 +56,7 @@ test('an area, a facility and a pitch are added from one form, which keeps what 
   expect(stored.pitches.at(-1)).toMatchObject({
     slug: 'marsa-stars',
     description: { en: 'Five-a-side pitch\nwith floodlights' },
-    facility: { slug: 'grand-oasis-stadium', amenities: ['parking'], area: { slug: 'oasis-city' } },
+    facility: { slug: 'grand-oasis-stadium', amenities: ['parking'], area: { slug: 'plateau-district', city: CITY } },
     players: 10,
     peakPriceMinor: 30_000,
     slotMinutes: 60,
@@ -117,7 +119,15 @@ test('a facility and its area change for every pitch in them', async ({ page, pa
   await panel.fillBoth(t.pitches.facility.name, FACILITY, facility)
   await panel.button(t.pitches.area.edit, facility).click()
   const area = panel.dialog(panel.fill(t.pitches.area.editTitle, { name: pitch.facility.area.name[panel.lang] }))
+  // It starts from the city it is in, and one language of it is not enough.
+  const cityInEnglish = area.getByLabel(panel.fill(t.pitches.inEnglish, { label: t.pitches.area.city }), { exact: true })
+  await expect(cityInEnglish).toHaveValue(pitch.facility.area.city.en)
   await panel.fillBoth(t.pitches.area.name, AREA, area)
+  await cityInEnglish.fill(' ')
+  await panel.button(t.actions.save, area).click()
+  await expect(cityInEnglish).toBeFocused()
+  await expect(cityInEnglish).toHaveAccessibleDescription(t.form.required)
+  await panel.fillBoth(t.pitches.area.city, CITY, area)
   await panel.button(t.actions.save, area).click()
   await expect(area).toHaveCount(0)
   await expect(panel.list(t.pitches.area.label, facility)).toContainText(AREA[panel.lang])
@@ -131,6 +141,7 @@ test('a facility and its area change for every pitch in them', async ({ page, pa
   await expect(page.getByRole('row').filter({ hasText: FACILITY[panel.lang] })).toHaveCount(neighbours.length)
   const after = (await panel.read()).pitches.filter((p) => p.facility.id === pitch.facility.id)
   expect(after.map((p) => p.facility.slug)).toEqual(neighbours.map(() => pitch.facility.slug))
+  expect(after.map((p) => p.facility.area.city)).toEqual(neighbours.map(() => CITY))
 })
 
 test('a new pitch that is sent with nothing in it goes to its first field', async ({ page, panel, t }) => {
@@ -243,6 +254,10 @@ test('the keyboard alone adds a facility in a new area', async ({ page, panel, t
   await type(AREA.ar)
   await press('Tab')
   await type(AREA.en)
+  await press('Tab')
+  await type(CITY.ar)
+  await press('Tab')
+  await type(CITY.en)
   await press('Enter')
   await expect(area).toHaveCount(0)
   await expect(panel.button(t.pitches.area.create, form)).toBeFocused()

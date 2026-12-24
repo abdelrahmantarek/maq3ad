@@ -24,9 +24,6 @@ public readonly record struct MatchTimeline(
 /// <summary>Pure rules of the match catalogue: the sales window and what staff may enter.</summary>
 public static class MatchesRules
 {
-    /// <summary>The time zone the catalogue's dates are read in; every stadium is in this country.</summary>
-    public const string TimeZone = "Africa/Cairo";
-
     /// <summary>How long a match occupies a calendar, and when it counts as finished.</summary>
     public const int MatchMinutes = 120;
 

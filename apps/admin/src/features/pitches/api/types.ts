@@ -3,7 +3,8 @@ import type { Localized } from '../../../lib/contract'
 export type Sport = 'football5' | 'football7' | 'padel' | 'tennis' | 'basketball'
 export type Surface = 'turf' | 'hard' | 'clay' | 'wood'
 export type Amenity = 'parking' | 'showers' | 'lights' | 'cafe' | 'lockers' | 'balls' | 'ac' | 'wifi'
-export type Area = { id: string; slug: string; name: Localized }
+/** `city.en` is what customers filter by: every area of a city spells it alike. */
+export type Area = { id: string; slug: string; name: Localized; city: Localized }
 export type Facility = {
   id: string
   slug: string
@@ -44,7 +45,7 @@ export type PanelPitch = {
   version: number
 }
 
-export type AreaFields = { name: Localized }
+export type AreaFields = { name: Localized; city: Localized }
 export type FacilityFields = { name: Localized; address: Localized; areaId: string; amenities: Amenity[] }
 export type PitchFields = {
   name: Localized

@@ -11,8 +11,8 @@ const pitch: PanelPitch = {
   name: { ar: 'ملاعب النخيل', en: 'Nakheel Pitches' },
   description: { ar: 'ملعب خماسي', en: 'Five-a-side pitch' },
   facility: {
-    id: 'f', slug: 'nakheel-park', name: { ar: '', en: '' }, area: { id: 'a', slug: 'nakheel', name: { ar: '', en: '' } },
-    address: { ar: '', en: '' }, timeZone: 'Africa/Cairo', amenities: [],
+    id: 'f', slug: 'nakheel-park', name: { ar: '', en: '' }, area: { id: 'a', slug: 'nakheel', name: { ar: '', en: '' }, city: { ar: '', en: '' } },
+    address: { ar: '', en: '' }, timeZone: 'Asia/Riyadh', amenities: [],
   },
   sport: 'football5',
   surface: 'turf',

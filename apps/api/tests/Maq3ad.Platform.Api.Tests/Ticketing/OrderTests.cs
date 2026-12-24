@@ -249,7 +249,7 @@ public sealed class OrderTests(TicketingApp app) : IClassFixture<TicketingApp>
         var order = await demo.OrderAsync(guest, match, 1);
         (await demo.CancelAsync(guest, order.Id, reason: "Mona changed her mind")).Expect(200);
 
-        Assert.StartsWith("Sample ", order.Contact.Name);
+        Assert.Contains(order.Contact.Name, new[] { "Guest", "Visitor", "Fan", "Player" });
         Assert.StartsWith("+447700900", order.Contact.Phone);
 
         var version = await demo.DbAsync(db => db.TicketOrders.Where(row => row.Id == order.Id).Select(row => row.Version).SingleAsync());
