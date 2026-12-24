@@ -13,6 +13,7 @@ export const common = {
     gate: 'البوابة',
     overview: 'نظرة عامة',
     customers: 'العملاء',
+    stadiums: 'الاستادات',
     audit: 'سجل التدقيق',
     staff: 'الموظفون',
     more: 'المزيد',

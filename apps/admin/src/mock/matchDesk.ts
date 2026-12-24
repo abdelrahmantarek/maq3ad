@@ -2,12 +2,13 @@ import type { PanelMatch, SalesStatus } from '../features/matches/api/types'
 import type { PanelTicketOrder, PanelTicketOrderDetail } from '../features/orders/api/types'
 import type { Localized } from '../lib/contract'
 import { HOUR, MINUTE } from '../lib/time'
-import { competitions, seatCategories, stadium, teams } from './catalogue'
+import { competitions, teams } from './catalogue'
 import { isoOf, type MockDb } from './db'
 import { GATES_OPEN_HOURS, maskPhone, MATCH_MINUTES, priceOf } from './rules'
+import { layoutOf, stadiumRef } from './stadiumDesk'
 import type { StoredMatch, StoredOrder } from './state'
 
-const byId = <T extends { id: string }>(items: T[], id: string): T => items.find((i) => i.id === id) ?? items[0]
+const byId = <T extends { id: string | number }>(items: T[], id: T['id']): T => items.find((i) => i.id === id) ?? items[0]
 
 export function titleOf(match: StoredMatch): Localized {
   const home = byId(teams, match.homeId)
@@ -38,8 +39,9 @@ export type CategorySales = { categoryId: number; name: Localized; color: string
 /** Seats and money of a match: the seeded crowd plus the orders kept one by one. */
 export function salesOf(db: MockDb, match: StoredMatch): CategorySales[] {
   const orders = db.orders.all().filter((o) => o.matchId === match.id && o.status === 'confirmed')
+  const { categories } = layoutOf(db, match)
   return match.prices.map((price) => {
-    const category = seatCategories.find((c) => c.id === price.categoryId) ?? seatCategories[0]
+    const category = byId(categories, price.categoryId)
     const lines = orders.flatMap((o) => o.seatLines).filter((l) => l.categoryId === price.categoryId)
     const seeded = match.cancelled ? 0 : Math.min(price.seededSold, category.seats - lines.length)
     const held = match.cancelled ? 0 : Math.min(price.held, category.seats - lines.length - seeded)
@@ -86,7 +88,8 @@ export function toPanelMatch(db: MockDb, match: StoredMatch): PanelMatch {
     round: match.round,
     home: byId(teams, match.homeId),
     away: byId(teams, match.awayId),
-    stadium,
+    stadium: stadiumRef(db, match.stadiumId),
+    layoutVersion: match.layoutVersion,
     kickoffAt: isoOf(match.kickoff),
     salesStatus: status,
     salesOpenAt: isoOf(match.salesOpen),

@@ -20,6 +20,8 @@ const GatePage = lazy(() => import('./features/gate/GatePage'))
 const OverviewPage = lazy(() => import('./features/overview/OverviewPage'))
 const CustomersPage = lazy(() => import('./features/customers/CustomersPage'))
 const CustomerPage = lazy(() => import('./features/customers/CustomerPage'))
+const StadiumsPage = lazy(() => import('./features/stadiums/StadiumsPage'))
+const StadiumPage = lazy(() => import('./features/stadiums/StadiumPage'))
 const AuditPage = lazy(() => import('./features/audit/AuditPage'))
 const StaffPage = lazy(() => import('./features/staff/StaffPage'))
 
@@ -90,6 +92,8 @@ export default function App() {
                 <Route path="overview" element={page(<OverviewPage />)} />
                 <Route path="customers" element={adminPage(<CustomersPage />)} />
                 <Route path="customers/:id" element={adminPage(<CustomerPage />)} />
+                <Route path="stadiums" element={adminPage(<StadiumsPage />)} />
+                <Route path="stadiums/:id" element={adminPage(<StadiumPage />)} />
                 <Route path="audit" element={adminPage(<AuditPage />)} />
                 <Route path="staff" element={adminPage(<StaffPage />)} />
                 <Route path="*" element={<NotFound />} />

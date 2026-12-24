@@ -13,6 +13,7 @@ import { useText } from '../../../lib/prefs'
 import { DEFAULT_ZONE, HOUR, isDateKey, isoSeconds, localDate, localMinutes, parseTime, timeText, toInstant } from '../../../lib/time'
 import { useAction } from '../../../lib/useAction'
 import { useQuery } from '../../../lib/useQuery'
+import { stadiumsApi } from '../../stadiums/api'
 import { matchesApi, type MatchChanges, type PanelMatch } from '../api'
 
 /** A date and a time as typed, in the stadium's time zone. */
@@ -47,16 +48,19 @@ export function MatchForm({
     const [teams, competitions, stadiums] = await Promise.all([
       matchesApi.teams(signal),
       matchesApi.competitions(signal),
-      matchesApi.stadiums(signal),
+      stadiumsApi.list(signal),
     ])
-    return { teams, competitions, stadiums }
+    // A stadium that is switched off takes no new matches.
+    return { teams, competitions, stadiums: stadiums.filter((s) => s.active) }
   })
 
   const [competitionId, setCompetition] = useState('')
   const [homeTeamId, setHome] = useState('')
   const [awayTeamId, setAway] = useState('')
   const [stadiumChoice, setStadium] = useState('')
-  const stadium = setup.data?.stadiums.find((s) => s.id === stadiumChoice) ?? setup.data?.stadiums[0]
+  // With several to choose from nothing is chosen for them: a match in the wrong stadium sells the wrong seats.
+  const open = setup.data?.stadiums ?? []
+  const stadium = open.find((s) => s.id === stadiumChoice) ?? (open.length === 1 ? open[0] : undefined)
   const zone = match?.stadium.timeZone ?? stadium?.timeZone ?? DEFAULT_ZONE
   const categories: Priced[] = match?.categories ?? stadium?.categories ?? []
   const [roundAr, setRoundAr] = useState('')
@@ -227,12 +231,17 @@ export function MatchForm({
               >
                 {options(setup.data.competitions)}
               </SelectField>
-              <SelectField label={t.matches.form.stadium} value={stadiumId} onChange={(e) => setStadium(e.target.value)}>
-                {setup.data.stadiums.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {of(s.name)}
-                  </option>
-                ))}
+              <SelectField
+                label={t.matches.form.stadium}
+                value={stadiumId}
+                onChange={(e) => {
+                  setStadium(e.target.value)
+                  // Prices are kept by the number of a category, and the same number means other seats elsewhere.
+                  setPrices({})
+                }}
+                error={open.length === 0 ? t.matches.form.noStadium : need(stadiumId)}
+              >
+                {options(open)}
               </SelectField>
               <TextField
                 label={`${t.matches.form.round} ${t.matches.form.roundAr}`}
@@ -278,7 +287,7 @@ export function MatchForm({
 
           <fieldset>
             <legend className="font-semibold">{t.matches.form.prices}</legend>
-            <p className="mb-3 text-sm text-muted">{t.matches.form.pricesHint}</p>
+            <p className="mb-3 text-sm text-muted">{categories.length > 0 ? t.matches.form.pricesHint : t.matches.form.pricesLater}</p>
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
               {categories.map((c) => (
                 <TextField

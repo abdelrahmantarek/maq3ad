@@ -3,8 +3,6 @@ import type { Localized, Paged } from '../../../lib/contract'
 export type Team = { id: string; slug: string; name: Localized; short: string; colors: [string, string] }
 export type Competition = { id: string; slug: string; name: Localized }
 export type StadiumRef = { id: string; slug: string; name: Localized; city: Localized; timeZone: string }
-/** A stadium as the match form needs it: with the seat categories that get a price. */
-export type PanelStadium = StadiumRef & { categories: { id: number; name: Localized; color: string; seats: number }[] }
 export type SalesStatus = 'scheduled' | 'onSale' | 'soldOut' | 'closed' | 'finished' | 'cancelled'
 
 export type MatchCategory = {
@@ -25,6 +23,8 @@ export type PanelMatch = {
   home: Team
   away: Team
   stadium: StadiumRef
+  /** The layout of the stadium its seats are numbered by. */
+  layoutVersion: string
   kickoffAt: string
   salesStatus: SalesStatus
   salesOpenAt: string
@@ -85,5 +85,4 @@ export interface MatchesApi {
   sales(id: string, signal?: AbortSignal): Promise<MatchSales>
   teams(signal?: AbortSignal): Promise<Team[]>
   competitions(signal?: AbortSignal): Promise<Competition[]>
-  stadiums(signal?: AbortSignal): Promise<PanelStadium[]>
 }
