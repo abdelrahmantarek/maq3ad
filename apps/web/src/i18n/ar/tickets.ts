@@ -26,6 +26,7 @@ const tickets = {
     block: "البلوك",
     chooseBlock: "اختر البلوك",
     blockOption: "بلوك {block} ({free})",
+    awayOption: "بلوك {block}، جمهور الضيف ({free})",
     row: "الصف",
     chooseRow: "اختر الصف",
     rowOption: "صف {row} ({free})",

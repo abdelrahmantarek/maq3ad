@@ -159,7 +159,10 @@ export function SeatList({
               const left = countFree(status, item.seatStart, item.seatCount);
               return (
                 <option key={item.index} value={item.index} disabled={left === 0}>
-                  {fill(t.blockOption, { block: blockText(item.label, locale), free: free(left) })}
+                  {fill("away" in item && item.away ? t.awayOption : t.blockOption, {
+                    block: blockText(item.label, locale),
+                    free: free(left),
+                  })}
                 </option>
               );
             })}

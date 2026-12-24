@@ -28,6 +28,7 @@ const tickets: typeof ar = {
     block: "Block",
     chooseBlock: "Choose a block",
     blockOption: "Block {block} ({free})",
+    awayOption: "Block {block}, visiting supporters ({free})",
     row: "Row",
     chooseRow: "Choose a row",
     rowOption: "Row {row} ({free})",

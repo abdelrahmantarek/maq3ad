@@ -13,7 +13,8 @@ export const httpMatches: MatchesApi = {
   getMatch: (slug) => api<MatchDetail>(`/matches/${segment(slug)}`),
   listTeams: () => api<Team[]>("/teams"),
   listCompetitions: () => api<Competition[]>("/competitions"),
-  getLayout: (stadiumSlug) => api<StadiumLayout>(`/stadiums/${segment(stadiumSlug)}/layout`),
+  getLayout: (stadiumSlug, version) =>
+    api<StadiumLayout>(`/stadiums/${segment(stadiumSlug)}/layout?v=${segment(version)}`),
   getSeats: (matchId, etag, signal) =>
     // The browser's own cache would answer a 304 with the old body; the caller keeps the ETag.
     apiConditional<SeatMapState>(`/matches/${segment(matchId)}/seats`, { etag, signal, cache: "no-store" }),

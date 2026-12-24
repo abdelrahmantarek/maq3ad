@@ -69,11 +69,15 @@ export type Fixture = {
   paused: boolean;
   /** Share of the seats that other people have already. */
   sold: number;
-  /** Prices of the four categories, in halalas and before the fee. */
+  /** Prices of the four categories, in halalas and before the fee; 0 for one that is not on sale. */
   prices: [number, number, number, number];
+  /** Sold with the stadium's next layout: straight stands with open corners. */
+  rebuilt: boolean;
+  /** In no list, only at its own address. */
+  unlisted: boolean;
 };
 
-type Extra = Partial<Pick<Fixture, "opens" | "paused">>;
+type Extra = Partial<Pick<Fixture, "opens" | "paused" | "prices" | "rebuilt" | "unlisted">>;
 
 let count = 0;
 function fixture(
@@ -102,6 +106,8 @@ function fixture(
     paused: false,
     sold,
     prices: [price(1200), price(750), price(450), price(250)],
+    rebuilt: false,
+    unlisted: false,
     ...extra,
   };
 }
@@ -123,6 +129,12 @@ export const fixtures: Fixture[] = [
   fixture(26, "20:00", cup, group(3), "harbour-waves", "coast-cheetahs", 0.12, 1.2, { opens: -1 }),
   fixture(33, "20:00", cup, { ar: "نصف النهائي", en: "Semi-final" }, "oasis-falcons", "valley-lions", 0, 1.6, { opens: 10 }),
   fixture(47, "20:30", cup, { ar: "النهائي", en: "Final" }, "marsa-stars", "dune-tigers", 0, 2, { opens: 24 }),
+  // The same stadium after its stands were laid out anew, with one category that is not on sale.
+  fixture(16, "20:00", league, matchday(7), "plain-eagles", "coast-cheetahs", 0.4, 1, {
+    prices: [120_000, 0, 45_000, 25_000],
+    rebuilt: true,
+    unlisted: true,
+  }),
 ];
 
 export const categoryNames: { id: number; name: Localized; color: string }[] = [

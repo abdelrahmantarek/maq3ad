@@ -9,6 +9,7 @@ import {
   fixtureBy,
   holdOf,
   isTaken,
+  layoutBy,
   loadLayout,
   mockNow,
   ownedSeats,
@@ -23,11 +24,10 @@ import type { MatchesApi } from "./types";
 export const mockMatches: MatchesApi = {
   async listMatches({ from, to, teamId, competitionId, status, page = 1, pageSize = 20 } = {}) {
     await arrive("listMatches");
-    const layout = await loadLayout();
+    const listed = fixtures.filter((item) => !item.unlisted);
     const size = Math.min(100, pageSize);
     const now = mockNow();
-    const all = fixtures
-      .map((item) => summaryOf(layout, item))
+    const all = (await Promise.all(listed.map(async (item) => summaryOf(await loadLayout(item), item))))
       .filter((match) => {
         const date = localDateOf(match.kickoffAt, match.stadium.timeZone);
         const over = Date.parse(match.kickoffAt) + 120 * 60_000 <= now;
@@ -45,7 +45,8 @@ export const mockMatches: MatchesApi = {
 
   async getMatch(slug) {
     await arrive("getMatch");
-    return detailOf(await loadLayout(), fixtureBy((item) => item.slug === slug));
+    const item = fixtureBy((match) => match.slug === slug);
+    return detailOf(await loadLayout(item), item);
   },
 
   async listTeams() {
@@ -56,16 +57,16 @@ export const mockMatches: MatchesApi = {
     return competitions;
   },
 
-  async getLayout(stadiumSlug) {
+  async getLayout(stadiumSlug, version) {
     await arrive("getLayout");
     if (stadiumSlug !== stadium.slug) fail(404, "not_found");
-    return loadLayout();
+    return layoutBy(version);
   },
 
   async getSeats(matchId, etag, signal) {
     await arrive("getSeats", signal);
-    const layout = await loadLayout();
     const item = fixtureBy((match) => match.id === matchId);
+    const layout = await loadLayout(item);
     // A hold that ran out frees its seats, which is a change like any other.
     if (storedHold(matchId) && !holdOf(matchId)) writeHold(matchId, null);
     const revision = revisionOf(matchId);
