@@ -12,6 +12,9 @@ public readonly record struct SeatPlace(int Seat, string Block, int Row, int Num
 /// </summary>
 public sealed class StadiumLayout
 {
+    /// <summary>The category of seats that are never sold. It cannot have a price, so everything treats them as taken.</summary>
+    public const int Closed = 0;
+
     private readonly Block[] _blocks;
     private readonly byte[] _categoryOfSeat;
 
@@ -29,20 +32,27 @@ public sealed class StadiumLayout
         }
 
         SeatsByCategory = _categoryOfSeat
+            .Where(category => category != Closed)
             .GroupBy(category => (int)category)
             .OrderBy(group => group.Key)
             .ToDictionary(group => group.Key, group => group.Count());
+        SellableSeats = SeatsByCategory.Values.Sum();
     }
 
     public string Key { get; }
 
     public string Version { get; }
 
+    /// <summary>All seats, closed ones included: the numbers run from 0 to one less.</summary>
     public int SeatCount { get; }
+
+    /// <summary>The seats that belong to a category.</summary>
+    public int SellableSeats { get; }
 
     /// <summary>The JSON document exactly as it is stored.</summary>
     public ReadOnlyMemory<byte> Document { get; }
 
+    /// <summary>Without the closed seats.</summary>
     public IReadOnlyDictionary<int, int> SeatsByCategory { get; }
 
     /// <summary>Every row as a range of seats, in canonical order.</summary>
@@ -81,6 +91,14 @@ public sealed class StadiumLayout
             throw new InvalidDataException("A stadium layout needs a key, a version and seats.");
         }
 
+        // The first format has no number. Closed blocks came with the second.
+        var format = root.TryGetProperty("format", out var declared) ? declared.GetInt32() : 1;
+        if (format is not (1 or 2))
+        {
+            throw new InvalidDataException($"Layout {key} has the format {format}, which this server cannot read.");
+        }
+
+        var lowestCategory = format == 1 ? 1 : Closed;
         var blocks = new List<Block>();
         var next = 0;
         foreach (var element in root.GetProperty("blocks").EnumerateArray())
@@ -90,7 +108,7 @@ public sealed class StadiumLayout
             var start = element.GetProperty("seatStart").GetInt32();
             var count = element.GetProperty("seatCount").GetInt32();
             var rows = new List<Row>();
-            if (string.IsNullOrEmpty(label) || category is < 1 or > byte.MaxValue || start != next || count <= 0)
+            if (string.IsNullOrEmpty(label) || category < lowestCategory || category > byte.MaxValue || start != next || count <= 0)
             {
                 throw new InvalidDataException($"Layout {key} has an invalid block at seat {next}.");
             }

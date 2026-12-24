@@ -92,6 +92,12 @@ public static class FieldErrors
     public static readonly FieldErrorDef OutOfRange = new("out_of_range",
         "القيمة خارج الحدود المسموحة.", "The value is outside the allowed range.");
 
+    public static readonly FieldErrorDef DoesNotFit = new("does_not_fit",
+        "القيمة لا تتوافق مع بقية البيانات.", "The value does not fit the rest of the details.");
+
+    public static readonly FieldErrorDef Duplicate = new("duplicate",
+        "القيمة مكررة.", "The value is used more than once.");
+
     public static readonly FieldErrorDef InvalidEmail = new("invalid_email",
         "اكتب بريدًا إلكترونيًا صحيحًا.", "Enter a valid e-mail address.");
 
@@ -110,7 +116,7 @@ public static class FieldErrors
 
     private static readonly Dictionary<string, FieldErrorDef> ByCode = new[]
     {
-        Required, Invalid, TooLong, TooShort, OutOfRange, InvalidEmail, InvalidPhone, InvalidRequestId, MustAccept, WeakPassword,
+        Required, Invalid, TooLong, TooShort, OutOfRange, DoesNotFit, Duplicate, InvalidEmail, InvalidPhone, InvalidRequestId, MustAccept, WeakPassword,
     }.ToDictionary(def => def.Code);
 
     /// <summary>Attributes carry only a code; anything unknown (a JSON parser message) becomes <see cref="Invalid"/>.</summary>

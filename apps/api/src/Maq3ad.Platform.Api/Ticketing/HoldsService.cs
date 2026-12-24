@@ -84,7 +84,7 @@ public sealed class HoldsService(
     private async Task<Error?> ClaimAsync(
         Match match, Guid userId, int[] wanted, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        var layout = layouts.Get(match.LayoutKey, match.LayoutVersion);
+        var layout = await layouts.GetAsync(db, match.LayoutKey, match.LayoutVersion, cancellationToken);
         var prices = match.Prices.ToDictionary(price => price.CategoryId, price => price.PriceMinor);
         var invalid = wanted.Where(seat => !layout.Contains(seat) || !prices.ContainsKey(layout.CategoryOf(seat))).ToArray();
         if (invalid.Length > 0)
@@ -156,7 +156,7 @@ public sealed class HoldsService(
             return Result<TicketHold?>.Of(null);
         }
 
-        var layout = layouts.Get(match.LayoutKey, match.LayoutVersion);
+        var layout = await layouts.GetAsync(db, match.LayoutKey, match.LayoutVersion, cancellationToken);
         var deadline = TicketingRules.CancelDeadline(match.KickoffAt, options.Value.CancelUntilHoursBefore);
         return new TicketHold(
             match.Id,

@@ -221,7 +221,9 @@ public sealed class DeploymentTests(SeededTestApp app) : IClassFixture<SeededTes
             SELECT tgname::text FROM pg_trigger WHERE NOT tgisinternal AND tgrelid::regclass::text LIKE 'platform.%'
             """).ToListAsync());
 
-        Assert.Equal(["EX_PitchOccupancies_NoOverlap", "audit_no_edit", "consents_append_only"], rules.Order(StringComparer.Ordinal));
+        Assert.Equal(
+            ["EX_PitchOccupancies_NoOverlap", "audit_no_edit", "consents_append_only", "stadium_layout_documents_fixed", "stadium_layouts_fixed"],
+            rules.Order(StringComparer.Ordinal));
     }
 
     [Fact]

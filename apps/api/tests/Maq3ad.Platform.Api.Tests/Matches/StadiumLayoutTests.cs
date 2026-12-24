@@ -68,6 +68,33 @@ public sealed class StadiumLayoutTests
     }
 
     [Fact]
+    public void Closed_blocks_have_seats_but_belong_to_no_category()
+    {
+        var layout = StadiumLayout.Parse(Encoding.UTF8.GetBytes(TwoBlocks("\"format\":2,", 0)));
+
+        Assert.Equal((10, 6), (layout.SeatCount, layout.SellableSeats));
+        Assert.Equal([1], layout.SeatsByCategory.Keys);
+        Assert.Equal((1, StadiumLayout.Closed), (layout.CategoryOf(5), layout.CategoryOf(6)));
+        Assert.Equal(new SeatPlace(6, "102", 1, 1, StadiumLayout.Closed), layout.Locate(6));
+        Assert.Equal(55_668, GrandOasis.SellableSeats);
+    }
+
+    [Theory]
+    [InlineData("", 0)]
+    [InlineData("\"format\":1,", 0)]
+    [InlineData("\"format\":2,", -1)]
+    [InlineData("\"format\":2,", 256)]
+    [InlineData("\"format\":3,", 1)]
+    public void A_format_or_category_this_server_does_not_know_is_refused(string format, int category) =>
+        Assert.Throws<InvalidDataException>(() => StadiumLayout.Parse(Encoding.UTF8.GetBytes(TwoBlocks(format, category))));
+
+    private static string TwoBlocks(string format, int category) => $$"""
+        {{{format}}"key":"k","version":"v","seatCount":10,"blocks":[
+          {"index":0,"label":"101","tier":1,"category":1,"seatStart":0,"seatCount":6,"rows":[[1,0,6]]},
+          {"index":1,"label":"102","tier":1,"category":{{category}},"seatStart":6,"seatCount":4,"rows":[[1,6,4]]}]}
+        """;
+
+    [Fact]
     public void The_document_is_kept_as_it_is()
     {
         using var json = JsonDocument.Parse(GrandOasis.Document);

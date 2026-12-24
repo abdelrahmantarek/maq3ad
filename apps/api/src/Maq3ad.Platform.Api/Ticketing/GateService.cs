@@ -110,9 +110,9 @@ public sealed class GateService(
         var match = await db.Matches.AsNoTracking()
             .Include(row => row.HomeTeam)
             .Include(row => row.AwayTeam)
-            .Include(row => row.Stadium).ThenInclude(stadium => stadium.Categories)
+            .Include(row => row.Layout).ThenInclude(layout => layout.Categories)
             .SingleAsync(row => row.Id == ticket.MatchId, cancellationToken);
-        var category = match.Stadium.Categories.Single(row => row.CategoryId == seat.CategoryId);
+        var category = match.Layout.Categories.Single(row => row.CategoryId == seat.CategoryId);
         return new GateTicket(ticket.Code, seat.Block, seat.Row, seat.Number, category.Name, match.Title, match.KickoffAt);
     }
 

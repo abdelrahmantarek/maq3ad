@@ -1,3 +1,4 @@
+using Maq3ad.Platform.Api.Auth;
 using Maq3ad.Platform.Api.Matches;
 using Microsoft.EntityFrameworkCore;
 
@@ -10,6 +11,10 @@ public sealed partial class PlatformDbContext
     public DbSet<Competition> Competitions => Set<Competition>();
 
     public DbSet<Stadium> Stadiums => Set<Stadium>();
+
+    public DbSet<StadiumLayoutVersion> StadiumLayoutVersions => Set<StadiumLayoutVersion>();
+
+    public DbSet<StadiumLayoutDocument> StadiumLayoutDocuments => Set<StadiumLayoutDocument>();
 
     public DbSet<Match> Matches => Set<Match>();
 
@@ -45,6 +50,40 @@ public sealed partial class PlatformDbContext
             stadium.Property(row => row.LayoutKey).HasMaxLength(64);
             stadium.Property(row => row.LayoutVersion).HasMaxLength(32);
             stadium.HasMany(row => row.Categories).WithOne().HasForeignKey(row => row.StadiumId);
+            stadium.HasOne(row => row.Layout).WithMany().HasForeignKey(row => new { row.LayoutKey, row.LayoutVersion })
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        // The migration adds triggers that refuse to change or delete a version or its document.
+        builder.Entity<StadiumLayoutVersion>(layout =>
+        {
+            layout.HasKey(row => new { row.Key, row.Version });
+            layout.Property(row => row.Key).HasMaxLength(64);
+            layout.Property(row => row.Version).HasMaxLength(32);
+            layout.HasMany(row => row.Categories).WithOne().HasForeignKey(row => new { row.Key, row.Version })
+                .OnDelete(DeleteBehavior.Restrict);
+            layout.HasOne<AppUser>().WithMany().HasForeignKey(row => row.CreatedBy).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<StadiumLayoutDocument>(document =>
+        {
+            document.HasKey(row => new { row.Key, row.Version });
+            document.Property(row => row.Key).HasMaxLength(64);
+            document.Property(row => row.Version).HasMaxLength(32);
+            document.Property(row => row.Design).HasColumnType("jsonb");
+            document.HasOne<StadiumLayoutVersion>().WithOne().HasForeignKey<StadiumLayoutDocument>(row => new { row.Key, row.Version })
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<StadiumLayoutCategory>(category =>
+        {
+            category.ToTable("StadiumLayoutCategories");
+            category.HasKey(row => new { row.Key, row.Version, row.CategoryId });
+            category.Property(row => row.Key).HasMaxLength(64);
+            category.Property(row => row.Version).HasMaxLength(32);
+            category.Property(row => row.CategoryId).ValueGeneratedNever();
+            category.HasLocalized(row => row.Name, 80);
+            category.Property(row => row.Color).HasMaxLength(7);
         });
 
         builder.Entity<SeatCategory>(category =>
@@ -77,6 +116,8 @@ public sealed partial class PlatformDbContext
             match.HasOne(row => row.HomeTeam).WithMany().HasForeignKey(row => row.HomeTeamId).OnDelete(DeleteBehavior.Restrict);
             match.HasOne(row => row.AwayTeam).WithMany().HasForeignKey(row => row.AwayTeamId).OnDelete(DeleteBehavior.Restrict);
             match.HasOne(row => row.Stadium).WithMany().HasForeignKey(row => row.StadiumId).OnDelete(DeleteBehavior.Restrict);
+            match.HasOne(row => row.Layout).WithMany().HasForeignKey(row => new { row.LayoutKey, row.LayoutVersion })
+                .OnDelete(DeleteBehavior.Restrict);
             match.HasMany(row => row.Prices).WithOne().HasForeignKey(row => row.MatchId);
         });
 

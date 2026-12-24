@@ -227,7 +227,7 @@ public sealed class TicketOrdersService(
         }
 
         var match = await db.Matches.AsNoTracking().SingleAsync(row => row.Id == matchId, cancellationToken);
-        var layout = layouts.Get(match.LayoutKey, match.LayoutVersion);
+        var layout = await layouts.GetAsync(db, match.LayoutKey, match.LayoutVersion, cancellationToken);
         var contact = demo.Contact(typed, language);
         var pricing = Pricing.Of(claims.Sum(claim => claim.PriceMinor), claims.Sum(claim => claim.FeeMinor));
         var dueAt = now.AddMinutes(policy.PaymentMinutes);

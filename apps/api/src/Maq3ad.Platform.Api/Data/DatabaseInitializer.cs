@@ -1,5 +1,6 @@
 using Maq3ad.Platform.Api.Demo;
 using Maq3ad.Platform.Api.Errors;
+using Maq3ad.Platform.Api.Matches;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage;
@@ -10,6 +11,7 @@ namespace Maq3ad.Platform.Api.Data;
 public sealed class DatabaseInitializer(
     PlatformDbContext db,
     IEnumerable<IDevelopmentSeeder> seeders,
+    LayoutImport layouts,
     IHostEnvironment environment,
     IDemoMode demo,
     ILogger<DatabaseInitializer> logger)
@@ -18,29 +20,17 @@ public sealed class DatabaseInitializer(
         "The model has changes without a migration. In apps/api run 'dotnet ef migrations add <WhatChanged> "
         + "--project src/Maq3ad.Platform.Api --output-dir Data/Migrations', then 'db migrate'.";
 
-    /// <summary>Creates the database if there is none and applies the migrations it lacks.</summary>
+    /// <summary>
+    /// Creates the database if there is none, applies the migrations it lacks and adds the stadium layouts that
+    /// come with the application, also when there was nothing to migrate.
+    /// </summary>
     public async Task MigrateAsync(CancellationToken cancellationToken)
     {
-        if (db.Database.HasPendingModelChanges())
+        await ApplyMigrationsAsync(cancellationToken);
+        if (await layouts.RunAsync(cancellationToken) is > 0 and var added)
         {
-            throw new InvalidOperationException(AddMigration);
+            logger.LogInformation("Added {Count} stadium layout(s)", added);
         }
-
-        var pending = (await db.Database.GetPendingMigrationsAsync(cancellationToken)).ToList();
-        if (pending.Count == 0)
-        {
-            logger.LogInformation("The database is up to date");
-            return;
-        }
-
-        if (!(await db.Database.GetAppliedMigrationsAsync(cancellationToken)).Any() && await HasTablesAsync(cancellationToken))
-        {
-            throw new InvalidOperationException(
-                "The tables were created before there were migrations. In development run 'db reset'.");
-        }
-
-        await db.Database.MigrateAsync(cancellationToken);
-        logger.LogInformation("Applied {Count} migration(s), up to {Migration}", pending.Count, pending[^1]);
     }
 
     /// <summary>Why the application cannot work with this database, or null when it can.</summary>
@@ -111,6 +101,30 @@ public sealed class DatabaseInitializer(
         {
             throw new InvalidOperationException($"The sample data was refused: {seeded.Error.Code}.");
         }
+    }
+
+    private async Task ApplyMigrationsAsync(CancellationToken cancellationToken)
+    {
+        if (db.Database.HasPendingModelChanges())
+        {
+            throw new InvalidOperationException(AddMigration);
+        }
+
+        var pending = (await db.Database.GetPendingMigrationsAsync(cancellationToken)).ToList();
+        if (pending.Count == 0)
+        {
+            logger.LogInformation("The database is up to date");
+            return;
+        }
+
+        if (!(await db.Database.GetAppliedMigrationsAsync(cancellationToken)).Any() && await HasTablesAsync(cancellationToken))
+        {
+            throw new InvalidOperationException(
+                "The tables were created before there were migrations. In development run 'db reset'.");
+        }
+
+        await db.Database.MigrateAsync(cancellationToken);
+        logger.LogInformation("Applied {Count} migration(s), up to {Migration}", pending.Count, pending[^1]);
     }
 
     private async Task<bool> HasCatalogueAsync(CancellationToken cancellationToken) =>

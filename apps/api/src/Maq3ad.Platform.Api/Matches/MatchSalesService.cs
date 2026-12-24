@@ -19,7 +19,8 @@ public sealed class MatchSalesService(PlatformDbContext db, StadiumLayouts layou
     {
         var match = await db.Matches.AsNoTracking()
             .Include(row => row.Prices)
-            .Include(row => row.Stadium).ThenInclude(stadium => stadium.Categories)
+            .Include(row => row.Stadium)
+            .Include(row => row.Layout).ThenInclude(layout => layout.Categories)
             .AsSingleQuery()
             .SingleOrDefaultAsync(row => row.Id == matchId, cancellationToken);
         if (match is null)
@@ -42,8 +43,8 @@ public sealed class MatchSalesService(PlatformDbContext db, StadiumLayouts layou
         var checkedIn = await db.Tickets.CountAsync(
             ticket => ticket.MatchId == matchId && ticket.Status == TicketStatuses.Used, cancellationToken);
 
-        var layout = layouts.Get(match.LayoutKey, match.LayoutVersion);
-        var categories = match.Stadium.Categories.OrderBy(category => category.CategoryId)
+        var layout = await layouts.GetAsync(db, match.LayoutKey, match.LayoutVersion, cancellationToken);
+        var categories = match.Layout.Categories.OrderBy(category => category.CategoryId)
             .Select(category =>
             {
                 var sales = counted.GetValueOrDefault(category.CategoryId);
@@ -58,7 +59,7 @@ public sealed class MatchSalesService(PlatformDbContext db, StadiumLayouts layou
         var days = sold == 0 ? [] : await ByDayAsync(matchId, from: null, match.Stadium.TimeZone, cancellationToken);
         return new MatchSales(
             matchId,
-            match.SeatCount,
+            layout.SellableSeats,
             sold,
             categories.Sum(category => category.Held),
             categories.Where(category => offered.Contains(category.CategoryId)).Sum(category => category.Seats - category.Sold - category.Held),
@@ -90,6 +91,7 @@ public sealed class MatchSalesService(PlatformDbContext db, StadiumLayouts layou
         var matches = await db.Matches.AsNoTracking()
             .Include(match => match.HomeTeam)
             .Include(match => match.AwayTeam)
+            .Include(match => match.Layout)
             .Where(match => match.CancelledAt == null && match.KickoffAt >= from)
             .OrderBy(match => match.KickoffAt).ThenBy(match => match.Id)
             .ToListAsync(cancellationToken);
@@ -106,7 +108,7 @@ public sealed class MatchSalesService(PlatformDbContext db, StadiumLayouts layou
             Money.Currency,
             [
                 .. matches.Select(match => new MatchTotals(
-                    match.Id, match.Title, match.KickoffAt, totals.GetValueOrDefault(match.Id)?.Sold ?? 0, match.SeatCount,
+                    match.Id, match.Title, match.KickoffAt, totals.GetValueOrDefault(match.Id)?.Sold ?? 0, match.Layout.SellableSeats,
                     totals.GetValueOrDefault(match.Id)?.Revenue ?? 0)),
             ],
             byDay);

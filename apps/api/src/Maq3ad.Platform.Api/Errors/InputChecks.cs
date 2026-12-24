@@ -48,6 +48,16 @@ public sealed class InputChecks
     public InputChecks RequestId(string? value, string field = "requestId") =>
         That(Common.RequestIds.IsValid(value), field, FieldErrors.InvalidRequestId);
 
+    /// <summary>Adds what other checks found.</summary>
+    public InputChecks Add(InputChecks other)
+    {
+        errors.AddRange([.. other.errors.Where(error => !Has(error.Field))]);
+        return this;
+    }
+
+    /// <summary>Whether something is wrong with this field.</summary>
+    public bool Has(string field) => errors.Exists(error => error.Field == field);
+
     public bool Failed([NotNullWhen(true)] out Error? error)
     {
         error = errors.Count == 0 ? null : new Error(CommonErrors.ValidationFailed, Fields: [.. errors]);

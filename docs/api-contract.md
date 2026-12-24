@@ -881,6 +881,8 @@ type PanelStadiumDetail = PanelStadium & {
 
 Codes: `not_found` 404, `forbidden` 403, `version_conflict` 409, `request_mismatch` 409, and
 `validation_failed` 400 with one entry per field. `does_not_fit` and `duplicate` are new field codes.
+Any value of the draft that is missing is `required`, next to the codes below; one of the wrong JSON
+type is `invalid`.
 
 | Field | Rule | Code when it is broken |
 |---|---|---|
@@ -898,10 +900,10 @@ Codes: `not_found` 404, `forbidden` 403, `version_conflict` 409, `request_mismat
 | `shape.tiers[i].rows`, `.rowDepth`, `.rowRise` | 3 to 40; 0.7 to 1.2; 0.2 to 0.8 | `out_of_range` |
 | `shape.tiers[i].innerOffset`, `.baseY` | 0 to 200; 0 to 60 | `out_of_range` |
 | the same two | not before the tier in front ends (`rows × rowDepth`, `rows × rowRise`) | `does_not_fit` |
-| `shape.stands` | at least one; `ring` only alone | `required`, `invalid` |
+| `shape.stands` | 1 to 8; `ring` only alone | `required`, `out_of_range`; `invalid` |
 | `shape.stands[i].id` | a `StandId`, each once, in the order above | `invalid`, `duplicate` |
 | `shape.stands[i].blocks` | one number, 0 or more, for every tier | `does_not_fit`, `out_of_range` |
-| `shape.stands[i].edge` | a line for `e`, `s`, `w`, `n`; an arc for `ring` and the corners | `required`, `invalid` |
+| `shape.stands[i].edge.type` | `line` for `e`, `s`, `w`, `n`; `arc` for `ring` and the corners | `invalid` |
 | `….edge.nx`, `….edge.nz` | the direction of the stand's `id` | `invalid` |
 | `….edge.length` | 8 to 200 | `out_of_range` |
 | `….edge.a`, `….edge.b` | 5 to 200 | `out_of_range` |
