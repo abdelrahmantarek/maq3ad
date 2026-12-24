@@ -3,8 +3,6 @@ export const bookings = {
   searchLabel: 'رقم الحجز أو الاسم أو الهاتف',
   status: 'الحالة',
   anyStatus: 'كل الحالات',
-  from: 'من تاريخ',
-  to: 'إلى تاريخ',
   statuses: {
     held: 'محجوز مؤقتًا',
     pendingPayment: 'بانتظار الدفع',

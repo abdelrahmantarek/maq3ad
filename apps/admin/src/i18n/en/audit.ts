@@ -8,8 +8,6 @@ export const audit: typeof ar = {
   anyActor: 'Everyone',
   action: 'Action',
   anyAction: 'Every action',
-  from: 'From date',
-  to: 'To date',
   columns: { at: 'Time', actor: 'Staff member', action: 'Action', subject: 'Item', summary: 'Details' },
   reason: 'Reason',
   technical: 'Technical details from the server',

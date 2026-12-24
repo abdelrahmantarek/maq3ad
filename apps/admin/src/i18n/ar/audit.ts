@@ -6,8 +6,6 @@ export const audit = {
   anyActor: 'كل الموظفين',
   action: 'الإجراء',
   anyAction: 'كل الإجراءات',
-  from: 'من تاريخ',
-  to: 'إلى تاريخ',
   columns: { at: 'الوقت', actor: 'الموظف', action: 'الإجراء', subject: 'العنصر', summary: 'التفاصيل' },
   reason: 'السبب',
   technical: 'تفاصيل تقنية من الخادم',

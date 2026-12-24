@@ -138,3 +138,18 @@ test('a chart of money says riyals once, in its title, and keeps its numbers ins
     expect(outside).toBe(0)
   }
 })
+
+test('days in the wrong order say so on the field, in the bookings and in the audit log', async ({ page, panel, t }) => {
+  await panel.signIn('admin', '/bookings')
+  for (const [path, list] of [['/bookings', t.bookings.title], ['/audit', t.audit.title]]) {
+    await panel.go(`${path}?from=2026-12-27&to=2026-12-20`)
+    const from = page.getByLabel(t.form.from, { exact: true })
+    await expect(from).toHaveAccessibleDescription(t.form.datesReversed)
+    await expect(from).toHaveAttribute('aria-invalid', 'true')
+    await expect(page.getByText(t.states.empty, { exact: true })).toHaveCount(0)
+    await expect(page.getByRole('table')).toHaveCount(0)
+    await from.fill('2026-12-10')
+    await expect(page.getByText(t.form.datesReversed)).toHaveCount(0)
+    await expect(page.getByRole('table', { name: list }).locator('tbody tr').first()).toBeVisible()
+  }
+})

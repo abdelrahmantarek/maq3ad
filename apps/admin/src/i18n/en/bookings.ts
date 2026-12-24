@@ -5,8 +5,6 @@ export const bookings: typeof ar = {
   searchLabel: 'Booking number, name or phone',
   status: 'Status',
   anyStatus: 'Any status',
-  from: 'From date',
-  to: 'To date',
   statuses: {
     held: 'On hold',
     pendingPayment: 'Awaiting payment',

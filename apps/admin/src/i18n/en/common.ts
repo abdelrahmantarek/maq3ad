@@ -56,6 +56,9 @@ export const common: typeof ar = {
   form: {
     required: 'This field is required',
     optional: 'optional',
+    from: 'From date',
+    to: 'To date',
+    datesReversed: '“From date” is after “To date”. Swap them or change one.',
     invalidPhone: 'Not a valid number. Choose the country, then type the number as it is written there.',
     invalidMoney: 'Enter an amount above zero, with two decimals at most',
     invalidEmail: 'Enter a valid e-mail address',

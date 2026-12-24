@@ -1,12 +1,14 @@
 import { Link } from 'react-router'
+import { DateRange } from '../../components/DateRange'
 import { DataTable } from '../../components/ui/DataTable'
-import { SelectField, TextField } from '../../components/ui/Field'
+import { SelectField } from '../../components/ui/Field'
 import { OwnText } from '../../components/ui/OwnText'
 import { Results } from '../../components/ui/Results'
 import { Page } from '../../components/ui/States'
+import { dateRangeOf } from '../../lib/dateRange'
 import { isolate, shortId } from '../../lib/format'
 import { useText, useTitle } from '../../lib/prefs'
-import { DEFAULT_ZONE, isDateKey } from '../../lib/time'
+import { DEFAULT_ZONE } from '../../lib/time'
 import { useFilters } from '../../lib/useFilters'
 import { useQuery } from '../../lib/useQuery'
 import { staffApi } from '../staff/api'
@@ -49,16 +51,16 @@ export default function AuditPage() {
   const { t, of, fill, instant, join } = useText()
   useTitle(t.audit.title)
   const filters = useFilters()
-  const date = (name: string) => (isDateKey(filters.get(name)) ? filters.get(name) : null)
+  const dates = dateRangeOf(filters)
   const search = {
     actorId: filters.get('actor'),
     action: filters.get('action'),
-    from: date('from'),
-    to: date('to'),
+    from: dates.from,
+    to: dates.to,
     page: filters.page,
     pageSize: 50,
   }
-  const query = useQuery(JSON.stringify(search), (signal) => auditApi.list(search, signal), { keep: true })
+  const query = useQuery(dates.reversed ? null : JSON.stringify(search), (signal) => auditApi.list(search, signal), { keep: true })
   const staff = useQuery('staff', (signal) => staffApi.list(signal))
 
   const actionOf = (e: AuditEntry) => t.audit.actions[e.action] ?? e.action
@@ -105,50 +107,51 @@ export default function AuditPage() {
             </option>
           ))}
         </SelectField>
-        <TextField label={t.audit.from} type="date" max={search.to ?? undefined} value={search.from ?? ''} onChange={(e) => filters.set({ from: e.target.value })} />
-        <TextField label={t.audit.to} type="date" min={search.from ?? undefined} value={search.to ?? ''} onChange={(e) => filters.set({ to: e.target.value })} />
+        <DateRange value={dates} onChange={filters.set} />
       </div>
-      <Results query={query} onPage={(page) => filters.set({ page: String(page) })}>
-        {(rows, busy) => (
-          <DataTable
-            label={t.audit.title}
-            rows={rows}
-            busy={busy}
-            columns={[
-              {
-                key: 'at',
-                head: t.audit.columns.at,
-                className: 'whitespace-nowrap tabular text-ink-2',
-                cell: (e) => <time dateTime={e.at}>{instant(e.at, DEFAULT_ZONE, 'dateTime')}</time>,
-              },
-              { key: 'actor', head: t.audit.columns.actor, cell: (e) => <OwnText className="max-w-40 font-medium">{e.actor.name}</OwnText> },
-              {
-                key: 'action',
-                head: t.audit.columns.action,
-                cell: (e) => (
-                  <>
-                    {actionOf(e)}
-                    {/* A tablet has no room for the last column. */}
-                    <span className="mt-1 block lg:hidden">
-                      <Details entry={e} />
-                    </span>
-                  </>
-                ),
-              },
-              { key: 'subject', head: t.audit.columns.subject, cell: subject },
-              { key: 'summary', head: t.audit.columns.summary, className: 'max-lg:hidden', cell: (e) => <Details entry={e} /> },
-            ]}
-            phone={(e) => (
-              <div className="grid grid-cols-1 gap-1">
-                <p className="font-medium">{actionOf(e)}</p>
-                <p className="text-sm">{subject(e)}</p>
-                <Details entry={e} />
-                <p className="text-sm text-ink-2">{join(isolate(e.actor.name), instant(e.at, DEFAULT_ZONE, 'dateTime'))}</p>
-              </div>
-            )}
-          />
-        )}
-      </Results>
+      {!dates.reversed && (
+        <Results query={query} onPage={(page) => filters.set({ page: String(page) })}>
+          {(rows, busy) => (
+            <DataTable
+              label={t.audit.title}
+              rows={rows}
+              busy={busy}
+              columns={[
+                {
+                  key: 'at',
+                  head: t.audit.columns.at,
+                  className: 'whitespace-nowrap tabular text-ink-2',
+                  cell: (e) => <time dateTime={e.at}>{instant(e.at, DEFAULT_ZONE, 'dateTime')}</time>,
+                },
+                { key: 'actor', head: t.audit.columns.actor, cell: (e) => <OwnText className="max-w-40 font-medium">{e.actor.name}</OwnText> },
+                {
+                  key: 'action',
+                  head: t.audit.columns.action,
+                  cell: (e) => (
+                    <>
+                      {actionOf(e)}
+                      {/* A tablet has no room for the last column. */}
+                      <span className="mt-1 block lg:hidden">
+                        <Details entry={e} />
+                      </span>
+                    </>
+                  ),
+                },
+                { key: 'subject', head: t.audit.columns.subject, cell: subject },
+                { key: 'summary', head: t.audit.columns.summary, className: 'max-lg:hidden', cell: (e) => <Details entry={e} /> },
+              ]}
+              phone={(e) => (
+                <div className="grid grid-cols-1 gap-1">
+                  <p className="font-medium">{actionOf(e)}</p>
+                  <p className="text-sm">{subject(e)}</p>
+                  <Details entry={e} />
+                  <p className="text-sm text-ink-2">{join(isolate(e.actor.name), instant(e.at, DEFAULT_ZONE, 'dateTime'))}</p>
+                </div>
+              )}
+            />
+          )}
+        </Results>
+      )}
     </Page>
   )
 }
