@@ -1,13 +1,16 @@
-import { expect, test } from "@playwright/test";
+import { test } from "@playwright/test";
 import {
   acceptTerms,
   amount,
   basketCount,
   book,
   declineButton,
+  expect,
   goToCheckout,
   keepBestSeats,
+  keepButton,
   like,
+  listBasket,
   main,
   mock,
   onBooking,
@@ -17,9 +20,11 @@ import {
   orders,
   payButton,
   picker,
+  serverTab,
   soonMatch,
   stadiumReady,
   texts,
+  tickSeats,
   total,
 } from "./tickets-helpers";
 
@@ -30,9 +35,7 @@ const minutes = (n: number) => n * 60_000;
 
 test.describe("choosing seats", () => {
   test("a seat somebody else was faster to get is refused, and another can be had", async ({ page }) => {
-    // The pretend server of bookings is there once a page has asked it something.
-    await page.goto(`/en/checkout/tickets/${openMatch}`);
-    await mock(page, (server) => server.scenario({ takeNextHold: 1 }));
+    await mock(await serverTab(page), (server) => server.scenario({ takeNextHold: 1 }));
     await openStadium(page, "en");
     await picker(page, "[data-action=best-overall]").click();
     const place = await picker(page, "[data-part=card] h2").textContent();
@@ -63,6 +66,38 @@ test.describe("choosing seats", () => {
     await mock(page, (server, ms) => server.advance(ms), minutes(11));
     await expect(basketCount(page)).toHaveText("0", { timeout: 15_000 });
     await expect(picker(page, "[data-part=toast]")).toBeVisible();
+  });
+
+  test("a ticked seat that somebody else takes is named in the list, and leaves room for another", async ({ page }) => {
+    const [first, second] = await tickSeats(page, "en", openMatch, 2);
+    await expect(keepButton(page, "en")).toHaveText(tickets.list.hold.two.replace("{n}", "2"));
+    const taken = { slug: openMatch, seat: first!.seat };
+    await mock(await serverTab(page), (server, { slug, seat }) => server.take(slug, [seat]), taken);
+    // It is told at the next look at the seats, before anything is pressed.
+    const told = main(page).getByRole("alert").filter({ hasText: first!.name });
+    await expect(told).toBeVisible({ timeout: 15_000 });
+    await expect(told).not.toContainText(second!.name);
+    await expect(keepButton(page, "en")).toHaveText(tickets.list.hold.one);
+    await expect(listBasket(page, "en")).toHaveCount(0);
+
+    await main(page).getByRole("group").getByRole("checkbox", { checked: false, disabled: false }).last().focus();
+    await page.keyboard.press("Space");
+    await expect(told).toHaveCount(0);
+    await keepButton(page, "en").click();
+    await expect(page.getByText(tickets.list.held.two.replace("{n}", "2"))).toBeVisible();
+    await expect(listBasket(page, "en")).toHaveCount(2);
+  });
+
+  test("a seat lost at the very moment of keeping it is named too, and nothing smaller is kept", async ({ page }) => {
+    const ticked = await tickSeats(page, "en", openMatch, 2);
+    await mock(await serverTab(page), (server) => server.scenario({ takeNextHold: 1 }));
+    await keepButton(page, "en").click();
+    const told = main(page).getByRole("alert").filter({ hasText: like(tickets.list.lost.one) });
+    await expect(told).toBeVisible();
+    const text = (await told.textContent())!;
+    expect(ticked.filter(({ name }) => text.includes(name))).toHaveLength(1);
+    await expect(listBasket(page, "en")).toHaveCount(0);
+    await expect(keepButton(page, "en")).toHaveText(tickets.list.hold.one);
   });
 
   test("without 3D graphics the list opens by itself", async ({ page }) => {
@@ -153,6 +188,10 @@ test.describe("checkout", () => {
     await openStadium(page, "en");
     await keepBestSeats(page, "en");
     await goToCheckout(page, "en");
+    // The end is noticed by a clock that runs, so it has to be running.
+    await expect(main(page).getByRole("timer").first()).toHaveText(/\d\d:\d\d/);
+    // The shorter time to pay does not come as a surprise.
+    await expect(main(page).getByText(like(tickets.checkout.payWindow.other))).toBeVisible();
     await mock(page, (server, ms) => server.advance(ms), minutes(11));
     await expect(main(page).getByText(common.hold.expiredHold)).toBeVisible();
     await expect(payButton(page, "en")).toBeDisabled();
@@ -170,12 +209,21 @@ test.describe("checkout", () => {
     await declineButton(page, "en").click();
     await expect(main(page).getByText(common.pay.declinedTitle)).toBeVisible();
     const [order] = await orders(page);
+    const checkout = await page.context().newPage();
+    await checkout.goto(`/en/checkout/tickets/${openMatch}`);
+    await expect(main(checkout).getByText(like(tickets.checkout.pendingNote))).toBeVisible();
+    await expect(main(checkout).getByText(like(tickets.checkout.payWindow.other))).toHaveCount(0);
     await page.goto(`/en/bookings/tickets/${order!.id}`);
     await expect(main(page).getByRole("link", { name: tickets.order.pay })).toBeVisible();
     await mock(page, (server, ms) => server.advance(ms), minutes(16));
     await expect(main(page).getByText(tickets.order.expiredTitle)).toBeVisible();
     await expect(main(page).getByRole("link", { name: tickets.order.pay })).toHaveCount(0);
     await expect(main(page).getByRole("article")).toHaveCount(0);
+
+    // The checkout stops saying that only the payment is left.
+    await mock(checkout, (server) => server.advance(0));
+    await expect(main(checkout).getByText(common.hold.expiredPayment)).toBeVisible({ timeout: 15_000 });
+    await expect(main(checkout).getByText(like(tickets.checkout.pendingNote))).toHaveCount(0);
   });
 
   test("an unpaid booking is paid from its own page", async ({ page }) => {

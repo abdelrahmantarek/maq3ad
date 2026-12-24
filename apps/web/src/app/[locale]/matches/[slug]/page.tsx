@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Page } from "@/components/ui/page";
 import { MatchSkeleton, MatchView } from "@/features/matches/components/MatchView";
-import { matchName, roundName } from "@/features/matches/domain/names";
+import { matchName, matchSummary } from "@/features/matches/domain/names";
 import { Plan } from "@/features/matches/server/Plan";
 import { matchParams, readMatch } from "@/features/matches/server/season";
 import { getDictionary, isLocale } from "@/i18n";
@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     locale,
     path: `/matches/${slug}`,
     title: match ? matchName(match.data, locale, t) : t.title,
-    description: match ? roundName(match.data, locale, t) : t.intro,
+    description: match ? matchSummary(match.data, locale, t) : t.intro,
   });
 }
 

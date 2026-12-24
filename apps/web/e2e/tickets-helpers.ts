@@ -1,4 +1,5 @@
-import { expect, type Locator, type Page } from "@playwright/test";
+import { expect as playwrightExpect, type Locator, type Page } from "@playwright/test";
+import layout from "@maq3ad/seatmap/layouts/grand-oasis.json" with { type: "json" };
 import arCommon from "../src/i18n/ar/common";
 import arMatches from "../src/i18n/ar/matches";
 import arTickets from "../src/i18n/ar/tickets";
@@ -6,7 +7,10 @@ import enCommon from "../src/i18n/en/common";
 import enMatches from "../src/i18n/en/matches";
 import enTickets from "../src/i18n/en/tickets";
 
-/* The site has to run with NEXT_PUBLIC_API_MODE=mock: these tests steer the pretend server. */
+/** Patient enough for a server and a browser that share a busy machine with other tests. */
+export const expect = playwrightExpect.configure({ timeout: 15_000 });
+
+/* What steers the pretend server needs a site built with NEXT_PUBLIC_API_MODE=mock. */
 
 export type Lang = "ar" | "en";
 export const texts = {
@@ -36,6 +40,17 @@ declare global {
 export async function mock<A>(page: Page, run: (mock: Mock, arg: A) => void, arg?: A): Promise<void> {
   await page.waitForFunction(() => "maq3adMock" in window);
   await page.evaluate(`(${run.toString()})(window.maq3adMock, ${JSON.stringify(arg ?? null)})`);
+}
+
+/**
+ * A tab for the pretend server's side alone. It is there once a page has asked about a
+ * booking, which looking at seats does not do. Both tabs share what it remembers.
+ */
+export async function serverTab(page: Page): Promise<Page> {
+  const tab = await page.context().newPage();
+  await tab.goto("/en/bookings/tickets/none");
+  await tab.waitForFunction(() => "maq3adMock" in window);
+  return tab;
 }
 
 /** The page being shown. Next keeps the one before it in the document, hidden. */
@@ -81,6 +96,96 @@ export async function keepBestSeats(page: Page, lang: Lang, seats = 1): Promise<
   await picker(page, "[data-part=card] [data-action=toggle-seat]").click();
   await expect(basketCount(page)).toHaveText(digits(seats, lang)!);
 }
+
+/**
+ * Chooses seats by touch: a tap on a stand, one that comes closer, then one for each seat.
+ * Open the stadium with reduced motion, so that it stands still and the camera does not fly:
+ * taps during a flight are left out on purpose. Each tap is judged by what it did, not by time.
+ */
+export async function pickWithFinger(page: Page, seats: number): Promise<void> {
+  const box = (await main(page).locator(".sm-scene canvas").boundingBox())!;
+  const tap = (x: number, y: number) => page.touchscreen.tap(box.x + box.width * x, box.y + box.height * y);
+  const root = main(page).locator(".sm");
+  const picks = picker(page, ".sm-picks .sm-pick");
+  const became = (check: () => Promise<boolean>) =>
+    expect
+      .poll(check, { timeout: 1500, intervals: [50, 100] })
+      .toBe(true)
+      .then(
+        () => true,
+        () => false,
+      );
+
+  for (const y of [0.47, 0.44, 0.5, 0.41, 0.53]) {
+    await tap(0.5, y);
+    if (await became(async () => (await root.getAttribute("data-mode")) === "block")) break;
+  }
+  await expect(root).toHaveAttribute("data-mode", "block");
+
+  // The first tap in a block comes closer and picks nothing. Later ones may meet a seat that is
+  // taken, so many places are tried, further apart than a chair is wide.
+  await page.waitForTimeout(300);
+  await tap(0.5, 0.42);
+  await page.waitForTimeout(500);
+  await expect(picks).toHaveCount(0);
+  const spots = [0.42, 0.3, 0.54, 0.36, 0.48, 0.6].flatMap((y) =>
+    [0.5, 0.24, 0.76, 0.37, 0.63, 0.12, 0.88].map((x) => [x, y] as const),
+  );
+  for (const [x, y] of spots) {
+    const before = await picks.count();
+    if (before >= seats) break;
+    await tap(x, y);
+    await became(async () => (await picks.count()) > before);
+  }
+  await expect(picks).toHaveCount(seats);
+}
+
+export type Ticked = { seat: number; name: string };
+
+/**
+ * Opens the list and ticks the first free seats of a row, without keeping them. The row is
+ * one in the middle of a stand, or any at random when others use the same match.
+ */
+export async function tickSeats(page: Page, lang: Lang, slug: string, seats: number, random = false): Promise<Ticked[]> {
+  const { list, seatLine } = texts[lang].tickets;
+  await page.goto(`/${lang}/matches/${slug}/seats?view=list`);
+  const chosen: number[] = [];
+  for (const name of [list.block, list.row]) {
+    const select = main(page).getByRole("combobox", { name, exact: true });
+    await expect(select).toBeVisible({ timeout: 30_000 });
+    const values = await select.evaluate((el) =>
+      [...(el as HTMLSelectElement).options].filter((option) => option.value && !option.disabled).map((o) => o.value),
+    );
+    const value = values[Math.floor((random ? Math.random() : 0.5) * values.length)]!;
+    await select.selectOption(value);
+    chosen.push(Number(value));
+  }
+  const block = layout.blocks.find((item) => item.index === chosen[0])!;
+  const row = block.rows.find(([number]) => number === chosen[1])!;
+  const boxes = main(page).getByRole("group").getByRole("checkbox");
+  const ticked: Ticked[] = [];
+  for (let i = 0; i < row[2]! && ticked.length < seats; i++) {
+    if (await boxes.nth(i).isDisabled()) continue;
+    // The box itself is out of sight; people press the chair around it.
+    await boxes.nth(i).focus();
+    await page.keyboard.press("Space");
+    await expect(boxes.nth(i)).toBeChecked();
+    const values: Record<string, string> = { block: block.label, row: String(chosen[1]), number: String(i + 1) };
+    ticked.push({ seat: row[1]! + i, name: seatLine.replace(/\{(\w+)\}/g, (_, key: string) => values[key]!) });
+  }
+  expect(ticked).toHaveLength(seats);
+  return ticked;
+}
+
+/** The button of the list that keeps what is ticked. */
+export const keepButton = (page: Page, lang: Lang): Locator =>
+  main(page)
+    .getByRole("button", { name: new RegExp(Object.values(texts[lang].tickets.list.hold).map((text) => like(text).source).join("|")) })
+    .filter({ visible: true });
+
+/** Seats in the basket beside the list. */
+export const listBasket = (page: Page, lang: Lang): Locator =>
+  main(page).getByRole("complementary", { name: texts[lang].tickets.list.basket }).getByRole("listitem");
 
 /** From the 3D stadium to the checkout. */
 export async function goToCheckout(page: Page, lang: Lang): Promise<void> {

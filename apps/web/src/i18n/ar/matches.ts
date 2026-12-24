@@ -66,6 +66,7 @@ const matches = {
   },
 
   placeOf: "{stadium}، {city}",
+  summary: "{match}، {date}، {place}. {round}. عرض تجريبي بفرق خيالية: اختر مقعدك وشاهد المنظر منه قبل الحجز.",
 
   detail: {
     kickoffIn: "الوقت المتبقي على صافرة البداية",

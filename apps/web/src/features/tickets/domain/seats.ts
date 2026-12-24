@@ -1,3 +1,4 @@
+import { SEAT_SOLD } from "@maq3ad/seatmap/core";
 import type { Locale } from "@/i18n/config";
 import { formatNumber } from "@/lib/format";
 import { fill } from "@/lib/text";
@@ -18,4 +19,9 @@ export function seatText(
     row: formatNumber(seat.row, locale),
     number: formatNumber(seat.number, locale),
   });
+}
+
+/** Of the seats a visitor has ticked, those that somebody else has just taken. */
+export function lostSeats(picked: readonly number[], changed: readonly number[], status: ArrayLike<number>): number[] {
+  return picked.filter((seat) => changed.includes(seat) && status[seat] === SEAT_SOLD);
 }

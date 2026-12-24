@@ -286,11 +286,12 @@ export const mockTickets: TicketsApi = {
     return withMatch(save(cancelled(order)));
   },
 
-  async acceptChange(id, { requestId }) {
+  async acceptChange(id, { requestId, version }) {
     await arrive("acceptChange");
     const order = orderBy(id);
     if (repeated(requestId, `accept ${id}`)) return withMatch(order);
     if (!order.changeNotice?.needsAnswer) fail(409, "no_pending_change");
+    if (order.version !== version) fail(409, "version_conflict");
     remember(requestId, { payload: `accept ${id}`, id });
     return withMatch(save({ ...order, changeNotice: { ...order.changeNotice!, needsAnswer: false } }));
   },
