@@ -280,7 +280,7 @@ type ChangeNotice = {
   kind: 'moved' | 'cancelledByStaff' | 'matchRescheduled' | 'matchCancelled';
   reason: string; at: string; previousStartsAt: string | null;
   needsAnswer: boolean;       // moved / rescheduled: accept it, or cancel for a full refund;
-                              // rescheduled: false from the new kick-off on, the order then stands
+                              // false from the new start on, the booking or order then stands
 };
 type TicketOrder = {
   id: string; code: string; status: OrderStatus;
@@ -414,9 +414,12 @@ State machine: `held → pendingPayment → confirmed`; `held | pendingPayment �
 (deadline) `| cancelled`; `confirmed → cancelled | completed | noShow` (the last two by
 staff, or automatically `completed` after the end); `completed → noShow` when staff record
 within 24 hours after the end that nobody came to a booking that was completed
-automatically. A customer may cancel a confirmed booking until `cancelDeadlineAt` and while
-`changeNotice.needsAnswer` is true; staff until its end. The payment of a booking that
-expired is `cancelled`, never `pending`.
+automatically. A customer may cancel a confirmed booking until `cancelDeadlineAt`, and after
+it while `changeNotice.needsAnswer` is true. That choice closes when the booking starts at its
+new time: whoever has not answered keeps the booking, `needsAnswer` reads false, and
+cancelling, rescheduling or accepting is refused with `cancel_window_closed` or
+`no_pending_change`. Staff may cancel until its end. The payment of a booking that expired is
+`cancelled`, never `pending`.
 Cancelling a paid booking refunds the whole total. Creating a hold releases the customer's
 earlier `held` booking of the same pitch. Two live bookings of one pitch can never overlap:
 the database refuses the second one.

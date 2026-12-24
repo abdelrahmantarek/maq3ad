@@ -67,7 +67,7 @@ internal static class PitchesViews
     public static PitchBookingView ToView(this PitchBooking booking, PaymentInfo? payment, PitchesOptions options, DateTimeOffset now)
     {
         var status = booking.StatusAt(now);
-        var canCancel = PitchRules.CustomerCanCancel(status, now, booking.CancelDeadlineAt, booking.NoticeNeedsAnswer);
+        var canCancel = PitchRules.CustomerCanCancel(status, now, booking.CancelDeadlineAt, booking.AwaitsAnswerAt(now));
         return new PitchBookingView(
             booking.Id,
             booking.Code,
@@ -89,7 +89,7 @@ internal static class PitchesViews
             booking.CancelDeadlineAt,
             now <= booking.CancelDeadlineAt,
             canCancel,
-            PitchRules.CustomerCanReschedule(status, now, booking.StartsAt, booking.CancelDeadlineAt, booking.NoticeNeedsAnswer),
+            PitchRules.CustomerCanReschedule(status, now, booking.StartsAt, booking.CancelDeadlineAt, booking.AwaitsAnswerAt(now)),
             canCancel ? booking.PaidMinor : 0,
             booking.RefundedMinor,
             booking.Notice(now),
