@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { Bars } from '../../components/charts/Bars'
 import { Meter, Stat, Stats } from '../../components/charts/Meter'
+import { Money } from '../../components/Money'
 import { Button } from '../../components/ui/Button'
 import { buttonClass } from '../../components/ui/buttonClass'
 import { Icon } from '../../components/ui/Icon'
@@ -19,7 +20,7 @@ import { matchTitle } from './title'
 
 export default function MatchSalesPage() {
   const { id = '' } = useParams()
-  const { t, of, fill, join, money, number, compact, instant, day } = useText()
+  const { t, of, fill, join, number, compact, instant, day } = useText()
   const { user } = useSession()
   const [open, setOpen] = useState<'edit' | 'cancel' | null>(null)
   const match = useQuery(id, (signal) => matchesApi.get(id, signal))
@@ -94,7 +95,7 @@ export default function MatchSalesPage() {
             <div className="grid gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
               <section className="rounded-xl border border-line bg-surface p-5 lg:col-span-2">
                 <Stats>
-                  <Stat wide label={t.matches.sales.revenue} value={money(sales.data.revenueMinor)} />
+                  <Stat wide label={t.matches.sales.revenue} value={<Money minor={sales.data.revenueMinor} />} />
                   <Stat label={t.matches.sales.sold} value={number(sales.data.sold)} />
                   <Stat label={t.matches.sales.held} value={number(sales.data.held)} />
                   <Stat label={t.matches.sales.available} value={number(sales.data.available)} />
@@ -130,14 +131,14 @@ export default function MatchSalesPage() {
                       <li key={c.categoryId}>
                         <div className="flex flex-wrap items-baseline justify-between gap-x-3">
                           <span className="font-medium">{of(c.name)}</span>
-                          <span className="tabular">{money(c.revenueMinor)}</span>
+                          <Money minor={c.revenueMinor} />
                         </div>
                         <Meter className="my-1.5" value={c.sold} extra={c.held} total={c.seats} />
                         <p className="flex flex-wrap justify-between gap-x-3 text-sm text-ink-2">
                           <span>{fill(t.matches.sold, { sold: number(c.sold), total: number(c.seats) })}</span>
                           {category && (
                             <span>
-                              {t.matches.sales.price} {money(category.totalMinor)}
+                              {t.matches.sales.price} <Money minor={category.totalMinor} />
                             </span>
                           )}
                         </p>

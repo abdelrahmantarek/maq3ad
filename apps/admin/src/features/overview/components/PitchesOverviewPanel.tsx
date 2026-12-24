@@ -1,5 +1,6 @@
 import { Bars } from '../../../components/charts/Bars'
 import { Meter, Stat, Stats } from '../../../components/charts/Meter'
+import { Money } from '../../../components/Money'
 import { LoadError, SkeletonRows } from '../../../components/ui/States'
 import { useText } from '../../../lib/prefs'
 import { useQuery } from '../../../lib/useQuery'
@@ -19,7 +20,7 @@ export function PitchesOverviewPanel({ days }: { days: OverviewDays }) {
     <div aria-busy={query.loading} className={`grid gap-4 transition-opacity lg:grid-cols-2 ${query.stale ? 'opacity-60' : ''}`}>
       <Card className="lg:col-span-2">
         <Stats>
-          <Stat wide label={p.revenue} value={money(data.totals.revenueMinor)} />
+          <Stat wide label={p.revenue} value={<Money minor={data.totals.revenueMinor} />} />
           <Stat label={p.bookings} value={number(data.totals.bookings)} />
           <Stat label={p.occupancy} value={percent(data.totals.occupancyPercent)} hint={p.occupancyHint} />
           <Stat label={p.cancelled} value={number(data.totals.cancelled)} />
@@ -30,7 +31,14 @@ export function PitchesOverviewPanel({ days }: { days: OverviewDays }) {
         </p>
       </Card>
       <Card>
-        <Bars title={p.revenueByDay} head={[t.overview.date, p.revenue]} bars={byDay('revenueMinor')} format={money} axis={moneyCompact} />
+        <Bars
+          title={p.revenueByDay}
+          head={[t.overview.date, p.revenue]}
+          bars={byDay('revenueMinor')}
+          format={money}
+          axis={moneyCompact}
+          show={(minor) => <Money minor={minor} />}
+        />
       </Card>
       <Card>
         <Bars title={p.bookingsByDay} head={[t.overview.date, p.bookings]} bars={byDay('bookings')} format={number} axis={compact} />
@@ -42,7 +50,7 @@ export function PitchesOverviewPanel({ days }: { days: OverviewDays }) {
             <li key={row.pitchId}>
               <div className="flex flex-wrap items-baseline justify-between gap-x-3">
                 <span className="font-medium">{of(row.name)}</span>
-                <span className="tabular">{money(row.revenueMinor)}</span>
+                <Money minor={row.revenueMinor} />
               </div>
               <Meter className="my-1.5" value={row.occupancyPercent} total={100} />
               <p className="flex flex-wrap justify-between gap-x-3 text-sm text-ink-2">

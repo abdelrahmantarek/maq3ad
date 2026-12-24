@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Money } from '../../components/Money'
 import { CourtPlan } from '../../components/ui/CourtPlan'
 import { DataTable } from '../../components/ui/DataTable'
 import { Badge, LoadError, Page, SkeletonRows } from '../../components/ui/States'
@@ -11,7 +12,7 @@ import { usePitches } from './usePitches'
 
 export default function PitchesPage() {
   const text = useText()
-  const { t, of, join, money, fill } = text
+  const { t, of, join, fill } = text
   useTitle(t.pitches.title)
   const query = usePitches()
   // Prices and hours are the admins' to change; the server refuses anyone else.
@@ -27,9 +28,9 @@ export default function PitchesPage() {
   const kind = (p: PanelPitch) => join(t.sports[p.sport], t.pitches.surfaces[p.surface], p.indoor ? t.pitches.indoor : t.pitches.outdoor)
   const prices = (p: PanelPitch) => (
     <span className="block text-sm">
-      <span className="text-ink-2">{t.pitches.offPeak}</span> <span className="font-semibold">{money(p.offPeak.totalMinor)}</span>
+      <span className="text-ink-2">{t.pitches.offPeak}</span> <Money minor={p.offPeak.totalMinor} className="font-semibold" />
       <br />
-      <span className="text-ink-2">{t.pitches.peak}</span> <span className="font-semibold">{money(p.peak.totalMinor)}</span>
+      <span className="text-ink-2">{t.pitches.peak}</span> <Money minor={p.peak.totalMinor} className="font-semibold" />
     </span>
   )
   const hours = (p: PanelPitch) => (
@@ -81,13 +82,13 @@ export default function PitchesPage() {
               key: 'offPeak',
               head: t.pitches.offPeak,
               className: 'max-lg:hidden tabular whitespace-nowrap',
-              cell: (p) => <span className="font-medium">{money(p.offPeak.totalMinor)}</span>,
+              cell: (p) => <Money minor={p.offPeak.totalMinor} className="font-medium" />,
             },
             {
               key: 'peak',
               head: t.pitches.peak,
               className: 'max-lg:hidden tabular whitespace-nowrap',
-              cell: (p) => <span className="font-medium">{money(p.peak.totalMinor)}</span>,
+              cell: (p) => <Money minor={p.peak.totalMinor} className="font-medium" />,
             },
             { key: 'state', head: t.bookings.status, cell: state },
           ]}

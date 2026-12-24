@@ -5,7 +5,7 @@ export type OverviewDays = 7 | 30 | 90
 export type PitchesOverview = {
   from: string
   to: string
-  currency: 'EGP'
+  currency: 'SAR'
   totals: { bookings: number; revenueMinor: number; cancelled: number; noShow: number; occupancyPercent: number }
   byDay: { date: string; bookings: number; revenueMinor: number }[]
   byPitch: { pitchId: string; name: Localized; bookings: number; revenueMinor: number; occupancyPercent: number }[]
@@ -16,7 +16,7 @@ export type MatchesOverview = {
   upcoming: number
   ticketsSold: number
   revenueMinor: number
-  currency: 'EGP'
+  currency: 'SAR'
   byMatch: { matchId: string; title: Localized; kickoffAt: string; sold: number; seatCount: number; revenueMinor: number }[]
   byDay: { date: string; tickets: number; revenueMinor: number }[]
 }

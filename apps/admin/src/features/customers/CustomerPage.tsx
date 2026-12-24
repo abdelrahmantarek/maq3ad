@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { EraseDialog } from '../../components/EraseDialog'
+import { Money } from '../../components/Money'
 import { Button } from '../../components/ui/Button'
 import { Icon } from '../../components/ui/Icon'
 import { ActionError, Badge, Fact, Facts, LoadError, SkeletonRows } from '../../components/ui/States'
@@ -17,7 +18,7 @@ import { downloadJson } from './download'
 
 export default function CustomerPage() {
   const { id = '' } = useParams()
-  const { t, of, join, money, instant, range, count } = useText()
+  const { t, of, join, instant, range, count } = useText()
   // The name stays out of the tab title, and with it out of the browser's history.
   useTitle(t.customers.title)
   const navigate = useNavigate()
@@ -122,7 +123,7 @@ export default function CustomerPage() {
                       </span>
                       <span className="flex items-center gap-3">
                         <BookingBadge booking={b} />
-                        <span className="tabular">{money(b.totalMinor)}</span>
+                        <Money minor={b.totalMinor} />
                       </span>
                     </Link>
                   </li>
@@ -142,7 +143,7 @@ export default function CustomerPage() {
                     </span>
                     <span className="flex items-center gap-3">
                       <Badge tone={orderTone[o.status]}>{t.orders.statuses[o.status]}</Badge>
-                      <span className="tabular">{money(o.totalMinor)}</span>
+                      <Money minor={o.totalMinor} />
                     </span>
                   </Link>
                 </li>

@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react'
+import { Money } from '../../../components/Money'
 import { Icon } from '../../../components/ui/Icon'
 import { LoadError, Skeleton } from '../../../components/ui/States'
 import { useText } from '../../../lib/prefs'
@@ -21,7 +23,7 @@ export function MonthView({
   wide: boolean
   onDay: (date: string) => void
 }) {
-  const { t, join, day, count, number, money, moneyCompact, fill } = useText()
+  const { t, join, day, count, number, money, fill } = useText()
   const query = useQuery(`${month}|${facilityId}|${pitchId}`, (signal) => calendarApi.month({ month, facilityId, pitchId }, signal))
   const days = new Map(query.data?.days.map((d) => [d.date, d]))
   const all = query.data?.days ?? []
@@ -32,9 +34,9 @@ export function MonthView({
   if (query.error && !query.data) return <LoadError error={query.error} onRetry={query.reload} />
 
   const total = (key: 'bookings' | 'revenueMinor') => all.reduce((sum, d) => sum + d[key], 0)
-  const facts: [string, string | null][] = [
+  const facts: [string, ReactNode][] = [
     [t.nav.bookings, query.data ? number(total('bookings')) : null],
-    [t.calendar.month.revenue, query.data ? money(total('revenueMinor')) : null],
+    [t.calendar.month.revenue, query.data ? <Money minor={total('revenueMinor')} /> : null],
     [t.calendar.month.busiest, query.data ? (busiest ? day(busiest.date, 'dateMedium') : '–') : null],
   ]
 
@@ -99,7 +101,7 @@ export function MonthView({
                             {wide ? count(info.bookings, t.calendar.month.bookings) : info.bookings > 0 ? number(info.bookings) : ''}
                           </span>
                           {wide && (
-                            <span className="truncate text-sm text-ink-2">{info.revenueMinor > 0 ? moneyCompact(info.revenueMinor) : ' '}</span>
+                            <span className="truncate text-sm text-ink-2">{info.revenueMinor > 0 ? <Money minor={info.revenueMinor} compact /> : ' '}</span>
                           )}
                           <span className="h-1 overflow-hidden rounded-full bg-raised">
                             <span className="block h-full rounded-full bg-(--chart)" style={{ width: `${(info.bookings / peak) * 100}%` }} />

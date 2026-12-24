@@ -21,7 +21,7 @@ export const pitches: typeof ar = {
     activeHint: 'When off, no new booking is accepted and existing ones stay as they are.',
     price: 'Normal price',
     peakPrice: 'Peak price',
-    priceHint: 'Before the {fee}% service fee. Customers always see the price with the fee.',
+    priceHint: 'In riyals, before the {fee}% service fee. Customers always see the price with the fee.',
     hours: 'Opening hours',
     opens: 'Opens',
     closes: 'Closes',

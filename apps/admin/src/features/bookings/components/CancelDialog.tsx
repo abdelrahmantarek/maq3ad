@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { Filled } from '../../../components/Filled'
+import { Money } from '../../../components/Money'
 import { ReasonField } from '../../../components/ReasonField'
 import { Button } from '../../../components/ui/Button'
 import { Dialog } from '../../../components/ui/Dialog'
@@ -20,13 +22,13 @@ export function CancelDialog({
   onDone: (booking: PanelBooking) => void
   onFailed: () => void
 }) {
-  const { t, fill, money } = useText()
+  const { t, fill } = useText()
   const [reason, setReason] = useState('')
   const [checked, setChecked] = useState(false)
   const cancel = useAction((_: void, requestId) =>
     bookingsApi.cancel(booking.id, { reason: reason.trim(), version: booking.version, requestId }),
   )
-  const amount = money(booking.refundableMinor)
+  const amount = <Money minor={booking.refundableMinor} />
   const refund = booking.refundableMinor > 0
 
   async function submit() {
@@ -47,7 +49,7 @@ export function CancelDialog({
         <>
           <Button onClick={onClose}>{t.actions.cancel}</Button>
           <Button type="submit" variant="danger" busy={cancel.busy}>
-            {refund ? fill(t.bookings.cancel.submit, { amount }) : t.bookings.cancel.submitFree}
+            {refund ? <Filled text={t.bookings.cancel.submit} values={{ amount }} /> : t.bookings.cancel.submitFree}
           </Button>
         </>
       }
@@ -57,7 +59,7 @@ export function CancelDialog({
           <bdi className="font-semibold">{bookedBy(booking, t)}</bdi> <span className="code text-ink-2">{booking.code}</span>
         </p>
         <Note tone={refund ? 'warn' : 'plain'} icon="coin">
-          {refund ? fill(t.bookings.cancel.refund, { amount }) : t.bookings.cancel.noRefund}
+          {refund ? <Filled text={t.bookings.cancel.refund} values={{ amount }} /> : t.bookings.cancel.noRefund}
         </Note>
         <ReasonField
           value={reason}

@@ -16,7 +16,7 @@ export function Stats({ children }: { children: ReactNode }) {
   return <dl className="grid grid-cols-2 gap-x-6 gap-y-5 md:flex md:flex-wrap md:gap-x-12">{children}</dl>
 }
 
-export function Stat({ label, value, hint, wide }: { label: string; value: string; hint?: string; wide?: boolean }) {
+export function Stat({ label, value, hint, wide }: { label: string; value: ReactNode; hint?: string; wide?: boolean }) {
   return (
     <div className={`min-w-0 ${wide ? 'max-md:col-span-2' : ''}`}>
       <dt className="text-sm text-ink-2">{label}</dt>

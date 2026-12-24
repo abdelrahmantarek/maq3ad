@@ -40,7 +40,7 @@ const hook = {
       end: start + slots * HOUR,
       slots,
       person: { id: null, name: 'Site Customer', phone: '+201000000000' },
-      pricing: { subtotalMinor: price.priceMinor, feesMinor: price.feeMinor, totalMinor: price.totalMinor, currency: 'EGP' },
+      pricing: { subtotalMinor: price.priceMinor, feesMinor: price.feeMinor, totalMinor: price.totalMinor, currency: 'SAR' },
       players: null,
       payment: null,
       deadline: null,

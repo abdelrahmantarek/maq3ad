@@ -1,4 +1,4 @@
-import { useId, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { useId, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { useMedia } from '../../lib/useMedia'
 import { useText } from '../../lib/prefs'
 import { labelled, ticksFor } from './scale'
@@ -15,13 +15,17 @@ export function Bars({
   bars,
   format,
   axis = format,
+  show = format,
 }: {
   title: string
   /** Names of the two columns of the table. */
   head: [string, string]
   bars: Bar[]
+  /** In words, for whoever hears the chart. */
   format: (value: number) => string
   axis?: (value: number) => string
+  /** In the tooltip and the table. */
+  show?: (value: number) => ReactNode
 }) {
   const { t, lang } = useText()
   const id = useId()
@@ -104,7 +108,7 @@ export function Bars({
                 transform: `translateX(${(lang === 'ar' ? 1 : -1) * ((active + 0.5) / bars.length) * 100}%)`,
               }}
             >
-              <span className="block font-semibold tabular">{format(focus.value)}</span>
+              <span className="block font-semibold tabular">{show(focus.value)}</span>
               <span className="text-ink-2">{focus.label}</span>
             </div>
           )}
@@ -120,12 +124,12 @@ export function Bars({
           ))}
         </div>
       </div>
-      <Numbers head={head} rows={bars.map((b) => [b.label, format(b.value)])} title={title} />
+      <Numbers head={head} rows={bars.map((b) => [b.label, show(b.value)])} title={title} />
     </figure>
   )
 }
 
-export function Numbers({ title, head, rows }: { title: string; head: string[]; rows: string[][] }) {
+export function Numbers({ title, head, rows }: { title: string; head: string[]; rows: [string, ...ReactNode[]][] }) {
   const { t } = useText()
   return (
     <details className="mt-2 text-sm">

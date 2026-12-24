@@ -31,7 +31,7 @@ export type PanelPitch = {
   peak: SlotPrice
   fromTotalMinor: number
   feeRatePercent: number
-  currency: 'EGP'
+  currency: 'SAR'
   active: boolean
   openingHours: OpeningHours[]
   peakRules: PeakRule[]

@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { CorrectContact } from '../../../components/CorrectContact'
 import { CustomerLink } from '../../../components/CustomerLink'
+import { Filled } from '../../../components/Filled'
 import { History } from '../../../components/History'
+import { Money } from '../../../components/Money'
 import { ReasonField } from '../../../components/ReasonField'
 import { RevealPhone } from '../../../components/RevealPhone'
 import { Button } from '../../../components/ui/Button'
@@ -18,7 +20,7 @@ import { ordersApi, type PanelTicketOrderDetail } from '../api'
 import { orderTone } from '../look'
 
 export function OrderPanel({ id, onClose, onChanged }: { id: string; onClose: () => void; onChanged: () => void }) {
-  const { t, of, fill, join, money, instant, number, count, digits } = useText()
+  const { t, of, fill, join, instant, number, count, digits } = useText()
   const wide = useWide()
   const [ask, setAsk] = useState<'cancel' | 'correct' | null>(null)
   const query = useQuery(id, (signal) => ordersApi.get(id, signal))
@@ -75,13 +77,17 @@ export function OrderPanel({ id, onClose, onChanged }: { id: string; onClose: ()
               )}
               <Fact term={t.orders.columns.seats}>{count(order.seats, t.orders.seats)}</Fact>
               <Fact term={t.money.total}>
-                {money(order.pricing.totalMinor)}
+                <Money minor={order.pricing.totalMinor} />
                 <span className="block text-sm font-normal text-ink-2">
-                  {fill(t.money.withFee, { fee: money(order.pricing.feesMinor) })}
+                  <Filled text={t.money.withFee} values={{ fee: <Money minor={order.pricing.feesMinor} /> }} />
                 </span>
               </Fact>
               <Fact term={t.bookings.columns.payment}>{paymentText(order.payment, { t, join })}</Fact>
-              {order.refundedMinor !== null && <Fact term={t.payment.refunded}>{money(order.refundedMinor)}</Fact>}
+              {order.refundedMinor !== null && (
+                <Fact term={t.payment.refunded}>
+                  <Money minor={order.refundedMinor} />
+                </Fact>
+              )}
               <Fact term={t.orders.columns.created}>{instant(order.createdAt, zone, 'dateTimeFull')}</Fact>
             </Facts>
             {order.customer && (
@@ -152,14 +158,14 @@ function CancelOrder({
   onDone: (order: PanelTicketOrderDetail) => void
   onFailed: () => void
 }) {
-  const { t, fill, money } = useText()
+  const { t, fill } = useText()
   const [reason, setReason] = useState('')
   const [checked, setChecked] = useState(false)
   const cancel = useAction(
     (_: void, requestId) => ordersApi.cancel(order.id, { reason: reason.trim(), version: order.version, requestId }),
     onFailed,
   )
-  const amount = money(order.refundableMinor)
+  const amount = <Money minor={order.refundableMinor} />
   const refund = order.refundableMinor > 0
   async function submit() {
     setChecked(true)
@@ -178,7 +184,7 @@ function CancelOrder({
         <>
           <Button onClick={onClose}>{t.actions.cancel}</Button>
           <Button type="submit" variant="danger" busy={cancel.busy}>
-            {refund ? fill(t.orders.cancel.submit, { amount }) : t.orders.cancel.submitFree}
+            {refund ? <Filled text={t.orders.cancel.submit} values={{ amount }} /> : t.orders.cancel.submitFree}
           </Button>
         </>
       }
@@ -188,7 +194,7 @@ function CancelOrder({
           <bdi className="font-semibold">{order.customer?.name ?? t.customer.anonymous}</bdi> <span className="code text-ink-2">{order.code}</span>
         </p>
         <Note tone={refund ? 'warn' : 'plain'} icon="coin">
-          {refund ? fill(t.orders.cancel.refund, { amount }) : t.orders.cancel.noRefund}
+          {refund ? <Filled text={t.orders.cancel.refund} values={{ amount }} /> : t.orders.cancel.noRefund}
         </Note>
         <ReasonField
           value={reason}

@@ -1,6 +1,6 @@
-import { useSyncExternalStore } from 'react'
+import { useSyncExternalStore, type ReactNode } from 'react'
 
-export type Toast = { id: number; tone: 'good' | 'bad'; text: string }
+export type Toast = { id: number; tone: 'good' | 'bad'; text: ReactNode }
 
 let toasts: Toast[] = []
 let next = 1
@@ -12,7 +12,7 @@ function publish(list: Toast[]) {
 }
 
 /** Says what just happened. Problems stay longer than confirmations. */
-export function toast(text: string, tone: Toast['tone'] = 'good'): void {
+export function toast(text: ReactNode, tone: Toast['tone'] = 'good'): void {
   const id = next++
   publish([...toasts.filter((t) => t.text !== text).slice(-2), { id, tone, text }])
   setTimeout(() => dismissToast(id), tone === 'good' ? 5000 : 9000)

@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import { Bars } from '../../../components/charts/Bars'
 import { Meter, Stat, Stats } from '../../../components/charts/Meter'
+import { Money } from '../../../components/Money'
 import { LoadError, SkeletonRows } from '../../../components/ui/States'
 import { useText } from '../../../lib/prefs'
 import { DEFAULT_ZONE } from '../../../lib/time'
@@ -23,7 +24,7 @@ export function MatchesOverviewPanel({ days }: { days: OverviewDays }) {
     <div aria-busy={query.loading} className={`grid gap-4 transition-opacity lg:grid-cols-2 ${query.stale ? 'opacity-60' : ''}`}>
       <Card className="lg:col-span-2">
         <Stats>
-          <Stat wide label={m.revenue} value={money(data.revenueMinor)} />
+          <Stat wide label={m.revenue} value={<Money minor={data.revenueMinor} />} />
           <Stat label={m.ticketsSold} value={number(data.ticketsSold)} />
           <Stat label={m.upcoming} value={number(data.upcoming)} />
         </Stats>
@@ -37,7 +38,14 @@ export function MatchesOverviewPanel({ days }: { days: OverviewDays }) {
         <Bars title={m.ticketsByDay} head={[t.overview.date, m.ticketsSold]} bars={byDay('tickets')} format={number} axis={compact} />
       </Card>
       <Card>
-        <Bars title={m.revenueByDay} head={[t.overview.date, m.revenue]} bars={byDay('revenueMinor')} format={money} axis={moneyCompact} />
+        <Bars
+          title={m.revenueByDay}
+          head={[t.overview.date, m.revenue]}
+          bars={byDay('revenueMinor')}
+          format={money}
+          axis={moneyCompact}
+          show={(minor) => <Money minor={minor} />}
+        />
       </Card>
       <Card className="lg:col-span-2">
         <h2 className="mb-3 font-semibold">{m.fill}</h2>
@@ -49,7 +57,7 @@ export function MatchesOverviewPanel({ days }: { days: OverviewDays }) {
                 <Link to={`/matches/${row.matchId}`} className="inline-flex min-h-9 items-center font-medium underline decoration-line-strong underline-offset-4">
                   {of(row.title)}
                 </Link>
-                <span className="tabular">{money(row.revenueMinor)}</span>
+                <Money minor={row.revenueMinor} />
               </div>
               <Meter className="my-1.5" value={row.sold} total={row.seatCount} />
               <p className="flex flex-wrap justify-between gap-x-3 text-sm text-ink-2">

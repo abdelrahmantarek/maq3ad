@@ -31,7 +31,7 @@ export type PanelMatch = {
   salesCloseAt: string
   fromTotalMinor: number | null
   seatsLeft: number | null
-  currency: 'EGP'
+  currency: 'SAR'
   categories: MatchCategory[]
   salesPaused: boolean
   sold: number

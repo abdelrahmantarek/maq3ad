@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Money } from '../../components/Money'
 import { Button } from '../../components/ui/Button'
 import { DataTable } from '../../components/ui/DataTable'
 import { SelectField, TextField } from '../../components/ui/Field'
@@ -22,7 +23,7 @@ import { NewBookingDialog } from './components/NewBookingDialog'
 const statuses: PitchBookingStatus[] = ['confirmed', 'pendingPayment', 'held', 'completed', 'noShow', 'cancelled', 'expired']
 
 export default function BookingsPage() {
-  const { t, of, join, money, instant, range } = useText()
+  const { t, of, join, instant, range } = useText()
   useTitle(t.bookings.title)
   const filters = useFilters()
   const [text, setText] = useState('')
@@ -142,14 +143,14 @@ export default function BookingsPage() {
                 key: 'total',
                 head: t.bookings.columns.total,
                 className: 'text-end tabular whitespace-nowrap font-medium',
-                cell: (b) => money(b.totalMinor),
+                cell: (b) => <Money minor={b.totalMinor} />,
               },
             ]}
             phone={(b) => (
               <div className="grid grid-cols-1 gap-1.5">
                 <div className="flex items-start justify-between gap-3">
                   <OwnText className="min-w-0 font-semibold">{who(b)}</OwnText>
-                  <span className="font-medium whitespace-nowrap">{money(b.totalMinor)}</span>
+                  <Money minor={b.totalMinor} className="font-medium" />
                 </div>
                 <p className="text-sm text-ink-2">
                   {join(nameOf(b.pitchId), instant(b.startsAt, zoneOf(b.pitchId), 'dayMonth'), range(b.startsAt, b.endsAt, zoneOf(b.pitchId)))}

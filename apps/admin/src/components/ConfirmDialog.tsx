@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { useText } from '../lib/prefs'
 import { Button } from './ui/Button'
 import { Dialog } from './ui/Dialog'
@@ -14,7 +15,7 @@ export function ConfirmDialog({
   onClose,
 }: {
   title: string
-  text: string
+  text: ReactNode
   submit: string
   danger?: boolean
   busy: boolean

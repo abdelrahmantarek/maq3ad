@@ -93,7 +93,7 @@ export function toPanelMatch(db: MockDb, match: StoredMatch): PanelMatch {
     salesCloseAt: isoOf(match.salesClose),
     fromTotalMinor: onSale && available.length > 0 ? Math.min(...available) : null,
     seatsLeft: onSale ? left : null,
-    currency: 'EGP',
+    currency: 'SAR',
     categories,
     salesPaused: match.salesPaused,
     sold: sum(sales.map((s) => s.sold)),

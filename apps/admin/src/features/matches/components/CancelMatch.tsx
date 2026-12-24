@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
+import { Money } from '../../../components/Money'
 import { ReasonField } from '../../../components/ReasonField'
 import { Button } from '../../../components/ui/Button'
 import { Dialog } from '../../../components/ui/Dialog'
@@ -24,7 +25,7 @@ export function CancelMatch({
   onDone: (match: PanelMatch) => void
   onFailed: () => void
 }) {
-  const { t, of, number, money } = useText()
+  const { t, of, number } = useText()
   const [reason, setReason] = useState('')
   const [understood, setUnderstood] = useState(false)
   const [checked, setChecked] = useState(false)
@@ -47,7 +48,7 @@ export function CancelMatch({
     toast(t.matches.cancel.done)
     onDone(result)
   }
-  const value = (text: string | undefined) => text ?? <Skeleton className="h-6 w-24" />
+  const value = (text: ReactNode) => text ?? <Skeleton className="h-6 w-24" />
   return (
     <Dialog
       title={t.matches.cancel.title}
@@ -73,7 +74,7 @@ export function CancelMatch({
           <Facts>
             <Fact term={t.matches.cancel.orders}>{value(impact.data && number(impact.data.orders))}</Fact>
             <Fact term={t.matches.cancel.tickets}>{value(impact.data && number(impact.data.tickets))}</Fact>
-            <Fact term={t.matches.cancel.refund}>{value(impact.data && money(impact.data.refundMinor))}</Fact>
+            <Fact term={t.matches.cancel.refund}>{value(impact.data && <Money minor={impact.data.refundMinor} />)}</Fact>
           </Facts>
         )}
         <ReasonField
