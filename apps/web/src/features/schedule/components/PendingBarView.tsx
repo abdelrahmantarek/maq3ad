@@ -5,13 +5,14 @@ import { useEffect, useEffectEvent, useState, useSyncExternalStore } from "react
 import { LinkButton } from "@/components/ui/button";
 import { Countdown } from "@/components/ui/countdown";
 import { ClockIcon } from "@/components/ui/icons";
-import { pick, type Dictionary } from "@/i18n";
+import type { Dictionary } from "@/i18n";
 import { useLocale } from "@/lib/messages";
 import { localePath } from "@/lib/routes";
 import { useSession } from "@/lib/session";
 import { fill, plural } from "@/lib/text";
 import type { PendingItems } from "../api";
 import { isPending } from "../domain/agenda";
+import { textOf } from "../domain/names";
 import { completePath, hasOwnCountdown } from "../domain/pending-bar";
 import { readPendingHint, writePendingHint } from "../lib/pending-hint";
 import { usePending } from "../lib/queries";
@@ -72,7 +73,7 @@ export function PendingBarView({ t }: { t: Dictionary["schedule"]["pendingBar"] 
         <ClockIcon className="hidden text-warn sm:block" />
         <p className="line-clamp-2 min-w-0 flex-1 text-sm leading-snug">
           {single
-            ? fill(t.one, { title: pick(nearest.title, locale) })
+            ? fill(t.one, { title: textOf(nearest.title, locale) })
             : plural(locale, items.length, t.many)}
         </p>
         <Countdown to={nearest.deadlineAt} announce onEnd={pending.reload} className="text-warn" />

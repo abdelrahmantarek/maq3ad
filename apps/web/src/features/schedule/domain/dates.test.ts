@@ -30,18 +30,18 @@ describe("plain dates", () => {
     expect(daysBetween("2026-12-30", "2027-01-02")).toBe(3);
   });
 
-  it("starts the week on Saturday", () => {
-    expect(weekdayOf("2026-12-26")).toBe(6);
-    expect(weekStart("2026-12-26")).toBe("2026-12-26");
-    expect(weekStart("2026-12-25")).toBe("2026-12-19");
+  it("starts the week on Sunday", () => {
+    expect(weekdayOf("2026-12-27")).toBe(0);
+    expect(weekStart("2026-12-27")).toBe("2026-12-27");
+    expect(weekStart("2026-12-26")).toBe("2026-12-20");
     expect(weekDates("2026-12-23")).toEqual([
-      "2026-12-19",
       "2026-12-20",
       "2026-12-21",
       "2026-12-22",
       "2026-12-23",
       "2026-12-24",
       "2026-12-25",
+      "2026-12-26",
     ]);
   });
 });
@@ -49,7 +49,7 @@ describe("plain dates", () => {
 describe("month grid", () => {
   it("covers the month in whole weeks", () => {
     const weeks = monthGrid("2027-01-22");
-    expect(weeks[0]?.[0]).toEqual({ date: "2026-12-26", inMonth: false });
+    expect(weeks[0]?.[0]).toEqual({ date: "2026-12-27", inMonth: false });
     expect(weeks.every((week) => week.length === 7)).toBe(true);
     const days = weeks.flat().filter((cell) => cell.inMonth);
     expect(days).toHaveLength(31);
@@ -57,8 +57,8 @@ describe("month grid", () => {
   });
 
   it("needs four to six weeks", () => {
-    // February 2025 starts on a Saturday and has 28 days.
-    expect(monthGrid("2025-02-01")).toHaveLength(4);
+    // February 2026 starts on a Sunday and has 28 days.
+    expect(monthGrid("2026-02-01")).toHaveLength(4);
     // January 2027 starts on a Friday and has 31 days.
     expect(monthGrid("2027-01-01")).toHaveLength(6);
   });

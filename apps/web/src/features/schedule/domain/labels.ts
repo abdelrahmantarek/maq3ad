@@ -19,11 +19,11 @@ function dayFormat(locale: Locale, options: Intl.DateTimeFormatOptions): (date: 
 
 export type WeekdayName = { long: string; narrow: string };
 
-/** Column headings, Saturday first. */
+/** Column headings, Sunday first. */
 export function weekdayNames(locale: Locale): WeekdayName[] {
   const long = dayFormat(locale, { weekday: "long" });
   const narrow = dayFormat(locale, { weekday: "narrow" });
-  return weekDates("2026-12-26").map((date) => ({ long: long(date), narrow: narrow(date) }));
+  return weekDates("2026-12-27").map((date) => ({ long: long(date), narrow: narrow(date) }));
 }
 
 export type DateTileParts = { weekday: string; narrow: string; day: string; month: string };
