@@ -72,3 +72,13 @@ test('no card of the overview is mostly empty', async ({ page, panel }) => {
     for (const space of empty) expect(space, `at ${width}`).toBeLessThan(40)
   }
 })
+
+test('a peak time from midnight to midnight is written as all day', async ({ panel, t }) => {
+  await panel.signIn('admin', '/pitches')
+  const pitch = (await panel.read()).pitches.find((p) => p.active && p.peakRules.length > 0)!
+  await panel.button(panel.fill(t.pitches.edit.title, { name: pitch.name[panel.lang] })).click()
+  const rule = panel.dialog().getByRole('listitem').filter({ has: panel.button(t.pitches.edit.removeRule) }).first()
+  await panel.choose(t.calendar.block.from, '0', rule)
+  await panel.choose(t.calendar.block.to, '1440', rule)
+  await expect(panel.list(t.calendar.block.to, rule)).toHaveText(t.pitches.allDay)
+})

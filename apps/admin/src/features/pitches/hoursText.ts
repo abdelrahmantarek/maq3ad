@@ -1,5 +1,5 @@
 import type { TextTools } from '../../lib/prefs'
-import { WEEK_ORDER } from '../../lib/time'
+import { DAY_MINUTES, WEEK_ORDER } from '../../lib/time'
 import type { OpeningHours } from './api'
 import { spanOf } from './hours'
 
@@ -12,7 +12,11 @@ export function hoursLines(hours: OpeningHours[], { t, day, clock }: Pick<TextTo
   for (const weekday of WEEK_ORDER) {
     const open = hours.find((h) => h.weekday === weekday)
     const span = open && spanOf(open)
-    const time = span ? `${clock(span.opens)} – ${clock(span.closes)}` : t.pitches.closed
+    const time = !span
+      ? t.pitches.closed
+      : span.closes - span.opens === DAY_MINUTES
+        ? t.pitches.allDay
+        : `${clock(span.opens)} – ${clock(span.closes)}`
     const last = groups.at(-1)
     if (last?.time === time) last.last = weekday
     else groups.push({ first: weekday, last: weekday, time })

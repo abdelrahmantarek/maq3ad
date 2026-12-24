@@ -76,7 +76,11 @@ export function PeakTimes({
                   >
                     {WHOLE_HOURS.map((minute) => minute + 60).map((minute) => (
                       <option key={minute} value={minute}>
-                        {minute <= parseTime(rule.from) ? fill(t.pitches.edit.nextDay, { time: clock(minute) }) : clock(minute)}
+                        {minute - parseTime(rule.from) === DAY_MINUTES
+                          ? t.pitches.allDay
+                          : minute <= parseTime(rule.from)
+                            ? fill(t.pitches.edit.nextDay, { time: clock(minute) })
+                            : clock(minute)}
                       </option>
                     ))}
                   </CompactSelect>

@@ -16,6 +16,7 @@ export const pitches = {
   inactive: 'موقوف',
   hours: 'ساعات العمل',
   everyDay: 'كل يوم',
+  allDay: 'طوال اليوم',
   closed: 'مغلق',
   surfaces: { turf: 'عشب صناعي', hard: 'أرضية صلبة', clay: 'ترابي', wood: 'خشب' },
   amenities: {

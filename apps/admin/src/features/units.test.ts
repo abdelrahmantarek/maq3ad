@@ -66,6 +66,11 @@ describe('opening hours in words', () => {
     ])
   })
 
+  it('says "all day" for a day that never closes', () => {
+    const days = [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({ weekday, opens: '00:00', closes: '24:00' }))
+    expect(hoursLines(days, text)).toEqual([{ days: dictionaries.en.pitches.everyDay, time: dictionaries.en.pitches.allDay }])
+  })
+
   it('groups days in the order of the week and names the day off', () => {
     const lines = hoursLines([open(6), open(0), open(1), open(2), open(3), open(4)], text)
     expect(lines).toEqual([
