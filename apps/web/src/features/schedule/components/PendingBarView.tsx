@@ -12,7 +12,7 @@ import { useSession } from "@/lib/session";
 import { fill, plural } from "@/lib/text";
 import type { PendingItems } from "../api";
 import { isPending } from "../domain/agenda";
-import { hasOwnCountdown } from "../domain/pending-bar";
+import { completePath, hasOwnCountdown } from "../domain/pending-bar";
 import { readPendingHint, writePendingHint } from "../lib/pending-hint";
 import { usePending } from "../lib/queries";
 import { useMinute } from "../lib/use-minute";
@@ -76,7 +76,7 @@ export function PendingBarView({ t }: { t: Dictionary["schedule"]["pendingBar"] 
             : plural(locale, items.length, t.many)}
         </p>
         <Countdown to={nearest.deadlineAt} announce onEnd={pending.reload} className="text-warn" />
-        <LinkButton size="sm" href={single ? localePath(locale, nearest.path) : list}>
+        <LinkButton size="sm" href={single ? localePath(locale, completePath(nearest)) : list}>
           {single ? t.complete : t.show}
         </LinkButton>
       </div>

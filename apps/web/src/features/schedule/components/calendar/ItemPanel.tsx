@@ -14,6 +14,7 @@ import { useLocale, useMessages } from "@/lib/messages";
 import { localePath } from "@/lib/routes";
 import type { ScheduleItem } from "../../api";
 import { dayOf, isPending, phaseOf } from "../../domain/agenda";
+import { completePath } from "../../domain/pending-bar";
 import { CalendarChoices } from "../AddToCalendar";
 import { ItemStatus, KindBadge, TimeRange, useQuantityText } from "../item-parts";
 
@@ -47,7 +48,7 @@ export function ItemPanel({
       title={shown ? pick(shown.title, locale) : t.calendar.details}
       footer={
         shown ? (
-          <LinkButton href={localePath(locale, shown.path)} className="flex-1">
+          <LinkButton href={localePath(locale, pending ? completePath(shown) : shown.path)} className="flex-1">
             {pending ? t.item.complete : t.item.open}
           </LinkButton>
         ) : undefined

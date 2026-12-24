@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { sampleBookings } from "../src/features/schedule/api/samples";
 import { expectNoSideScroll, guest, isPhone, memberOf, seed } from "./account-support";
 
 const dayAfter = (date: string, days: number) => {
@@ -169,6 +170,22 @@ test.describe("slots of the site's frame", () => {
     await bar.getByRole("link", { name: "View" }).click();
     await expect(page).toHaveURL(/\/en\/bookings$/);
     await expect(bar).toHaveCount(0);
+  });
+
+  test("finishing a pitch opens the step that finishes it, from wherever it is offered", async ({ page }) => {
+    const held = sampleBookings(Date.now()).pitchBookings.filter((booking) => booking.status === "held");
+    await seed(page, { user: guest, bookings: { pitchBookings: held } });
+    const finish = [
+      ["/en/pitches", page.getByRole("complementary", { name: "Unfinished bookings" }).getByRole("link", { name: "Complete" })],
+      ["/en/bookings", page.locator("#main:visible").getByRole("link", { name: "Complete booking" })],
+      [`/en/calendar?view=list&item=pitch:${held[0]!.id}`, page.getByRole("dialog").getByRole("link", { name: "Complete booking" })],
+    ] as const;
+    for (const [path, link] of finish) {
+      await page.goto(path);
+      await link.click();
+      await expect(page).toHaveURL(new RegExp(`/en/checkout/pitch/${held[0]!.id}$`));
+      await expect(page.locator("#main:visible input[name=terms]")).toBeVisible();
+    }
   });
 
   test("the bar stays away from a checkout, which has a clock of its own", async ({ page }) => {

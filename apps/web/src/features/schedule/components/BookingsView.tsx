@@ -19,6 +19,7 @@ import { fill } from "@/lib/text";
 import type { ScheduleItem } from "../api";
 import { isPending, needingAttention, splitUpcoming, withCalledOff } from "../domain/agenda";
 import { PLACE_TIME_ZONE, addDays, localParts } from "../domain/dates";
+import { completePath } from "../domain/pending-bar";
 import { usePending, useRange, useScopePages } from "../lib/queries";
 import { useMinute } from "../lib/use-minute";
 import { BookingRow } from "./BookingRow";
@@ -78,7 +79,7 @@ function PendingRow({ item, now, onEnd }: { item: ScheduleItem; now: number | nu
             {t.item.deadline}{" "}
             {item.deadlineAt ? <Countdown to={item.deadlineAt} announce onEnd={onEnd} className="text-lg text-warn" /> : null}
           </p>
-          <LinkButton href={localePath(locale, item.path)}>{t.bookings.pending.complete}</LinkButton>
+          <LinkButton href={localePath(locale, completePath(item))}>{t.bookings.pending.complete}</LinkButton>
         </div>
       }
     />
