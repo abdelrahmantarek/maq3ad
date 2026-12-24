@@ -774,7 +774,7 @@ type PanelCustomerDetail = PanelCustomer & {
 type AuditEntry = {
   id: string; at: string; actor: { id: string; name: string; role: 'admin' | 'staff' };
   action: string;                                       // e.g. "pitchBooking.move", "customer.revealPhone"
-  subject: { kind: string; id: string; code: string | null };   // ids, never names
+  subject: { kind: string; id: string; code: string | null; name: Localized | null };
   summary: string | null;                               // plain English; amounts read "3150.00 SAR"
 };
 type PanelStaff = { id: string; name: string; email: string; role: 'admin' | 'staff'; active: boolean;
@@ -792,6 +792,26 @@ type PanelStaff = { id: string; name: string; email: string; role: 'admin' | 'st
 | `GET /staff` | – | `PanelStaff[]` |
 | `POST /staff` | `{ name, email, role }` | `{ staff: PanelStaff; temporaryPassword: string }`; the password is shown once, see "Temporary passwords" |
 | `PATCH /staff/{id}` | `{ role?, active?, resetTwoFactor?: true }` | `PanelStaff`; `last_admin` 409 when it would leave no active admin |
+
+The subject of an entry has a `code` when it has a reference (bookings, orders and tickets) and a
+`name` when staff know it by one: a match by its teams, a stadium, pitch, facility or area, blocked
+time by its pitch, a colleague. It is the name of today, and null when the thing is gone. A customer
+is only ever an id. Ids begin with the time they were made, so a client that has to shorten one shows
+its last characters. Times in `summary` are local times, like those of the filters.
+
+The actions there are:
+
+| Subject | Actions |
+|---|---|
+| `staff` | `staff.signIn`, `staff.signInRecovery`, `staff.enableTwoFactor`, `staff.changePassword`, `staff.create`, `staff.changeRole`, `staff.activate`, `staff.deactivate`, `staff.resetTwoFactor` |
+| `customer` | `customer.view`, `customer.reveal`, `customer.export`, `customer.erase` |
+| `stadium` | `stadium.create`, `stadium.update`, `stadium.layout` |
+| `match` | `match.create`, `match.update`, `match.reschedule`, `match.pauseSales`, `match.resumeSales`, `match.cancel` |
+| `ticketOrder` | `ticketOrder.cancel`, `ticketOrder.revealPhone`, `ticketOrder.correctContact` |
+| `ticket` | `ticket.checkIn` |
+| `area`, `facility`, `pitch` | `area.create`, `area.update`, `facility.create`, `facility.update`, `pitch.create`, `pitch.update` |
+| `pitchBooking` | `pitchBooking.create`, `pitchBooking.move`, `pitchBooking.cancel`, `pitchBooking.markPaid`, `pitchBooking.complete`, `pitchBooking.noShow`, `pitchBooking.revealPhone`, `pitchBooking.correctContact`, `pitchBooking.eraseContact` |
+| `pitchBlock` | `pitchBlock.create`, `pitchBlock.delete` |
 
 `POST /customers/search` finds `q` anywhere in a name. An e-mail matches only as the whole address,
 in upper or lower case. A phone number matches in two cases only: the whole number, written locally

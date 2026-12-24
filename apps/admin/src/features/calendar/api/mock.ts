@@ -73,8 +73,9 @@ export const mock: CalendarApi = {
 
   removeBlock: (id) =>
     mockCall('staff', (db, actor) => {
-      found(db.blocks.get(id))
+      const block = found(db.blocks.get(id))
+      const pitch = found(db.pitches.get(block.pitchId))
       db.blocks.remove(id)
-      writeAudit(db, actor, 'pitchBlock.delete', { kind: 'pitchBlock', id, code: null })
+      writeAudit(db, actor, 'pitchBlock.delete', { kind: 'pitchBlock', id, code: null }, spanNote(pitch.slug, Date.parse(block.startsAt), Date.parse(block.endsAt), pitch.facility.timeZone))
     }),
 }

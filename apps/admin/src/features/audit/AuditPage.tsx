@@ -4,7 +4,7 @@ import { SelectField, TextField } from '../../components/ui/Field'
 import { OwnText } from '../../components/ui/OwnText'
 import { Results } from '../../components/ui/Results'
 import { Page } from '../../components/ui/States'
-import { isolate } from '../../lib/format'
+import { isolate, shortId } from '../../lib/format'
 import { useText, useTitle } from '../../lib/prefs'
 import { DEFAULT_ZONE, isDateKey } from '../../lib/time'
 import { useFilters } from '../../lib/useFilters'
@@ -46,7 +46,7 @@ function Details({ entry }: { entry: AuditEntry }) {
 }
 
 export default function AuditPage() {
-  const { t, fill, instant, join } = useText()
+  const { t, of, fill, instant, join } = useText()
   useTitle(t.audit.title)
   const filters = useFilters()
   const date = (name: string) => (isDateKey(filters.get(name)) ? filters.get(name) : null)
@@ -64,16 +64,17 @@ export default function AuditPage() {
   const actionOf = (e: AuditEntry) => t.audit.actions[e.action] ?? e.action
   const subject = (e: AuditEntry) => {
     const kind = t.audit.kinds[e.subject.kind] ?? e.subject.kind
-    const code = e.subject.code ?? e.subject.id.slice(0, 8)
+    const name = e.subject.name && of(e.subject.name)
+    const label = name ?? e.subject.code ?? shortId(e.subject.id)
     const path = paths[e.subject.kind]
-    const reference = <span className="code">{code}</span>
+    const reference = name ? <bdi>{name}</bdi> : <span className="code">{label}</span>
     return (
-      <span className="sm:whitespace-nowrap">
+      <span className={name ? '' : 'sm:whitespace-nowrap'}>
         <span className="text-ink-2">{kind}</span>{' '}
         {path ? (
           <Link
             to={path(e.subject.id)}
-            aria-label={fill(t.audit.open, { code: `${kind} ${code}` })}
+            aria-label={fill(t.audit.open, { code: `${kind} ${label}` })}
             className="inline-flex min-h-6 items-center underline decoration-line-strong underline-offset-4 hover:decoration-accent"
           >
             {reference}

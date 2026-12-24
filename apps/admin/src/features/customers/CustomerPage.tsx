@@ -7,6 +7,7 @@ import { Button } from '../../components/ui/Button'
 import { Icon } from '../../components/ui/Icon'
 import { ActionError, Badge, Fact, Facts, LoadError, SkeletonRows } from '../../components/ui/States'
 import { toast } from '../../components/ui/toast'
+import { shortId } from '../../lib/format'
 import { useText, useTitle } from '../../lib/prefs'
 import { DEFAULT_ZONE } from '../../lib/time'
 import { useAction } from '../../lib/useAction'
@@ -94,7 +95,7 @@ export default function CustomerPage() {
                   onClick={async () => {
                     const data = await exporting.start()
                     if (!data) return
-                    downloadJson(`customer-${id.slice(0, 8)}.json`, data)
+                    downloadJson(`customer-${shortId(id)}.json`, data)
                     toast(t.customers.exported)
                   }}
                 >

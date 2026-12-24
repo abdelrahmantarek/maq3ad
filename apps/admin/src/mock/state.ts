@@ -122,4 +122,5 @@ export type StoredStaff = {
 }
 
 export type StoredBlock = PanelBlock
-export type StoredAudit = AuditEntry
+/** As the server writes it down: names are looked up when the log is read. */
+export type StoredAudit = Omit<AuditEntry, 'subject'> & { subject: Omit<AuditEntry['subject'], 'name'> }

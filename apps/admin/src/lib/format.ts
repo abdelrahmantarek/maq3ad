@@ -47,6 +47,9 @@ const styles = {
 
 export type DateStyle = keyof typeof styles
 
+/** The part of an id that tells two things apart. Ids begin with the time they were made, not with their own number. */
+export const shortId = (id: string): string => id.slice(-8)
+
 /** Formats an instant in the time zone of the place it happens in, never the device's. */
 export function formatInstant(instant: string | number, timeZone: string, lang: Lang, style: DateStyle): string {
   return dateFormat(lang, timeZone, style).format(typeof instant === 'number' ? instant : Date.parse(instant))
