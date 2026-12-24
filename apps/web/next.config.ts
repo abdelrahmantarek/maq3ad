@@ -33,6 +33,13 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
+        // A browser may keep a page but asks before it shows it again. Next's own answer allows a
+        // day without asking, which is meant for a cache in front of the site: in a browser, pages
+        // of an old release would then meet the code of a new one.
+        source: "/((?!api/|_next/).*)",
+        headers: [{ key: "Cache-Control", value: "private, no-cache" }],
+      },
+      {
         // The API answers with its own headers.
         source: "/((?!api/app/).*)",
         headers: securityHeaders({

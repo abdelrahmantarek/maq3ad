@@ -2,7 +2,7 @@
 #   docker build -f apps/web/Dockerfile --network host \
 #     --build-arg NEXT_PUBLIC_SITE_URL=https://… --build-arg API_INTERNAL_URL=http://… \
 #     --build-arg SITE_OPERATOR_NAME=… --build-arg SITE_CONTACT_EMAIL=… --build-arg SITE_HOSTING_COUNTRY=… \
-#     -t maq3ad-web .
+#     --build-arg NEXT_DEPLOYMENT_ID=… -t maq3ad-web .
 #
 # The build prerenders the public pages, so the API has to answer at API_INTERNAL_URL while it runs.
 # The same address is written into the rule that forwards /api/app: run the image with the value it
@@ -32,10 +32,15 @@ ARG API_INTERNAL_URL
 ARG SITE_OPERATOR_NAME
 ARG SITE_CONTACT_EMAIL
 ARG SITE_HOSTING_COUNTRY
+# Names the release: an open page that meets another one loads itself again.
+ARG NEXT_DEPLOYMENT_ID
 RUN pnpm --filter "@maq3ad/web" build
 
 FROM node:22-slim AS final
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1
+# The server reads it again when it starts, and it has to be the one of the build.
+ARG NEXT_DEPLOYMENT_ID
+ENV NEXT_DEPLOYMENT_ID=$NEXT_DEPLOYMENT_ID
 # The cache of prerendered pages and of converted pictures is written below .next while it runs.
 COPY --from=build --chown=node:node /repository /repository
 WORKDIR /repository/apps/web
