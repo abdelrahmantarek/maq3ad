@@ -224,7 +224,7 @@ test.describe("the phone field", () => {
     let arrive = () => {};
     const waiting = new Promise<void>((resolve) => (arrive = resolve));
     let held = 0;
-    await page.route("**/_next/static/**/*.js", async (route) => {
+    await page.route(/\/_next\/static\/.*\.js(\?|$)/, async (route) => {
       const response = await route.fetch();
       if ((await response.text()).includes("country_calling_codes")) {
         held += 1;
