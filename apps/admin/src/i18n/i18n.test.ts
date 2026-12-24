@@ -30,6 +30,14 @@ describe('the two languages', () => {
     expect(Object.keys(dictionaries.en.errors).sort()).toEqual(Object.keys(dictionaries.ar.errors).sort())
   })
 
+  it('never call the panel a demo', () => {
+    const wrong: string[] = []
+    walk(dictionaries.ar, dictionaries.en, '', (ar, en, path) => {
+      if (/تجريب|خيالي|وضع العرض|demo|sample|fictional/i.test(`${ar} ${en}`)) wrong.push(path)
+    })
+    expect(wrong).toEqual([])
+  })
+
   it('leave no Arabic in the English texts', () => {
     const wrong: string[] = []
     walk(dictionaries.en, dictionaries.en, '', (en, _, path) => {

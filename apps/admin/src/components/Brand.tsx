@@ -1,6 +1,3 @@
-import { useText } from '../lib/prefs'
-import { Badge } from './ui/States'
-
 export function Mark({ className = 'size-9' }: { className?: string }) {
   return (
     <svg viewBox="0 0 32 32" className={`flex-none ${className}`} aria-hidden="true">
@@ -11,14 +8,5 @@ export function Mark({ className = 'size-9' }: { className?: string }) {
         <circle cx="16" cy="16" r="3.5" />
       </g>
     </svg>
-  )
-}
-
-export function DemoBadge() {
-  const { t } = useText()
-  return (
-    <span title={t.app.demoNote}>
-      <Badge tone="warn">{t.app.demo}</Badge>
-    </span>
   )
 }

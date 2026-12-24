@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { DemoBadge, Mark } from '../../../components/Brand'
+import { Mark } from '../../../components/Brand'
 import { PrefButtons } from '../../../components/PrefButtons'
 import { useText } from '../../../lib/prefs'
 
@@ -26,7 +26,6 @@ export function EntryFrame({ title, intro, children }: { title: string; intro?: 
           <span className="block font-semibold">{t.app.name}</span>
           <span className="text-sm whitespace-nowrap text-ink-2">{t.app.panel}</span>
         </p>
-        <DemoBadge />
         <span className="ms-auto flex items-center">
           <PrefButtons />
         </span>

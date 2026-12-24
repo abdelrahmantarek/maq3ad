@@ -3,7 +3,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { ChangePassword } from '../features/auth/components/ChangePassword'
 import { useSession } from '../features/auth/session'
 import { usePrefs, useText } from '../lib/prefs'
-import { DemoBadge, Mark } from './Brand'
+import { Mark } from './Brand'
 import { PrefButtons } from './PrefButtons'
 import { Icon, type IconName } from './ui/Icon'
 import { Menu, type MenuItem } from './ui/Menu'
@@ -97,7 +97,6 @@ export function Shell() {
           <span className="me-1 flex items-center gap-2.5 @min-[62rem]/top:me-3">
             <Mark className="size-8" />
             <span className="font-semibold md:@max-[62rem]/top:sr-only">{t.app.name}</span>
-            <DemoBadge />
           </span>
           <nav aria-label={t.nav.main} className="hidden items-center gap-0.5 md:flex">
             {daily.map((section) => (

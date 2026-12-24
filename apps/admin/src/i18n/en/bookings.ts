@@ -54,7 +54,7 @@ export const bookings: typeof ar = {
     normalRate: 'Normal rate {price} an hour, fee included',
     peakRate: 'Peak rate {price} an hour, fee included',
     totalNote: 'The server works out the total and shows it after saving.',
-    demoNote: "Demo mode is on: the booking is saved with sample details instead of the customer's.",
+    demoNote: 'The server keeps no customer details for now: the booking is saved with a substitute name and number.',
     submit: 'Confirm booking',
     done: 'Booked {code}, total {total}',
   },

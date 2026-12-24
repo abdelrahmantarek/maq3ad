@@ -1,7 +1,7 @@
 import type { common as ar } from '../ar/common'
 
 export const common: typeof ar = {
-  app: { name: 'Maq3ad', panel: 'Staff panel', demo: 'Demo', demoNote: 'Demo platform: clubs and pitches are fictional and nothing is charged.' },
+  app: { name: 'Maq3ad', panel: 'Staff panel' },
   nav: {
     main: 'Panel sections',
     skip: 'Skip to content',
@@ -70,7 +70,7 @@ export const common: typeof ar = {
   },
   sports: { football5: 'Five-a-side', football7: 'Seven-a-side', padel: 'Padel', tennis: 'Tennis', basketball: 'Basketball' },
   actors: { customer: 'Customer', staff: 'Staff', system: 'System' },
-  payment: { paid: 'Paid', unpaid: 'Not paid', refunded: 'Refunded', demo: 'Demo payment', onSite: 'Paid on site', pending: 'Awaiting payment', none: 'No payment recorded' },
+  payment: { paid: 'Paid', unpaid: 'Not paid', refunded: 'Refunded', online: 'Confirmed online', onSite: 'Paid on site', pending: 'Awaiting payment', none: 'No payment recorded' },
   chart: { hint: 'Hover or use the arrow keys to read the values', table: 'Show the numbers in a table' },
   money: { currency: 'Saudi riyals', price: 'Price', fee: 'Service fee', total: 'Total', withFee: 'including the service fee ({fee})' },
   customer: { anonymous: 'No personal details', phone: 'Phone', phoneSearch: 'Phone: the whole number or its last 4 digits.', name: 'Name', file: "Open the customer's file" },
@@ -85,8 +85,8 @@ export const common: typeof ar = {
     scope: "The name and phone change here only, not in the customer's account or their other bookings.",
     submit: 'Save correction',
     corrected: 'Contact details corrected',
-    demoName: 'Sample player',
-    demoNote: "Demo mode is on: sample details are saved instead of the customer's.",
+    demoName: 'Substitute name',
+    demoNote: 'The server keeps no customer details for now: a substitute name and number are saved.',
   },
   phone: {
     hint: 'Choose the country, then type the number as it is written there.',
