@@ -93,7 +93,7 @@ export function EditPitch({
       wide
       title={fill(t.pitches.edit.title, { name: of(pitch.name) })}
       onClose={onClose}
-      onSubmit={() => void submit()}
+      onSubmit={submit}
       footer={
         <>
           <Button onClick={onClose}>{t.actions.cancel}</Button>
@@ -245,7 +245,11 @@ export function EditPitch({
                     </div>
                     <IconButton icon="trash" label={t.pitches.edit.removeRule} onClick={() => setRules(rules.filter((_, i) => i !== index))} />
                   </div>
-                  {problem && <p className="text-sm text-bad">{problem}</p>}
+                  {problem && (
+                    <p data-problem className="text-sm text-bad">
+                      {problem}
+                    </p>
+                  )}
                 </li>
               )
             })}

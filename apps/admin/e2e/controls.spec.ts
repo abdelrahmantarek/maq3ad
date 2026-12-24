@@ -109,3 +109,35 @@ test('a sheet closes from its button and beside it', async ({ page, panel, t, is
   await expect(sheet).toHaveCount(0)
   await expect(form).toBeVisible()
 })
+
+test('a form that is sent with a mistake out of sight goes to the field', async ({ panel, t }) => {
+  await panel.signIn('admin', '/matches')
+  await panel.button(t.matches.create).click()
+  const form = panel.dialog(t.matches.form.createTitle)
+  const prices = form.locator('input[inputmode="decimal"]')
+  await expect(prices).toHaveCount(4)
+  // The end of a long form, where the button that sends it is pressed from.
+  await prices.last().scrollIntoViewIfNeeded()
+  await panel.button(t.matches.form.createSubmit, form).click()
+  const home = panel.list(t.matches.form.home, form)
+  await expect(home).toBeFocused()
+  await expect(home).toBeInViewport()
+  // A date that is missing is said under the date alone, not as a sales window that is wrong.
+  await expect(form.getByText(t.matches.form.window)).toHaveCount(0)
+})
+
+test('a mistake that no field carries is brought into sight', async ({ panel, t }) => {
+  await panel.signIn('admin', '/pitches')
+  const pitch = (await panel.read()).pitches.find((p) => p.active)!
+  const title = panel.fill(t.pitches.edit.title, { name: pitch.name[panel.lang] })
+  await panel.button(title).click()
+  const form = panel.dialog(title)
+  await panel.button(t.pitches.edit.addRule, form).click()
+  // A peak time without a day, and then back to the top of the form.
+  const days = form.getByRole('group', { name: t.pitches.edit.peak }).last().getByRole('button', { pressed: true })
+  await days.first().click()
+  await expect(days).toHaveCount(0)
+  await form.getByLabel(t.pitches.edit.price, { exact: true }).scrollIntoViewIfNeeded()
+  await panel.button(t.actions.save, form).click()
+  await expect(form.getByText(t.pitches.edit.pickDays)).toBeInViewport()
+})
