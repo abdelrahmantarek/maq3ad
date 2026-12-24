@@ -60,8 +60,13 @@ export function SeatsFallback({ intro = null }: { intro?: ReactNode }) {
   );
 }
 
+/** All of the screen below the header. On a phone the view from a seat has the header's place too. */
 function StageFrame({ children }: { children: React.ReactNode }) {
-  return <div className="relative h-[calc(100dvh-var(--mq-header-h))] min-h-72 overflow-hidden">{children}</div>;
+  return (
+    <div className="relative h-[calc(100dvh-var(--mq-header-h))] min-h-72 overflow-hidden max-md:has-[[data-mode=seat]]:fixed max-md:has-[[data-mode=seat]]:inset-0 max-md:has-[[data-mode=seat]]:z-50 max-md:has-[[data-mode=seat]]:h-dvh">
+      {children}
+    </div>
+  );
 }
 
 function StageLoading() {

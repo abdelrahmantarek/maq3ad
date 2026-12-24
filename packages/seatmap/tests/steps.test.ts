@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { Steps, type Step, type StepHistory } from '../src/ui/steps';
 
-const stadium: Step = { mode: 'stadium', block: -1, group: [], seat: -1 };
-const block: Step = { mode: 'block', block: 4, group: [], seat: -1 };
-const selected: Step = { mode: 'block', block: 4, group: [40, 41], seat: 40 };
-const seat: Step = { mode: 'seat', block: 4, group: [40, 41], seat: 40 };
+const stadium: Step = { mode: 'stadium', block: -1, group: [], seat: -1, near: false };
+const block: Step = { mode: 'block', block: 4, group: [], seat: -1, near: false };
+const selected: Step = { mode: 'block', block: 4, group: [40, 41], seat: 40, near: true };
+const seat: Step = { mode: 'seat', block: 4, group: [40, 41], seat: 40, near: false };
 
 /** A browser session: `back()` is the visitor's back button. */
 class FakeSession implements StepHistory {
@@ -54,13 +54,24 @@ function open(session = new FakeSession(), valid = true) {
 }
 
 describe('step history', () => {
-  it('goes back from a seat to its selection to the stadium', () => {
+  it('goes back from the view to the seat, its block and the stadium', () => {
     const { session, steps, restored } = open();
     for (const step of [block, selected, seat]) steps.track(step);
-    session.back();
-    session.back();
-    expect(restored).toEqual([selected, stadium]);
+    for (let i = 0; i < 3; i++) session.back();
+    expect(restored).toEqual([selected, block, stadium]);
     expect(session.at).toBe(0);
+  });
+
+  it('goes back to the seat the visitor moved to, not to the one they came from', () => {
+    const { session, steps, restored } = open();
+    for (const step of [block, selected, seat]) steps.track(step);
+    steps.track({ ...seat, block: 5, group: [60], seat: 60 });
+    session.back();
+    session.back();
+    expect(restored).toEqual([
+      { mode: 'block', block: 5, group: [60], seat: 60, near: true },
+      { mode: 'block', block: 5, group: [], seat: -1, near: false },
+    ]);
   });
 
   it('passes through the block when a seat was opened from the overview', () => {
@@ -74,10 +85,10 @@ describe('step history', () => {
     const { session, steps, restored } = open();
     for (const step of [block, seat, selected]) steps.track(step);
     session.settle();
-    expect(session.at).toBe(1);
+    expect(session.at).toBe(2);
     expect(session.state).toEqual(selected);
     session.back();
-    expect(restored).toEqual([stadium]);
+    expect(restored).toEqual([block]);
   });
 
   it('keeps up when steps change before the browser has gone back', () => {

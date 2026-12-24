@@ -1,7 +1,7 @@
+import { onLight } from '../colour';
 import { HoldRefused, type SeatEvent, type SeatSession } from '../data/seatSession';
 import {
   bestRun,
-  nextRun,
   runInNextRow,
   SEAT_FREE,
   SEAT_MINE,
@@ -15,9 +15,11 @@ import { isBowl } from '../domain/shape';
 import { mapOf } from '../domain/stadiumMap';
 import { viewScore } from '../domain/viewScore';
 import { createI18n, type I18n, type Lang, type Localized } from '../i18n';
+import { palette } from '../scene/palette';
 import type { StadiumScene, ViewMode } from '../scene/StadiumScene';
+import { runBeside, type Side } from './beside';
 import { Steps, type Step } from './steps';
-import { buildRoot, ICONS } from './template';
+import { buildRoot, ICONS, type PartName } from './template';
 
 export interface SeatCategory {
   id: number;
@@ -70,8 +72,10 @@ export interface SeatPickerOptions {
 export interface SeatPicker {
   /** True once the stadium can be used, false if it never will be. */
   readonly ready: Promise<boolean>;
-  /** Empty place in the top bar, always visible, for the caller to fill (a countdown). */
+  /** Empty place beside the visitor's seats, in view while there are any, for the caller to fill (a countdown). */
   readonly slot: HTMLElement;
+  /** Empty place for the caller's own words on the match. Left empty, the picker names the teams itself. */
+  readonly about: HTMLElement;
   readonly root: HTMLElement;
   setLang(lang: Lang): void;
   /** Shows the view from one seat. */
@@ -85,13 +89,14 @@ export interface SeatPicker {
   destroy(): void;
 }
 
-interface CloseWatcherLike {
-  onclose: (() => void) | null;
-  destroy(): void;
-}
+/**
+ * Phones, upright or on their side: the stadium fills the screen with one bar over it, and
+ * everything else is a press away. Larger screens have the panels in a column beside it.
+ */
+const isPhone = (width: number, height: number) => width <= 720 || height <= 460;
 
-/** Below this width the panels are stacked: see picker.css. */
-const isStacked = (width: number, height: number) => width <= 540 || (width <= 720 && height > 420);
+/** Set once the first line of help has been seen. */
+const TIP_KEY = 'maq3ad.seats.tip';
 
 const esc = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] ?? c);
@@ -123,7 +128,8 @@ export function mountSeatPicker(container: HTMLElement, options: SeatPickerOptio
   const { root, part } = buildRoot(i18n);
   container.append(root);
 
-  const categories = new Map(options.categories.map((c) => [c.id, c]));
+  const offered = options.categories.map((c) => ({ ...c, color: onLight(c.color) }));
+  const categories = new Map(offered.map((c) => [c.id, c]));
   const state = {
     mode: 'stadium' as ViewMode,
     block: -1,
@@ -133,8 +139,13 @@ export function mountSeatPicker(container: HTMLElement, options: SeatPickerOptio
     group: [] as number[],
     /** How many seats the visitor wants next to each other. */
     party: 1,
-    filter: new Set(options.categories.map((c) => c.id)),
-    drawerOpen: false,
+    /** Categories the visitor asked to see lit up; none means all of them. */
+    lit: new Set<number>(),
+    /** The visitor has come close to the seats of the open block. */
+    near: false,
+    /** Seats are large enough for a finger right now, however they came to be. */
+    close: false,
+    phone: true,
     autoRotate: false,
   };
 
@@ -189,7 +200,7 @@ export function mountSeatPicker(container: HTMLElement, options: SeatPickerOptio
   const isSpread = (group: number[]) => group.some((s) => layout.seatBlock[s] !== layout.seatBlock[group[0]]);
   const groupPlace = (group: number[]) => {
     if (group.length === 1) return placeOf(group[0]);
-    if (!isRun(group)) return t('selectedCount', { n: i18n.number(group.length) });
+    if (!isRun(group)) return i18n.count('seats', group.length);
     const [first, last] = [group[0], group[group.length - 1]];
     return `${t('row')} ${i18n.number(layout.seatRow[first])} · ${t('seats')} ${i18n.number(layout.seatNum[first])}–${i18n.number(layout.seatNum[last])}`;
   };
@@ -218,9 +229,13 @@ export function mountSeatPicker(container: HTMLElement, options: SeatPickerOptio
     const total = [...counts].map(([price, n]) => `<bdi>${i18n.number(n)} × ${i18n.price(price)}</bdi>`).join(' + ');
     return { total, note: t('feeIncludedEach') };
   }
+  /** Categories in the running for the best view. */
+  const wanted = (category: number) => (state.lit.size > 0 ? state.lit.has(category) : categories.has(category));
+  const inBasket = (group: readonly number[]) => group.length > 0 && group.every((s) => basket().includes(s));
   const bestLabel = () =>
     state.party === 1 ? t('bestSeat') : state.party === 2 ? t('bestPair') : t('bestGroup', { n: i18n.number(state.party) });
   const touch = window.matchMedia('(pointer: coarse)').matches;
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   function paint(el: ParentNode): void {
     for (const mark of el.querySelectorAll<HTMLElement>('[data-color]')) mark.style.background = mark.dataset.color ?? '';
@@ -275,7 +290,7 @@ export function mountSeatPicker(container: HTMLElement, options: SeatPickerOptio
     return (
       `<b>${blockName(block)}</b>` +
       `<span>${dot(c.color)}${categoryName(block, c)} · ${i18n.price(c.totalMinor)}</span>` +
-      `<span>${t('freeSeats', { n: i18n.number(freeCount(block)) })}</span>`
+      `<span>${i18n.count('free', freeCount(block))}</span>`
     );
   }
 
@@ -312,23 +327,39 @@ export function mountSeatPicker(container: HTMLElement, options: SeatPickerOptio
     state.group = group;
     state.seat = seat;
     root.dataset.mode = mode;
-    renderCrumbs();
-    renderCard();
-    renderMinimapState();
+    renderStep();
     part('hint').textContent = hintFor(mode);
     syncInsets();
-    steps.track({ mode, block, group, seat });
+    steps.track({ mode, block, group, seat, near: mode === 'block' && (state.near || group.length > 0) });
+  }
+
+  /** Everything that says where the visitor is and what comes next. */
+  function renderStep(): void {
+    renderCrumbs();
+    renderCard();
+    renderKeep();
+    renderRound();
+    renderMinimapState();
   }
 
   function enterStadium(): void {
+    state.near = state.close = false;
     scene?.flyToStadium();
     setMode('stadium', -1, []);
   }
 
   /** Opens a block: all of it, or close to one seat. Seats selected so far can come along. */
   function enterBlock(block: number, group: number[] = [], focus = -1): void {
+    state.near = state.close = focus >= 0;
     scene?.flyToBlock(block, group, focus);
     setMode('block', block, group, lastPicked(group, focus));
+  }
+
+  /** Comes close to the seats of the open block, where the best of them is. */
+  function approach(block: number, group: number[] = []): void {
+    const { seatStart, count } = layout.blocks[block].rows[layout.blocks[block].rows.length >> 1];
+    const best = categoryOf(layout.blocks[block]) ? bestRun(layout, isFree, [layout.blocks[block]], 1, scoreOf) : [];
+    enterBlock(block, group, best[0] ?? seatStart + (count >> 1));
   }
 
   /** Sits in one seat of a group; from the middle unless told otherwise. */
@@ -343,6 +374,9 @@ export function mountSeatPicker(container: HTMLElement, options: SeatPickerOptio
     if (group.length > 0) enterSeats(group);
     else toast(t('noGroup', { n: i18n.number(count) }));
   }
+
+  /** Seats to move over to from here: the nearest free ones in the same row. */
+  const beside = (side: Side) => (isRun(state.group) ? runBeside(layout, isFree, state.group, side) : []);
 
   /**
    * Adds one seat to the selection, or takes it out again. Confirming comes
@@ -379,42 +413,118 @@ export function mountSeatPicker(container: HTMLElement, options: SeatPickerOptio
     setMode('block', state.block, []);
   }
 
-  /** Back to the block, with the seats still selected unless they were taken. */
+  /** Back to the seat among its neighbours, still selected unless it was taken. */
   function leaveSeat(): void {
-    const group = pending();
-    enterBlock(state.block, group, group.includes(state.seat) ? state.seat : -1);
+    enterBlock(state.block, pending(), state.seat);
   }
 
   /** Returns to a step the visitor has been at before. */
   function restore(step: Step): void {
-    state.drawerOpen = false;
-    renderDrawer();
+    closeSheets();
     if (step.mode === 'seat') enterSeats(step.group, step.seat);
-    else if (step.mode === 'block') {
+    else if (step.mode === 'stadium') enterStadium();
+    else {
       const group = step.group.filter(isFree);
-      enterBlock(step.block, group, group.includes(step.seat) ? step.seat : -1);
-    } else enterStadium();
+      if (step.near && step.seat >= 0) enterBlock(step.block, group, step.seat);
+      else if (step.near) approach(step.block, group);
+      else enterBlock(step.block, group);
+    }
   }
 
   /** Tells the camera how much of a phone screen the panels are covering. */
   function syncInsets(): void {
     if (!scene) return;
     const box = root.getBoundingClientRect();
-    if (!isStacked(box.width, box.height)) {
+    const dock = part('dock').getBoundingClientRect();
+    // A bar that leaves half of the width free hides nothing in the middle.
+    if (!state.phone || dock.width < box.width / 2) {
       scene.setInsets(0, 0);
       return;
     }
-    const panel = part(state.mode === 'stadium' ? 'legendPanel' : 'card').getBoundingClientRect();
-    const top = part('topbar').getBoundingClientRect().bottom - box.top;
-    scene.setInsets(top, Math.max(0, box.bottom - panel.top));
+    const top = state.mode === 'seat' ? 0 : part('chips').getBoundingClientRect().bottom - box.top;
+    scene.setInsets(Math.max(0, top), Math.max(0, box.bottom - dock.top));
   }
 
   function back(): void {
-    if (state.drawerOpen) {
-      state.drawerOpen = false;
-      renderDrawer();
-    } else if (state.mode === 'seat') leaveSeat();
+    if (state.mode === 'seat') leaveSeat();
+    else if (state.mode === 'block' && (state.near || state.group.length > 0)) enterBlock(state.block);
     else if (state.mode === 'block') enterStadium();
+  }
+
+  // ---------------------------------------------------------------- layout
+
+  /** Puts every panel where the size of the picker has room for it. */
+  function arrange(): void {
+    const { width, height } = root.getBoundingClientRect();
+    const phone = isPhone(width, height);
+    const known = root.dataset.layout;
+    if (known === (phone ? 'phone' : 'wide')) return;
+    closeSheets();
+    state.phone = phone;
+    root.dataset.layout = phone ? 'phone' : 'wide';
+    const put = (place: PartName, ...names: PartName[]) => part(place).append(...names.map((name) => part(name)));
+    if (phone) {
+      put('chips', 'legend');
+      put('moreBody', 'matchPanel', 'finder', 'legendHint', 'minimapPanel', 'tools', 'key');
+      put('basketBody', 'drawer');
+      part('rail').prepend(part('tip'));
+      part('keepSeats').before(part('slot'));
+    } else {
+      part('side').prepend(part('matchPanel'));
+      put('legendPanel', 'legendTitle', 'legend', 'finder', 'legendHint');
+      part('crumbsNav').after(part('tip'));
+      put('corner', 'tools', 'minimapPanel');
+      put('dock', 'card', 'key');
+      put('basketPanel', 'slot', 'drawer');
+    }
+    if (known) renderAll();
+  }
+
+  const sheets = ['moreSheet', 'basketSheet'] as const;
+  function closeSheets(): void {
+    for (const name of sheets) if (part<HTMLDialogElement>(name).open) part<HTMLDialogElement>(name).close();
+  }
+
+  function openSheet(name: (typeof sheets)[number]): void {
+    if (state.phone) part<HTMLDialogElement>(name).showModal();
+    if (name === 'basketSheet') part('basketBtn').setAttribute('aria-expanded', String(state.phone));
+  }
+
+  for (const name of sheets) {
+    const sheet = part<HTMLDialogElement>(name);
+    let outside = false;
+    sheet.addEventListener('pointerdown', (e) => (outside = e.target === sheet));
+    // Only a press that starts and ends beside the sheet closes it.
+    sheet.addEventListener('click', (e) => {
+      if (outside && e.target === sheet) sheet.close();
+    });
+    sheet.addEventListener('close', () => part('basketBtn').setAttribute('aria-expanded', 'false'));
+  }
+
+  // ------------------------------------------------------------------- tip
+
+  function tipSeen(): boolean {
+    try {
+      return window.localStorage.getItem(TIP_KEY) !== null;
+    } catch {
+      return false;
+    }
+  }
+
+  /** How to move the picture, said once: the first touch shows that it is known. */
+  function showTip(): void {
+    if (tipSeen()) return;
+    part('tip').hidden = false;
+    const done = () => {
+      part('tip').hidden = true;
+      root.removeEventListener('pointerdown', done);
+      try {
+        window.localStorage.setItem(TIP_KEY, '1');
+      } catch {
+        // It is said again next time.
+      }
+    };
+    root.addEventListener('pointerdown', done);
   }
 
   // ---------------------------------------------------------------- basket
@@ -429,23 +539,26 @@ export function mountSeatPicker(container: HTMLElement, options: SeatPickerOptio
       : t(session.perCustomer ? 'matchFull' : 'basketFull', { n: i18n.number(maxSeats) });
   }
 
-  /** Adds the seats that are missing, or removes them all if none is. */
-  async function toggleBasket(seats: number[]): Promise<void> {
-    if (session.view.busy) return;
+  /** Adds the seats that are missing, or removes them all if none is. Tells whether that is what happened. */
+  async function toggleBasket(seats: number[]): Promise<boolean> {
+    if (session.view.busy) return false;
     const kept = basket();
     const missing = seats.filter((s) => !kept.includes(s));
-    if (missing.some((s) => statusOf(s) !== SEAT_FREE)) return;
+    if (missing.some((s) => statusOf(s) !== SEAT_FREE)) return false;
     if (missing.length > session.view.room) {
       toast(fullText());
-      return;
+      return false;
     }
     try {
       await session.setHold(missing.length > 0 ? [...kept, ...missing] : kept.filter((s) => !seats.includes(s)));
+      return !destroyed;
     } catch (error) {
-      if (destroyed) return;
       // Seats somebody else was faster to are explained where they are taken out.
-      if (error instanceof HoldRefused && error.seats.length > 0) return;
-      toast(error instanceof HoldRefused && error.message ? error.message : t('holdFailed'));
+      const explained = error instanceof HoldRefused && error.seats.length > 0;
+      if (!destroyed && !explained) {
+        toast(error instanceof HoldRefused && error.message ? error.message : t('holdFailed'));
+      }
+      return false;
     }
   }
 
@@ -454,6 +567,7 @@ export function mountSeatPicker(container: HTMLElement, options: SeatPickerOptio
     const gone = state.group.filter((s) => changed.includes(s) && statusOf(s) === SEAT_SOLD);
     if (gone.length === 0) {
       renderCard();
+      renderRound();
       return;
     }
     const group = state.group.filter((s) => !gone.includes(s));
@@ -477,9 +591,11 @@ export function mountSeatPicker(container: HTMLElement, options: SeatPickerOptio
       return;
     }
     scene?.setBasket(new Set(basket()));
-    renderBasketButton();
     renderCard();
+    renderKeep();
+    renderRound();
     renderDrawer();
+    syncInsets();
     if (event.type === 'expired') toast(t('holdExpired'));
   }
 
@@ -497,24 +613,79 @@ export function mountSeatPicker(container: HTMLElement, options: SeatPickerOptio
     part('awayDot').style.background = away.colors[0];
     part('vs').textContent = t('vs');
     part('meta').textContent = `${label[lang]} · ${stadium.name[lang]} · ${i18n.dateTime(kickoffAt)}`;
-    part('exit').hidden = !options.onExit;
     part('exit').setAttribute('aria-label', t('exit'));
-    part('basketLabel').textContent = t('basket');
     part('legendTitle').textContent = t('legendTitle');
     part('legendHint').textContent = t('finderHint');
     part('minimapTitle').textContent = t('minimapTitle');
     part('crumbsNav').setAttribute('aria-label', t('stadium'));
+    part('chips').setAttribute('aria-label', t('legendTitle'));
     part('backLabel').textContent = t('back');
+    part('moreTitle').textContent = t('moreTitle');
+    part('basketTitle').textContent = t('basket');
+    part('keepGo').textContent = t('checkout');
+    part('tip').textContent = t(touch ? 'tipTouch' : 'hintStadium');
+    for (const [name, text] of [
+      ['viewBtn', 'viewBlock'],
+      ['moreBtn', 'more'],
+      ['besideLeft', 'besideLeft'],
+      ['besideRight', 'besideRight'],
+    ] as const) {
+      part(name).setAttribute('aria-label', t(text));
+      part(name).title = t(text);
+    }
+    for (const button of root.querySelectorAll('[data-action="close-sheet"]')) button.setAttribute('aria-label', t('close'));
+    const key = (color: string, text: string) => `<li>${dot(color)}${text}</li>`;
+    swap(
+      part('key'),
+      key(palette.chair.sold, t('sold')) + key(palette.chair.chosen, t('selected')) + key(palette.chair.mine, t('yours')),
+    );
+    part('key').setAttribute('aria-label', t('colours'));
     renderTools();
     renderLegend();
     renderFinder();
-    renderBasketButton();
   }
 
-  function renderBasketButton(): void {
-    const n = i18n.number(basket().length);
-    part('basketCount').textContent = n;
-    part('basketBtn').setAttribute('aria-label', t('basketOpen', { n }));
+  /** Neighbours read as one place, anything else as a number of seats. */
+  const seatsAt = (seats: readonly number[]): string => {
+    const group = [...seats].sort((a, b) => a - b);
+    if (isSpread(group)) return group.map(seatName).join(t('comma'));
+    return `${blockName(blockOf(group[0]))} · ${isRun(group) ? groupPlace(group) : group.map(placeOf).join(t('comma'))}`;
+  };
+
+  /** The visitor's seats so far, under whatever the step is about. */
+  function renderKeep(): void {
+    const { hold } = session.view;
+    const kept = basket();
+    const count = part('basketCount');
+    const n = i18n.number(kept.length);
+    if (count.textContent !== n) {
+      count.textContent = n;
+      if (kept.length > 0 && !still) {
+        count.animate([{ scale: 1.35 }, { scale: 1 }], { duration: 240, easing: 'cubic-bezier(0.22, 0.8, 0.3, 1)' });
+      }
+    }
+    part('basketLabel').textContent = i18n.count('seats', kept.length).replace(/^\d+\s/, '');
+    part('basketBtn').setAttribute('aria-label', t('basketOpen', { seats: i18n.count('seats', kept.length) }));
+    part('keepTotal').innerHTML = hold && kept.length > 0 ? i18n.price(hold.pricing.totalMinor) : '';
+    part('keepSeats').textContent = kept.length > 0 ? seatsAt(kept) : '';
+    // One thing to do next at a time: seats that are not kept yet come first.
+    part('keep').hidden = !state.phone || kept.length === 0 || state.group.some(isFree);
+    if (state.phone) part('dock').hidden = part('card').hidden && part('keep').hidden;
+    else part('dock').hidden = part('card').hidden;
+  }
+
+  /** The round buttons over the picture, each only where it leads somewhere. */
+  function renderRound(): void {
+    const block = layout.blocks[state.block];
+    part('moreBtn').hidden = !state.phone || state.mode === 'seat';
+    part('viewBtn').hidden =
+      !state.phone || state.mode !== 'block' || state.group.length > 0 || !categoryOf(block) || freeCount(block) === 0;
+    for (const [name, side] of [
+      ['besideLeft', 'left'],
+      ['besideRight', 'right'],
+    ] as const) {
+      part(name).hidden = state.mode !== 'seat' || beside(side).length === 0;
+    }
   }
 
   /** Party size stepper, shared by the overview and the block card. */
@@ -538,34 +709,32 @@ export function mountSeatPicker(container: HTMLElement, options: SeatPickerOptio
   }
 
   function renderTools(): void {
-    const extra = (options.tools ?? [])
-      .map(
-        ({ id, label }) =>
-          `<button class="sm-btn sm-ghost" type="button" data-action="tool" data-id="${id}">${esc(label[i18n.lang])}</button>`,
-      )
-      .join('');
+    const tool = (action: string, sign: string, label: string, more = '') =>
+      `<button class="sm-btn sm-ghost" type="button" data-action="${action}"${more}>${sign}${esc(label)}</button>`;
+    const extra = (options.tools ?? []).map(({ id, label }) => tool('tool', '', label[i18n.lang], ` data-id="${id}"`)).join('');
     swap(
       part('tools'),
-      `<button class="sm-btn sm-ghost sm-overview-only" type="button" data-action="rotate" aria-pressed="${state.autoRotate}">${t('autoRotate')}</button>` +
-        `<button class="sm-btn sm-ghost sm-overview-only" type="button" data-action="tour">${t('tour')}</button>` +
-        extra,
+      tool('rotate', ICONS.turn, t('autoRotate'), ` aria-pressed="${state.autoRotate}"`) +
+        tool('tour', ICONS.lap, t('tour')) +
+        extra +
+        (state.phone && options.onExit ? tool('exit', '', t('exit')) : ''),
     );
   }
 
   function renderLegend(): void {
-    const chips = options.categories
-      .map((c) => {
-        const on = state.filter.has(c.id);
-        return (
-          `<li><button type="button" class="sm-chip" data-action="filter" data-id="${c.id}" aria-pressed="${on}">` +
-          `${dot(c.color)}<span>${esc(c.name[i18n.lang])}</span><b>${i18n.price(c.totalMinor)}</b></button></li>`
-        );
-      })
+    const chips = offered
+      .map(
+        (c) =>
+          `<li><button type="button" class="sm-chip" data-action="filter" data-id="${c.id}" aria-pressed="${state.lit.has(c.id)}">` +
+          `${dot(c.color)}<span>${esc(c.name[i18n.lang])}</span><b>${i18n.price(c.totalMinor)}</b></button></li>`,
+      )
       .join('');
     swap(part('legend'), chips);
   }
 
   function renderCrumbs(): void {
+    part('exit').hidden = !options.onExit || state.mode !== 'stadium';
+    part('backBtn').hidden = state.mode === 'stadium';
     const items: string[] = [];
     const link = (action: string, label: string, current: boolean) =>
       current
@@ -581,32 +750,67 @@ export function mountSeatPicker(container: HTMLElement, options: SeatPickerOptio
     part('crumbs').innerHTML = items.join('');
   }
 
+  let shownStep = '';
   function renderCard(): void {
     const el = part('card');
-    if (state.mode === 'stadium') {
-      el.hidden = true;
-      el.innerHTML = '';
-      return;
+    const html =
+      state.mode === 'stadium'
+        ? stadiumCard()
+        : state.mode === 'seat'
+          ? seatCard()
+          : state.group.length > 0
+            ? selectionCard()
+            : blockCard();
+    el.hidden = html === '';
+    swap(el, html);
+    // The bar answers a step with its new words; news about seats does not make it move.
+    const step = `${state.mode} ${state.block} ${state.group.length > 0} ${inBasket(state.group)}`;
+    if (step !== shownStep && !still && html) {
+      el.animate(
+        [
+          { opacity: 0, translate: '0 6px' },
+          { opacity: 1, translate: '0 0' },
+        ],
+        { duration: 240, easing: 'cubic-bezier(0.22, 0.8, 0.3, 1)' },
+      );
     }
-    el.hidden = false;
-    swap(el, state.mode === 'seat' ? seatCard() : state.group.length > 0 ? selectionCard() : blockCard());
+    shownStep = step;
   }
+
+  /** What a phone says over the whole stadium; larger screens have the panel for it. */
+  function stadiumCard(): string {
+    if (!state.phone || basket().length > 0) return '';
+    return (
+      `<div class="sm-ask"><p><b>${t('tapBlock')}</b><span>${t('tapBlockMore')}</span></p>` +
+      `<button type="button" class="sm-btn sm-primary" data-action="best-overall">${bestLabel()}</button></div>`
+    );
+  }
+
+  const head = (title: string, end: string) => `<div class="sm-card-head"><h2>${title}</h2>${end}</div>`;
+  const priceTag = (html: string) => `<b class="sm-price">${html}</b>`;
 
   function blockCard(): string {
     const block = layout.blocks[state.block];
     const c = categoryOf(block);
-    if (!c) {
+    const tier = `${t('tier')} ${i18n.number(block.tier)}`;
+    if (!c) return head(blockName(block), '') + `<p class="sm-sub">${tier} · ${t('notForSale')}</p>`;
+    const free = freeCount(block);
+    const about = `${dot(c.color)}${categoryName(block, c)} · ${i18n.count('free', free)}`;
+    if (state.phone) {
+      // Among the seats, with some kept already, those are what the bar is about.
+      if (state.close && basket().length > 0) return '';
       return (
-        `<div class="sm-card-head"><h2>${blockName(block)}</h2></div>` +
-        `<p class="sm-sub">${t('tier')} ${i18n.number(block.tier)} · ${t('notForSale')}</p>`
+        `<div class="sm-ask"><div>${head(blockName(block), priceTag(i18n.price(c.totalMinor)))}` +
+        `<p class="sm-sub">${state.close && free > 0 ? t('tapSeat') : about}</p></div>` +
+        (state.close
+          ? ''
+          : `<button type="button" class="sm-btn ${basket().length > 0 ? 'sm-ghost' : 'sm-primary'}" data-action="enter">${t('enterBlock')}</button>`) +
+        `</div>`
       );
     }
-    const free = freeCount(block);
-    const key = (color: string, label: string) => `<li>${dot(color)}${label}</li>`;
     return (
-      `<div class="sm-card-head"><h2>${blockName(block)}</h2><b class="sm-price">${i18n.price(c.totalMinor)}</b></div>` +
-      `<p class="sm-sub">${categoryName(block, c)} · ${t('tier')} ${i18n.number(block.tier)} · ${t('freeSeats', { n: i18n.number(free) })}</p>` +
-      `<ul class="sm-key">${key(c.color, t('available'))}${key('#5b677a', t('sold'))}${key('#19cdb8', t('inBasket'))}${key('#fb7185', t('yours'))}</ul>` +
+      head(blockName(block), priceTag(i18n.price(c.totalMinor))) +
+      `<p class="sm-sub">${about} · ${tier}</p>` +
       partyControl() +
       `<div class="sm-actions">` +
       `<button type="button" class="sm-btn sm-primary" data-action="best-seat" ${free === 0 ? 'disabled' : ''}>${bestLabel()}</button>` +
@@ -614,25 +818,31 @@ export function mountSeatPicker(container: HTMLElement, options: SeatPickerOptio
     );
   }
 
-  /** The same card from the first seat on, so that it never changes height between picks. */
+  const scoreText = (low: number, high = low) =>
+    `${t('viewScore')} ${i18n.number(low)}${low === high ? '' : `–${i18n.number(high)}`}/${i18n.number(100)}`;
+
+  /** Adds the seats the step is about, or gives them back; nothing for seats that cannot be had. */
+  function keepButton(add: string): string {
+    const { group } = state;
+    const waiting = session.view.busy ? ' aria-busy="true"' : '';
+    if (inBasket(group)) {
+      return `<button type="button" class="sm-btn sm-ghost" data-action="toggle-seat"${waiting}>${t('removeFromBasket')}</button>`;
+    }
+    if (!group.every(isFree)) return '';
+    return `<button type="button" class="sm-btn sm-primary" data-action="toggle-seat"${waiting}>${add}</button>`;
+  }
+
+  /** Seats selected in the block: what they are and cost, the view from them, and keeping them. */
   function selectionCard(): string {
     const { group } = state;
+    const one = group.length === 1;
     // The open block is named once, and seats of any other block in full.
     const elsewhere = group.some((s) => layout.seatBlock[s] !== state.block);
     const name = elsewhere ? seatName : placeOf;
-    const where = elsewhere ? '' : `${blockName(layout.blocks[state.block])} · `;
     const scores = group.map(scoreOf);
-    const [low, high] = [Math.min(...scores), Math.max(...scores)].map(i18n.number);
-    const score = `${t('viewScore')} ${low === high ? low : `${low}–${high}`}/${i18n.number(100)}`;
-    const prices = new Set(group.map((s) => categoryOf(blockOf(s))?.totalMinor));
-    const colors = new Set(group.map((s) => categoryOf(blockOf(s))?.color));
-    const away = group.some((s) => isAwaySection(blockOf(s))) ? `${t('awaySection')} · ` : '';
-    // A seat that is taken already is looked at on its own.
-    const about = !isFree(group[0])
-      ? `${seatStateLabel(group[0])} · `
-      : prices.size === 1
-        ? `${t('perSeat', { price: i18n.price(priceOf(group[0])) })} · `
-        : '';
+    const c = categoryOf(blockOf(group[0]));
+    const away = group.some((s) => isAwaySection(blockOf(s))) ? ` · ${t('awaySection')}` : '';
+    const state_ = isFree(group[0]) ? '' : ` · ${seatStateLabel(group[0])}`;
     const picks = group
       .map(
         (s) =>
@@ -641,84 +851,56 @@ export function mountSeatPicker(container: HTMLElement, options: SeatPickerOptio
       )
       .join('');
     return (
-      `<div class="sm-card-head"><h2>${t('selectedCount', { n: i18n.number(group.length) })}</h2>` +
-      `<b class="sm-price">${group.every((s) => categoryOf(blockOf(s))) ? priceLabel(group).total : ''}</b></div>` +
-      `<p class="sm-sub">${colors.size === 1 ? dot([...colors][0] ?? '') : ''}${where}${away}${about}${score}</p>` +
-      `<ul class="sm-picks">${picks}</ul>` +
-      `<div class="sm-actions sm-pair">` +
-      `<button type="button" class="sm-btn sm-primary" data-action="confirm-seats">${t('confirmSeats')}</button>` +
-      `<button type="button" class="sm-btn sm-ghost" data-action="clear-selection">${t('clearSelection')}</button>` +
+      head(
+        one ? name(group[0]) : i18n.count('selected', group.length),
+        (group.every((s) => categoryOf(blockOf(s))) ? priceTag(priceLabel(group).total) : '') +
+          `<button type="button" class="sm-round sm-quiet" data-action="clear-selection" aria-label="${t('clearSelection')}">${ICONS.close}</button>`,
+      ) +
+      (one
+        ? `<p class="sm-sub">${c ? dot(c.color) : ''}${elsewhere ? '' : `${blockName(blockOf(group[0]))} · `}${scoreText(scores[0])}${away}${state_}</p>`
+        : `<ul class="sm-picks">${picks}</ul>`) +
+      `<div class="sm-actions">` +
+      `<button type="button" class="sm-btn sm-ghost" data-action="see-view">${ICONS.eye}${t('viewFromHere')}</button>` +
+      keepButton(t(one ? 'addToBasket' : 'addSeats')) +
       `</div>`
     );
   }
 
+  /** Sitting in a seat: which one, what it costs, and booking it. */
   function seatCard(): string {
     const { group } = state;
+    const one = group.length === 1;
     const block = blockOf(state.seat);
     const c = categoryOf(block);
-    const score = scoreOf(state.seat);
-    const inBasket = group.every((s) => basket().includes(s));
     const onSale = group.every((s) => categoryOf(blockOf(s)));
-    const free = onSale && group.every((s) => statusOf(s) === SEAT_FREE);
     const price = onSale ? priceLabel(group) : null;
-    const { busy } = session.view;
-    const waiting = busy ? ' aria-busy="true"' : '';
-    const buttons = !free
-      ? ''
-      : inBasket
-        ? `<button type="button" class="sm-btn sm-ghost" data-action="toggle-seat"${waiting}>${t('removeFromBasket')}</button>` +
-          `<button type="button" class="sm-btn sm-primary" data-action="checkout">${t('checkout')}</button>`
-        : `<button type="button" class="sm-btn sm-primary" data-action="toggle-seat"${waiting}>${t('addToBasket')}</button>`;
+    const free = group.every(isFree);
+    const about =
+      `<p class="sm-sub">${c ? dot(c.color) : ''}${blockName(block)} · ${scoreText(scoreOf(state.seat))}` +
+      `${isAwaySection(block) ? ` · ${t('awaySection')}` : ''}${free ? '' : ` · ${seatStateLabel(state.seat)}`}</p>`;
+    // Neighbours are browsed as one place; scattered seats one view at a time.
+    const views = isRun(group)
+      ? `<div class="sm-line">${about}<button type="button" class="sm-link" data-action="next-row">${ICONS.up}${t('nextRow')}</button></div>`
+      : `<div class="sm-views"><span>${t('viewFrom')}</span><ul class="sm-picks" aria-label="${t('viewFrom')}">` +
+        group
+          .map(
+            (s) =>
+              `<li><button type="button" class="sm-pick" data-action="view-from" data-seat="${s}" aria-pressed="${s === state.seat}">${(isSpread(group) ? seatName : placeOf)(s)}</button></li>`,
+          )
+          .join('') +
+        `</ul></div>`;
     return (
-      `<div class="sm-card-head"><h2>${groupPlace(group)}</h2>` +
-      `<p class="sm-score" role="img" aria-label="${t('viewScore')}: ${score}/100"><span>${t('viewScore')}</span> <b>${i18n.number(score)}<small>/${i18n.number(100)}</small></b></p></div>` +
-      `<p class="sm-sub">${c ? dot(c.color) : ''}${blockName(block)} · ${c ? `${categoryName(block, c)} · ` : ''}${seatStateLabel(state.seat)}</p>` +
-      `<i class="sm-bar" aria-hidden="true"><i data-fill="${score}"></i></i>` +
-      (price ? `<div class="sm-buy"><p><b class="sm-price">${price.total}</b><small>${price.note}</small></p>${buttons}</div>` : '') +
-      // Neighbours are browsed as one place; scattered seats one view at a time.
-      (isRun(group)
-        ? `<div class="sm-actions sm-even">` +
-          `<button type="button" class="sm-btn sm-ghost" data-action="next-seat">${t(group.length > 1 ? 'nextGroup' : 'nextSeat')}</button>` +
-          `<button type="button" class="sm-btn sm-ghost" data-action="next-row">${t('nextRow')}</button>` +
-          `</div>`
-        : `<div class="sm-views"><span>${t('viewFrom')}</span><ul class="sm-picks" aria-label="${t('viewFrom')}">` +
-          group
-            .map(
-              (s) =>
-                `<li><button type="button" class="sm-pick" data-action="view-from" data-seat="${s}" aria-pressed="${s === state.seat}">${(isSpread(group) ? seatName : placeOf)(s)}</button></li>`,
-            )
-            .join('') +
-          `</ul></div>`)
+      head(groupPlace(group), price ? priceTag(price.total) : '') +
+      views +
+      (price && !state.phone ? `<p class="sm-note">${price.note}</p>` : '') +
+      `<div class="sm-actions">` +
+      `<button type="button" class="sm-btn sm-ghost" data-action="go-block">${ICONS.back}${t(one ? 'backToSeat' : 'backToSeats')}</button>` +
+      keepButton(t(one ? 'bookSeat' : 'bookSeats')) +
+      `</div>`
     );
   }
 
-  /** Lets the phone's back button close the basket, where the browser supports it. */
-  let drawerWatcher: CloseWatcherLike | null = null;
-  function watchDrawer(): void {
-    const { CloseWatcher } = window as { CloseWatcher?: new () => CloseWatcherLike };
-    if (state.drawerOpen && !drawerWatcher && CloseWatcher) {
-      drawerWatcher = new CloseWatcher();
-      drawerWatcher.onclose = () => {
-        drawerWatcher = null;
-        state.drawerOpen = false;
-        renderDrawer();
-      };
-    } else if (!state.drawerOpen && drawerWatcher) {
-      drawerWatcher.onclose = null;
-      drawerWatcher.destroy();
-      drawerWatcher = null;
-    }
-  }
-
   function renderDrawer(): void {
-    watchDrawer();
-    const el = part('drawer');
-    el.hidden = !state.drawerOpen;
-    part('basketBtn').setAttribute('aria-expanded', String(state.drawerOpen));
-    if (!state.drawerOpen) {
-      el.innerHTML = '';
-      return;
-    }
     const { hold, busy } = session.view;
     const waiting = busy ? ' aria-busy="true"' : '';
     const items = (hold?.seats ?? [])
@@ -726,13 +908,12 @@ export function mountSeatPicker(container: HTMLElement, options: SeatPickerOptio
         ({ seat, totalMinor }) =>
           `<li><button type="button" class="sm-item" data-action="view-seat" data-seat="${seat}">` +
           `${dot(categoryOf(blockOf(seat))?.color ?? '')}<span>${seatName(seat)}</span><b>${i18n.price(totalMinor)}</b></button>` +
-          `<button type="button" class="sm-btn sm-ghost sm-small" data-action="remove-seat" data-seat="${seat}" aria-label="${t('remove')}: ${seatName(seat)}"${waiting}>${t('remove')}</button></li>`,
+          `<button type="button" class="sm-round sm-quiet" data-action="remove-seat" data-seat="${seat}" aria-label="${t('remove')}: ${seatName(seat)}"${waiting}>${ICONS.close}</button></li>`,
       )
       .join('');
     swap(
-      el,
-      `<div class="sm-drawer-head"><h2>${t('basket')}</h2>` +
-        `<button type="button" class="sm-btn sm-ghost sm-small" data-action="toggle-drawer">${t('close')}</button></div>` +
+      part('drawer'),
+      (state.phone ? '' : `<h2>${t('basket')}</h2>`) +
         (hold === null || hold.seats.length === 0
           ? `<p class="sm-empty">${t('basketEmpty')}</p>`
           : `<ul class="sm-items">${items}</ul>` +
@@ -770,7 +951,7 @@ export function mountSeatPicker(container: HTMLElement, options: SeatPickerOptio
       const index = Number(el.dataset.block);
       const block = layout.blocks[index];
       el.classList.toggle('sm-active', index === state.block);
-      el.classList.toggle('sm-dim', !state.filter.has(block.category));
+      el.classList.toggle('sm-dim', !wanted(block.category));
       const label = categoryOf(block) ? blockName(block) : `${blockName(block)} · ${t('notForSale')}`;
       el.setAttribute('aria-label', label);
       const title = el.querySelector('title');
@@ -780,17 +961,30 @@ export function mountSeatPicker(container: HTMLElement, options: SeatPickerOptio
 
   // --------------------------------------------------------------- events
 
+  /** What is chosen on a sheet happens in the picture behind it. */
+  const LEAVES_SHEET = new Set(['best-overall', 'map-block', 'rotate', 'tour', 'tool', 'view-seat', 'checkout', 'exit']);
+
   function handle(action: string, el: HTMLElement): void {
+    if (LEAVES_SHEET.has(action)) closeSheets();
     switch (action) {
       case 'toggle-drawer':
-        state.drawerOpen = !state.drawerOpen;
-        renderDrawer();
+        openSheet('basketSheet');
+        break;
+      case 'more':
+        openSheet('moreSheet');
+        break;
+      case 'close-sheet':
+        closeSheets();
+        break;
+      case 'exit':
+        options.onExit?.();
         break;
       case 'rotate':
         if (state.mode !== 'stadium') enterStadium();
         scene?.setAutoRotate(!state.autoRotate);
         break;
       case 'tour':
+        state.near = state.close = false;
         setMode('stadium', -1, []);
         scene?.startTour();
         break;
@@ -802,14 +996,14 @@ export function mountSeatPicker(container: HTMLElement, options: SeatPickerOptio
       case 'best-overall':
         // Seats among visiting supporters are only suggested to who opens their block.
         offer(
-          bestRun(layout, isFree, layout.blocks.filter((b) => state.filter.has(b.category) && !isAwaySection(b)), state.party, scoreOf),
+          bestRun(layout, isFree, layout.blocks.filter((b) => wanted(b.category) && !isAwaySection(b)), state.party, scoreOf),
         );
         break;
       case 'filter': {
         const id = Number(el.dataset.id);
-        if (state.filter.has(id)) state.filter.delete(id);
-        else state.filter.add(id);
-        scene?.setFilter(state.filter);
+        if (state.lit.has(id)) state.lit.delete(id);
+        else state.lit.add(id);
+        scene?.setFilter(state.lit.size > 0 ? state.lit : new Set(categories.keys()));
         renderLegend();
         renderMinimapState();
         break;
@@ -823,7 +1017,10 @@ export function mountSeatPicker(container: HTMLElement, options: SeatPickerOptio
       case 'back':
         back();
         break;
-      case 'confirm-seats':
+      case 'enter':
+        approach(state.block, pending());
+        break;
+      case 'see-view':
         enterSeats(state.group, state.seat);
         break;
       case 'clear-selection':
@@ -842,11 +1039,17 @@ export function mountSeatPicker(container: HTMLElement, options: SeatPickerOptio
         offer(bestRun(layout, isFree, [layout.blocks[state.block]], state.party, scoreOf));
         break;
       case 'toggle-seat':
-        void toggleBasket(state.group);
+        void toggleBasket(state.group).then((done) => {
+          // Kept seats leave the selection: the next one touched starts a new one.
+          if (done && state.mode === 'block') clearSelection();
+        });
         break;
-      case 'next-seat':
-        offer(nextRun(layout, isFree, state.group[state.group.length - 1], state.group.length), state.group.length);
+      case 'beside-left':
+      case 'beside-right': {
+        const group = beside(action === 'beside-left' ? 'left' : 'right');
+        if (group.length > 0) enterSeats(group);
         break;
+      }
       case 'next-row':
         offer(runInNextRow(layout, isFree, state.seat, state.group.length), state.group.length);
         break;
@@ -866,17 +1069,14 @@ export function mountSeatPicker(container: HTMLElement, options: SeatPickerOptio
   }
 
   function visit(seat: number): void {
-    state.drawerOpen = false;
-    renderDrawer();
+    closeSheets();
     enterSeats([seat]);
   }
 
   function renderAll(): void {
     renderStatic();
-    renderCrumbs();
-    renderCard();
+    renderStep();
     renderDrawer();
-    renderMinimapState();
     part('hint').textContent = hintFor(state.mode);
   }
 
@@ -906,6 +1106,7 @@ export function mountSeatPicker(container: HTMLElement, options: SeatPickerOptio
         (group.includes(seat) ? mode === 'block' || layout.seatBlock[seat] === block : mode === 'block' && group.length === 0),
       restore,
     );
+    arrange();
     buildMinimap();
     renderAll();
     part('status').textContent = t('loading');
@@ -926,7 +1127,7 @@ export function mountSeatPicker(container: HTMLElement, options: SeatPickerOptio
         layout,
         {
           shape: stadium.layout.shape,
-          categories: options.categories,
+          categories: offered,
           home: match.home,
           away: match.away,
           font: getComputedStyle(root).fontFamily,
@@ -939,6 +1140,10 @@ export function mountSeatPicker(container: HTMLElement, options: SeatPickerOptio
           onSeatPick: (s) => pickSeat(s),
           onSeatApproach: (s) => enterBlock(layout.seatBlock[s], pending(), s),
           rowLabel: (row) => `${t('row')} ${i18n.number(row)}`,
+          onCloseChange: (close) => {
+            state.close = close;
+            if (state.mode === 'block' && state.group.length === 0) renderCard();
+          },
           onAutoRotateChange: (on) => {
             state.autoRotate = on;
             renderTools();
@@ -954,12 +1159,17 @@ export function mountSeatPicker(container: HTMLElement, options: SeatPickerOptio
     if (destroyed) return false;
     root.dataset.scene = 'ready';
     part('status').textContent = '';
-    renderBasketButton();
+    renderDrawer();
     if (basket().length > 0) scene.setBasket(new Set(basket()));
     scene.setAutoRotate(!window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    renderStep();
     syncInsets();
-    const observer = new ResizeObserver(() => syncInsets());
-    for (const name of ['topbar', 'legendPanel', 'card'] as const) observer.observe(part(name));
+    showTip();
+    const observer = new ResizeObserver(() => {
+      arrange();
+      syncInsets();
+    });
+    for (const el of [root, part('chips'), part('dock')]) observer.observe(el);
     cleanup.push(() => observer.disconnect());
 
     steps.start();
@@ -987,7 +1197,7 @@ export function mountSeatPicker(container: HTMLElement, options: SeatPickerOptio
     const action = el?.dataset.action;
     if (!el || !action) return;
     // Leaving works at any time; everything else needs the stadium.
-    if (action === 'exit') options.onExit?.();
+    if (action === 'exit') handle(action, el);
     else if (action === 'reload') window.location.reload();
     else if (root.dataset.scene === 'ready') handle(action, el);
   });
@@ -995,6 +1205,7 @@ export function mountSeatPicker(container: HTMLElement, options: SeatPickerOptio
   return {
     root,
     slot: part('slot'),
+    about: part('about'),
     // Not before the caller has the picker in hand, or a failure would reach it first.
     ready: Promise.resolve().then(start),
     setLang(lang) {
@@ -1013,7 +1224,6 @@ export function mountSeatPicker(container: HTMLElement, options: SeatPickerOptio
       if (destroyed) return;
       destroyed = true;
       for (const undo of cleanup) undo();
-      drawerWatcher?.destroy();
       scene?.dispose();
       root.remove();
     },

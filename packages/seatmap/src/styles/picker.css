@@ -1,19 +1,37 @@
 /*
- * Styles of the seat picker. Every rule starts from a class with the `sm-`
- * prefix, so nothing here can reach the page around it, and the font is the
- * page's own. Sizes follow the picker's box, not the window.
+ * Styles of the seat picker. Every rule starts from a class with the `sm-` prefix, so nothing
+ * here can reach the page around it, and the font is the page's own. Colours, shape and motion
+ * are the site's (`--mq-*`); what follows the comma is for a page that does not define them.
+ *
+ * `data-layout` is set by the script from the picker's own size, not the window's:
+ *   phone  the stadium fills the box, with a row of categories over it and one bar below
+ *   wide   the stadium in a frame, and the panels in a column beside it
  */
 .sm {
-  --sm-bg: #05080f;
-  --sm-panel: rgba(11, 16, 26, 0.86);
-  --sm-panel-solid: #0e1522;
-  --sm-line: rgba(255, 255, 255, 0.12);
-  --sm-text: #f1f5f9;
-  --sm-muted: #a4b0c2;
-  --sm-accent: #14b8a6;
-  --sm-accent-ink: #04201c;
-  --sm-warn: #facc15;
-  --sm-radius: 14px;
+  --sm-paper: var(--mq-bg, #faf5ec);
+  --sm-white: var(--mq-surface, #fff);
+  --sm-tint: var(--mq-card, #fbf8f0);
+  --sm-line: var(--mq-line, #eae0ce);
+  --sm-line-strong: var(--mq-line-strong, #cbe4dc);
+  --sm-line-control: var(--mq-line-control, #85918c);
+  --sm-text: var(--mq-text, #152420);
+  --sm-muted: var(--mq-muted, #626e6a);
+  --sm-green: var(--mq-green, #0b5c57);
+  --sm-soft: var(--mq-accent-soft, #e3f0ec);
+  --sm-action: var(--mq-action, linear-gradient(140deg, #0e7268, #0b5c57));
+  --sm-action-hover: var(--mq-action-hover, linear-gradient(140deg, #12857a, #0c665f));
+  --sm-off: var(--mq-action-off, #c4d5cf);
+  --sm-off-ink: var(--mq-action-off-ink, #445f57);
+  --sm-overlay: var(--mq-overlay, rgb(10 35 32 / 0.55));
+  --sm-raised: var(--mq-shadow-raised, 0 10px 30px rgb(21 60 55 / 0.08));
+  --sm-floating: var(--mq-shadow-overlay, 0 18px 44px rgb(21 60 55 / 0.18));
+  --sm-pill: var(--mq-shadow-pill, 0 3px 9px rgb(11 92 87 / 0.16));
+  --sm-lift: var(--mq-shadow-action, 0 8px 20px rgb(11 92 87 / 0.25));
+  --sm-radius: var(--mq-radius-card, 1.125rem);
+  --sm-ease: var(--mq-ease, cubic-bezier(0.22, 0.8, 0.3, 1));
+  --sm-fast: var(--mq-fast, 160ms);
+  --sm-base: var(--mq-base, 240ms);
+  --sm-slow: var(--mq-slow, 380ms);
   /* Text sizes are multiples of this, which grows with the reader's own font size. */
   --sm-rem: 0.9375rem;
   position: absolute;
@@ -21,8 +39,8 @@
   overflow: hidden;
   isolation: isolate;
   container: sm / size;
-  color-scheme: dark;
-  background: var(--sm-bg);
+  color-scheme: light;
+  background: var(--sm-paper);
   color: var(--sm-text);
   font-family: inherit;
   font-size: var(--sm-rem);
@@ -30,18 +48,24 @@
   text-align: start;
 }
 
+/* Held close, a phone shows the smaller sizes of an app. */
+.sm[data-layout='phone'] {
+  --sm-rem: 0.8125rem;
+}
+
 :where(.sm) *,
-:where(.sm) *::before {
+:where(.sm) *::before,
+:where(.sm) *::after {
   box-sizing: border-box;
   scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
+  scrollbar-color: var(--sm-line-strong) transparent;
 }
 
 /* As weak as they can be, so that every rule further down wins over them. */
 :where(.sm) h2 {
   margin: 0;
   font: inherit;
-  font-size: var(--sm-rem);
+  font-size: calc(1.1 * var(--sm-rem));
   font-weight: 700;
 }
 
@@ -63,9 +87,26 @@
   display: none;
 }
 
-.sm-scene {
+.sm :focus-visible {
+  outline: 2px solid var(--mq-focus, var(--sm-green));
+  outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------ the picture */
+
+.sm-stage,
+.sm-scene,
+.sm-over {
   position: absolute;
   inset: 0;
+}
+
+.sm-over {
+  pointer-events: none;
+}
+
+.sm-scene canvas {
+  display: block;
 }
 
 .sm-status {
@@ -89,61 +130,37 @@
   pointer-events: auto;
 }
 
-.sm[data-scene='failed'] .sm-ui {
+.sm[data-scene='failed'] :is(.sm-over, .sm-side) {
   display: none;
 }
 
 /* Panels get their content from the script; showing them empty would make them jump. */
-.sm:not([data-scene]) .sm-ui {
+.sm:not([data-scene]) :is(.sm-over, .sm-side) {
   visibility: hidden;
 }
 
 /* Panels are visible while the 3D code loads, but cannot act on it yet. */
-.sm:not([data-scene='ready']) .sm-ui {
-  opacity: 0.55;
-}
-
-.sm:not([data-scene='ready']) .sm-panel {
+.sm:not([data-scene='ready']) :is(.sm-chips, .sm-side) {
+  opacity: 0.6;
   pointer-events: none;
 }
 
-.sm-scene canvas {
-  display: block;
-}
-
-.sm-ui {
-  --sm-gap: 12px;
-  position: absolute;
-  inset: 0;
-  display: grid;
-  grid-template:
-    'top top top' auto
-    'crumbs . tools' auto
-    'start . end' minmax(0, 1fr)
-    'hint hint hint' auto
-    / minmax(0, auto) minmax(0, 1fr) minmax(0, auto);
-  gap: var(--sm-gap);
-  padding: max(var(--sm-gap), env(safe-area-inset-top)) max(var(--sm-gap), env(safe-area-inset-right))
-    max(var(--sm-gap), env(safe-area-inset-bottom)) max(var(--sm-gap), env(safe-area-inset-left));
-  pointer-events: none;
-}
+/* ----------------------------------------------------------- small pieces */
 
 .sm-panel {
   pointer-events: auto;
-  background: var(--sm-panel);
+  background: var(--sm-white);
   border: 1px solid var(--sm-line);
   border-radius: var(--sm-radius);
-  backdrop-filter: blur(14px) saturate(1.2);
-  -webkit-backdrop-filter: blur(14px) saturate(1.2);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--sm-raised);
 }
 
 .sm-dot {
   display: inline-block;
-  inline-size: 10px;
-  block-size: 10px;
+  inline-size: 0.75em;
+  block-size: 0.75em;
+  margin-inline-end: 0.45em;
   border-radius: 50%;
-  margin-inline-end: 6px;
   flex: none;
 }
 
@@ -161,7 +178,7 @@
   vertical-align: -0.1em;
 }
 
-/* The currency's name is for screen readers. Not positioned, so it scrolls with its list. */
+/* Words for screen readers. Not positioned, so that they scroll with their list. */
 .sm-said {
   display: inline-block;
   inline-size: 1px;
@@ -170,284 +187,220 @@
   overflow: hidden;
 }
 
-/* Dark team colours would vanish on the dark panel. */
-.sm-team .sm-dot {
-  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.45);
+.sm-icon {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+
+.sm-dots {
+  stroke-width: 3.4;
+}
+
+.sm[dir='rtl'] .sm-flips {
+  transform: scaleX(-1);
+}
+
+.sm-cut {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sm-price {
+  color: var(--sm-green);
+  font-size: calc(1.1 * var(--sm-rem));
+  white-space: nowrap;
+}
+
+.sm-note,
+.sm-sub {
+  color: var(--sm-muted);
+  font-size: calc(0.92 * var(--sm-rem));
+}
+
+.sm-badge {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 1.7em;
+  block-size: 1.7em;
+  padding-inline: 0.4em;
+  border-radius: 1em;
+  background: var(--sm-green);
+  color: #fff;
+  font-size: calc(0.92 * var(--sm-rem));
+  font-weight: 700;
+  line-height: 1;
 }
 
 /* ---------------------------------------------------------------- buttons */
 
-.sm-btn {
+.sm-btn,
+.sm-round,
+.sm-chip,
+.sm-pick,
+.sm-link,
+.sm-item,
+.sm-keep-open {
+  position: relative;
   font: inherit;
   color: var(--sm-text);
-  min-block-size: 40px;
-  padding: 8px 14px;
-  border-radius: 10px;
-  border: 1px solid var(--sm-line);
-  background: rgba(255, 255, 255, 0.06);
   cursor: pointer;
-  transition: background 0.15s, border-color 0.15s;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color var(--sm-fast) var(--sm-ease),
+    border-color var(--sm-fast) var(--sm-ease),
+    color var(--sm-fast) var(--sm-ease),
+    scale var(--sm-base) var(--sm-ease);
 }
 
-.sm-btn:hover {
-  background: rgba(255, 255, 255, 0.13);
+:is(.sm-btn, .sm-round, .sm-chip, .sm-pick):active:not([disabled], [aria-busy='true']) {
+  scale: var(--mq-press, 0.96);
+  transition-duration: var(--sm-fast), var(--sm-fast), var(--sm-fast), var(--mq-instant, 90ms);
+}
+
+/* What is drawn smaller than a finger can still be touched on 44px. */
+:is(.sm-btn, .sm-round, .sm-chip, .sm-pick, .sm-link)::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 50%;
+  block-size: 44px;
+  translate: 0 -50%;
+}
+
+.sm-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  min-block-size: 2.75rem;
+  padding: 0.4rem 1.15rem;
+  border: 1.5px solid var(--sm-line-strong);
+  border-radius: 999px;
+  background: var(--sm-white);
+  color: var(--sm-green);
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.sm[data-layout='phone'] .sm-btn {
+  min-block-size: 2.5rem;
+  padding: 0.25rem 0.9rem;
 }
 
 .sm-btn.sm-primary {
-  background: var(--sm-accent);
   border-color: transparent;
-  color: var(--sm-accent-ink);
-  font-weight: 700;
-}
-
-.sm-btn.sm-primary:hover {
-  background: #2dd4bf;
-}
-
-.sm-btn[disabled] {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.sm-btn[aria-busy='true'] {
-  opacity: 0.6;
-  cursor: progress;
+  background: var(--sm-action) border-box;
+  color: var(--mq-accent-ink, #fff);
+  box-shadow: var(--sm-lift);
 }
 
 .sm-btn[aria-pressed='true'] {
-  border-color: var(--sm-accent);
-  color: #5eead4;
+  border-color: var(--sm-green);
+  background: var(--sm-soft);
 }
 
-.sm-btn.sm-small {
-  min-block-size: 32px;
-  padding: 4px 10px;
-  font-size: calc(0.85 * var(--sm-rem));
+.sm-btn[disabled] {
+  background: var(--sm-off);
+  color: var(--sm-off-ink);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+[aria-busy='true']:is(.sm-btn, .sm-round) {
+  opacity: 0.6;
+  cursor: progress;
 }
 
 .sm-btn.sm-block {
   inline-size: 100%;
 }
 
-.sm :focus-visible {
-  outline: 2px solid #5eead4;
-  outline-offset: 2px;
-}
-
-.sm-icon {
-  inline-size: 20px;
-  block-size: 20px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  flex: none;
-}
-
-.sm-narrow-only {
-  display: none;
-}
-
-.sm-badge {
-  display: inline-grid;
+.sm-round {
+  display: grid;
   place-items: center;
-  min-inline-size: 22px;
-  block-size: 22px;
-  padding-inline: 6px;
-  border-radius: 11px;
-  background: var(--sm-accent-ink);
-  color: #5eead4;
-  font-size: calc(0.8 * var(--sm-rem));
-}
-
-/* ----------------------------------------------------------------- topbar */
-
-.sm-topbar {
-  grid-area: top;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sm-gap);
-  padding: 10px 14px;
-}
-
-.sm-fixture {
-  min-inline-size: 0;
-}
-
-.sm-teams {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 10px;
-  font-size: calc(1.05 * var(--sm-rem));
-}
-
-.sm-team {
-  display: inline-flex;
-  align-items: center;
-}
-
-.sm-vs {
-  color: var(--sm-muted);
-  font-size: calc(0.85 * var(--sm-rem));
-}
-
-.sm-meta {
-  color: var(--sm-muted);
-  font-size: calc(0.82 * var(--sm-rem));
-}
-
-.sm-topbar-actions {
-  display: flex;
-  gap: 8px;
   flex: none;
-}
-
-/* Filled in by the page around the picker. */
-.sm-slot {
-  display: flex;
-  align-items: center;
-}
-
-.sm-slot:empty {
-  display: none;
-}
-
-/* Leaving works before the stadium is there, and when it never comes. */
-.sm .sm-exit {
-  flex: none;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  padding: 0;
+  border: 1px solid var(--sm-line);
+  border-radius: 50%;
+  background: var(--sm-white);
+  color: var(--sm-green);
+  box-shadow: var(--sm-pill);
   pointer-events: auto;
 }
 
-.sm-exit,
-.sm-topbar-actions .sm-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-inline-size: 44px;
-  min-block-size: 44px;
+.sm-round.sm-quiet {
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  border-color: transparent;
+  background: none;
+  color: var(--sm-muted);
+  box-shadow: none;
 }
 
-/* ----------------------------------------------------------------- crumbs */
-
-.sm-crumbs {
-  grid-area: crumbs;
-  align-self: start;
-  justify-self: start;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px;
+.sm-round.sm-quiet::after {
+  inset-inline: -4px;
 }
 
-.sm-back {
+.sm-link {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-block-size: 44px;
+  gap: 0.3em;
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--sm-green);
+  font-size: calc(0.92 * var(--sm-rem));
   font-weight: 700;
 }
 
-.sm[dir='rtl'] .sm-back .sm-icon {
-  transform: scaleX(-1);
+.sm-link .sm-icon {
+  inline-size: 1rem;
+  block-size: 1rem;
 }
 
-.sm[data-mode='stadium'] .sm-back {
-  display: none;
+@media (hover: hover) and (pointer: fine) {
+  .sm-btn:hover:not(.sm-primary, [disabled]),
+  .sm-round:hover,
+  .sm-chip:hover,
+  .sm-item:hover,
+  .sm-pick:hover {
+    background-color: var(--sm-soft);
+  }
+
+  .sm-btn.sm-primary:hover:not([disabled]) {
+    background: var(--sm-action-hover) border-box;
+  }
 }
 
-.sm-crumbs ol {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-}
-
-.sm-crumbs li {
-  display: inline-flex;
-  align-items: center;
-  padding: 4px 6px;
-  font-size: calc(0.88 * var(--sm-rem));
-}
-
-.sm-crumbs li + li::before {
-  content: '›';
-  color: var(--sm-muted);
-  margin-inline-end: 10px;
-}
-
-.sm[dir='rtl'] .sm-crumbs li + li::before {
-  content: '‹';
-}
-
-.sm-crumb {
-  font: inherit;
-  color: #5eead4;
-  background: none;
-  border: 0;
-  padding: 2px;
-  cursor: pointer;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-/* ------------------------------------------------------------------ tools */
-
-.sm-tools {
-  grid-area: tools;
-  align-self: start;
-  justify-self: end;
-  display: flex;
-  gap: 6px;
-  padding: 6px;
-}
-
-.sm-tools .sm-btn {
-  min-block-size: 36px;
-  padding: 4px 12px;
-  font-size: calc(0.85 * var(--sm-rem));
-}
-
-.sm:not([data-mode='stadium']) .sm-overview-only {
-  display: none;
-}
-
-/* ----------------------------------------------------------------- legend */
+/* ------------------------------------------------------------- categories */
 
 .sm-legend {
-  grid-area: start;
-  align-self: end;
-  inline-size: 300px;
-  max-block-size: 100%;
-  overflow: auto;
-  padding: 14px;
-}
-
-/* The card for a block or seat takes the overview panel's place. */
-.sm:not([data-mode='stadium']) .sm-legend {
-  display: none;
-}
-
-.sm-legend ul {
   display: grid;
-  gap: 6px;
-  margin-block: 8px;
+  gap: 8px;
 }
 
 .sm-chip {
-  font: inherit;
-  color: var(--sm-text);
-  inline-size: 100%;
   display: flex;
   align-items: center;
-  gap: 4px;
-  min-block-size: 36px;
-  padding: 6px 10px;
-  border-radius: 9px;
+  inline-size: 100%;
+  min-block-size: 2.75rem;
+  padding: 0.35rem 0.9rem;
   border: 1px solid var(--sm-line);
-  background: rgba(255, 255, 255, 0.05);
-  cursor: pointer;
+  border-radius: 999px;
+  background: var(--sm-white);
+  white-space: nowrap;
 }
 
 .sm-chip span {
@@ -455,20 +408,303 @@
   text-align: start;
 }
 
-.sm-chip[aria-pressed='false'] {
-  opacity: 0.45;
-  text-decoration: line-through;
+.sm-chip b {
+  color: var(--sm-green);
+  margin-inline-start: 0.6em;
 }
 
-.sm-note {
+.sm-chip[aria-pressed='true'] {
+  border-color: var(--sm-green);
+  background: var(--sm-soft);
+  box-shadow: inset 0 0 0 0.5px var(--sm-green);
+}
+
+.sm[data-layout='phone'] .sm-chips {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  /* Room for what a chip can be touched on, and for its shadow. */
+  padding: 8px 10px 10px;
+  pointer-events: auto;
+}
+
+.sm[data-layout='phone'] .sm-chips::-webkit-scrollbar {
+  display: none;
+}
+
+.sm[data-layout='phone'] .sm-legend {
+  display: flex;
+  gap: 6px;
+  inline-size: max-content;
+}
+
+.sm[data-layout='phone'] .sm-chip {
+  min-block-size: 2.125rem;
+  padding: 0.15rem 0.75rem;
+  box-shadow: var(--sm-pill);
+}
+
+/* From inside a seat there is only the match to look at. */
+.sm[data-mode='seat'] .sm-chips {
+  visibility: hidden;
+}
+
+/* ------------------------------------------------------------ over the picture */
+
+.sm-rail {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.sm-tip {
+  margin-inline: auto;
+  padding: 0.35rem 0.85rem;
+  border: 1px solid var(--sm-line);
+  border-radius: 1.2rem;
+  background: var(--sm-white);
+  box-shadow: var(--sm-pill);
   color: var(--sm-muted);
-  font-size: calc(0.8 * var(--sm-rem));
+  font-size: calc(0.92 * var(--sm-rem));
+  text-align: center;
+  align-self: center;
 }
 
-.sm-finder {
+[data-action^='beside-'].sm-round {
+  position: absolute;
+  inset-block-start: 45%;
+}
+
+[data-action='beside-left'] {
+  left: 10px;
+}
+
+[data-action='beside-right'] {
+  right: 10px;
+}
+
+.sm-tooltip {
+  position: absolute;
+  z-index: 20;
   display: grid;
+  gap: 2px;
+  max-inline-size: 240px;
+  padding: 8px 12px;
+  border: 1px solid var(--sm-line);
+  border-radius: 0.75rem;
+  background: var(--sm-white);
+  box-shadow: var(--sm-floating);
+  font-size: calc(0.9 * var(--sm-rem));
+}
+
+.sm-tooltip span {
+  color: var(--sm-muted);
+}
+
+.sm-toast {
+  position: absolute;
+  z-index: 30;
+  inset-block-start: 52px;
+  inset-inline: 0;
+  margin-inline: auto;
+  inline-size: fit-content;
+  max-inline-size: min(28rem, calc(100% - 20px));
+  padding: 0.6rem 1rem;
+  border: 1px solid var(--sm-line);
+  border-radius: 1rem;
+  background: var(--sm-white);
+  box-shadow: var(--sm-floating);
+  text-align: center;
+}
+
+/* ------------------------------------------------------------------- map */
+
+.sm-minimap svg {
+  display: block;
+  inline-size: 100%;
+}
+
+.sm-map-pitch {
+  fill: #4dab5c;
+}
+
+.sm-map-line {
+  fill: none;
+  stroke: rgb(255 255 255 / 0.85);
+  stroke-width: 1;
+}
+
+.sm-map-block {
+  cursor: pointer;
+  stroke: var(--sm-white);
+  stroke-width: 1;
+  color: var(--sm-line);
+  transition: opacity var(--sm-fast) var(--sm-ease);
+}
+
+.sm-map-block:hover,
+.sm-map-block:focus-visible {
+  stroke: var(--sm-green);
+  stroke-width: 1.8;
+  outline: none;
+}
+
+.sm-map-block.sm-dim {
+  opacity: 0.22;
+}
+
+.sm-map-block.sm-active {
+  opacity: 1;
+  fill: var(--sm-green);
+  stroke: var(--sm-green);
+  stroke-width: 2.4;
+}
+
+/* ------------------------------------------------------------------ steps */
+
+.sm-card-head {
+  display: flex;
+  align-items: center;
+  gap: 0 0.7em;
+}
+
+.sm-card-head h2 {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.sm-card-head .sm-round {
+  margin: -6px;
+  margin-inline-start: -4px;
+}
+
+.sm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block-start: 10px;
+}
+
+.sm-actions .sm-btn {
+  flex: 1 1 0;
+  white-space: nowrap;
+}
+
+.sm-actions .sm-btn.sm-primary {
+  flex-grow: 1.25;
+}
+
+/* A step in one row: what it is, and the one thing to press. */
+.sm-ask {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: 10px;
-  margin-block: 12px 10px;
+}
+
+.sm-ask > :first-child {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.sm-ask p b,
+.sm-ask p span {
+  display: block;
+}
+
+.sm-ask p span {
+  color: var(--sm-muted);
+  font-size: calc(0.92 * var(--sm-rem));
+}
+
+.sm-ask .sm-card-head {
+  justify-content: flex-start;
+}
+
+.sm-ask .sm-card-head h2 {
+  flex: none;
+}
+
+.sm-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+/* Selected seats, on one line that scrolls sideways so that the bar stays low. */
+.sm-picks {
+  display: flex;
+  gap: 6px;
+  /* Room for the focus ring, which a scrolling box would cut off. */
+  padding: 6px 4px;
+  margin: 0 -4px -6px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.sm-picks li {
+  flex: none;
+}
+
+.sm-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  min-block-size: 2rem;
+  padding: 0.1rem 0.75rem;
+  border: 1px solid var(--sm-line-strong);
+  border-radius: 999px;
+  background: var(--sm-soft);
+  color: var(--sm-green);
+  font-size: calc(0.92 * var(--sm-rem));
+  white-space: nowrap;
+}
+
+.sm-pick .sm-icon {
+  inline-size: 0.95rem;
+  block-size: 0.95rem;
+}
+
+.sm-pick[aria-pressed='false'] {
+  border-color: var(--sm-line);
+  background: var(--sm-white);
+  color: var(--sm-text);
+}
+
+.sm-pick[aria-pressed='true'] {
+  border-color: var(--sm-green);
+  font-weight: 700;
+}
+
+/* The seats to see the view from: the label scrolls away with them. */
+.sm-views {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline: -4px;
+  padding-inline: 4px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  color: var(--sm-muted);
+  font-size: calc(0.92 * var(--sm-rem));
+}
+
+.sm-views > span,
+.sm-views .sm-picks {
+  flex: none;
+}
+
+.sm-views .sm-picks {
+  margin: 0;
+  overflow: visible;
 }
 
 .sm-party {
@@ -482,133 +718,57 @@
   display: flex;
   align-items: center;
   border: 1px solid var(--sm-line);
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.05);
+  border-radius: 999px;
+  background: var(--sm-tint);
 }
 
 .sm-stepper button {
-  font: inherit;
-  font-size: calc(1.25 * var(--sm-rem));
-  line-height: 1;
-  color: var(--sm-text);
   inline-size: 44px;
   block-size: 42px;
   border: 0;
-  border-radius: 10px;
+  border-radius: 999px;
   background: none;
+  color: var(--sm-green);
+  font: inherit;
+  font-size: 1.25rem;
+  line-height: 1;
   cursor: pointer;
   touch-action: manipulation;
 }
 
-.sm-stepper button:hover:not([disabled]) {
-  background: rgba(255, 255, 255, 0.1);
-}
-
 .sm-stepper button[disabled] {
-  opacity: 0.35;
+  opacity: 0.4;
   cursor: not-allowed;
 }
 
 .sm-stepper output {
-  min-inline-size: 28px;
-  text-align: center;
+  min-inline-size: 1.8em;
   font-weight: 700;
+  text-align: center;
 }
 
-/* ---------------------------------------------------------------- minimap */
-
-.sm-minimap {
-  grid-area: end;
-  align-self: end;
-  justify-self: end;
-  inline-size: 250px;
-  max-block-size: 100%;
-  overflow: hidden;
-  padding: 12px;
+.sm-finder {
+  display: grid;
+  gap: 10px;
 }
 
-.sm-minimap svg {
-  display: block;
-  inline-size: 100%;
-  margin-block-start: 6px;
-}
-
-.sm-map-pitch {
-  fill: #23803e;
-}
-
-.sm-map-line {
-  fill: none;
-  stroke: rgba(255, 255, 255, 0.6);
-  stroke-width: 1;
-}
-
-.sm-map-block {
-  opacity: 0.8;
-  cursor: pointer;
-  stroke: #05080f;
-  stroke-width: 0.6;
-}
-
-.sm-map-block:hover,
-.sm-map-block:focus-visible {
-  opacity: 1;
-  stroke: #fff;
-  stroke-width: 1.6;
-  outline: none;
-}
-
-.sm-map-block.sm-dim {
-  opacity: 0.18;
-}
-
-.sm-map-block.sm-active {
-  opacity: 1;
-  fill: #fff;
-  stroke: #fff;
-  stroke-width: 2;
-}
-
-/* ------------------------------------------------------------------- card */
-
-.sm-card {
-  grid-area: start;
-  align-self: end;
-  inline-size: 320px;
-  max-block-size: 100%;
-  overflow: auto;
-  padding: 14px;
-}
-
-.sm-card-head {
+.sm-tools {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 2px 12px;
+  gap: 8px;
 }
 
-.sm-card-head h2 {
-  font-size: calc(1.1 * var(--sm-rem));
-}
-
-.sm-price {
-  font-size: calc(1.15 * var(--sm-rem));
-  white-space: nowrap;
-}
-
-.sm-sub {
-  color: var(--sm-muted);
-  font-size: calc(0.86 * var(--sm-rem));
-  margin-block: 4px 10px;
+.sm-tools .sm-icon {
+  inline-size: 1.1rem;
+  block-size: 1.1rem;
 }
 
 .sm-key {
   display: flex;
   flex-wrap: wrap;
   gap: 2px 14px;
-  margin-block-end: 12px;
-  font-size: calc(0.84 * var(--sm-rem));
+  color: var(--sm-muted);
+  font-size: calc(0.92 * var(--sm-rem));
 }
 
 .sm-key li {
@@ -617,108 +777,50 @@
 }
 
 .sm-key .sm-dot {
-  border-radius: 3px;
+  border-radius: 0.2em;
 }
 
-/* Selected seats, on one line that scrolls sideways so the card stays low. */
-.sm-picks {
-  display: flex;
-  gap: 8px;
-  /* Room for the focus ring, which a scrolling box would cut off. */
-  padding: 4px;
-  margin: -4px -4px 8px;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-}
+/* ----------------------------------------------------------------- basket */
 
-/* The seats to see the view from: the label scrolls away with them. */
-.sm-views {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px;
-  margin: 4px -4px -4px;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  font-size: calc(0.84 * var(--sm-rem));
-  color: var(--sm-muted);
-}
-
-.sm-views > span {
-  flex: none;
-}
-
-.sm-views .sm-picks {
-  flex: none;
-  padding: 0;
-  margin: 0;
-  overflow: visible;
-}
-
-.sm-picks li {
-  flex: none;
-}
-
-.sm-pick {
-  font: inherit;
-  font-size: calc(0.86 * var(--sm-rem));
-  color: var(--sm-text);
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-block-size: 44px;
-  padding: 6px 12px;
-  border-radius: 10px;
-  border: 1px solid rgba(45, 212, 191, 0.55);
-  background: rgba(20, 184, 166, 0.14);
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.sm-pick .sm-icon {
-  inline-size: 16px;
-  block-size: 16px;
-}
-
-.sm-pick[aria-pressed='false'] {
-  border-color: var(--sm-line);
-  background: rgba(255, 255, 255, 0.05);
-}
-
-.sm-pick[aria-pressed='true'] {
-  background: var(--sm-accent);
-  border-color: transparent;
-  color: var(--sm-accent-ink);
-  font-weight: 700;
-}
-
-.sm-buy {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 12px;
-}
-
-.sm-buy p {
+.sm-items {
   display: grid;
+  gap: 6px;
+  margin-block-end: 10px;
 }
 
-.sm-buy small {
-  color: var(--sm-muted);
-  font-size: calc(0.8 * var(--sm-rem));
+.sm-items li {
+  display: flex;
+  align-items: center;
+  gap: 2px;
 }
 
-.sm-buy .sm-btn {
-  flex: 1 1 130px;
-  min-block-size: 44px;
+.sm-item {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-inline-size: 0;
+  min-block-size: 2.75rem;
+  padding: 0.3rem 0.8rem;
+  border: 1px solid var(--sm-line);
+  border-radius: 0.75rem;
+  background: var(--sm-tint);
+  text-align: start;
+}
+
+.sm-item span:not(.sm-said) {
+  flex: 1;
+}
+
+.sm-item b {
+  color: var(--sm-green);
+  margin-inline-start: 0.6em;
 }
 
 .sm-rows > div {
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  padding-block: 5px;
+  padding-block: 6px;
   border-block-end: 1px dashed var(--sm-line);
 }
 
@@ -728,465 +830,454 @@
 
 .sm-rows .sm-strong {
   border-block-end: 0;
+  font-size: calc(1.1 * var(--sm-rem));
   font-weight: 700;
-  font-size: calc(1.05 * var(--sm-rem));
 }
 
 .sm-rows .sm-strong dt {
   color: var(--sm-text);
 }
 
-.sm-score span {
-  color: var(--sm-muted);
-  font-size: calc(0.84 * var(--sm-rem));
-}
-
-.sm-score b {
-  color: var(--sm-warn);
-}
-
-.sm-score small {
-  color: var(--sm-muted);
-}
-
-.sm-bar {
-  display: block;
-  block-size: 5px;
-  margin-block-end: 12px;
-  border-radius: 3px;
-  background: rgba(255, 255, 255, 0.12);
-  overflow: hidden;
-}
-
-.sm-bar i {
-  display: block;
-  block-size: 100%;
-  background: var(--sm-warn);
-}
-
-.sm-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-block-start: 12px;
-}
-
-.sm-actions .sm-btn.sm-primary {
-  flex: 1 1 100%;
-}
-
-.sm-actions .sm-btn.sm-ghost {
-  flex: 1 1 auto;
-}
-
-/* Next to each other where there is room, so that the card hides fewer seats. */
-.sm-actions.sm-pair .sm-btn.sm-primary {
-  flex: 2 1 auto;
-}
-
-.sm-actions.sm-even .sm-btn {
-  flex: 1 1 0;
-  padding-inline: 6px;
-  font-size: calc(0.9 * var(--sm-rem));
-}
-
-/* ----------------------------------------------------------------- drawer */
-
-.sm-drawer {
-  grid-row: 2 / 4;
-  grid-column: 1 / -1;
-  justify-self: end;
-  inline-size: min(360px, 100%);
-  padding: 14px;
-  overflow: auto;
-  background: var(--sm-panel-solid);
-  z-index: 5;
-}
-
-.sm-drawer-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-block-end: 10px;
-}
-
-.sm-items {
-  display: grid;
-  gap: 8px;
-  margin-block-end: 12px;
-}
-
-.sm-items li {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-}
-
-.sm-item {
-  font: inherit;
-  color: var(--sm-text);
-  flex: 1;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  min-block-size: 40px;
-  padding: 6px 10px;
-  border-radius: 9px;
-  border: 1px solid var(--sm-line);
-  background: rgba(255, 255, 255, 0.05);
-  cursor: pointer;
-  text-align: start;
-}
-
-.sm-item span {
-  flex: 1;
-  font-size: calc(0.88 * var(--sm-rem));
+.sm-rows .sm-strong dd {
+  color: var(--sm-green);
 }
 
 .sm-empty {
   color: var(--sm-muted);
-  padding-block: 18px;
 }
 
-.sm-drawer .sm-btn.sm-block {
-  margin-block: 12px 8px;
+.sm-drawer .sm-block {
+  margin-block: 8px;
 }
 
-/* ------------------------------------------------------ hint/tooltip/toast */
-
-.sm-hint {
-  grid-area: hint;
-  justify-self: center;
-  padding: 2px 12px;
-  border-radius: 10px;
-  background: rgba(5, 8, 15, 0.6);
-  text-align: center;
-  color: #cbd5e1;
-  font-size: calc(0.86 * var(--sm-rem));
+.sm-slot:empty {
+  display: none;
 }
 
-.sm-tooltip {
-  position: absolute;
-  z-index: 20;
-  display: grid;
-  gap: 2px;
-  padding: 8px 10px;
-  border-radius: 10px;
-  background: rgba(8, 12, 20, 0.94);
-  border: 1px solid var(--sm-line);
-  font-size: calc(0.84 * var(--sm-rem));
-  pointer-events: none;
-  max-inline-size: 240px;
+/* ------------------------------------------------------------------ match */
+
+.sm-about:empty,
+.sm-about:not(:empty) + .sm-fixture {
+  display: none;
 }
 
-.sm-tooltip span {
-  color: var(--sm-muted);
+.sm-teams {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.6em;
+}
+
+.sm-team {
+  display: inline-flex;
   align-items: center;
 }
 
-.sm-toast {
+.sm-vs,
+.sm-meta {
+  color: var(--sm-muted);
+  font-size: calc(0.92 * var(--sm-rem));
+}
+
+/* ----------------------------------------------------------------- phones */
+
+/* One bar at the bottom, and what floats just above it. */
+.sm[data-layout='phone'] .sm-side {
   position: absolute;
-  z-index: 30;
-  inset-block-end: 70px;
-  inset-inline-start: 50%;
-  transform: translateX(-50%);
-  padding: 10px 16px;
-  border-radius: 10px;
-  background: #111a2a;
+  z-index: 10;
+  inset-inline: 8px;
+  inset-block-end: max(8px, env(safe-area-inset-bottom));
+  display: grid;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.sm[data-layout='phone'] :is(.sm-legend-panel, .sm-basket, .sm-crumbs) {
+  display: none;
+}
+
+.sm[data-layout='phone'] .sm-dock {
+  padding: 10px 12px;
+  box-shadow: var(--sm-floating);
+}
+
+.sm-keep {
+  display: grid;
+  grid-template: 'open go' auto 'more more' auto / minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.sm-card:not([hidden]) + .sm-keep:not([hidden]) {
+  margin-block-start: 10px;
+  padding-block-start: 8px;
+  border-block-start: 1px dashed var(--sm-line);
+}
+
+.sm-keep-open {
+  grid-area: open;
+  justify-self: start;
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  max-inline-size: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* The whole summary opens the basket. */
+.sm-keep-open::after {
+  content: '';
+  position: absolute;
+  inset: -8px 0;
+}
+
+.sm-keep-more {
+  grid-area: more;
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  min-inline-size: 0;
+  color: var(--sm-muted);
+  font-size: calc(0.92 * var(--sm-rem));
+  pointer-events: none;
+}
+
+.sm-keep-more .sm-slot {
+  flex: none;
+}
+
+.sm-keep [data-action='checkout'] {
+  grid-area: go;
+  min-inline-size: 6.5rem;
+}
+
+/* Held sideways there is no height for a bar across: it stands in the corner. */
+@container sm (max-height: 460px) and (min-width: 540px) {
+  .sm[data-layout='phone'] .sm-side {
+    inset-inline: auto 8px;
+    inline-size: 320px;
+  }
+}
+
+/* ---------------------------------------------------------- larger screens */
+
+.sm[data-layout='wide'] {
+  --sm-gap: 16px;
+}
+
+.sm[data-layout='wide'] .sm-stage {
+  inset: var(--sm-gap);
+  inset-inline-end: calc(clamp(300px, 27cqw, 372px) + 2 * var(--sm-gap));
+  overflow: hidden;
   border: 1px solid var(--sm-line);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  border-radius: var(--mq-radius-panel, 1.25rem);
+  box-shadow: var(--sm-raised);
+}
+
+.sm[data-layout='wide'] .sm-side {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  inline-size: calc(clamp(300px, 27cqw, 372px) + 2 * var(--sm-gap));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: var(--sm-gap);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.sm[data-layout='wide'] .sm-side > .sm-panel {
+  flex: none;
+  padding: 14px 16px;
+}
+
+.sm[data-layout='wide'] :is(.sm-rail, .sm-chips, .sm-keep, .sm-dock .sm-card-head .sm-back),
+.sm[data-layout='wide']:not([data-mode='stadium']) .sm-legend-panel,
+.sm[data-layout='wide']:not([data-mode='block']) .sm-key {
+  display: none;
+}
+
+.sm[data-layout='wide'] .sm-legend-panel {
+  display: grid;
+  gap: 12px;
+}
+
+.sm[data-layout='wide'] .sm-dock :is(.sm-party, .sm-actions, .sm-key) {
+  margin-block-start: 12px;
+}
+
+.sm-basket {
+  position: relative;
+}
+
+.sm-basket > .sm-slot {
+  position: absolute;
+  inset-block-start: 12px;
+  inset-inline-end: 14px;
+}
+
+.sm-basket h2 {
+  margin-block-end: 8px;
+}
+
+.sm-crumbs {
+  position: absolute;
+  inset-block-start: 12px;
+  inset-inline-start: 12px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
   max-inline-size: calc(100% - 24px);
-  text-align: center;
+  padding: 4px 6px;
+  border-radius: 999px;
 }
 
-.sm[dir='rtl'] .sm-toast {
-  transform: translateX(50%);
+.sm-crumbs .sm-btn {
+  min-block-size: 2.25rem;
+  padding: 0.2rem 0.9rem;
 }
 
-/* ------------------------------------------------------------- responsive */
-
-@container sm (max-width: 900px) {
-  .sm-legend,
-  .sm-card {
-    inline-size: 280px;
-  }
-
-  .sm-minimap {
-    inline-size: 200px;
-  }
+.sm-crumbs .sm-icon {
+  inline-size: 1.1rem;
+  block-size: 1.1rem;
 }
 
-/*
- * Phones: one column, with the panel for the current step at the bottom. A small phone
- * held sideways has no height for that and gets the wide layout further down instead.
- */
-@container sm (max-width: 540px) or ((max-width: 720px) and (min-height: 421px)) {
-  .sm-ui {
-    --sm-gap: 10px;
-    grid-template:
-      'top' auto
-      'crumbs' auto
-      'tools' auto
-      'end' minmax(0, 1fr)
-      'start' auto
-      'hint' auto
-      / minmax(0, 1fr);
-    gap: 8px;
+.sm-crumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  padding-inline-end: 10px;
+}
+
+.sm-crumbs li {
+  display: inline-flex;
+  align-items: center;
+  padding-inline: 5px;
+  font-size: calc(0.92 * var(--sm-rem));
+}
+
+.sm-crumbs li + li::before {
+  content: '›';
+  margin-inline-end: 10px;
+  color: var(--sm-muted);
+}
+
+.sm[dir='rtl'] .sm-crumbs li + li::before {
+  content: '‹';
+}
+
+.sm-crumb {
+  padding: 4px 2px;
+  border: 0;
+  background: none;
+  color: var(--sm-green);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.sm[data-layout='wide'] .sm-tip {
+  position: absolute;
+  inset-block-start: 14px;
+  inset-inline-end: 14px;
+  max-inline-size: min(24rem, 55%);
+}
+
+/* Always in reach, however many seats are above it. */
+.sm-basket .sm-block {
+  position: sticky;
+  inset-block-end: 0;
+}
+
+.sm-corner {
+  position: absolute;
+  inset-inline: 12px;
+  inset-block-end: 12px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sm-corner .sm-tools {
+  order: -1;
+  pointer-events: auto;
+}
+
+.sm-corner .sm-btn {
+  min-block-size: 2.25rem;
+  padding: 0.2rem 0.95rem;
+  box-shadow: var(--sm-pill);
+}
+
+.sm-corner .sm-minimap {
+  inline-size: clamp(130px, 20cqw, 210px);
+  padding: 10px;
+}
+
+.sm-corner .sm-minimap h2 {
+  position: absolute;
+  clip-path: inset(50%);
+}
+
+/* A tablet held upright: the stadium above, and the panels side by side below it. */
+@container sm (max-width: 899px) and (min-aspect-ratio: 1 / 4) and (max-aspect-ratio: 1 / 1) {
+  .sm[data-layout='wide'] .sm-stage {
+    inset-inline-end: var(--sm-gap);
+    inset-block-end: calc(38cqh + var(--sm-gap));
   }
 
-  .sm-topbar {
-    padding: 6px 6px 6px 12px;
-    padding-inline: 12px 6px;
-  }
-
-  .sm-meta,
-  .sm-wide-only,
-  .sm[data-mode='stadium'] .sm-crumbs,
-  .sm:not([data-mode='stadium']) .sm-tools,
-  .sm:not([data-mode='stadium']) .sm-minimap,
-  .sm-legend h2,
-  .sm-minimap h2 {
-    display: none;
-  }
-
-  .sm-narrow-only {
-    display: inline;
-  }
-
-  /* With a countdown next to them the names get one line each and never push the bar taller. */
-  .sm-topbar:has(.sm-slot:not(:empty)) {
-    gap: 8px;
-  }
-
-  .sm-topbar:has(.sm-slot:not(:empty)) .sm-fixture {
-    flex: 1;
-  }
-
-  .sm-topbar:has(.sm-slot:not(:empty)) .sm-teams {
-    display: grid;
-    font-size: calc(0.9 * var(--sm-rem));
-    line-height: 1.35;
-  }
-
-  .sm-topbar:has(.sm-slot:not(:empty)) .sm-vs {
-    display: none;
-  }
-
-  .sm-topbar:has(.sm-slot:not(:empty)) .sm-team {
-    min-inline-size: 0;
-  }
-
-  .sm-topbar:has(.sm-slot:not(:empty)) .sm-team b {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  /* The card right below already names the current block or seats. */
-  .sm-crumbs li[aria-current] {
-    display: none;
-  }
-
-  .sm-crumb {
-    min-block-size: 32px;
-  }
-
-  .sm-tools {
-    justify-self: start;
-    max-inline-size: 100%;
-    overflow-x: auto;
-  }
-
-  .sm-legend,
-  .sm-card {
+  .sm[data-layout='wide'] .sm-side {
+    inset-block: auto 0;
+    inset-inline: 0;
     inline-size: auto;
-    max-block-size: 58cqh;
-    padding: 12px;
-  }
-
-  .sm-legend ul {
+    block-size: calc(38cqh + var(--sm-gap));
+    padding-block-start: 14px;
+    display: grid;
     grid-template-columns: 1fr 1fr;
-    margin-block: 0;
+    align-items: start;
+    align-content: start;
   }
 
-  .sm-chip {
-    flex-wrap: wrap;
-    min-block-size: 44px;
-    padding: 4px 10px;
-    line-height: 1.25;
-    font-size: calc(0.88 * var(--sm-rem));
+  .sm[data-layout='wide'] :is(.sm-legend-panel, .sm-dock) {
+    grid-area: 1 / 1 / span 2;
   }
 
-  .sm-finder {
-    margin-block: 10px 6px;
+  .sm[data-layout='wide'] :is(.sm-match, .sm-basket) {
+    grid-column: 2;
   }
 
-  .sm-minimap {
-    inline-size: 116px;
-    padding: 6px;
-  }
-
-  .sm-minimap svg {
-    margin: 0;
-  }
-
-  .sm-drawer {
-    grid-row: 2 / -1;
-    inline-size: 100%;
-  }
-
-  .sm-hint {
-    font-size: calc(0.8 * var(--sm-rem));
-  }
-
-  /* Clear of the buttons in the panel at the bottom. */
-  .sm-toast {
-    inset-block: 146px auto;
-  }
-}
-
-/* The smallest phones, and small ones with enlarged text, have no room for a readable name next to
-   the countdown. The names stay for screen readers. */
-@container sm (max-width: 22em) {
-  .sm-topbar:has(.sm-slot:not(:empty)) {
-    justify-content: space-between;
-  }
-
-  .sm-topbar:has(.sm-slot:not(:empty)) .sm-fixture {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-}
-
-@container sm (max-width: 360px) {
-  .sm-teams {
-    gap: 0 6px;
-    font-size: calc(0.95 * var(--sm-rem));
-  }
-
-  .sm-team .sm-dot {
-    margin-inline-end: 4px;
-  }
-
-  .sm-chip {
-    padding-inline: 6px;
-  }
-
-  .sm-chip b {
-    flex: 1 1 100%;
-    padding-inline-start: 20px;
-  }
-
-  .sm-topbar-actions {
-    gap: 6px;
-  }
-
-  .sm-topbar-actions .sm-btn {
-    gap: 4px;
-    padding-inline: 8px;
-  }
-}
-
-/* Small phones have no room for the map next to the stadium. */
-@container sm (max-width: 540px) and (max-height: 640px) {
-  .sm-minimap,
-  .sm-hint,
-  .sm-legend .sm-note {
+  /* The seats need the room by now. */
+  .sm[data-layout='wide']:not([data-mode='stadium']) .sm-match {
     display: none;
   }
 }
 
-/* Phones held sideways. */
-@container sm ((min-width: 721px) and (max-height: 520px)) or ((min-width: 541px) and (max-height: 420px)) {
-  .sm-ui {
-    gap: 8px;
+/* ----------------------------------------------------------------- sheets */
+
+.sm-sheet {
+  inline-size: 100%;
+  max-inline-size: 32rem;
+  max-block-size: 88dvh;
+  margin: auto auto 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  overflow: hidden;
+  opacity: 0;
+  translate: 0 60%;
+  transition:
+    translate var(--sm-base) var(--sm-ease),
+    opacity var(--sm-base) var(--sm-ease),
+    overlay var(--sm-base) allow-discrete,
+    display var(--sm-base) allow-discrete;
+}
+
+.sm-sheet::backdrop {
+  background: var(--mq-overlay, rgb(10 35 32 / 0.55));
+  opacity: 0;
+  transition:
+    opacity var(--mq-base, 240ms),
+    overlay var(--mq-base, 240ms) allow-discrete,
+    display var(--mq-base, 240ms) allow-discrete;
+}
+
+.sm-sheet[open] {
+  opacity: 1;
+  translate: 0 0;
+  transition-duration: var(--sm-slow);
+}
+
+.sm-sheet[open]::backdrop {
+  opacity: 1;
+}
+
+@starting-style {
+  .sm-sheet[open] {
+    opacity: 0;
+    translate: 0 60%;
   }
 
-  .sm-topbar {
-    padding-block: 4px;
+  .sm-sheet[open]::backdrop {
+    opacity: 0;
   }
+}
 
-  .sm-legend ul {
-    grid-template-columns: 1fr 1fr;
-  }
+.sm-sheet-box {
+  display: flex;
+  flex-direction: column;
+  max-block-size: 88dvh;
+  border-radius: var(--mq-radius-sheet, 1.75rem) var(--mq-radius-sheet, 1.75rem) 0 0;
+  background: var(--sm-white);
+}
 
-  .sm-meta,
-  .sm-bar,
-  .sm-chip span,
-  .sm-party > span,
-  .sm[data-mode='stadium'] .sm-crumbs,
-  .sm-legend h2,
-  .sm-legend .sm-note,
-  .sm-minimap h2,
-  .sm-hint {
-    display: none;
-  }
+.sm-handle {
+  flex: none;
+  inline-size: 44px;
+  block-size: 5px;
+  margin: 10px auto 0;
+  border-radius: 3px;
+  background: var(--sm-line-strong);
+}
 
-  .sm-legend,
-  .sm-card {
-    padding: 10px 12px;
-  }
+.sm-sheet header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 8px 4px 16px;
+  padding-inline: 16px 8px;
+}
 
-  /* Two prices side by side have to fit with larger text too. */
-  .sm-chip {
-    padding-inline: 6px;
-    font-size: calc(0.8 * var(--sm-rem));
-  }
+.sm-sheet h2 {
+  font-size: 0.9375rem;
+}
 
-  /* The place of the stadium's name is free here, and height is what is short. */
-  .sm-legend {
-    grid-row: 2 / 4;
-  }
+.sm-sheet-body {
+  display: grid;
+  gap: 14px;
+  padding: 4px 16px max(16px, env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
 
-  .sm-finder {
-    grid-template-columns: auto minmax(0, 1fr);
-    margin-block: 8px 0;
-  }
+.sm-sheet .sm-panel {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
 
-  .sm-finder .sm-btn {
-    padding-inline: 6px;
-    font-size: calc(0.85 * var(--sm-rem));
-  }
+.sm-sheet .sm-match {
+  padding-block-end: 12px;
+  border-block-end: 1px dashed var(--sm-line);
+}
 
-  .sm-tools .sm-btn {
-    white-space: nowrap;
-  }
+.sm-sheet .sm-minimap h2,
+.sm-sheet .sm-minimap svg {
+  font-size: var(--sm-rem);
+  margin-block-end: 6px;
+}
 
-  .sm-sub {
-    margin-block: 0 4px;
-  }
+.sm-sheet .sm-minimap svg {
+  inline-size: min(100%, 15rem);
+  margin-inline: auto;
+}
 
-  .sm-views {
-    margin-block-start: 0;
-  }
-
-  .sm-actions {
-    margin-block-start: 8px;
-  }
-
-  .sm-actions.sm-even .sm-btn,
-  .sm-actions.sm-pair .sm-btn {
-    padding-inline: 6px;
-    font-size: calc(0.78 * var(--sm-rem));
-    white-space: nowrap;
-  }
-
-  .sm-legend ul {
-    margin-block-start: 0;
-  }
-
-  .sm-minimap {
-    inline-size: 170px;
-    padding: 8px;
-  }
+.sm-sheet .sm-tools .sm-btn {
+  flex: 1 1 40%;
+  white-space: nowrap;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sm * {
+  .sm *,
+  .sm-sheet,
+  .sm-sheet::backdrop {
     transition: none;
   }
 }

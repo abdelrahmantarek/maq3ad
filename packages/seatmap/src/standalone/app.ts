@@ -61,15 +61,11 @@ export function startApp(container: HTMLElement): void {
       return { feeMinor: feesMinor, totalMinor };
     },
     onCheckout: openCheckout,
-    tools: [{ id: 'bookings', label: { ar: 'حجوزاتي', en: 'My bookings' }, run: () => void openBookings() }],
+    tools: [
+      { id: 'bookings', label: { ar: 'حجوزاتي', en: 'My bookings' }, run: () => void openBookings() },
+      { id: 'lang', label: { ar: 'English', en: 'العربية' }, run: () => showLang(i18n.lang === 'ar' ? 'en' : 'ar') },
+    ],
   });
-
-  const langBtn = document.createElement('button');
-  langBtn.type = 'button';
-  langBtn.className = 'sm-btn sm-ghost';
-  langBtn.dataset.part = 'langBtn';
-  langBtn.addEventListener('click', () => showLang(i18n.lang === 'ar' ? 'en' : 'ar'));
-  picker.slot.append(langBtn);
 
   const dialog = document.createElement('dialog');
   dialog.className = 'sm-dialog sm-panel';
@@ -82,8 +78,6 @@ export function startApp(container: HTMLElement): void {
     document.documentElement.lang = lang;
     document.documentElement.dir = i18n.dir;
     document.title = i18n.t('appTitle');
-    langBtn.innerHTML = `<span class="sm-wide-only">${i18n.t('langSwitch')}</span><span class="sm-narrow-only">${i18n.t('langShort')}</span>`;
-    langBtn.setAttribute('aria-label', i18n.t('langSwitchLabel'));
     if (dialog.open) dialog.close();
     if (picker.root.lang !== lang) picker.setLang(lang);
     try {
