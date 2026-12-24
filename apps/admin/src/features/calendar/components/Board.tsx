@@ -364,10 +364,10 @@ function PitchHead({ column, bookings }: { column: BoardColumn; bookings: string
     <div className="flex min-h-14 items-center gap-2 px-2 py-1.5">
       <CourtPlan sport={resource.sport} className="h-6 w-9.5" />
       <div className="min-w-0 leading-tight">
-        <p className="line-clamp-2 text-sm leading-snug font-semibold" title={of(resource.name)}>
+        <p className="text-sm leading-snug font-semibold break-words">
           {of(resource.name)}
         </p>
-        <p className="truncate text-xs text-ink-2">
+        <p className="text-xs break-words text-ink-2">
           {!resource.active ? t.calendar.inactive : facility !== of(resource.name) ? facility : bookings}
         </p>
       </div>

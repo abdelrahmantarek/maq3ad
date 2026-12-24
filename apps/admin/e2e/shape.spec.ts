@@ -25,3 +25,19 @@ test('the details of a booking never cover its column', async ({ page, panel, t 
     await page.keyboard.press('Escape')
   }
 })
+
+test('the calendar shows the whole name of a facility', async ({ page, panel }) => {
+  await panel.signIn('staff')
+  const { pitches } = await panel.read()
+  for (const width of [768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 })
+    await panel.settled()
+    const names = new Set(pitches.map((p) => p.facility.name[panel.lang]))
+    const cut = await page.locator('section:has([data-column]) p').evaluateAll((all) =>
+      all.filter((p) => p.checkVisibility() && p.clientWidth > 1 && (p.scrollWidth > p.clientWidth || p.scrollHeight > p.clientHeight + 1)).map((p) => p.textContent),
+    )
+    expect(cut, `at ${width}`).toEqual([])
+    const shown = await page.locator('section:has([data-column]) p').allTextContents()
+    expect(shown.some((text) => names.has(text))).toBe(true)
+  }
+})
