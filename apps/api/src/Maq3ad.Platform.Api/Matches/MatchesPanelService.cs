@@ -14,7 +14,6 @@ namespace Maq3ad.Platform.Api.Matches;
 public sealed class MatchesPanelService(
     PlatformDbContext db,
     MatchesService matches,
-    StadiumLayouts layouts,
     SeatLedger ledger,
     OrderLifecycle orders,
     IRequestLedger requests,
@@ -154,7 +153,7 @@ public sealed class MatchesPanelService(
     private async Task<Result> PlanAsync(Guid matchId, NewMatchRequest request, DateTimeOffset now, CancellationToken cancellationToken)
     {
         await LockProgrammeAsync(cancellationToken);
-        var stadium = await db.Stadiums.AsNoTracking().Include(row => row.Categories)
+        var stadium = await db.Stadiums.AsNoTracking().Include(row => row.Layout).ThenInclude(layout => layout.Categories)
             .SingleOrDefaultAsync(row => row.Id == request.StadiumId, cancellationToken);
         var teams = await db.Teams.AsNoTracking()
             .Where(team => team.Id == request.HomeTeamId || team.Id == request.AwayTeamId)
@@ -169,7 +168,7 @@ public sealed class MatchesPanelService(
         var salesCloseAt = MatchesRules.WholeSeconds(
             request.SalesCloseAt ?? MatchesRules.DefaultSalesClose(kickoffAt, salesOpenAt));
         CheckWindow(checks, kickoffAt, salesOpenAt, salesCloseAt, request.SalesCloseAt is not null);
-        CheckCategories(checks, stadium, request.Prices);
+        CheckCategories(checks, stadium?.Layout, request.Prices);
         if (checks.Failed(out var invalid))
         {
             return invalid;
@@ -180,7 +179,6 @@ public sealed class MatchesPanelService(
             return MatchesErrors.StadiumBusy;
         }
 
-        var layout = layouts.Get(stadium.LayoutKey, stadium.LayoutVersion);
         var slug = $"{teams[request.HomeTeamId.Value].Slug}-v-{teams[request.AwayTeamId.Value].Slug}";
         var match = new Match
         {
@@ -191,9 +189,9 @@ public sealed class MatchesPanelService(
             HomeTeamId = request.HomeTeamId.Value,
             AwayTeamId = request.AwayTeamId.Value,
             StadiumId = stadium.Id,
-            LayoutKey = layout.Key,
-            LayoutVersion = layout.Version,
-            SeatCount = layout.SeatCount,
+            LayoutKey = stadium.LayoutKey,
+            LayoutVersion = stadium.LayoutVersion,
+            SeatCount = stadium.Layout.SeatCount,
             KickoffAt = kickoffAt,
             SalesOpenAt = salesOpenAt,
             SalesCloseAt = salesCloseAt,
@@ -237,13 +235,14 @@ public sealed class MatchesPanelService(
         var moved = kickoffAt != previous;
         var salesOpenAt = MatchesRules.WholeSeconds(changes.SalesOpenAt ?? match.SalesOpenAt);
         var salesCloseAt = MatchesRules.WholeSeconds(changes.SalesCloseAt ?? match.SalesCloseAt + (kickoffAt - previous));
-        var stadium = await db.Stadiums.AsNoTracking().Include(row => row.Categories)
-            .SingleAsync(row => row.Id == match.StadiumId, cancellationToken);
+        // The match keeps the layout it was planned with, whatever became of the stadium since.
+        var layout = await db.StadiumLayoutVersions.AsNoTracking().Include(row => row.Categories)
+            .SingleAsync(row => row.Key == match.LayoutKey && row.Version == match.LayoutVersion, cancellationToken);
         var checks = new InputChecks()
             .That(!moved || MatchesRules.IsPlannable(kickoffAt, now), "kickoffAt", FieldErrors.OutOfRange)
             .That(!moved || !string.IsNullOrWhiteSpace(changes.Reason), "reason", FieldErrors.Required);
         CheckWindow(checks, kickoffAt, salesOpenAt, salesCloseAt, changes.SalesOpenAt is null);
-        CheckCategories(checks, stadium, changes.Prices);
+        CheckCategories(checks, layout, changes.Prices);
         if (checks.Failed(out var invalid))
         {
             return invalid;
@@ -403,12 +402,12 @@ public sealed class MatchesPanelService(
         return checks.That(prices.DistinctBy(price => price?.CategoryId).Count() == prices.Count, "prices", FieldErrors.Invalid);
     }
 
-    private static void CheckCategories(InputChecks checks, Stadium? stadium, IReadOnlyList<PriceInput>? prices)
+    private static void CheckCategories(InputChecks checks, StadiumLayoutVersion? layout, IReadOnlyList<PriceInput>? prices)
     {
-        for (var i = 0; stadium is not null && i < (prices?.Count ?? 0); i++)
+        for (var i = 0; layout is not null && i < (prices?.Count ?? 0); i++)
         {
             checks.That(
-                stadium.Categories.Any(category => category.CategoryId == prices![i].CategoryId), $"prices[{i}].categoryId", FieldErrors.Invalid);
+                layout.Categories.Any(category => category.CategoryId == prices![i].CategoryId), $"prices[{i}].categoryId", FieldErrors.Invalid);
         }
     }
 
