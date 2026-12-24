@@ -8,12 +8,17 @@ apps/web        Next.js customer site (Arabic and English)
 apps/admin      React + Vite staff panel
 packages/seatmap  the 3D seat picker (Three.js); runs alone and inside apps/web
 docs/           this file, the API contract, per-domain notes
-deploy/         container files (added when the platform is deployed)
+deploy/         what the server holds: the compose file, the scripts that receive a release and back up
+.github/        the checks for every push and the deploy (see deploy/README.md)
 ```
 
-The browser only ever talks to its own origin: `/api/*` is forwarded to the API by the site
-(Next.js rewrites in development and production; a reverse proxy may do the same). Sessions
-are `HttpOnly` cookies. `docs/api-contract.md` is the contract between server and clients.
+The browser only ever talks to its own origin. The site forwards `/api/app/*` to the API and
+nothing else under `/api/` (Next.js rewrites in development and production); the panel forwards
+`/api/panel/*` and nothing else (the Vite proxy in development, its web server in production).
+So the staff's API cannot be reached from the customers' address, nor the customers' from the
+panel's, and the health checks and the development helpers from neither. A proxy placed in
+front must keep it that way and must not decode `%2f` in a path. The API itself has no public
+address. Sessions are `HttpOnly` cookies. `docs/api-contract.md` is the contract between server and clients.
 
 ## Server (`apps/api`)
 

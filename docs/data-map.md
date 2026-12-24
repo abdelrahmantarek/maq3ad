@@ -61,7 +61,7 @@ status and a time.
 | IP address for rate limits | memory only | to slow down guessing | minutes |
 | Maintenance log: which rule or command, when, how many | `MaintenanceRuns` (`Panel`) | proof that the retention job ran and that access was revoked | stays; it identifies nobody |
 | Data requests: export or erasure, through which channel, how it ended, when | `DataRequests` (`Auth`) | proof that requests are answered | stays; it identifies nobody |
-| Backups | the backup store | recovery | an erased person disappears from backups when the last one that contains them expires: keep backups 30 days at most, and run `retention run` after any restore |
+| Backups | the backup store | recovery | an erased person disappears from backups when the last one that contains them expires: keep backups 30 days at most. A restore brings back whoever was erased after the backup was taken, and `retention run` cannot know about them: it only applies the deadlines again. Take the ids that have an `ErasedAt` from the replaced database while it can still be read, and erase those accounts again |
 
 ## The retention job
 

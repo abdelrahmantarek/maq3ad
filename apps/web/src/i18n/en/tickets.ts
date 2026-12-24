@@ -68,7 +68,19 @@ const tickets: typeof ar = {
     basketEmpty: "No seat is kept for you yet. Tick seats in the list, then keep them.",
     remove: "Remove {seat}",
     checkout: "Continue to booking",
-    held: "The seats are kept for you.",
+    held: {
+      one: "{n} seat is kept for you.",
+      two: "{n} seats are kept for you.",
+      few: "{n} seats are kept for you.",
+      many: "{n} seats are kept for you.",
+      other: "{n} seats are kept for you.",
+    },
+    lost: {
+      one: "This seat is no longer available, so it left your choice: {seats}. Pick another before you keep them.",
+      two: "These seats are no longer available, so they left your choice: {seats}. Pick others before you keep them.",
+      other: "These seats are no longer available, so they left your choice: {seats}. Pick others before you keep them.",
+    },
+    lostJoin: "; ",
     removed: "The seat is no longer kept for you.",
     expired: "Time ran out and the seats went back on sale. Please choose again.",
   },
@@ -82,6 +94,12 @@ const tickets: typeof ar = {
     nothingText: "Choose your seats first, then complete the booking here.",
     chooseSeats: "Choose seats",
     chooseAgain: "Choose seats again",
+    payWindow: {
+      one: "Pressing the pay button makes your booking and starts a new limit of {n} minute to pay, in place of the time on your seats.",
+      two: "Pressing the pay button makes your booking and starts a new limit of {n} minutes to pay, in place of the time on your seats.",
+      few: "Pressing the pay button makes your booking and starts a new limit of {n} minutes to pay, in place of the time on your seats.",
+      other: "Pressing the pay button makes your booking and starts a new limit of {n} minutes to pay, in place of the time on your seats.",
+    },
     pendingNote: "Your booking {code} is made. Only the demo payment is left.",
     paid: "Your booking is confirmed. Your tickets are ready.",
   },
@@ -151,7 +169,7 @@ const tickets: typeof ar = {
 
   errors: {
     seatsUnavailable: "Another customer was faster to one of these seats. Please choose another.",
-    tooManySeats: "That is more seats than one customer can have for this match.",
+    tooManySeats: "That is more seats than one customer can have for this match, including any you have already booked.",
     salesNotOpen: "Seats for this match are not on sale yet.",
     salesClosed: "Sales for this match are closed.",
     holdGone: "Time ran out and the seats went back on sale. Please choose your seats again.",

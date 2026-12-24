@@ -6,7 +6,7 @@ import type { MatchSummary, StadiumLayout } from "../api/types";
 import { crestPatterns, needsLightText, patternOf } from "./crest";
 import { applyFilters, filterSearch, monthsOf, noFilters, parseFilters } from "./filters";
 import { addMonths, monthWeeks } from "./month";
-import { matchName, placeName, roundName } from "./names";
+import { matchName, matchSummary, placeName, roundName } from "./names";
 import { statusAt } from "./sale";
 import { countFree, placeOf } from "./stadium";
 import { addDays, instantOf } from "./zoned";
@@ -163,5 +163,11 @@ describe("names", () => {
     expect(roundName(match, "en", en)).toBe("League, Matchday 1");
     expect(roundName({ ...match, round: null }, "en", en)).toBe("League");
     expect(placeName(match.stadium, "ar", ar)).toBe("ملعب، مدينة");
+  });
+
+  it("describe a page by what only this match has", () => {
+    const dated = { ...match, kickoffAt: "2027-01-22T18:00:00Z", stadium: { ...match.stadium, timeZone: "Africa/Cairo" } };
+    expect(matchSummary(dated, "en", en)).toMatch(/^A v B, Friday,? 22 January 2027, Stadium, City\. League, Matchday 1\. /);
+    expect(matchSummary(dated, "ar", ar)).toContain("أ ضد ب، الجمعة، ٢٢ يناير ٢٠٢٧، ملعب، مدينة. دوري، الجولة ١.");
   });
 });

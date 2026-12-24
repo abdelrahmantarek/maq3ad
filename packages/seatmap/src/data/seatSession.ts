@@ -121,6 +121,11 @@ export class SeatSession {
     this.current = this.draw();
   }
 
+  /** Whether the limit is per customer and match, rather than per order. */
+  get perCustomer(): boolean {
+    return this.options.limitCountsBooked !== false;
+  }
+
   get view(): SeatView {
     return this.current;
   }

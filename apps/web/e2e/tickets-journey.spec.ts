@@ -1,8 +1,9 @@
-import { expect, test } from "@playwright/test";
+import { test } from "@playwright/test";
 import {
   acceptTerms,
   amount,
   basketCount,
+  expect,
   goToCheckout,
   keepBestSeats,
   like,
@@ -13,6 +14,7 @@ import {
   openStadium,
   payButton,
   picker,
+  pickWithFinger,
   stadiumReady,
   texts,
   total,
@@ -116,35 +118,10 @@ for (const lang of ["ar", "en"] as Lang[]) {
 
 test("seats are chosen with a finger: closer first, then seat by seat", async ({ page, isMobile }) => {
   test.skip(!isMobile, "touch only");
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await openStadium(page, "ar");
-  const box = (await main(page).locator(".sm-scene canvas").boundingBox())!;
-  const tap = (x: number, y: number) => page.touchscreen.tap(box.x + box.width * x, box.y + box.height * y);
+  await pickWithFinger(page, 2);
   const root = main(page).locator(".sm");
-
-  // The stadium keeps turning, so the stand nearest to the visitor is looked for.
-  for (const y of [0.47, 0.44, 0.5, 0.41]) {
-    await tap(0.5, y);
-    await page.waitForTimeout(400);
-    if ((await root.getAttribute("data-mode")) === "block") break;
-  }
-  await expect(root).toHaveAttribute("data-mode", "block");
-  await page.waitForTimeout(1700);
-  await tap(0.5, 0.42);
-  await page.waitForTimeout(900);
-  const picks = picker(page, ".sm-picks .sm-pick");
-  await expect(picks).toHaveCount(0);
-
-  // Most chairs may be taken in the stand that happened to be in front, so many places are tried,
-  // further apart than a chair is wide: a second tap on the same one would let it go again.
-  const spots = [0.42, 0.3, 0.54, 0.36, 0.48, 0.6].flatMap((y) =>
-    [0.5, 0.24, 0.76, 0.37, 0.63, 0.12, 0.88].map((x) => [x, y] as const),
-  );
-  for (const [x, y] of spots) {
-    if ((await picks.count()) >= 2) break;
-    await tap(x, y);
-    await page.waitForTimeout(300);
-  }
-  await expect(picks).toHaveCount(2);
   await picker(page, "[data-action=confirm-seats]").tap();
   await expect(root).toHaveAttribute("data-mode", "seat");
   await picker(page, "[data-part=card] [data-action=toggle-seat]").tap();

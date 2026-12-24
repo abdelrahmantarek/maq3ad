@@ -9,8 +9,8 @@ const account: typeof ar = {
     body: "Your bookings are kept in this browser. Create an account to open them on any device.",
   },
   none: {
-    title: "We hold nothing about you",
-    body: "You haven't booked anything or signed in yet. Your details and the controls over them appear here once you do.",
+    title: "You're not signed in",
+    body: "Sign in to see your details and the controls over them. If you book without an account in this browser, they appear here too.",
     login: "Sign in",
     register: "Create account",
   },
@@ -18,7 +18,7 @@ const account: typeof ar = {
     title: "My details",
     lead: "Shown on your bookings only.",
     locale: "Preferred language",
-    localeHint: "For the site and for messages.",
+    localeHint: "The language the site is shown in.",
     ar: "العربية",
     en: "English",
     save: "Save changes",
@@ -32,10 +32,11 @@ const account: typeof ar = {
     unverified: "Not confirmed",
     resend: "Send the confirmation link",
     resent: "We sent the confirmation link",
+    demo: "This demo doesn't send e-mail, so the address can't be confirmed. Your account and bookings work without it.",
   },
   password: {
     title: "Password",
-    lead: "Changing it signs your other devices out.",
+    lead: "Changing it signs your other devices out and turns your calendar link off. If you use that link, create a new one afterwards.",
     submit: "Change password",
     submitting: "Changing",
     done: "Your password is changed",
@@ -44,8 +45,9 @@ const account: typeof ar = {
   marketing: {
     title: "Marketing messages",
     on: "On. Untick to stop them right away.",
+    onDemo: "Your consent is saved, though this demo sends no messages. Untick to withdraw it.",
     off: "Off. We won't send you any offers.",
-    turnedOn: "Marketing messages are on",
+    turnedOn: "Your consent to marketing messages is saved",
     turnedOff: "Marketing messages are off",
   },
   data: {

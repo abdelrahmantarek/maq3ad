@@ -340,7 +340,7 @@ export function mountSeatPicker(container: HTMLElement, options: SeatPickerOptio
       return;
     }
     if (group === 'full') {
-      toast(t('basketFull', { n: i18n.number(maxSeats) }));
+      toast(fullText());
       return;
     }
     part('toast').hidden = true;
@@ -396,6 +396,16 @@ export function mountSeatPicker(container: HTMLElement, options: SeatPickerOptio
 
   // ---------------------------------------------------------------- basket
 
+  /** Seats booked before that count towards the limit now. */
+  const bookedBefore = () => Math.max(0, maxSeats - session.view.room - basket().length);
+
+  function fullText(): string {
+    const booked = bookedBefore();
+    return booked > 0
+      ? t('basketFullBooked', { n: i18n.number(maxSeats), booked: i18n.number(booked) })
+      : t(session.perCustomer ? 'matchFull' : 'basketFull', { n: i18n.number(maxSeats) });
+  }
+
   /** Adds the seats that are missing, or removes them all if none is. */
   async function toggleBasket(seats: number[]): Promise<void> {
     if (session.view.busy) return;
@@ -403,7 +413,7 @@ export function mountSeatPicker(container: HTMLElement, options: SeatPickerOptio
     const missing = seats.filter((s) => !kept.includes(s));
     if (missing.some((s) => statusOf(s) !== SEAT_FREE)) return;
     if (missing.length > session.view.room) {
-      toast(t('basketFull', { n: i18n.number(maxSeats) }));
+      toast(fullText());
       return;
     }
     try {
@@ -701,7 +711,7 @@ export function mountSeatPicker(container: HTMLElement, options: SeatPickerOptio
             `<div class="sm-strong"><dt>${t('total')}</dt><dd data-part="total">${i18n.money(hold.pricing.totalMinor)}</dd></div>` +
             `</dl>` +
             `<button type="button" class="sm-btn sm-primary sm-block" data-action="checkout">${t('checkout')}</button>`) +
-        `<p class="sm-note">${t('basketLimit', { n: i18n.number(maxSeats) })}</p>`,
+        `<p class="sm-note">${bookedBefore() > 0 ? fullText() : t(session.perCustomer ? 'matchLimit' : 'basketLimit', { n: i18n.number(maxSeats) })}</p>`,
     );
   }
 

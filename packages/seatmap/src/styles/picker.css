@@ -1049,6 +1049,10 @@
     margin-inline-end: 4px;
   }
 
+  .sm-chip {
+    padding-inline: 6px;
+  }
+
   .sm-chip b {
     flex: 1 1 100%;
     padding-inline-start: 20px;
@@ -1102,6 +1106,12 @@
   .sm-legend,
   .sm-card {
     padding: 10px 12px;
+  }
+
+  /* Two prices side by side have to fit with larger text too. */
+  .sm-chip {
+    padding-inline: 6px;
+    font-size: calc(0.8 * var(--sm-rem));
   }
 
   /* The place of the stadium's name is free here, and height is what is short. */

@@ -64,6 +64,8 @@ export const mockAccount: AccountApi = {
     if (!row) throw wrongPassword();
     const salt = randomToken();
     accountsTable.save({ ...row, salt, digest: await digestOf(newPassword, salt) });
+    // As on the server: the calendar link ends with the old password.
+    feedTable.write(null);
   },
 
   async exportData() {

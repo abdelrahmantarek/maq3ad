@@ -22,6 +22,7 @@ export const pitchesApi: AsyncApi & {
   checkoutBooking: async (...args) => (await source()).checkoutBooking(...args),
   listBookings: async (...args) => (await source()).listBookings(...args),
   getBooking: async (...args) => (await source()).getBooking(...args),
+  previousContact: async () => (await source()).previousContact(),
   cancelBooking: async (...args) => (await source()).cancelBooking(...args),
   acceptChange: async (...args) => (await source()).acceptChange(...args),
   rescheduleBooking: async (...args) => (await source()).rescheduleBooking(...args),

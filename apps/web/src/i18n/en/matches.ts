@@ -68,6 +68,7 @@ const matches: typeof ar = {
   },
 
   placeOf: "{stadium}, {city}",
+  summary: "{match}, {date}, {place}. {round}. A demo with fictional teams: choose your seat and see the view from it before you book.",
 
   detail: {
     kickoffIn: "Time left until kick-off",

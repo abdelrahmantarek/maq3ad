@@ -24,8 +24,12 @@ export async function findCheckout(
   api: Pick<TicketsApi, "getHold" | "getOrder" | "listOrders">,
   matchId: string,
   orderId: string | null,
+  hasVisitor: () => Promise<boolean>,
 ): Promise<Checkout> {
   if (orderId) return placed(await api.getOrder(orderId));
+  // Nobody is signed in and there is no guest either, so nothing can be kept. Asking anyway
+  // would only leave a refused request in the console.
+  if (!(await hasVisitor())) return { kind: "none" };
   try {
     const hold = await api.getHold(matchId);
     if (hold) return { kind: "hold", hold };
@@ -38,7 +42,7 @@ export async function findCheckout(
     if (last && Date.parse(last.serverTime) - paidAt < justPaid) return placed(last);
     return { kind: "none" };
   } catch (error) {
-    // Nobody is signed in and there is no guest either, so nothing can be held.
+    // The session ended meanwhile, and its seats with it.
     if (isApiError(error) && error.status === 401) return { kind: "none" };
     throw error;
   }

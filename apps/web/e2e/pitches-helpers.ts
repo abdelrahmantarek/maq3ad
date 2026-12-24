@@ -28,6 +28,8 @@ export const words = {
     booked: "ملعبك محجوز",
     cancel: "إلغاء الحجز",
     cancelConfirm: "نعم، ألغِ الحجز",
+    keep: "الاحتفاظ بالحجز",
+    refund: "سيُرد إليك (تجريبيًا)",
   },
   en: {
     book: "Book this time",
@@ -37,6 +39,8 @@ export const words = {
     booked: "Your pitch is booked",
     cancel: "Cancel booking",
     cancelConfirm: "Yes, cancel it",
+    keep: "Keep the booking",
+    refund: "You get back (demo)",
   },
 } as const;
 
@@ -114,6 +118,27 @@ export async function toPayment(page: Page, lang: Lang): Promise<void> {
 
 export const payButton = (page: Page, lang: Lang) => page.getByRole("button", { name: words[lang].pay });
 
+/** A phone in Safari with its bars, where a script's focus() does not scroll the page. */
+export async function likeSafariOnPhone(page: Page): Promise<void> {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await page.addInitScript(() => {
+    const focus = HTMLElement.prototype.focus;
+    HTMLElement.prototype.focus = function (options) {
+      focus.call(this, { ...options, preventScroll: true });
+    };
+  });
+}
+
+/** On screen and not under the header or the bottom bar: a tap on its middle reaches it. */
+export async function expectWithinReach(target: Locator): Promise<void> {
+  const reached = () =>
+    target.evaluate((node) => {
+      const { x, y, width, height } = node.getBoundingClientRect();
+      return node.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+    });
+  await expect.poll(reached).toBe(true);
+}
+
 /** The whole journey, up to the confirmed booking's own page. */
 export async function bookPitch(page: Page, lang: Lang, count = 1): Promise<void> {
   await hold(page, lang, count);
@@ -131,3 +156,17 @@ export function minorOf(text: string): number {
     .replace(/[٬,]/g, "");
   return Math.round(Number(/\d+(\.\d+)?/.exec(latin)?.[0]) * 100);
 }
+
+/** What an Arabic page says, on screen or only to a screen reader, with a Latin comma or the like in it. */
+export const latinPunctuation = (page: Page): Promise<string[]> =>
+  page.evaluate(() => {
+    const said: string[] = [];
+    for (const main of document.querySelectorAll("main")) {
+      if (!main.checkVisibility()) continue;
+      const walker = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) said.push(walker.currentNode.nodeValue ?? "");
+      for (const element of main.querySelectorAll("*"))
+        for (const name of ["aria-label", "title", "alt", "placeholder"]) said.push(element.getAttribute(name) ?? "");
+    }
+    return said.filter((text) => /[,;?]/.test(text));
+  });

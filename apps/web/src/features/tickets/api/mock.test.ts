@@ -267,9 +267,14 @@ describe("cancelling and changes", () => {
       match: { kickoffAt: soon },
       changeNotice: { kind: "matchRescheduled", previousStartsAt: made.match.kickoffAt, needsAnswer: true },
     });
-    const accepted = await api.acceptChange(made.id, { requestId: newRequestId() });
+    const { version } = moved;
+    // Staff moved it once more while the visitor was reading: that change was not seen yet.
+    expect((await refusal(api.acceptChange(made.id, { requestId: newRequestId(), version: version - 1 }))).code).toBe(
+      "version_conflict",
+    );
+    const accepted = await api.acceptChange(made.id, { requestId: newRequestId(), version });
     expect([accepted.changeNotice!.needsAnswer, accepted.canCancel]).toEqual([false, false]);
-    expect((await refusal(api.acceptChange(made.id, { requestId: newRequestId() }))).code).toBe("no_pending_change");
+    expect((await refusal(api.acceptChange(made.id, { requestId: newRequestId(), version }))).code).toBe("no_pending_change");
   });
 
   it("refunds everybody when the match is called off", async () => {

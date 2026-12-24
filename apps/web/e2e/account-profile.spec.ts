@@ -29,13 +29,39 @@ test("the password changes only with the current one", async ({ page }) => {
   await expect(main.getByLabel("New password")).toHaveValue("");
 });
 
+test("a new password turns the calendar link off, and the page says so without a reload", async ({ page }) => {
+  await seed(page, { user: memberOf("ar") });
+  await page.goto("/ar/account");
+  const main = page.locator("#main:visible");
+  await expect(main.getByText(/يوقف رابط التقويم.*فأنشئ رابطًا جديدًا بعدها/)).toBeVisible();
+  await main.getByRole("button", { name: "أنشئ الرابط" }).click();
+  const link = main.getByLabel("رابط الاشتراك");
+  await expect(link).toHaveValue(/\.ics$/);
+  const first = await link.inputValue();
+  await expect(main.getByText(/الرابط مفعّل منذ/)).toBeVisible();
+
+  await main.getByLabel("كلمة المرور الحالية").fill(memberPassword);
+  await main.getByLabel("كلمة المرور الجديدة").fill("another-pass-2");
+  await main.getByRole("button", { name: "غيّر كلمة المرور" }).click();
+  await expect(page.getByText("تم تغيير كلمة المرور")).toBeVisible();
+  await expect(main.getByText("لا يوجد رابط مفعّل.")).toBeVisible();
+  // The address that was on screen no longer works: it must not be there to copy.
+  await expect(link).toHaveCount(0);
+  await expect(main.getByText("انتهت جلستك")).toHaveCount(0);
+
+  await main.getByRole("button", { name: "أنشئ الرابط" }).click();
+  await expect(link).toHaveValue(/\.ics$/);
+  await expect(link).not.toHaveValue(first);
+});
+
 test("the marketing consent is given and withdrawn with one press each", async ({ page }) => {
   await seed(page, { user: memberOf("ar") });
   await page.goto("/ar/account");
   const box = page.locator("#main:visible").getByRole("checkbox", { name: /عروض وأخبار/ });
   await expect(box).not.toBeChecked();
   await box.check();
-  await expect(page.getByText("فعّلنا الرسائل التسويقية")).toBeVisible();
+  await expect(page.getByText("حفظنا موافقتك على الرسائل التسويقية")).toBeVisible();
+  await expect(page.getByText("لا ترسل هذه النسخة التجريبية أي رسائل")).toBeVisible();
   await box.uncheck();
   await expect(page.getByText("أوقفنا الرسائل التسويقية")).toBeVisible();
   // Both decisions are on record, not just the last one.
@@ -123,9 +149,9 @@ test("a guest erases everything with one confirmation and no password", async ({
   expect(await page.evaluate(() => localStorage.getItem("mq-mock:user"))).toBe("null");
 });
 
-test("a stranger is told nothing is kept, and no session is made for the visit", async ({ page }) => {
+test("a stranger is invited to sign in, and no session is made for the visit", async ({ page }) => {
   await seed(page, { user: null });
   await page.goto("/en/account");
-  await expect(page.getByRole("heading", { name: "We hold nothing about you" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "You're not signed in" })).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem("mq-mock:user"))).toBe("null");
 });

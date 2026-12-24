@@ -7,22 +7,24 @@ import { Button, LinkButton } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { CheckIcon, ClockIcon } from "@/components/ui/icons";
-import { toast } from "@/components/ui/toast";
+import { Notice } from "@/components/ui/notice";
+import { Price } from "@/components/ui/price";
+import { RichText } from "@/components/ui/rich-text";
 import { cx } from "@/lib/cx";
 import { useLocale, useMessages } from "@/lib/messages";
 import { formatPhone } from "@/lib/phone";
 import { localePath } from "@/lib/routes";
-import { pitchesApi, type PitchBooking } from "../api";
+import type { PitchBooking } from "../api";
 import { bookingPath, checkoutStep, pitchPath, unpaidDeadline } from "../domain/booking";
 import { writeDraft } from "../domain/draft";
-import { rememberBooking, useBooking } from "../hooks/use-booking";
-import { useIntent, withSession } from "../hooks/use-intent";
+import { outdatedQuote, rememberBooking, useBooking } from "../hooks/use-booking";
 import { useLabels } from "../hooks/use-labels";
-import { useProblemText } from "../hooks/use-problem-text";
+import { useStepStart } from "../hooks/use-step-start";
 import { BookingFallback } from "./BookingFallback";
 import { BookingPrice, BookingTime, Fact } from "./BookingFacts";
 import { CheckoutDetails } from "./CheckoutDetails";
 import { CheckoutPayment } from "./CheckoutPayment";
+import { ReleaseDialog } from "./ReleaseDialog";
 
 /**
  * Finishing a held booking. The step on screen is always the state of the booking on the
@@ -35,8 +37,10 @@ export function PitchCheckout({ bookingId }: { bookingId: string }) {
   const state = useBooking(bookingId);
   const { booking } = state;
   const step = booking ? checkoutStep(booking.status) : null;
-  /** The step changed under the visitor's hands, so the new one takes the focus. */
-  const [advanced, setAdvanced] = useState(false);
+  /** The step this page opened on. Any other one came later, and has to be brought on screen. */
+  const [opened, setOpened] = useState(step);
+  if (opened === null && step !== null) setOpened(step);
+  const replaced = opened !== null && step !== opened;
 
   // An already paid booking has nothing to finish: its own page replaces this one.
   const target = step === "done" ? localePath(locale, bookingPath(bookingId)) : null;
@@ -45,7 +49,7 @@ export function PitchCheckout({ bookingId }: { bookingId: string }) {
   }, [target, router]);
 
   if (!booking || step === null || step === "done") return <BookingFallback state={state} label={t.loading} />;
-  if (step === "ended") return <EndedBooking booking={booking} />;
+  if (step === "ended") return <EndedBooking booking={booking} replaced={replaced} />;
 
   /** The paid booking is read first, so its page never opens on the unpaid one. */
   async function openPaid() {
@@ -61,6 +65,7 @@ export function PitchCheckout({ bookingId }: { bookingId: string }) {
       {deadline ? (
         <HoldTimer kind={step === "details" ? "hold" : "payment"} expiresAt={deadline} onExpire={state.settle} />
       ) : null}
+      <PriceChange booking={booking} />
       <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_20rem] md:gap-8">
         <aside aria-label={t.summary} className="md:order-last">
           <Summary booking={booking} onChange={state} />
@@ -69,22 +74,36 @@ export function PitchCheckout({ bookingId }: { bookingId: string }) {
           <CheckoutDetails
             key={booking.id}
             booking={booking}
-            onSaved={(next) => {
-              setAdvanced(true);
-              state.show(next);
-            }}
+            onSaved={state.show}
             onStale={() => void state.reload()}
           />
         ) : (
           <CheckoutPayment
             booking={booking}
-            takeFocus={advanced}
+            replaced={replaced}
             onPaid={openPaid}
             onStale={() => void state.reload()}
           />
         )}
       </div>
     </div>
+  );
+}
+
+/** The venue changed its price between the choice and the booking: never without a word. */
+function PriceChange({ booking }: { booking: PitchBooking }) {
+  const locale = useLocale();
+  const t = useMessages("pitches").checkout;
+  const before = outdatedQuote(booking);
+  if (before === null) return null;
+  const { currency, totalMinor } = booking.pricing;
+  const amount = (minor: number) => (
+    <Price minor={minor} currency={currency} locale={locale} className="font-bold text-text" />
+  );
+  return (
+    <Notice tone="warn" live title={t.priceChanged}>
+      <RichText text={t.priceChangedText} values={{ before: amount(before), after: amount(totalMinor) }} />
+    </Notice>
   );
 }
 
@@ -119,26 +138,10 @@ function Steps({ current }: { current: "details" | "payment" }) {
 
 function Summary({ booking, onChange }: { booking: PitchBooking; onChange: ReturnType<typeof useBooking> }) {
   const locale = useLocale();
-  const all = useMessages("pitches");
-  const t = all.checkout;
+  const t = useMessages("pitches").checkout;
   const labels = useLabels(booking.timeZone);
-  const problemText = useProblemText();
-  const { busy, run } = useIntent();
+  const [givingUp, setGivingUp] = useState(false);
   const { contact } = booking;
-
-  async function giveUp() {
-    try {
-      const next = await run("cancel", booking.id, (requestId) =>
-        withSession(() => pitchesApi.cancelBooking(booking.id, { requestId })),
-      );
-      if (!next) return;
-      writeDraft(booking.id, null);
-      onChange.show(next);
-    } catch (error) {
-      toast({ message: problemText(error), tone: "danger" });
-      void onChange.reload();
-    }
-  }
 
   return (
     <Card className="grid gap-4">
@@ -171,23 +174,34 @@ function Summary({ booking, onChange }: { booking: PitchBooking; onChange: Retur
             {t.changeTime}
           </LinkButton>
         ) : null}
-        <Button variant="ghost" size="sm" className="text-muted!" busy={busy !== null} onClick={giveUp}>
-          {busy ? all.open.releasing : t.giveUp}
+        <Button variant="ghost" size="sm" className="text-muted!" onClick={() => setGivingUp(true)}>
+          {t.giveUp}
         </Button>
       </div>
+      <ReleaseDialog
+        open={givingUp}
+        booking={booking}
+        onClose={() => setGivingUp(false)}
+        onReleased={(next) => {
+          writeDraft(booking.id, null);
+          onChange.show(next);
+        }}
+        onOutdated={() => void onChange.reload()}
+      />
     </Card>
   );
 }
 
-function EndedBooking({ booking }: { booking: PitchBooking }) {
+function EndedBooking({ booking, replaced }: { booking: PitchBooking; replaced: boolean }) {
   const locale = useLocale();
   const all = useMessages("pitches");
   const t = all.checkout;
   const labels = useLabels(booking.timeZone);
   const expired = booking.status === "expired";
   const refunded = booking.refundedMinor !== null;
+  const start = useStepStart(replaced);
   return (
-    <div role="status">
+    <div ref={start} className="scroll-mt-20 [&_h2]:outline-none">
       <EmptyState
         icon={<ClockIcon />}
         title={expired ? t.expiredTitle : t.cancelledTitle}

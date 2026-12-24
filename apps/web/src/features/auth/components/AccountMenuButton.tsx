@@ -13,6 +13,7 @@ import { useLocale } from "@/lib/messages";
 import { localePath } from "@/lib/routes";
 import { useSession, type User } from "@/lib/session";
 import { withReturnPath } from "../domain/return-path";
+import { forgetDrafts } from "../lib/forget-visitor";
 import { signOut } from "../lib/sign-out";
 
 type Words = Dictionary["auth"]["menu"];
@@ -28,6 +29,12 @@ export function AccountMenuButton({ t }: { t: Words }) {
   const { status, user } = useSession();
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
+
+  // Signed out in another tab, or the session ran out: this tab forgets what was typed in it too.
+  const nobody = status === "ready" && user === null;
+  useEffect(() => {
+    if (nobody) forgetDrafts();
+  }, [nobody]);
 
   useEffect(() => {
     if (!open) return;

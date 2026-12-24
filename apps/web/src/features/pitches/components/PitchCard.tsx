@@ -10,10 +10,9 @@ import { pitchPath } from "../domain/booking";
 import { PitchArt } from "./PitchArt";
 
 /** Area, with the venue's name first when it is not simply the pitch's own name. */
-export function placeOf(pitch: PitchSummary, locale: Locale): string {
+export function placeOf(pitch: PitchSummary, locale: Locale, t: Dictionary["pitches"]): string {
   const { name, area } = pitch.facility;
-  const separator = locale === "ar" ? "، " : ", ";
-  return name[locale] === pitch.name[locale] ? area.name[locale] : `${name[locale]}${separator}${area.name[locale]}`;
+  return name[locale] === pitch.name[locale] ? area.name[locale] : `${name[locale]}${t.separator}${area.name[locale]}`;
 }
 
 /** "From X per hour, fee included", with the peak price in words when it differs. */
@@ -77,14 +76,14 @@ export function PitchCard({
           <p className="text-sm text-muted">
             {t.sports[pitch.sport]}
             <span aria-hidden="true"> · </span>
-            <span className="sr-only">, </span>
+            <span className="sr-only">{t.separator}</span>
             {pitch.indoor ? t.covers.indoor : t.covers.outdoor}
           </p>
         </div>
         <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
           <li className="flex items-center gap-1.5">
             <MapPinIcon className="size-4 text-pitch-text" />
-            {placeOf(pitch, locale)}
+            {placeOf(pitch, locale, t)}
           </li>
           <li className="flex items-center gap-1.5">
             <UsersIcon className="size-4 text-pitch-text" />

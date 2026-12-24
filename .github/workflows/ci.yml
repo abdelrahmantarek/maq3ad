@@ -176,6 +176,18 @@ jobs:
       - name: Check the public addresses
         run: |
           set -eu
-          for page in "https://$SITE_HOST/ar" "https://$SITE_HOST/en" "https://$PANEL_HOST/"; do
+          for page in "https://$SITE_HOST/ar" "https://$SITE_HOST/en" "https://$SITE_HOST/api/app/v1/auth/session" \
+            "https://$PANEL_HOST/" "https://$PANEL_HOST/api/panel/v1/auth/session"; do
             curl --fail --silent --show-error --output /dev/null --retry 12 --retry-delay 10 --retry-all-errors "$page"
+          done
+          # What must stay closed: the staff's API, the health checks and the site's inner address have
+          # no place on the customers' address, and the customers' API none on the panel's.
+          for door in "https://$SITE_HOST/api/panel/v1/auth/session" "https://$SITE_HOST/api/Panel/v1/auth/session" \
+            "https://$SITE_HOST/api/health" "https://$SITE_HOST/internal/revalidate" \
+            "https://$PANEL_HOST/api/app/v1/auth/session" "https://$PANEL_HOST/api/health"; do
+            answer=$(curl --silent --output /dev/null --max-time 30 --write-out '%{http_code}' "$door")
+            case "$answer" in
+              403 | 404) ;;
+              *) echo "::error::$door answered $answer, it has to stay closed"; exit 1 ;;
+            esac
           done

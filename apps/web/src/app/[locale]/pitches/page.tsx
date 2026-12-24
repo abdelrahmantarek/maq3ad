@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Page, PageHeader } from "@/components/ui/page";
+import { LatePitchList } from "@/features/pitches/components/LateCatalogue";
 import { PitchList } from "@/features/pitches/components/PitchList";
 import { UrlSearchSync } from "@/features/pitches/hooks/use-url-search";
 import { loadAreas, loadPitches } from "@/features/pitches/server";
@@ -32,7 +33,7 @@ export default async function PitchesPage({ params }: PageProps<"/[locale]/pitch
         <Suspense fallback={null}>
           <UrlSearchSync />
         </Suspense>
-        <PitchList pitches={pitches} areas={areas} />
+        {pitches && areas ? <PitchList pitches={pitches} areas={areas} /> : <LatePitchList />}
       </MessagesProvider>
     </Page>
   );
