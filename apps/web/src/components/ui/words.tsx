@@ -22,7 +22,7 @@ export const plainTitle = (text: string) => text.replace(/[[\]]/g, "").replace(/
 export function Title({ text }: { text: string }) {
   return linesOf(text).map((line, row) => (
     <Fragment key={row}>
-      {row > 0 ? <br /> : null}
+      {row > 0 ? <>{" "}<br /></> : null}
       {line.map((piece, index) =>
         piece.bright ? (
           <span key={index} className="text-green">
@@ -45,7 +45,7 @@ export function Words({ text }: { text: string }) {
   let turn = 0;
   return linesOf(text).map((line, row) => (
     <Fragment key={row}>
-      {row > 0 ? <br /> : null}
+      {row > 0 ? <>{" "}<br /></> : null}
       {line
         .flatMap((piece) => piece.text.split(/\s+/).filter(Boolean).map((word) => ({ word, bright: piece.bright })))
         .map(({ word, bright }, index) => (
