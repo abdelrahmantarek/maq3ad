@@ -23,7 +23,7 @@ export function VerifyEmail() {
   const [state, setState] = useState<"idle" | "busy" | "done" | "bad" | { failure: string }>("idle");
   useForgetAnswer(() => setState("idle"));
 
-  const toAccount = <LinkButton href={localePath(locale, "/account")}>{t.toAccount}</LinkButton>;
+  const toAccount = <LinkButton size="lg" href={localePath(locale, "/account")}>{t.toAccount}</LinkButton>;
   if (state === "done") {
     return (
       <Outcome title={t.doneTitle} body={t.doneBody}>
@@ -61,7 +61,7 @@ export function VerifyEmail() {
           {state.failure}
         </Notice>
       ) : null}
-      <Button size="lg" busy={state === "busy"} onClick={() => void confirm(secret)}>
+      <Button size="lg" block busy={state === "busy"} onClick={() => void confirm(secret)}>
         {state === "busy" ? t.submitting : t.submit}
       </Button>
     </div>

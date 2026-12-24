@@ -8,14 +8,6 @@ const auth: typeof ar = {
     reset: { title: "New password", description: "Set a new password for your account." },
     verify: { title: "Confirm your e-mail", description: "Confirm your e-mail address on Maq3ad." },
   },
-  why: {
-    title: "One account for every fixture",
-    points: [
-      "Your bookings follow you to every device, not just this browser.",
-      "One calendar for matches and pitches, counting down to the next one.",
-      "Your data stays yours: download it or delete your account whenever you like.",
-    ],
-  },
   fields: {
     name: "Name",
     email: "E-mail",

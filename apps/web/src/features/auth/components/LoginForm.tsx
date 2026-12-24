@@ -12,6 +12,7 @@ import { setSessionUser, useSession } from "@/lib/session";
 import { authApi } from "../api";
 import { checkEmail, normalizeEmail } from "../domain/validation";
 import { useForm } from "../lib/use-form";
+import { OtherWay } from "./OtherWay";
 import { PasswordInput } from "./PasswordInput";
 import { ReturnLink, returnTarget } from "./ReturnLink";
 import { SignedInPanel } from "./SignedInPanel";
@@ -55,8 +56,8 @@ export function LoginForm() {
           placeholder={t.fields.emailPlaceholder}
         />
         <PasswordInput {...form.field("password")} autoComplete="current-password" label={t.fields.password} />
-        <p className="text-sm">
-          <ReturnLink to="/forgot-password" className="link relative after:absolute after:-inset-3">
+        <p className="text-sm font-bold">
+          <ReturnLink to="/forgot-password" className="link relative text-accent-text after:absolute after:-inset-3">
             {t.login.forgot}
           </ReturnLink>
         </p>
@@ -70,13 +71,10 @@ export function LoginForm() {
         </Button>
         {user?.kind === "guest" ? <p className="text-sm text-muted">{t.login.guestNote}</p> : null}
       </form>
-      <p className="border-t border-line-soft pt-5 text-sm">
-        {t.login.noAccount}{" "}
-        <ReturnLink to="/register" className="link relative after:absolute after:-inset-3">
-          {t.login.register}
-        </ReturnLink>
-      </p>
-      {demo ? <p className="text-xs text-muted">{t.demo.body}</p> : null}
+      <OtherWay question={t.login.noAccount} to="/register">
+        {t.login.register}
+      </OtherWay>
+      {demo ? <p className="text-center text-xs text-muted">{t.demo.body}</p> : null}
     </div>
   );
 }

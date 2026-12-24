@@ -26,6 +26,7 @@ import {
   normalizeEmail,
 } from "../domain/validation";
 import { useForm } from "../lib/use-form";
+import { OtherWay } from "./OtherWay";
 import { PasswordInput } from "./PasswordInput";
 import { ReturnLink, returnTarget } from "./ReturnLink";
 import { SignedInPanel } from "./SignedInPanel";
@@ -164,7 +165,7 @@ export function RegisterForm() {
             label={t.fields.phone}
           />
         )}
-        <div className="grid gap-1 border-t border-line-soft pt-3">
+        <div className="grid gap-1 border-t border-line pt-3">
           <ConsentCheckbox form={consent} />
           <Checkbox
             name="marketing"
@@ -204,12 +205,9 @@ export function RegisterForm() {
         </Button>
         {user?.kind === "guest" ? <p className="text-sm text-muted">{t.register.guestNote}</p> : null}
       </form>
-      <p className="border-t border-line-soft pt-5 text-sm">
-        {t.register.haveAccount}{" "}
-        <ReturnLink to="/login" className="link relative after:absolute after:-inset-3">
-          {t.register.login}
-        </ReturnLink>
-      </p>
+      <OtherWay question={t.register.haveAccount} to="/login">
+        {t.register.login}
+      </OtherWay>
     </div>
   );
 }
