@@ -1,16 +1,12 @@
-import { PhoneControl, SelectControl, type SelectControlProps } from '@maq3ad/controls'
+import { SelectControl, type SelectControlProps } from '@maq3ad/controls/select'
 import { useId, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes, type Ref } from 'react'
-import { HOME_COUNTRY } from '../../lib/phone'
 import { useText } from '../../lib/prefs'
+import { box, describe, useListLabels, type FieldProps } from './fieldParts'
 import { Icon } from './Icon'
 
-const box =
-  'min-h-11 border bg-surface text-ink placeholder:text-muted disabled:bg-raised disabled:text-muted aria-[invalid=true]:border-bad'
 const control = `${box} w-full rounded-lg px-3`
 
-type FieldProps = { label: string; hint?: ReactNode; error?: string | null; optional?: boolean; className?: string }
-
-function Frame({
+export function Frame({
   id,
   label,
   hint,
@@ -42,8 +38,6 @@ function Frame({
     </div>
   )
 }
-
-const describe = (id: string, hint: unknown, error: unknown) => (error ? `${id}-error` : hint ? `${id}-hint` : undefined)
 
 export function TextField({
   label, hint, error, optional, className, inputClassName = '', ...rest
@@ -78,12 +72,6 @@ export function TextArea({
       />
     </Frame>
   )
-}
-
-/** What the list behind a select says besides its options. */
-function useListLabels() {
-  const { t } = useText()
-  return { search: t.actions.search, empty: t.states.empty, close: t.actions.close }
 }
 
 /** Written like a native select: `<option>` children and the usual change event. */
@@ -122,34 +110,6 @@ export function CompactSelect({ label, className = '', ...rest }: SelectProps & 
       rootClassName={className}
       className="min-h-10 rounded-lg border border-line-strong/70 bg-surface ps-3 pe-2 text-sm text-ink"
     />
-  )
-}
-
-/** A phone number with the flag and calling code of its country. Its value is one text; see `lib/phone`. */
-export function PhoneField({
-  label, hint, error, optional, className, value, onChange, disabled,
-}: FieldProps & { value: string; onChange: (value: string) => void; disabled?: boolean }) {
-  const id = useId()
-  const { t, lang } = useText()
-  const labels = useListLabels()
-  return (
-    <Frame {...{ id, label, hint, error, optional, className }}>
-      <PhoneControl
-        id={id}
-        value={value}
-        onChange={onChange}
-        disabled={disabled}
-        locale={lang}
-        defaultCountry={HOME_COUNTRY}
-        // The number of a customer: what the browser remembers is somebody else's.
-        autoComplete="off"
-        labels={{ ...labels, search: t.phone.search, country: t.phone.country, countryHint: t.phone.countryHint }}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={describe(id, hint, error)}
-        countryClassName={`${box} rounded-l-lg border-r-0 ps-3 pe-2 ${error ? 'border-bad' : 'border-line-strong/70'}`}
-        className={`${box} rounded-r-lg border-line-strong/70 px-3 tabular`}
-      />
-    </Frame>
   )
 }
 

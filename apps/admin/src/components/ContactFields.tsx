@@ -1,6 +1,7 @@
 import { isApiError } from '../lib/api'
 import { useText } from '../lib/prefs'
-import { PhoneField, TextField } from './ui/Field'
+import { TextField } from './ui/Field'
+import { PhoneField } from './ui/PhoneField'
 import type { useContact } from './useContact'
 
 /** The two fields of somebody booked for, with what the form or the server has against them. */
