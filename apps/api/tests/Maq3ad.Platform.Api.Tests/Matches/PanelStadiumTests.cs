@@ -52,6 +52,46 @@ public sealed class PanelStadiumTests(TicketingApp app) : IClassFixture<Ticketin
         Assert.Equal($"2u-{Convert.ToHexStringLower(hash)[..16]}", created.LayoutVersion);
     }
 
+    /// <summary>
+    /// The generator of the panel and the server have to agree. <c>packages/seatmap</c> writes what it would send
+    /// for each of its templates, and the document it expects in return.
+    /// </summary>
+    [Theory]
+    [InlineData("rectangle-open")]
+    [InlineData("rectangle-closed")]
+    [InlineData("oval")]
+    [InlineData("round")]
+    [InlineData("horseshoe")]
+    [InlineData("opposite")]
+    [InlineData("single")]
+    public async Task What_the_generator_draws_is_accepted_and_numbered_as_it_expects(string template)
+    {
+        var (draft, expected) = (Read("draft"), Read("layout"));
+        var admin = await app.StaffAsync();
+
+        var created = (await admin.PostAsync("stadiums", TestDrafts.New(draft, template))).Read<StadiumView>(201);
+
+        var layout = JsonNode.Parse(created.Layout.GetRawText())!.AsObject();
+        // Only the server names a version; the generator puts a placeholder there.
+        layout["version"] = expected["version"]!.DeepClone();
+        Assert.True(JsonNode.DeepEquals(expected, layout), $"{template}: {layout.ToJsonString()}");
+        Assert.True(JsonNode.DeepEquals(draft["design"], JsonNode.Parse(created.Design!.Value.GetRawText())));
+
+        JsonObject Read(string kind) => JsonNode.Parse(
+            File.ReadAllBytes(TestLayouts.InSeatmap("tests", "fixtures", "stadiums", $"{template}.{kind}.json")))!.AsObject();
+    }
+
+    [Fact]
+    public void Every_example_of_the_generator_is_tried()
+    {
+        var examples = Directory.EnumerateFiles(TestLayouts.InSeatmap("tests", "fixtures", "stadiums"), "*.draft.json")
+            .Select(file => Path.GetFileName(file).Replace(".draft.json", ""));
+        var tried = typeof(PanelStadiumTests).GetMethod(nameof(What_the_generator_draws_is_accepted_and_numbered_as_it_expects))!
+            .GetCustomAttributes(typeof(InlineDataAttribute), false).Cast<InlineDataAttribute>().SelectMany(row => row.GetData(null!)).Select(row => (string)row[0]);
+
+        Assert.Equal(examples.Order(StringComparer.Ordinal), tried.Order(StringComparer.Ordinal));
+    }
+
     [Fact]
     public async Task Curved_stands_closed_blocks_and_tiers_are_numbered_in_one_order()
     {
