@@ -118,7 +118,7 @@ public sealed class PanelOrderTests(TicketingApp app) : IClassFixture<TicketingA
         Assert.Equal(("cancelledByStaff", "Seats are damaged"), (seen.ChangeNotice!.Kind, seen.ChangeNotice.Reason));
         Assert.Empty(await app.LiveClaimsAsync(match));
         Assert.Equal([("ticketOrder.cancel", order.Code)], await AuditAsync(staff));
-        Assert.Equal("2 seats, 840.00 SAR refunded", await app.DbAsync(db =>
+        Assert.Equal("2 seats, 840.00 SAR", await app.DbAsync(db =>
             db.AuditEntries.Where(entry => entry.ActorId == staff.UserId).Select(entry => entry.Summary).SingleAsync()));
     }
 
@@ -153,7 +153,7 @@ public sealed class PanelOrderTests(TicketingApp app) : IClassFixture<TicketingA
         (await CancelAsync(staff, order.Id, body with { acknowledgeUsed = true })).Expect(200);
 
         Assert.Equal(("cancelled", 126_000L, 2), (cancelled.Status, cancelled.RefundedMinor!.Value, cancelled.UsedTickets));
-        Assert.Equal(["3 seats, 1260.00 SAR refunded, 2 tickets already used"], await app.DbAsync(db => db.AuditEntries
+        Assert.Equal(["3 seats, 1260.00 SAR, 2 tickets already used"], await app.DbAsync(db => db.AuditEntries
             .Where(entry => entry.ActorId == staff.UserId && entry.Action == "ticketOrder.cancel").Select(entry => entry.Summary).ToListAsync()));
 
         async Task<OrderView> ViewAsync() => (await staff.GetAsync($"ticket-orders/{order.Id}")).Read<OrderView>();
