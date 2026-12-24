@@ -1,4 +1,6 @@
 const pitches = {
+  /** Between the parts of a list in one line, also where only a screen reader says it. */
+  separator: "، ",
   sports: {
     football5: "كرة قدم خماسي",
     football7: "كرة قدم سباعي",
@@ -137,7 +139,6 @@ const pitches = {
     slotUntil: "حتى {to}",
     slotFree: "حتى {to}، {status}",
     slotPeak: "حتى {to}، وقت الذروة، {status}",
-    separator: "، ",
     loading: "نحمّل الساعات المتاحة",
     errorTitle: "تعذّر تحميل الساعات",
     fullTitle: "كل ساعات هذا اليوم محجوزة",
@@ -170,11 +171,12 @@ const pitches = {
     continue: "أكمل الحجز",
     release: "تخلَّ عن الوقت",
     releasing: "نعيد الوقت للجدول",
+    releaseText: "لم تدفع شيئًا بعد. سيُلغى الحجز ويعود الوقت متاحًا للآخرين.",
     released: "عاد الوقت متاحًا للجميع.",
   },
 
   errors: {
-    slot_unavailable: "سبقك حجز آخر إلى هذا الوقت. حدّثنا الجدول، فاختر وقتًا غيره.",
+    slot_unavailable: "لم يعد هذا الوقت متاحًا. حدّثنا الجدول، فاختر وقتًا غيره.",
     outside_opening_hours: "الوقت المختار خارج ساعات عمل الملعب.",
     slot_in_past: "بدأ هذا الوقت بالفعل. اختر ساعة قادمة.",
     too_far_ahead: "لم يُفتح الحجز لهذا اليوم بعد.",
@@ -211,6 +213,8 @@ const pitches = {
     saving: "نحفظ بياناتك",
     changeTime: "غيّر الوقت",
     giveUp: "ألغِ هذا الحجز",
+    priceChanged: "تغيّر سعر هذا الوقت",
+    priceChangedText: "كان الإجمالي {before} حين اخترت، وهو الآن {after}. إن لم يناسبك فألغِ الحجز قبل الدفع بلا أي تكلفة.",
     summary: "ملخص الحجز",
     bookingFor: "الحجز باسم",
     lines: "تفصيل الساعات",
@@ -220,6 +224,8 @@ const pitches = {
     chooseAgain: "اختر وقتًا من جديد",
     missingTitle: "لا نجد هذا الحجز",
     missingText: "الرابط غير صحيح، أو أن الحجز يخص جلسة أخرى.",
+    missingSignedOut: "حجزته بحسابك؟",
+    missingSignIn: "سجّل الدخول لتراه",
     browse: "تصفّح الملاعب",
   },
 
@@ -264,11 +270,11 @@ const pitches = {
     cancelClosed: "انتهت مهلة الإلغاء في {deadline} {zone}، لذلك لا يمكن إلغاء هذا الحجز.",
     cancelTitle: "إلغاء هذا الحجز؟",
     cancelText: "سيعود الوقت متاحًا لغيرك، ولا يمكن التراجع عن الإلغاء.",
-    cancelRefund: "المبلغ المسترد",
+    cancelRefund: "سيُرد إليك (تجريبيًا)",
     cancelKeep: "الاحتفاظ بالحجز",
     cancelConfirm: "نعم، ألغِ الحجز",
     cancelling: "نلغي الحجز",
-    cancelDone: "أُلغي الحجز، وأُعيد المبلغ كاملًا (تجريبي).",
+    cancelDone: "أُلغي الحجز، وأُعيد المبلغ كاملًا (تجريبيًا).",
   },
 
   change: {

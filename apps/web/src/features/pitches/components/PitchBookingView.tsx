@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { BookingStatusPill } from "@/components/booking/booking-status";
 import { HoldTimer } from "@/components/booking/hold-timer";
 import { Button, LinkButton, buttonClass } from "@/components/ui/button";
@@ -43,6 +43,17 @@ function Details({ booking, state }: { booking: PitchBooking; state: BookingStat
   const locale = useLocale();
   const t = useMessages("pitches");
   const [dialog, setDialog] = useState<OpenDialog>(null);
+  const [changes, setChanges] = useState(0);
+  const title = useRef<HTMLHeadingElement>(null);
+
+  // What a change led to is told at the top; the buttons that made it are far below, or gone.
+  useEffect(() => {
+    if (changes === 0) return;
+    title.current?.focus({ preventScroll: true });
+    window.scrollTo({ top: 0 });
+  }, [changes]);
+  const changed = () => setChanges((n) => n + 1);
+
   const { status, pitch } = booking;
   const confirmed = status === "confirmed";
   const unpaid = unpaidDeadline(booking) !== null;
@@ -50,7 +61,7 @@ function Details({ booking, state }: { booking: PitchBooking; state: BookingStat
 
   return (
     <div className="grid gap-6">
-      <Heading booking={booking} state={state} />
+      <Heading booking={booking} state={state} title={title} />
       {booking.changeNotice ? (
         <ChangeNoticeCard booking={booking} state={state} onDecline={() => setDialog("cancel")} />
       ) : null}
@@ -130,15 +141,30 @@ function Details({ booking, state }: { booking: PitchBooking; state: BookingStat
         booking={booking}
         state={state}
         onClose={() => setDialog(null)}
+        onDone={changed}
       />
       {booking.canReschedule ? (
-        <MoveDialog open={dialog === "move"} booking={booking} state={state} onClose={() => setDialog(null)} />
+        <MoveDialog
+          open={dialog === "move"}
+          booking={booking}
+          state={state}
+          onClose={() => setDialog(null)}
+          onDone={changed}
+        />
       ) : null}
     </div>
   );
 }
 
-function Heading({ booking, state }: { booking: PitchBooking; state: BookingState }) {
+function Heading({
+  booking,
+  state,
+  title: heading,
+}: {
+  booking: PitchBooking;
+  state: BookingState;
+  title: RefObject<HTMLHeadingElement | null>;
+}) {
   const locale = useLocale();
   const t = useMessages("pitches").booking;
   const { status, refundedMinor, pricing } = booking;
@@ -173,7 +199,9 @@ function Heading({ booking, state }: { booking: PitchBooking; state: BookingStat
     <header className="grid gap-4">
       <div className="grid justify-items-start gap-2">
         <BookingStatusPill status={status} />
-        <h1 className="text-3xl">{title}</h1>
+        <h1 ref={heading} tabIndex={-1} className="text-3xl outline-none">
+          {title}
+        </h1>
         {text ? <p className="max-w-prose text-muted">{text}</p> : null}
       </div>
       {deadline ? (

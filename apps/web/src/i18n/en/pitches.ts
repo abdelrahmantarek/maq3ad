@@ -1,6 +1,8 @@
 import type ar from "../ar/pitches";
 
 const pitches: typeof ar = {
+  /** Between the parts of a list in one line, also where only a screen reader says it. */
+  separator: ", ",
   sports: {
     football5: "5-a-side football",
     football7: "7-a-side football",
@@ -127,7 +129,6 @@ const pitches: typeof ar = {
     slotUntil: "until {to}",
     slotFree: "until {to}, {status}",
     slotPeak: "until {to}, peak time, {status}",
-    separator: ", ",
     loading: "Loading available hours",
     errorTitle: "The hours could not be loaded",
     fullTitle: "Every hour of this day is booked",
@@ -160,11 +161,12 @@ const pitches: typeof ar = {
     continue: "Finish booking",
     release: "Give up this time",
     releasing: "Giving the time back",
+    releaseText: "Nothing was paid yet. The booking is cancelled and its time becomes available to others.",
     released: "The time is available to everyone again.",
   },
 
   errors: {
-    slot_unavailable: "Someone booked this time just before you. The hours are up to date now, so please choose another.",
+    slot_unavailable: "This time is no longer available. The hours are up to date now, so please choose another.",
     outside_opening_hours: "The chosen time is outside the pitch's opening hours.",
     slot_in_past: "This time has already started. Choose a later hour.",
     too_far_ahead: "Booking for this day is not open yet.",
@@ -201,6 +203,9 @@ const pitches: typeof ar = {
     saving: "Saving your details",
     changeTime: "Change the time",
     giveUp: "Cancel this booking",
+    priceChanged: "The price of this time has changed",
+    priceChangedText:
+      "The total was {before} when you chose, and it is now {after}. If that does not suit you, cancel before paying at no cost.",
     summary: "Booking summary",
     bookingFor: "Booked for",
     lines: "Hour by hour",
@@ -210,6 +215,8 @@ const pitches: typeof ar = {
     chooseAgain: "Choose a time again",
     missingTitle: "We can't find this booking",
     missingText: "The link is not right, or the booking belongs to another session.",
+    missingSignedOut: "Booked with your account?",
+    missingSignIn: "Log in to see it",
     browse: "Browse pitches",
   },
 
@@ -254,7 +261,7 @@ const pitches: typeof ar = {
     cancelClosed: "The cancellation period ended on {deadline}, {zone}, so this booking can't be cancelled.",
     cancelTitle: "Cancel this booking?",
     cancelText: "The time becomes available to others, and this can't be undone.",
-    cancelRefund: "Refund",
+    cancelRefund: "You get back (demo)",
     cancelKeep: "Keep the booking",
     cancelConfirm: "Yes, cancel it",
     cancelling: "Cancelling the booking",

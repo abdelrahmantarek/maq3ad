@@ -23,7 +23,10 @@ import { BookingTime } from "./BookingFacts";
 import { DayStrip, DayStripSkeleton } from "./DayStrip";
 import { HoursSkeleton } from "./HoursGrid";
 
-type Props = { booking: PitchBooking; state: BookingState; onClose: () => void };
+/** Answers about the booking itself; the others are about the hours on screen. */
+const aboutTheBooking = ["version_conflict", "cancel_window_closed", "booking_not_cancellable"];
+
+type Props = { booking: PitchBooking; state: BookingState; onClose: () => void; onDone: () => void };
 
 /** Moves a paid booking to another time of the same length and price. */
 export function MoveDialog({ open, ...rest }: Props & { open: boolean }) {
@@ -31,7 +34,7 @@ export function MoveDialog({ open, ...rest }: Props & { open: boolean }) {
   return open ? <OpenMoveDialog {...rest} /> : null;
 }
 
-function OpenMoveDialog({ booking, state, onClose }: Props) {
+function OpenMoveDialog({ booking, state, onClose, onDone }: Props) {
   const locale = useLocale();
   const t = useMessages("pitches");
   const labels = useLabels(booking.timeZone);
@@ -61,12 +64,18 @@ function OpenMoveDialog({ booking, state, onClose }: Props) {
       if (!next) return;
       onClose();
       state.show(next);
+      onDone();
       toast({ message: t.move.done, tone: "success" });
     } catch (error) {
-      setProblem(problemText(error));
+      const text = problemText(error);
+      setProblem(text);
       if (!isApiError(error)) return;
-      if (error.code === "version_conflict" || error.code === "cancel_window_closed") void state.reload();
-      else void reload();
+      if (!aboutTheBooking.includes(error.code)) return void reload();
+      const fresh = await state.reload();
+      if (!fresh || fresh.canReschedule) return;
+      // The dialog goes with the right to move; the reason must not go with it.
+      onClose();
+      toast({ message: text, tone: "danger" });
     }
   }
 

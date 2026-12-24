@@ -186,6 +186,8 @@ export type PitchesApi = {
   checkoutBooking(id: string, input: CheckoutInput): Promise<PitchBooking>;
   listBookings(page?: { page?: number; pageSize?: number }, options?: ReadOptions): Promise<Paged<PitchBooking>>;
   getBooking(id: string, options?: ReadOptions): Promise<PitchBooking>;
+  /** What this customer last gave for a booking, of tickets or of a pitch; null when there is none. */
+  previousContact(): Promise<Contact | null>;
   cancelBooking(id: string, input: { requestId: string; reason?: string }): Promise<PitchBooking>;
   acceptChange(id: string, input: { requestId: string }): Promise<PitchBooking>;
   rescheduleBooking(id: string, input: RescheduleInput): Promise<PitchBooking>;

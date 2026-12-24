@@ -12,6 +12,19 @@ export function rememberBooking(booking: PitchBooking | null): void {
   recent = booking;
 }
 
+/** The total on screen when the visitor chose, to tell them when the booking costs another. */
+let quote: { bookingId: string; totalMinor: number } | null = null;
+
+export function rememberQuote(bookingId: string, totalMinor: number): void {
+  quote = { bookingId, totalMinor };
+}
+
+/** What the visitor saw before booking, if the price has changed since; null when it has not. */
+export function outdatedQuote(booking: PitchBooking): number | null {
+  if (quote?.bookingId !== booking.id || quote.totalMinor === booking.pricing.totalMinor) return null;
+  return quote.totalMinor;
+}
+
 export type BookingState = {
   booking: PitchBooking | null;
   /** "missing" also covers another customer's booking: the server does not tell them apart. */

@@ -15,6 +15,7 @@ import { fill, plural } from "@/lib/text";
 import { pitchesApi, type CheckoutInput, type PitchBooking } from "../api";
 import { readDraft, writeDraft, type ExtrasDraft } from "../domain/draft";
 import { useIntent, withSession } from "../hooks/use-intent";
+import { usePreviousContact } from "../hooks/use-previous-contact";
 import { useProblemText } from "../hooks/use-problem-text";
 
 const noteLimit = 200;
@@ -34,6 +35,7 @@ export function CheckoutDetails({
   const t = useMessages("pitches");
   const shared = useMessages("common");
   const { demo } = useSession();
+  usePreviousContact();
   const contact = useContactForm();
   const consent = useConsentForm();
   const problemText = useProblemText();

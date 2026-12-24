@@ -1,30 +1,27 @@
 "use client";
 
-import { useEffect, useRef } from "react";
 import { CancellationNotice } from "@/components/booking/cancellation-notice";
 import { DemoPayPanel, type PayOutcome } from "@/components/booking/demo-pay-panel";
 import { isApiError } from "@/lib/api";
 import { pitchesApi, type PitchBooking } from "../api";
 import { withSession } from "../hooks/use-intent";
+import { useStepStart } from "../hooks/use-step-start";
 
 /** The last step: until when it can be cancelled, then the demo payment. */
 export function CheckoutPayment({
   booking,
-  takeFocus,
+  replaced,
   onPaid,
   onStale,
 }: {
   booking: PitchBooking;
-  takeFocus: boolean;
+  /** It took the place of the details, under the hands of the visitor. */
+  replaced: boolean;
   /** Resolves once the visitor is on the way to the paid booking. */
   onPaid: () => Promise<void>;
   onStale: () => void;
 }) {
-  const box = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (takeFocus) box.current?.focus();
-  }, [takeFocus]);
+  const start = useStepStart(replaced);
 
   async function pay(outcome: PayOutcome, requestId: string): Promise<"paid" | "declined"> {
     const { payment } = booking;
@@ -41,7 +38,8 @@ export function CheckoutPayment({
   }
 
   return (
-    <div ref={box} tabIndex={-1} className="grid content-start gap-6 outline-none">
+    // On wide screens the steps and the time left are just above, and stay on screen.
+    <div ref={start} className="grid content-start gap-6 md:scroll-mt-32 [&_h2]:outline-none">
       <CancellationNotice
         kind="pitch"
         totalMinor={booking.pricing.totalMinor}

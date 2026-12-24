@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { isApiError } from "@/lib/api";
 import { serverNow } from "@/lib/clock";
 import { localDateOf } from "@/lib/format";
 import { pitchesApi, type Availability } from "../api";
@@ -12,7 +13,10 @@ export type Bookable = { pitchId: string; timeZone: string; bookAheadDays: numbe
 
 export type AvailabilityState = {
   data: Availability | null;
-  /** Why the last request failed, or null. With `data`, the hours shown are the last ones received. */
+  /**
+   * Why the last request failed, or null. With `data`, the hours shown are the last ones
+   * received; a pitch that takes no bookings any more is "not_found" and keeps no hours.
+   */
   error: unknown;
   reload: () => Promise<void>;
 };
@@ -42,7 +46,9 @@ export function useAvailability(bookable: Bookable): AvailabilityState {
         if (turn === latest.current) setState({ data, error: null });
       },
       (error: unknown) => {
-        if (turn === latest.current) setState((last) => ({ ...last, error }));
+        if (turn !== latest.current) return;
+        const gone = isApiError(error, "not_found");
+        setState((last) => ({ data: gone ? null : last.data, error }));
       },
     );
   }

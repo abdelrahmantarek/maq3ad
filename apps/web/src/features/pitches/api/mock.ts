@@ -363,6 +363,11 @@ export const mockPitches: PitchesApi = {
     return bookingBy(id);
   },
 
+  async previousContact() {
+    await arrive("previousContact");
+    return readBookings().find(({ contact }) => contact !== null)?.contact ?? null;
+  },
+
   async cancelBooking(id, { requestId, ...input }) {
     await arrive("cancelBooking");
     const booking = bookingBy(id);

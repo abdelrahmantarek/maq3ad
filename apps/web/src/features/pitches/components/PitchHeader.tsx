@@ -40,10 +40,10 @@ export function PitchHeader({ pitch, locale, t }: { pitch: PitchDetail; locale: 
           <ul className="flex flex-wrap gap-x-5 gap-y-1.5">
             <Fact icon={<PitchIcon className="size-4" />}>
               {t.sports[pitch.sport]}
-              {locale === "ar" ? "، " : ", "}
+              {t.separator}
               {cover}
             </Fact>
-            <Fact icon={<MapPinIcon className="size-4" />}>{placeOf(pitch, locale)}</Fact>
+            <Fact icon={<MapPinIcon className="size-4" />}>{placeOf(pitch, locale, t)}</Fact>
             <Fact icon={<UsersIcon className="size-4" />}>{plural(locale, pitch.players, t.playersUpTo)}</Fact>
           </ul>
           <PitchPrice pitch={pitch} locale={locale} t={t} size="text-2xl" />

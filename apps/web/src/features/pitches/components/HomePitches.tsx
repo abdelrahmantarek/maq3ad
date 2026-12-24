@@ -1,41 +1,37 @@
-import { LinkButton } from "@/components/ui/button";
-import { ArrowEndIcon } from "@/components/ui/icons";
+import Link from "next/link";
 import { Section } from "@/components/ui/page";
 import { getDictionary, type Locale } from "@/i18n";
+import { MessagesProvider } from "@/lib/messages";
 import { localePath } from "@/lib/routes";
 import { chooseFeatured } from "../domain/filters";
 import { loadPitches } from "../server";
-import { PitchCard } from "./PitchCard";
+import { FeaturedPitches } from "./FeaturedPitches";
+import { LateFeatured } from "./LateCatalogue";
+
+const shown = 3;
 
 /** The home page's pitches: one of each sport first, so the choice is clear at a glance. */
 export default async function HomePitches({ locale }: { locale: Locale }) {
-  const [pitches, dict] = await Promise.all([loadPitches(), getDictionary(locale)]);
-  const t = dict.pitches;
-  const featured = chooseFeatured(pitches, 3);
-  if (featured.length === 0) return null;
+  const [pitches, { pitches: t }] = await Promise.all([loadPitches(), getDictionary(locale)]);
+  if (pitches?.length === 0) return null;
   return (
     <Section
+      id="pitches"
       title={t.home.title}
       intro={t.home.intro}
       action={
-        <LinkButton
-          href={localePath(locale, "/pitches")}
-          variant="ghost"
-          size="sm"
-          className="flex-row-reverse"
-          icon={<ArrowEndIcon className="size-4" />}
-        >
+        <Link className="link" href={localePath(locale, "/pitches")}>
           {t.home.all}
-        </LinkButton>
+        </Link>
       }
     >
-      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
-        {featured.map((pitch) => (
-          <li key={pitch.id} className="sm:max-lg:last:hidden">
-            <PitchCard pitch={pitch} locale={locale} t={t} headingLevel={3} />
-          </li>
-        ))}
-      </ul>
+      {pitches ? (
+        <FeaturedPitches pitches={chooseFeatured(pitches, shown)} locale={locale} t={t} />
+      ) : (
+        <MessagesProvider locale={locale} messages={{ pitches: t }}>
+          <LateFeatured count={shown} />
+        </MessagesProvider>
+      )}
     </Section>
   );
 }
