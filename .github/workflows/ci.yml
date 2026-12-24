@@ -172,7 +172,7 @@ jobs:
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
           tar --directory "$RUNNER_TEMP/bundle" --create --file - api.tar.gz web.tar.gz admin.tar.gz \
             | ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
-                -o ServerAliveInterval=30 "root@$HOST" "$GITHUB_SHA"
+                -o ConnectTimeout=20 -o ConnectionAttempts=6 -o ServerAliveInterval=30 "root@$HOST" "$GITHUB_SHA"
 
       - name: Check the public addresses
         run: |
