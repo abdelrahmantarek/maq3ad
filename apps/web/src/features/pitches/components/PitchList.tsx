@@ -87,8 +87,8 @@ export function PitchList(all: { pitches: PitchSummary[]; areas: Area[] }) {
   );
 
   return (
-    <div className="grid grid-cols-1 gap-5 md:gap-6">
-      <section aria-label={t.list.filters} className="grid grid-cols-1 gap-3">
+    <div className="grid grid-cols-1 gap-1.5 md:gap-6">
+      <section aria-label={t.list.filters} className="grid grid-cols-1 gap-2 md:gap-3">
         <div ref={sportFilter}>
           <Segmented<Sport | "all">
             label={t.list.sport}
@@ -100,7 +100,7 @@ export function PitchList(all: { pitches: PitchSummary[]; areas: Area[] }) {
             ]}
           />
         </div>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_14rem_auto] lg:items-center">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:gap-3 lg:grid-cols-[minmax(0,1fr)_14rem_auto] lg:items-center">
           <Input
             type="search"
             name="q"
@@ -164,7 +164,7 @@ export function PitchList(all: { pitches: PitchSummary[]; areas: Area[] }) {
       </div>
 
       {shown.length > 0 ? (
-        <ul ref={list} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
+        <ul ref={list} className="grid gap-3 md:gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
           {shown.map((pitch) => (
             <li key={pitch.id} data-piece="">
               <PitchCard pitch={pitch} locale={locale} t={t} />

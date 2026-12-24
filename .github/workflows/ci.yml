@@ -147,6 +147,7 @@ jobs:
             --build-arg "NEXT_PUBLIC_SITE_URL=https://$SITE_HOST" \
             --build-arg "API_INTERNAL_URL=http://$API_ADDRESS:8080" \
             --build-arg SITE_OPERATOR_NAME --build-arg SITE_CONTACT_EMAIL --build-arg SITE_HOSTING_COUNTRY \
+            --build-arg "NEXT_DEPLOYMENT_ID=$GITHUB_SHA" \
             --tag "maq3ad-web:$GITHUB_SHA" .
 
       - name: Save the images

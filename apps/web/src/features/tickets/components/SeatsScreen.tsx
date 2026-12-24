@@ -182,7 +182,7 @@ function Screen({ slug, snapshot, view }: Omit<Props, "intro"> & { view: View })
   if (problem || (match && !open)) {
     return (
       <Page width="narrow">
-        <PageHeader title={title} back={<BackLink href={matchHref}>{t.backToMatch}</BackLink>} />
+        <PageHeader title={title} inBar back={<BackLink href={matchHref}>{t.backToMatch}</BackLink>} />
         {problem ? (
           <ErrorState title={t.failure.data} error={problem.error} onRetry={problem.retry} busy={busy} />
         ) : (
@@ -231,6 +231,7 @@ function Screen({ slug, snapshot, view }: Omit<Props, "intro"> & { view: View })
     <Page>
       <PageHeader
         title={messages.list.title}
+        inBar
         intro={match ? `${matchName(match, locale, names)}. ${messages.list.intro}` : messages.list.intro}
         back={<BackLink href={matchHref}>{t.backToMatch}</BackLink>}
         action={

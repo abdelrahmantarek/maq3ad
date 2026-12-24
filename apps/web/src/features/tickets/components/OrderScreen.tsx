@@ -127,7 +127,7 @@ function OrderView({
   return (
     <Page>
       <div className="arrive grid gap-6 lg:gap-8">
-        <div className="-mb-3 grid lg:-mb-5">
+        <div className="hidden md:-mb-3 md:grid lg:-mb-5">
           <AllBookings />
         </div>
 

@@ -21,7 +21,7 @@ export function CityPicker({ cities }: { cities: Localized[] }) {
 
   if (cities.length === 0) return null;
   return (
-    <div className="relative min-w-0 text-sm font-bold text-green">
+    <div data-site-bar="" className="relative min-w-0 text-sm font-bold text-green">
       <MapPinIcon className="pointer-events-none absolute start-2 top-1/2 z-1 size-3.75 -translate-y-1/2 md:size-4.5 md:start-3 @min-[58rem]:start-4" />
       <SelectControl
         aria-label={t.city.label}

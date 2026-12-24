@@ -29,6 +29,8 @@ test.describe("language", () => {
 
   test("switching keeps the page and its filters, and is remembered", async ({ page, context }) => {
     await page.goto("/ar/privacy?x=1");
+    // A phone has it in the account menu.
+    if (isPhone(page)) await page.getByRole("banner").getByRole("button").last().click();
     await page.getByRole("link", { name: ar.nav.languageHint }).last().click();
     await expect(page).toHaveURL(/\/en\/privacy\?x=1$/);
     await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
@@ -40,7 +42,8 @@ test.describe("language", () => {
   test("the link knows the page and its filters before the application has loaded", async ({ page, context }) => {
     await page.route(/_next\/static\/.*\.js/, (route) => route.abort());
     // The second address is one that no page was prerendered for: its link says /en on its own.
-    for (const path of ["/privacy?x=1", "/matches/no-such-match?x=1"]) {
+    // Without the application a phone has the link at the end of the home page only.
+    for (const path of isPhone(page) ? ["?x=1"] : ["/privacy?x=1", "/matches/no-such-match?x=1"]) {
       await context.clearCookies();
       await page.goto(`/ar${path}`);
       await page.getByRole("link", { name: ar.nav.languageHint }).last().click();
@@ -63,12 +66,18 @@ test.describe("navigation", () => {
 
   test("the phone's bar stays within reach and hides nothing at the end of a page", async ({ page }) => {
     test.skip(!isPhone(page), "phones only");
-    await page.goto("/en/privacy");
-    await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight }));
-    const bar = await page.getByRole("navigation", { name: en.nav.main }).boundingBox();
-    const last = await page.getByRole("contentinfo").getByRole("link", { name: en.footer.contact }).boundingBox();
-    expect(bar!.y + bar!.height).toBeCloseTo(page.viewportSize()!.height, 0);
-    expect(last!.y + last!.height).toBeLessThanOrEqual(bar!.y);
+    const bar = page.getByRole("navigation", { name: en.nav.main });
+    // The home page ends with the footer, the others with their own last lines.
+    for (const [path, last] of [
+      ["/en", page.getByRole("contentinfo").getByRole("link", { name: en.footer.contact })],
+      ["/en/privacy", page.locator("#main section:visible").last()],
+    ] as const) {
+      await page.goto(path);
+      await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight }));
+      const [bottom, end] = [(await bar.boundingBox())!, (await last.boundingBox())!];
+      expect(bottom.y + bottom.height, path).toBeCloseTo(page.viewportSize()!.height, 0);
+      expect(end.y + end.height, path).toBeLessThanOrEqual(bottom.y);
+    }
   });
 
   test("the phone's bar is out of the way while a field is typed in", async ({ page }) => {
@@ -94,7 +103,7 @@ test.describe("navigation", () => {
     // Leaving the page from a field brings it back as well.
     await email.focus();
     await expect(nav).toBeHidden();
-    await page.getByRole("link", { name: ar.siteName }).first().click();
+    await page.getByRole("banner").getByRole("link", { name: ar.actions.back }).click();
     await expect(page).toHaveURL(/\/ar$/);
     await expect(nav).toBeVisible();
   });
@@ -132,7 +141,9 @@ test.describe("navigation", () => {
         return start(...args);
       };
     });
-    await page.getByRole("contentinfo").getByRole("link", { name: en.footer.terms }).click();
+    if (isPhone(page)) await page.getByRole("banner").getByRole("button").last().click();
+    const links = page.getByRole(isPhone(page) ? "banner" : "contentinfo");
+    await links.getByRole("link", { name: en.footer.terms }).click();
     await expect(page).toHaveURL(/\/en\/terms$/);
     await expect(page.locator("html")).toHaveAttribute("data-moved");
   });
@@ -207,6 +218,40 @@ test.describe("navigation", () => {
     await page.goBack();
     await expect(page.getByRole("heading", { level: 1, name: "Immersive page" })).toBeVisible();
     await expect(footer).toBeHidden();
+  });
+
+  test("a phone's inner pages have the way back and their title in the bar at the top", async ({ page }) => {
+    test.skip(!isPhone(page), "phones only");
+    const bar = page.getByRole("banner");
+    const back = bar.getByRole("link", { name: ar.actions.back });
+    const logo = bar.getByRole("link", { name: ar.siteName });
+
+    // Opened from outside the site: back is the page above.
+    await page.goto("/ar/account");
+    await expect(bar.getByText(ar.pages.account)).toBeVisible();
+    await expect(logo).toBeHidden();
+    await expect(page.getByRole("contentinfo")).toBeHidden();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+    await back.click();
+    await expect(page).toHaveURL(/\/ar$/);
+    await expect(logo).toBeVisible();
+    await expect(back).toHaveCount(0);
+
+    // Opened from a page of the site: back is that page, as it was left.
+    await page.goto("/ar/matches?view=calendar");
+    await bar.getByRole("button").last().click();
+    await bar.getByRole("link", { name: ar.footer.terms }).click();
+    await expect(page).toHaveURL(/\/ar\/terms$/);
+    await expect(bar.getByText(ar.footer.terms, { exact: true })).toBeVisible();
+    await back.click();
+    await expect(page).toHaveURL(/\/ar\/matches\?view=calendar$/);
+  });
+
+  test("a browser asks before it shows a page it has kept", async ({ page }) => {
+    for (const path of ["/ar", "/en/matches", "/ar/terms"]) {
+      const answer = await page.request.get(path);
+      expect(answer.headers()["cache-control"], path).toBe("private, no-cache");
+    }
   });
 
   test("the first Tab offers to skip to the content", async ({ page }) => {

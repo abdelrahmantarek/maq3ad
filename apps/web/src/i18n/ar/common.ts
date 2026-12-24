@@ -26,6 +26,20 @@ const common = {
     languageHint: "التبديل إلى الإنجليزية",
   },
 
+  /** Titles in the phone's top bar; the legal pages have theirs under `footer`. */
+  pages: {
+    match: "تفاصيل المباراة",
+    seats: "اختيار المقاعد",
+    pitch: "حجز ملعب",
+    checkout: "إتمام الحجز",
+    booking: "تفاصيل الحجز",
+    account: "حسابي",
+    login: "تسجيل الدخول",
+    register: "حساب جديد",
+    password: "كلمة المرور",
+    verify: "تأكيد البريد",
+  },
+
   footer: {
     label: "روابط الموقع",
     book: "احجز",
