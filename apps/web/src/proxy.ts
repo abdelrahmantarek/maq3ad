@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { defaultLocale, isLocale, locales, type Locale } from "@/i18n/config";
+import { isMissingPage } from "@/lib/known-pages";
 import { localeCookie } from "@/lib/routes";
 
 /** The language chosen in the header wins, then the browser's, then Arabic. */
@@ -16,10 +17,16 @@ function preferredLocale(request: NextRequest): Locale {
 }
 
 /** Every page lives under /ar or /en; anything else is sent to the visitor's language. */
-export function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const hasLocale = locales.some((l) => pathname === `/${l}` || pathname.startsWith(`/${l}/`));
-  if (hasLocale) return;
+  if (hasLocale) {
+    if (!(await isMissingPage(pathname))) return;
+    // Any address without a page of its own: [...unknown] answers it with the site's 404.
+    const missing = request.nextUrl.clone();
+    missing.pathname = `/${pathname.split("/")[1]}/missing`;
+    return NextResponse.rewrite(missing);
+  }
   const url = request.nextUrl.clone();
   url.pathname = `/${preferredLocale(request)}${pathname === "/" ? "" : pathname}`;
   const response = NextResponse.redirect(url);
