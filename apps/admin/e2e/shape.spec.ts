@@ -56,3 +56,19 @@ test('a cancelled booking and a cancelled order look alike', async ({ page, pane
   await panel.go('/orders?status=cancelled')
   expect(await look(t.orders.statuses.cancelled)).toEqual(booking)
 })
+
+test('no card of the overview is mostly empty', async ({ page, panel }) => {
+  await panel.signIn('admin', '/overview')
+  for (const width of [1440, 1024]) {
+    await page.setViewportSize({ width, height: 900 })
+    await panel.settled()
+    const empty = await page.locator('#main section').evaluateAll((cards) =>
+      cards.map((card) => {
+        const end = Math.max(...[...card.children].map((child) => child.getBoundingClientRect().bottom))
+        return Math.round(card.getBoundingClientRect().bottom - end)
+      }),
+    )
+    expect(empty.length).toBeGreaterThan(3)
+    for (const space of empty) expect(space, `at ${width}`).toBeLessThan(40)
+  }
+})
