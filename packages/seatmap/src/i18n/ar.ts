@@ -9,6 +9,7 @@ export const ar = {
   tier: 'المدرج',
   serviceFee: 'رسوم الخدمة',
   total: 'الإجمالي',
+  riyals: 'ريال سعودي',
   viewScore: 'جودة المنظر',
   available: 'متاح',
   sold: 'مباع',

@@ -11,6 +11,7 @@ export const en: typeof ar = {
   tier: 'Tier',
   serviceFee: 'Service fee',
   total: 'Total',
+  riyals: 'Saudi riyals',
   viewScore: 'View score',
   available: 'Available',
   sold: 'Sold',

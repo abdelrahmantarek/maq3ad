@@ -197,14 +197,14 @@ export function mountSeatPicker(container: HTMLElement, options: SeatPickerOptio
    */
   function priceLabel(group: number[]): { total: string; note: string } {
     const sum = options.sum?.(group);
-    if (sum) return { total: i18n.money(sum.totalMinor), note: t('feeIncluded', { fee: i18n.money(sum.feeMinor) }) };
+    if (sum) return { total: i18n.price(sum.totalMinor), note: t('feeIncluded', { fee: i18n.price(sum.feeMinor) }) };
     if (group.length === 1) {
       const { totalMinor, feeMinor } = categoryOf(blockOf(group[0]));
-      return { total: i18n.money(totalMinor), note: t('feeIncluded', { fee: i18n.money(feeMinor) }) };
+      return { total: i18n.price(totalMinor), note: t('feeIncluded', { fee: i18n.price(feeMinor) }) };
     }
     const counts = new Map<number, number>();
     for (const seat of group) counts.set(priceOf(seat), (counts.get(priceOf(seat)) ?? 0) + 1);
-    const total = [...counts].map(([price, n]) => `<bdi>${i18n.number(n)} × ${i18n.money(price)}</bdi>`).join(' + ');
+    const total = [...counts].map(([price, n]) => `<bdi>${i18n.number(n)} × ${i18n.price(price)}</bdi>`).join(' + ');
     return { total, note: t('feeIncludedEach') };
   }
   const bestLabel = () =>
@@ -258,7 +258,7 @@ export function mountSeatPicker(container: HTMLElement, options: SeatPickerOptio
     const c = categoryOf(block);
     return (
       `<b>${blockName(block)}</b>` +
-      `<span>${dot(c.color)}${esc(c.name[i18n.lang])} · ${i18n.money(c.totalMinor)}</span>` +
+      `<span>${dot(c.color)}${esc(c.name[i18n.lang])} · ${i18n.price(c.totalMinor)}</span>` +
       `<span>${t('freeSeats', { n: i18n.number(freeCount(block)) })}</span>`
     );
   }
@@ -273,7 +273,7 @@ export function mountSeatPicker(container: HTMLElement, options: SeatPickerOptio
     const free = statusOf(seat) === SEAT_FREE;
     return (
       `<b>${layout.seatBlock[seat] === state.block ? placeOf(seat) : seatName(seat)}</b>` +
-      `<span>${seatStateLabel(seat)}${free ? ` · ${i18n.money(priceOf(seat))}` : ''}</span>` +
+      `<span>${seatStateLabel(seat)}${free ? ` · ${i18n.price(priceOf(seat))}` : ''}</span>` +
       (free ? `<span>${t('viewScore')}: ${i18n.number(scoreOf(seat))}/${i18n.number(100)}</span>` : '')
     );
   }
@@ -535,7 +535,7 @@ export function mountSeatPicker(container: HTMLElement, options: SeatPickerOptio
         const on = state.filter.has(c.id);
         return (
           `<li><button type="button" class="sm-chip" data-action="filter" data-id="${c.id}" aria-pressed="${on}">` +
-          `${dot(c.color)}<span>${esc(c.name[i18n.lang])}</span><b>${i18n.money(c.totalMinor)}</b></button></li>`
+          `${dot(c.color)}<span>${esc(c.name[i18n.lang])}</span><b>${i18n.price(c.totalMinor)}</b></button></li>`
         );
       })
       .join('');
@@ -575,7 +575,7 @@ export function mountSeatPicker(container: HTMLElement, options: SeatPickerOptio
     const free = freeCount(block);
     const key = (color: string, label: string) => `<li>${dot(color)}${label}</li>`;
     return (
-      `<div class="sm-card-head"><h2>${blockName(block)}</h2><b class="sm-price">${i18n.money(c.totalMinor)}</b></div>` +
+      `<div class="sm-card-head"><h2>${blockName(block)}</h2><b class="sm-price">${i18n.price(c.totalMinor)}</b></div>` +
       `<p class="sm-sub">${esc(c.name[i18n.lang])} · ${t('tier')} ${i18n.number(block.tier)} · ${t('freeSeats', { n: i18n.number(free) })}</p>` +
       `<ul class="sm-key">${key(c.color, t('available'))}${key('#5b677a', t('sold'))}${key('#19cdb8', t('inBasket'))}${key('#fb7185', t('yours'))}</ul>` +
       partyControl() +
@@ -601,7 +601,7 @@ export function mountSeatPicker(container: HTMLElement, options: SeatPickerOptio
     const about = !isFree(group[0])
       ? `${seatStateLabel(group[0])} · `
       : prices.size === 1
-        ? `${t('perSeat', { price: i18n.money(priceOf(group[0])) })} · `
+        ? `${t('perSeat', { price: i18n.price(priceOf(group[0])) })} · `
         : '';
     const picks = group
       .map(
@@ -694,7 +694,7 @@ export function mountSeatPicker(container: HTMLElement, options: SeatPickerOptio
       .map(
         ({ seat, totalMinor }) =>
           `<li><button type="button" class="sm-item" data-action="view-seat" data-seat="${seat}">` +
-          `${dot(categoryOf(blockOf(seat)).color)}<span>${seatName(seat)}</span><b>${i18n.money(totalMinor)}</b></button>` +
+          `${dot(categoryOf(blockOf(seat)).color)}<span>${seatName(seat)}</span><b>${i18n.price(totalMinor)}</b></button>` +
           `<button type="button" class="sm-btn sm-ghost sm-small" data-action="remove-seat" data-seat="${seat}" aria-label="${t('remove')}: ${seatName(seat)}"${waiting}>${t('remove')}</button></li>`,
       )
       .join('');
@@ -706,9 +706,9 @@ export function mountSeatPicker(container: HTMLElement, options: SeatPickerOptio
           ? `<p class="sm-empty">${t('basketEmpty')}</p>`
           : `<ul class="sm-items">${items}</ul>` +
             `<dl class="sm-rows">` +
-            `<div><dt>${t('subtotal')}</dt><dd>${i18n.money(hold.pricing.subtotalMinor)}</dd></div>` +
-            `<div><dt>${t('serviceFee')}</dt><dd>${i18n.money(hold.pricing.feesMinor)}</dd></div>` +
-            `<div class="sm-strong"><dt>${t('total')}</dt><dd data-part="total">${i18n.money(hold.pricing.totalMinor)}</dd></div>` +
+            `<div><dt>${t('subtotal')}</dt><dd>${i18n.price(hold.pricing.subtotalMinor)}</dd></div>` +
+            `<div><dt>${t('serviceFee')}</dt><dd>${i18n.price(hold.pricing.feesMinor)}</dd></div>` +
+            `<div class="sm-strong"><dt>${t('total')}</dt><dd data-part="total">${i18n.price(hold.pricing.totalMinor)}</dd></div>` +
             `</dl>` +
             `<button type="button" class="sm-btn sm-primary sm-block" data-action="checkout">${t('checkout')}</button>`) +
         `<p class="sm-note">${bookedBefore() > 0 ? fullText() : t(session.perCustomer ? 'matchLimit' : 'basketLimit', { n: i18n.number(maxSeats) })}</p>`,

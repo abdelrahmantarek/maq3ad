@@ -34,6 +34,8 @@ session.close();
   seats. Three.js is only downloaded once a picker is mounted, or a little
   earlier with `preloadStadium()`, while the data is still on its way.
 - The picker never adds prices up: totals come from the hold.
+- Amounts in riyals take the riyal's sign, left of the figure in both languages; any other
+  `currency` is written out. The drawing's notice is in `THIRD-PARTY-NOTICES.md`.
 
 ## Features
 

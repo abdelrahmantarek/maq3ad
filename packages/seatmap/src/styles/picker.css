@@ -147,6 +147,29 @@
   flex: none;
 }
 
+/* An amount in riyals: the sign stands left of the figure in both languages. */
+.sm-money {
+  white-space: nowrap;
+}
+
+/* The sign is as tall as the figures, with the clear room its rules ask for after it. */
+.sm-riyal {
+  display: inline-block;
+  inline-size: 0.9em;
+  block-size: 0.9em;
+  margin-inline-end: 0.3em;
+  vertical-align: -0.1em;
+}
+
+/* The currency's name is for screen readers. Not positioned, so it scrolls with its list. */
+.sm-said {
+  display: inline-block;
+  inline-size: 1px;
+  block-size: 1px;
+  margin-inline-end: -1px;
+  overflow: hidden;
+}
+
 /* Dark team colours would vanish on the dark panel. */
 .sm-team .sm-dot {
   box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.45);
