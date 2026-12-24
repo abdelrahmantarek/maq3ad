@@ -3,6 +3,7 @@ import type { ar } from './ar';
 export const en: typeof ar = {
   appTitle: 'Maq3ad — pick your seat and see the view before you book',
   sceneLabel: '3D model of the stadium. Use the mini-map and buttons to choose a block and a seat.',
+  previewLabel: '3D model of the stadium.',
   vs: 'vs',
   stadium: 'Stadium',
   block: 'Block',
@@ -16,6 +17,9 @@ export const en: typeof ar = {
   available: 'Available',
   sold: 'Sold',
   yours: 'Booked by you',
+  notForSale: 'Not on sale',
+  seatNotForSale: 'Seats in this block are not on sale for this match.',
+  awaySection: 'Visiting supporters',
   inBasket: 'In basket',
   freeSeats: '{n} seats available',
   addToBasket: 'Add to basket',

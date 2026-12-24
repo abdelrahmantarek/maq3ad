@@ -150,15 +150,24 @@ export function mountSeatPicker(container: HTMLElement, options: SeatPickerOptio
   const basket = () => session.view.basket;
   const statusOf = (seat: number) => session.view.status[seat];
   const blockOf = (seat: number): Block => layout.blocks[layout.seatBlock[seat]];
-  const categoryOf = (block: Block): SeatCategory => {
-    const category = categories.get(block.category);
-    if (!category) throw new Error(`Unknown category ${block.category}`);
+  /** What a block is sold as in this match; nothing for a block that is closed or has no price. */
+  const categoryOf = (block: Block): SeatCategory | undefined => categories.get(block.category);
+  /** Of a seat that is on sale. */
+  const saleOf = (seat: number): SeatCategory => {
+    const category = categoryOf(blockOf(seat));
+    if (!category) throw new Error(`Seat ${seat} is not on sale`);
     return category;
   };
-  const priceOf = (seat: number) => categoryOf(blockOf(seat)).totalMinor;
+  const priceOf = (seat: number) => saleOf(seat).totalMinor;
+  /**
+   * Whether a block is sold to visiting supporters. The first stadium only dresses the crowd
+   * there: its document says nothing about who may buy.
+   */
+  const isAwaySection = (block: Block) => block.away && !isBowl(stadium.layout.shape);
   const scoreOf = (seat: number) =>
     viewScore(layout.pos[seat * 3], layout.pos[seat * 3 + 1], layout.pos[seat * 3 + 2]);
   const freeCount = (block: Block) => {
+    if (!categoryOf(block)) return 0;
     let n = 0;
     for (let i = block.seatStart; i < block.seatStart + block.seatCount; i++) if (statusOf(i) === SEAT_FREE) n++;
     return n;
@@ -185,7 +194,8 @@ export function mountSeatPicker(container: HTMLElement, options: SeatPickerOptio
     return `${t('row')} ${i18n.number(layout.seatRow[first])} · ${t('seats')} ${i18n.number(layout.seatNum[first])}–${i18n.number(layout.seatNum[last])}`;
   };
   /** Can still be offered: not sold, and not already in the visitor's basket. */
-  const isFree = (seat: number) => statusOf(seat) === SEAT_FREE && !basket().includes(seat);
+  const isFree = (seat: number) =>
+    statusOf(seat) === SEAT_FREE && Boolean(categoryOf(blockOf(seat))) && !basket().includes(seat);
   const middleOf = (group: number[]) => group[group.length >> 1];
   /** Seats selected so far that can still come along to another block. */
   const pending = () => (state.mode === 'stadium' ? [] : state.group.filter(isFree));
@@ -200,7 +210,7 @@ export function mountSeatPicker(container: HTMLElement, options: SeatPickerOptio
     const sum = options.sum?.(group);
     if (sum) return { total: i18n.price(sum.totalMinor), note: t('feeIncluded', { fee: i18n.price(sum.feeMinor) }) };
     if (group.length === 1) {
-      const { totalMinor, feeMinor } = categoryOf(blockOf(group[0]));
+      const { totalMinor, feeMinor } = saleOf(group[0]);
       return { total: i18n.price(totalMinor), note: t('feeIncluded', { fee: i18n.price(feeMinor) }) };
     }
     const counts = new Map<number, number>();
@@ -255,23 +265,29 @@ export function mountSeatPicker(container: HTMLElement, options: SeatPickerOptio
     el.style.top = `${Math.max(8, Math.min(box.height - h - 8, y - box.top + 16))}px`;
   }
 
+  /** The category as a visitor reads it, and whose section it is. */
+  const categoryName = (block: Block, category: SeatCategory) =>
+    `${esc(category.name[i18n.lang])}${isAwaySection(block) ? ` · ${t('awaySection')}` : ''}`;
+
   function blockTooltip(block: Block): string {
     const c = categoryOf(block);
+    if (!c) return `<b>${blockName(block)}</b><span>${t('notForSale')}</span>`;
     return (
       `<b>${blockName(block)}</b>` +
-      `<span>${dot(c.color)}${esc(c.name[i18n.lang])} · ${i18n.price(c.totalMinor)}</span>` +
+      `<span>${dot(c.color)}${categoryName(block, c)} · ${i18n.price(c.totalMinor)}</span>` +
       `<span>${t('freeSeats', { n: i18n.number(freeCount(block)) })}</span>`
     );
   }
 
   function seatStateLabel(seat: number): string {
     if (statusOf(seat) === SEAT_MINE) return t('yours');
+    if (!categoryOf(blockOf(seat))) return t('notForSale');
     if (statusOf(seat) === SEAT_SOLD) return t('sold');
     return basket().includes(seat) ? t('inBasket') : t('available');
   }
 
   function seatTooltip(seat: number): string {
-    const free = statusOf(seat) === SEAT_FREE;
+    const free = statusOf(seat) === SEAT_FREE && Boolean(categoryOf(blockOf(seat)));
     return (
       `<b>${layout.seatBlock[seat] === state.block ? placeOf(seat) : seatName(seat)}</b>` +
       `<span>${seatStateLabel(seat)}${free ? ` · ${i18n.price(priceOf(seat))}` : ''}</span>` +
@@ -283,7 +299,9 @@ export function mountSeatPicker(container: HTMLElement, options: SeatPickerOptio
 
   const hintFor = (mode: ViewMode) =>
     mode === 'block'
-      ? t(state.group.length > 0 ? 'hintSelected' : touch ? 'hintBlockTouch' : 'hintBlock')
+      ? !categoryOf(layout.blocks[state.block])
+        ? t('seatNotForSale')
+        : t(state.group.length > 0 ? 'hintSelected' : touch ? 'hintBlockTouch' : 'hintBlock')
       : mode === 'stadium'
         ? t(touch ? 'hintStadiumTouch' : 'hintStadium')
         : t(touch ? 'hintSeatTouch' : 'hintSeat');
@@ -331,6 +349,10 @@ export function mountSeatPicker(container: HTMLElement, options: SeatPickerOptio
    * next. A seat already in the basket or booked can only be looked at alone.
    */
   function pickSeat(seat: number): void {
+    if (statusOf(seat) !== SEAT_MINE && !categoryOf(blockOf(seat))) {
+      toast(t('seatNotForSale'));
+      return;
+    }
     if (statusOf(seat) === SEAT_SOLD) {
       toast(t('seatSold'));
       return;
@@ -573,11 +595,17 @@ export function mountSeatPicker(container: HTMLElement, options: SeatPickerOptio
   function blockCard(): string {
     const block = layout.blocks[state.block];
     const c = categoryOf(block);
+    if (!c) {
+      return (
+        `<div class="sm-card-head"><h2>${blockName(block)}</h2></div>` +
+        `<p class="sm-sub">${t('tier')} ${i18n.number(block.tier)} · ${t('notForSale')}</p>`
+      );
+    }
     const free = freeCount(block);
     const key = (color: string, label: string) => `<li>${dot(color)}${label}</li>`;
     return (
       `<div class="sm-card-head"><h2>${blockName(block)}</h2><b class="sm-price">${i18n.price(c.totalMinor)}</b></div>` +
-      `<p class="sm-sub">${esc(c.name[i18n.lang])} · ${t('tier')} ${i18n.number(block.tier)} · ${t('freeSeats', { n: i18n.number(free) })}</p>` +
+      `<p class="sm-sub">${categoryName(block, c)} · ${t('tier')} ${i18n.number(block.tier)} · ${t('freeSeats', { n: i18n.number(free) })}</p>` +
       `<ul class="sm-key">${key(c.color, t('available'))}${key('#5b677a', t('sold'))}${key('#19cdb8', t('inBasket'))}${key('#fb7185', t('yours'))}</ul>` +
       partyControl() +
       `<div class="sm-actions">` +
@@ -596,8 +624,9 @@ export function mountSeatPicker(container: HTMLElement, options: SeatPickerOptio
     const scores = group.map(scoreOf);
     const [low, high] = [Math.min(...scores), Math.max(...scores)].map(i18n.number);
     const score = `${t('viewScore')} ${low === high ? low : `${low}–${high}`}/${i18n.number(100)}`;
-    const prices = new Set(group.map(priceOf));
-    const colors = new Set(group.map((s) => categoryOf(blockOf(s)).color));
+    const prices = new Set(group.map((s) => categoryOf(blockOf(s))?.totalMinor));
+    const colors = new Set(group.map((s) => categoryOf(blockOf(s))?.color));
+    const away = group.some((s) => isAwaySection(blockOf(s))) ? `${t('awaySection')} · ` : '';
     // A seat that is taken already is looked at on its own.
     const about = !isFree(group[0])
       ? `${seatStateLabel(group[0])} · `
@@ -613,8 +642,8 @@ export function mountSeatPicker(container: HTMLElement, options: SeatPickerOptio
       .join('');
     return (
       `<div class="sm-card-head"><h2>${t('selectedCount', { n: i18n.number(group.length) })}</h2>` +
-      `<b class="sm-price">${priceLabel(group).total}</b></div>` +
-      `<p class="sm-sub">${colors.size === 1 ? dot([...colors][0]) : ''}${where}${about}${score}</p>` +
+      `<b class="sm-price">${group.every((s) => categoryOf(blockOf(s))) ? priceLabel(group).total : ''}</b></div>` +
+      `<p class="sm-sub">${colors.size === 1 ? dot([...colors][0] ?? '') : ''}${where}${away}${about}${score}</p>` +
       `<ul class="sm-picks">${picks}</ul>` +
       `<div class="sm-actions sm-pair">` +
       `<button type="button" class="sm-btn sm-primary" data-action="confirm-seats">${t('confirmSeats')}</button>` +
@@ -629,8 +658,9 @@ export function mountSeatPicker(container: HTMLElement, options: SeatPickerOptio
     const c = categoryOf(block);
     const score = scoreOf(state.seat);
     const inBasket = group.every((s) => basket().includes(s));
-    const free = group.every((s) => statusOf(s) === SEAT_FREE);
-    const price = priceLabel(group);
+    const onSale = group.every((s) => categoryOf(blockOf(s)));
+    const free = onSale && group.every((s) => statusOf(s) === SEAT_FREE);
+    const price = onSale ? priceLabel(group) : null;
     const { busy } = session.view;
     const waiting = busy ? ' aria-busy="true"' : '';
     const buttons = !free
@@ -642,9 +672,9 @@ export function mountSeatPicker(container: HTMLElement, options: SeatPickerOptio
     return (
       `<div class="sm-card-head"><h2>${groupPlace(group)}</h2>` +
       `<p class="sm-score" role="img" aria-label="${t('viewScore')}: ${score}/100"><span>${t('viewScore')}</span> <b>${i18n.number(score)}<small>/${i18n.number(100)}</small></b></p></div>` +
-      `<p class="sm-sub">${dot(c.color)}${blockName(block)} · ${esc(c.name[i18n.lang])} · ${seatStateLabel(state.seat)}</p>` +
+      `<p class="sm-sub">${c ? dot(c.color) : ''}${blockName(block)} · ${c ? `${categoryName(block, c)} · ` : ''}${seatStateLabel(state.seat)}</p>` +
       `<i class="sm-bar" aria-hidden="true"><i data-fill="${score}"></i></i>` +
-      `<div class="sm-buy"><p><b class="sm-price">${price.total}</b><small>${price.note}</small></p>${buttons}</div>` +
+      (price ? `<div class="sm-buy"><p><b class="sm-price">${price.total}</b><small>${price.note}</small></p>${buttons}</div>` : '') +
       // Neighbours are browsed as one place; scattered seats one view at a time.
       (isRun(group)
         ? `<div class="sm-actions sm-even">` +
@@ -695,7 +725,7 @@ export function mountSeatPicker(container: HTMLElement, options: SeatPickerOptio
       .map(
         ({ seat, totalMinor }) =>
           `<li><button type="button" class="sm-item" data-action="view-seat" data-seat="${seat}">` +
-          `${dot(categoryOf(blockOf(seat)).color)}<span>${seatName(seat)}</span><b>${i18n.price(totalMinor)}</b></button>` +
+          `${dot(categoryOf(blockOf(seat))?.color ?? '')}<span>${seatName(seat)}</span><b>${i18n.price(totalMinor)}</b></button>` +
           `<button type="button" class="sm-btn sm-ghost sm-small" data-action="remove-seat" data-seat="${seat}" aria-label="${t('remove')}: ${seatName(seat)}"${waiting}>${t('remove')}</button></li>`,
       )
       .join('');
@@ -729,7 +759,7 @@ export function mountSeatPicker(container: HTMLElement, options: SeatPickerOptio
         .map(
           ({ index, category, points }) =>
             `<polygon points="${points}" class="sm-map-block" data-action="map-block" data-block="${index}" ` +
-            `data-category="${category}" tabindex="0" role="button" fill="${esc(categoryOf(layout.blocks[index]).color)}"><title></title></polygon>`,
+            `data-category="${category}" tabindex="0" role="button" fill="${esc(categories.get(category)?.color ?? 'currentColor')}"><title></title></polygon>`,
         )
         .join('');
     renderMinimapState();
@@ -741,7 +771,7 @@ export function mountSeatPicker(container: HTMLElement, options: SeatPickerOptio
       const block = layout.blocks[index];
       el.classList.toggle('sm-active', index === state.block);
       el.classList.toggle('sm-dim', !state.filter.has(block.category));
-      const label = blockName(block);
+      const label = categoryOf(block) ? blockName(block) : `${blockName(block)} · ${t('notForSale')}`;
       el.setAttribute('aria-label', label);
       const title = el.querySelector('title');
       if (title) title.textContent = label;
@@ -770,7 +800,10 @@ export function mountSeatPicker(container: HTMLElement, options: SeatPickerOptio
         renderCard();
         break;
       case 'best-overall':
-        offer(bestRun(layout, isFree, layout.blocks.filter((b) => state.filter.has(b.category)), state.party, scoreOf));
+        // Seats among visiting supporters are only suggested to who opens their block.
+        offer(
+          bestRun(layout, isFree, layout.blocks.filter((b) => state.filter.has(b.category) && !isAwaySection(b)), state.party, scoreOf),
+        );
         break;
       case 'filter': {
         const id = Number(el.dataset.id);
@@ -860,8 +893,6 @@ export function mountSeatPicker(container: HTMLElement, options: SeatPickerOptio
 
   async function start(): Promise<boolean> {
     if (!webglAvailable()) return fail('webgl', null);
-    const { shape } = stadium.layout;
-    if (!isBowl(shape)) return fail('layout', new Error('Only bowls can be drawn so far'));
     try {
       layout = rebuildLayout(stadium.layout);
     } catch (error) {
@@ -894,7 +925,7 @@ export function mountSeatPicker(container: HTMLElement, options: SeatPickerOptio
         part('scene'),
         layout,
         {
-          ...shape,
+          shape: stadium.layout.shape,
           categories: options.categories,
           home: match.home,
           away: match.away,
