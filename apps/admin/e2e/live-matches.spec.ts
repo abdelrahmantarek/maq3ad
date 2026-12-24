@@ -1,4 +1,4 @@
-import type { Paged } from '../src/lib/contract'
+import type { Localized, Paged } from '../src/lib/contract'
 import { Customer, expect, HOUR, NEEDS_SERVER, requestId, test, type Server } from './live'
 
 test.skip(...NEEDS_SERVER)
@@ -23,8 +23,11 @@ test('an admin plans a match, moves it, stops its sales and calls it off', async
   await panel.choose(t.matches.form.home, { index: 1 }, dialog)
   await panel.choose(t.matches.form.away, { index: 2 }, dialog)
   await panel.choose(t.matches.form.competition, { index: 1 }, dialog)
+  // With more than one stadium nothing is chosen for the person.
+  const stadium = (await desk.get<(Named & { slug: string; name: Localized; categories: Named[] })[]>('/stadiums')).find((s) => s.slug === 'grand-oasis')!
+  await panel.choose(t.matches.form.stadium, { label: stadium.name[panel.lang] }, dialog)
   const prices = dialog.locator('input[inputmode="decimal"]')
-  const { length } = (await desk.get<{ categories: Named[] }[]>('/stadiums'))[0].categories
+  const { length } = stadium.categories
   await expect(prices).toHaveCount(length)
   for (let i = 0; i < length; i++) await prices.nth(i).fill(String(1000 - i * 200))
 
@@ -79,7 +82,7 @@ test('an admin plans a match, moves it, stops its sales and calls it off', async
 
 /** A match whose gates are open now: there is none in the sample data most of the day. */
 async function matchTonight(desk: Server): Promise<Match> {
-  const [stadium] = await desk.get<{ id: string; categories: { id: number }[] }[]>('/stadiums')
+  const stadium = (await desk.get<{ id: string; slug: string; categories: { id: number }[] }[]>('/stadiums')).find((s) => s.slug === 'grand-oasis')!
   const [home, away] = await desk.get<Named[]>('/teams')
   const [competition] = await desk.get<Named[]>('/competitions')
   // Two hours apart from any other match, and still within the hours the gate is open.

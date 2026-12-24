@@ -188,3 +188,16 @@ test('a new layout is for new matches, and work that was left is found again', a
   await expect(heading(page, b.categories.title)).toBeVisible()
   await expect(page.getByText(b.restored)).toHaveCount(0)
 })
+
+test('the distance to the pitch moves the stands of a layout that came with the application', async ({ page, panel, t }) => {
+  const s = t.stadiums
+  await panel.signIn('admin', '/stadiums')
+  const [stadium] = (await panel.read()).stadiums
+  await panel.go(`/stadiums/${stadium.id}/edit?step=size`)
+  const gap = page.getByRole('spinbutton', { name: s.builder.size.gap })
+  const capacity = page.locator('form [role="status"]').last()
+  const before = await capacity.textContent()
+  await gap.fill('20')
+  await expect(capacity).not.toHaveText(before ?? '')
+  await expect(page.getByText(s.builder.problems)).toHaveCount(0)
+})
