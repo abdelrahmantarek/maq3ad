@@ -10,6 +10,8 @@ const pitches: typeof ar = {
     tennis: "Tennis",
     basketball: "Basketball",
   },
+  /** Where the word football is clear from what is around it. */
+  sportsShort: { football5: "5-a-side", football7: "7-a-side", padel: "Padel", tennis: "Tennis", basketball: "Basketball" },
   surfaces: { turf: "Artificial turf", hard: "Hard court", clay: "Clay", wood: "Hardwood" },
   amenities: {
     parking: "Parking",
@@ -43,10 +45,11 @@ const pitches: typeof ar = {
   },
 
   list: {
-    title: "Book a pitch by the hour",
+    /** The words in brackets are the coloured ones. */
+    title: "Pitches [by the hour]",
     metaTitle: "Pitches",
     metaDescription: "Football, padel, tennis and basketball pitches by the hour: pick a day and an hour. The price shown is the total.",
-    intro: "Football, padel, tennis and basketball. Pick a day and an hour; the price you see is all you pay.",
+    intro: "Pick a pitch, then your day and hour. Prices are per hour, service fee included.",
     filters: "Filter pitches",
     sport: "Sport",
     area: "Area",
@@ -54,8 +57,20 @@ const pitches: typeof ar = {
     allSports: "All sports",
     allAreas: "All areas",
     allCovers: "All",
-    search: "Search by pitch name",
+    search: "Search by name",
+    clearSearch: "Clear the search",
+    open: "Filter by area and type",
+    chosen: "{label} ({n})",
     clear: "Clear filters",
+    reset: "Clear these",
+    show: {
+      zero: "No pitches",
+      one: "Show {n} pitch",
+      two: "Show {n} pitches",
+      few: "Show {n} pitches",
+      many: "Show {n} pitches",
+      other: "Show {n} pitches",
+    },
     results: {
       zero: "No pitches",
       one: "1 pitch",

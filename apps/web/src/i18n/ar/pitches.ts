@@ -8,6 +8,8 @@ const pitches = {
     tennis: "تنس",
     basketball: "كرة سلة",
   },
+  /** Where the word football is clear from what is around it. */
+  sportsShort: { football5: "خماسي", football7: "سباعي", padel: "بادل", tennis: "تنس", basketball: "سلة" },
   surfaces: { turf: "عشب صناعي", hard: "أرضية صلبة", clay: "أرضية ترابية", wood: "أرضية خشبية" },
   amenities: {
     parking: "موقف سيارات",
@@ -53,10 +55,11 @@ const pitches = {
   },
 
   list: {
-    title: "احجز ملعبك بالساعة",
+    /** The words in brackets are the coloured ones. */
+    title: "ملاعب [بالساعة]",
     metaTitle: "الملاعب",
     metaDescription: "ملاعب كرة قدم وبادل وتنس وسلة بالساعة: اختر اليوم والساعة، والسعر المعروض هو الإجمالي.",
-    intro: "كرة قدم وبادل وتنس وسلة. اختر اليوم والساعة، والسعر الذي تراه هو كل ما تدفعه.",
+    intro: "اختر ملعبك، ثم يومك وساعتك. السعر للساعة وشامل رسوم الخدمة.",
     filters: "تصفية الملاعب",
     sport: "الرياضة",
     area: "المنطقة",
@@ -65,7 +68,19 @@ const pitches = {
     allAreas: "كل المناطق",
     allCovers: "الكل",
     search: "ابحث باسم الملعب",
+    clearSearch: "مسح البحث",
+    open: "تصفية بالمنطقة ونوع الملعب",
+    chosen: "{label} ({n})",
     clear: "مسح التصفية",
+    reset: "مسح الاختيار",
+    show: {
+      zero: "لا ملاعب",
+      one: "عرض ملعب واحد",
+      two: "عرض ملعبين",
+      few: "عرض {n} ملاعب",
+      many: "عرض {n} ملعبًا",
+      other: "عرض {n} ملعب",
+    },
     results: {
       zero: "لا ملاعب",
       one: "ملعب واحد",

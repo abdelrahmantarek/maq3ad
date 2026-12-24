@@ -1,7 +1,19 @@
+import type { Locator, Page } from "@playwright/test";
 import { expect, minorOf, seen, test } from "./pitches-helpers";
 import { choose } from "./select";
 
 const cards = "main ul > li a[href*='/pitches/']";
+
+/** The area and the type stand on the page of a wide screen, and in the sheet behind the filter button of a phone. */
+async function inFilters(page: Page, act: (place: Locator) => Promise<void>): Promise<void> {
+  const button = seen(page, "[data-filter-button]");
+  if ((await button.count()) === 0) return act(page.getByRole("search"));
+  await button.click();
+  const sheet = page.getByRole("dialog");
+  await act(sheet);
+  await sheet.getByRole("button", { name: /^(عرض|Show)/ }).click();
+  await expect(sheet).toHaveCount(0);
+}
 
 test("the list arrives ready made, with fee-included prices and noindex", async ({ request }) => {
   for (const [lang, name, note] of [
@@ -22,7 +34,7 @@ test("filters narrow the list, live in the address and survive a reload", async 
   await page.getByText("Padel", { exact: true }).first().click();
   await expect(page).toHaveURL(/\?sport=padel$/);
   await expect(seen(page, cards)).toHaveCount(2);
-  await page.getByText("Indoor", { exact: true }).first().click();
+  await inFilters(page, (place) => place.getByText("Indoor", { exact: true }).filter({ visible: true }).click());
   await expect(seen(page, cards)).toHaveCount(1);
   await expect(seen(page, cards)).toContainText("Zaytoun Padel");
 
@@ -47,7 +59,11 @@ test("a link to a filtered list shows which sport is chosen", async ({ page }) =
 
 test("a filtered list is still there after opening a pitch and going back", async ({ page }) => {
   await page.goto("/ar/pitches");
-  await choose(page.getByRole("combobox", { name: "المنطقة" }), { index: 1 });
+  await inFilters(page, async (place) => {
+    const list = place.getByRole("combobox", { name: "المنطقة" });
+    if (await list.isVisible()) await choose(list, { index: 1 });
+    else await place.getByRole("group", { name: "المنطقة" }).getByRole("button").first().click();
+  });
   await expect(page).toHaveURL(/\?area=/);
   const count = await seen(page, cards).count();
   expect(count).toBeLessThan(8);
@@ -82,4 +98,23 @@ test("the card's price is the lowest hour on the pitch's page", async ({ page })
   await seen(page, "[data-day]").filter({ hasText: "Mon" }).first().click();
   const prices = await seen(page, "[data-status=free] bdi").allInnerTexts();
   expect(Math.min(...prices.map(minorOf))).toBe(shown);
+});
+
+test("a phone keeps the area and the type behind one button, which counts what is chosen", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "they stand on the page of a wide screen");
+  await page.goto("/en/pitches");
+  const button = seen(page, "[data-filter-button]");
+  // The first pitch is on the first screen, whole.
+  const card = (await seen(page, cards).first().boundingBox())!;
+  expect(card.y + card.height).toBeLessThan(page.viewportSize()!.height - 56);
+
+  await button.click();
+  const sheet = page.getByRole("dialog");
+  await sheet.getByRole("button", { name: "Outdoor" }).click();
+  await expect(sheet.getByRole("button", { name: "Outdoor" })).toHaveAttribute("aria-pressed", "true");
+  const found = await seen(page, cards).count();
+  await sheet.getByRole("button", { name: `Show ${found} pitches` }).click();
+  await expect(sheet).toHaveCount(0);
+  await expect(button).toBeFocused();
+  await expect(button).toHaveText("1");
 });
