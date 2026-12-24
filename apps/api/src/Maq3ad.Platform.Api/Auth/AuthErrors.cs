@@ -29,8 +29,8 @@ public static class AuthErrors
         "Enter your current password to confirm.");
 
     public static readonly ErrorDef DemoEmailOnly = new("demo_email_only", 422,
-        "الموقع تجريبي: استخدم بريدًا تجريبيًا على example.com.",
-        "This is a demo: use a sample address on example.com.");
+        "التسجيل بهذا البريد غير متاح بعد. استخدم بريدًا على example.com.",
+        "This address cannot be used yet. Use one on example.com.");
 
     public static readonly ErrorDef TermsOutdated = new("terms_outdated", 409,
         "تغيّرت الشروط منذ أن فتحت الصفحة. راجعها ووافق عليها مرة أخرى.",

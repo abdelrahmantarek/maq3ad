@@ -11,6 +11,13 @@ import {
   typedPhone,
 } from "../src/phone-rules";
 
+const homeMobiles = [
+  ["+966501234567", "SA", "050 123 4567"],
+  ["+966591234567", "SA", "059 123 4567"],
+  ["+201000000000", "EG", "010 00000000"],
+  ["+201512345678", "EG", "015 12345678"],
+] as const;
+
 describe("calling codes", () => {
   it("knows every country once", () => {
     expect(countries.length).toBeGreaterThan(230);
@@ -131,9 +138,18 @@ function accepts(): void {
 describe("before the numbering plans are loaded", () => {
   it("has not loaded them", () => {
     expect(phoneRulesLoaded()).toBe(false);
-    expect(nationalForm("+966 0501234567", "SA")).toBeNull();
+    expect(nationalForm("+1 4165550123", "US")).toBeNull();
   });
   accepts();
+
+  it("already writes the mobiles of the two home countries", () => {
+    for (const [e164, country, national] of homeMobiles) {
+      expect(nationalForm(e164, "SA")).toEqual({ country, national });
+    }
+    expect(nationalForm("+966 0501234567", "SA")).toEqual({ country: "SA", national: "050 123 4567" });
+    expect(nationalForm("+966 0501", "SA")).toBeNull();
+    expect(nationalForm("+966 0100 123 4567", "SA")).toBeNull();
+  });
 });
 
 describe("with the numbering plans", () => {
@@ -149,6 +165,12 @@ describe("with the numbering plans", () => {
   it("refuses a number of the wrong length for its country", () => {
     expect(toE164("+44 77009006", "SA")).toBeNull();
     expect(toE164("+1 41655501", "SA")).toBeNull();
+  });
+
+  it("writes the home mobiles as it did without them, so that none changes on the screen", () => {
+    for (const [e164, country, national] of homeMobiles) {
+      expect(nationalForm(e164, "SA")).toEqual({ country, national });
+    }
   });
 
   it("writes a whole number the way its country does", () => {

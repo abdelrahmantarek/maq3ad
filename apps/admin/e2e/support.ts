@@ -6,8 +6,8 @@ import { fill, formatAmount, formatInstant, localDigits } from '../src/lib/forma
 
 export type PanelOptions = { lang: Lang; theme: 'dark' | 'light' }
 
-/** Noon in Cairo on a Saturday: a whole afternoon is still ahead and no test depends on the real day. */
-export const NOW = '2026-12-26T10:00:00Z'
+/** Noon in Riyadh on a Saturday: a whole afternoon is still ahead and no test depends on the real day. */
+export const NOW = '2026-12-26T09:00:00Z'
 export const TODAY = '2026-12-26'
 export const TOMORROW = '2026-12-27'
 
@@ -115,7 +115,7 @@ export class Panel {
 
   /** An amount as it reads on screen, beside the sign. */
   money = (minor: number) => `${formatAmount(minor, this.lang)} ${this.t.money.currency}`
-  time = (instant: number, style: 'time' | 'dateTime' = 'time') => formatInstant(instant, 'Africa/Cairo', this.lang, style)
+  time = (instant: number, style: 'time' | 'dateTime' = 'time') => formatInstant(instant, 'Asia/Riyadh', this.lang, style)
   digits = (text: string) => localDigits(text, this.lang)
   fill = fill
 }

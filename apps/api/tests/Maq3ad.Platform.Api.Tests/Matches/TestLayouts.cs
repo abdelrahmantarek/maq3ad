@@ -15,6 +15,10 @@ internal static class TestLayouts
           {"index":1,"label":"B","tier":1,"category":2,"seatStart":10,"seatCount":10,"rows":[[1,10,5],[2,15,5]]}]}
         """));
 
+    /// <summary>A stadium from the panel's builder, and the design it was made with.</summary>
+    public static (byte[] Document, string Design) Built(string key) =>
+        (ReadCommitted(key), File.ReadAllText(InSeatmap("layouts", key + ".design.json")));
+
     private static byte[] ReadCommitted(string key) => File.ReadAllBytes(InSeatmap("layouts", key + ".json"));
 
     /// <summary>The path of a file or folder of <c>packages/seatmap</c>, which shares its examples with the server.</summary>

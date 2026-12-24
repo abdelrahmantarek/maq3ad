@@ -1,6 +1,6 @@
 import { newRequestId } from '../../../lib/api/client'
 import { latinDigits } from '../../../lib/format'
-import { HOUR } from '../../../lib/time'
+import { DEFAULT_ZONE, HOUR } from '../../../lib/time'
 import { checkVersion, fail, found, mockCall, once, pageOf, staffStep, writeAudit, type MockDb } from '../../../mock/db'
 import { reference } from '../../../mock/hash'
 import { attendanceUntil, clashes, dateOf, isBlocked, settle, toBooking, toEvent } from '../../../mock/pitchDesk'
@@ -56,12 +56,11 @@ export const mock: BookingsApi = {
     mockCall('staff', (db) => {
       settle(db)
       const text = latinDigits(input.q ?? '').trim().toLowerCase()
-      const zone = 'Africa/Cairo'
       const items = db.bookings.all().filter((b) => {
         if (input.status?.length && !input.status.includes(b.status)) return false
         if (input.pitchId && b.pitchId !== input.pitchId) return false
-        if (input.from && dateOf(b, zone) < input.from) return false
-        if (input.to && dateOf(b, zone) > input.to) return false
+        if (input.from && dateOf(b, DEFAULT_ZONE) < input.from) return false
+        if (input.to && dateOf(b, DEFAULT_ZONE) > input.to) return false
         if (!text) return true
         return (
           b.code.toLowerCase().includes(text) ||

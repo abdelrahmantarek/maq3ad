@@ -12,6 +12,11 @@ public sealed class Area
 
     public required Localized Name { get; set; }
 
+    /// <summary>
+    /// The city it is in. Clients group and filter by its English name, so the areas of one city spell it alike.
+    /// </summary>
+    public required Localized City { get; set; }
+
     public int SortOrder { get; set; }
 }
 

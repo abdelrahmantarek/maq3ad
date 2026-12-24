@@ -18,7 +18,7 @@ function icon(paths: React.ReactNode, base = "") {
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
-        strokeWidth={1.75}
+        strokeWidth={1.6}
         strokeLinecap="round"
         strokeLinejoin="round"
         aria-hidden="true"
@@ -32,33 +32,28 @@ function icon(paths: React.ReactNode, base = "") {
   };
 }
 
-export const SeatIcon = /* @__PURE__ */ icon(
-  <>
-    <path d="M7.5 13V6.8A2.8 2.8 0 0 1 10.3 4h3.4a2.8 2.8 0 0 1 2.8 2.8V13" />
-    <path d="M4.5 10.5v5.2a2.3 2.3 0 0 0 2.3 2.3h10.4a2.3 2.3 0 0 0 2.3-2.3v-5.2M7.5 13.5h9M8 18v2.5M16 18v2.5" />
-  </>,
-);
+export const SeatIcon = /* @__PURE__ */ icon(<path d="M6 4v9h12M6 13a2.5 2.5 0 0 1 2.5-2.5h7A2.5 2.5 0 0 1 18 13v1.5H6zM7.5 17.5V20M16.5 17.5V20" />);
 export const TicketIcon = /* @__PURE__ */ icon(
-  <path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4zM14.5 6v2.2M14.5 11v2M14.5 15.8V18" />,
+  <path d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2.5 2.5 0 0 0 0 5v1a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-1a2.5 2.5 0 0 0 0-5zM13.5 6v2M13.5 11v2M13.5 16v2" />,
 );
 export const PitchIcon = /* @__PURE__ */ icon(
   <>
-    <rect x="2.5" y="5" width="19" height="14" rx="1.5" />
-    <path d="M12 5v14M2.5 9.5h2.8v5H2.5M21.5 9.5h-2.8v5h2.8" />
-    <circle cx="12" cy="12" r="2.3" />
+    <rect x="3.5" y="6" width="17" height="12" rx="1.5" />
+    <circle cx="12" cy="12" r="2.6" />
+    <path d="M12 6v12M3.5 9.5h3v5h-3M20.5 9.5h-3v5h3" />
   </>,
 );
-export const HomeIcon = /* @__PURE__ */ icon(<path d="M4 10.8 12 4l8 6.8V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z" />);
+export const HomeIcon = /* @__PURE__ */ icon(<path d="M4 11.5 12 4l8 7.5M6.5 9.5V20h11V9.5M10 20v-5h4v5" />);
 export const CalendarIcon = /* @__PURE__ */ icon(
   <>
-    <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" />
-    <path d="M3.5 10h17M8 3v4M16 3v4" />
+    <rect x="4" y="5.5" width="16" height="15" rx="2.5" />
+    <path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" />
   </>,
 );
 export const BookingsIcon = /* @__PURE__ */ icon(
   <>
-    <path d="M6 3.5h12a1.5 1.5 0 0 1 1.5 1.5v15.5l-2.5-1.7-2.5 1.7-2.5-1.7-2.5 1.7L7 18.8l-2.5 1.7V5A1.5 1.5 0 0 1 6 3.5z" />
-    <path d="M8.5 8.5h7M8.5 12.5h4.5" />
+    <rect x="4" y="5.5" width="16" height="15" rx="2.5" />
+    <path d="M4 10h16M8.5 3.5v4M15.5 3.5v4M9 15.2l2.2 2.2 4-4.2" />
   </>,
 );
 export const UserIcon = /* @__PURE__ */ icon(
@@ -69,8 +64,8 @@ export const UserIcon = /* @__PURE__ */ icon(
 );
 export const UsersIcon = /* @__PURE__ */ icon(
   <>
-    <circle cx="9" cy="8.5" r="3.25" />
-    <path d="M2.5 19.5c.6-3.2 3.2-5 6.5-5s5.9 1.8 6.5 5M15.5 5.5a3.2 3.2 0 0 1 0 6M18 14.8c1.9.7 3.1 2.3 3.5 4.7" />
+    <circle cx="9" cy="8.5" r="3.2" />
+    <path d="M3.5 19.5c.8-3 2.9-4.5 5.5-4.5s4.7 1.5 5.5 4.5M15.5 5.8a3.2 3.2 0 0 1 0 5.6M17.8 15.3c1.5.7 2.4 2 2.8 4.2" />
   </>,
 );
 export const GlobeIcon = /* @__PURE__ */ icon(
@@ -82,13 +77,13 @@ export const GlobeIcon = /* @__PURE__ */ icon(
 export const ClockIcon = /* @__PURE__ */ icon(
   <>
     <circle cx="12" cy="12" r="8.5" />
-    <path d="M12 7v5.2l3.3 2" />
+    <path d="M12 7.5V12l3 2" />
   </>,
 );
 export const MapPinIcon = /* @__PURE__ */ icon(
   <>
-    <path d="M12 21c4.5-4.7 6.8-8.2 6.8-11.2a6.8 6.8 0 0 0-13.6 0C5.2 12.8 7.5 16.3 12 21z" />
-    <circle cx="12" cy="9.8" r="2.4" />
+    <path d="M12 21s-6.5-5.4-6.5-10.4a6.5 6.5 0 0 1 13 0C18.5 15.6 12 21 12 21z" />
+    <circle cx="12" cy="10.5" r="2.3" />
   </>,
 );
 export const CloseIcon = /* @__PURE__ */ icon(<path d="m6 6 12 12M18 6 6 18" />);
@@ -104,8 +99,8 @@ export const ArrowEndIcon = /* @__PURE__ */ icon(<path d="M4.5 12h15M13 5.5l6.5 
 export const ArrowStartIcon = /* @__PURE__ */ icon(<path d="M19.5 12h-15M11 5.5 4.5 12l6.5 6.5" />, "flip-rtl");
 export const SearchIcon = /* @__PURE__ */ icon(
   <>
-    <circle cx="10.8" cy="10.8" r="6.3" />
-    <path d="m15.5 15.5 4.5 4.5" />
+    <circle cx="11" cy="11" r="6.5" />
+    <path d="m16 16 4.5 4.5" />
   </>,
 );
 export const FilterIcon = /* @__PURE__ */ icon(<path d="M4 7h16M7 12h10M10 17h4" />);
@@ -158,3 +153,48 @@ export const EyeOffIcon = /* @__PURE__ */ icon(
     <path d="M10 10a2.8 2.8 0 0 0 4 4M4 4l16 16" />
   </>,
 );
+export const BallIcon = /* @__PURE__ */ icon(
+  <>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="M12 8.2 15 10.4l-1.1 3.6h-3.8L9 10.4zM12 3.5v4.7M20 9.5l-5 .9M17.6 18.6l-3.7-4.6M6.4 18.6l3.7-4.6M4 9.5l5 .9" />
+  </>,
+);
+export const StadiumIcon = /* @__PURE__ */ icon(<path d="M4 18.5c2.7 1.6 13.3 1.6 16 0V10c-2.7 1.6-13.3 1.6-16 0zM4 10c2.7-1.6 13.3-1.6 16 0M8 13.8v3M12 14.4v3M16 13.8v3" />);
+export const TrophyIcon = /* @__PURE__ */ icon(
+  <path d="M8 4h8v5a4 4 0 0 1-8 0zM8 5.5H5.5a2.5 2.5 0 0 0 2.6 4.4M16 5.5h2.5a2.5 2.5 0 0 1-2.6 4.4M12 13v3.5M8.5 20h7M10 16.5h4l.6 3.5H9.4z" />,
+);
+export const ShieldIcon = /* @__PURE__ */ icon(<path d="M12 3.5 5 6v5.5c0 4.4 2.9 7.4 7 9 4.1-1.6 7-4.6 7-9V6zM9 11.8l2.2 2.2 4.2-4.4" />);
+export const TagIcon = /* @__PURE__ */ icon(
+  <>
+    <path d="M4 4h7l9 9-7 7-9-9z" />
+    <circle cx="8.5" cy="8.5" r="1.4" />
+  </>,
+);
+export const RacketIcon = /* @__PURE__ */ icon(
+  <>
+    <circle cx="10" cy="10" r="6.2" />
+    <path d="m6.5 6.5 7 7M13 5.2 5.2 13M14.6 14.6l5 5" />
+  </>,
+);
+export const TennisIcon = /* @__PURE__ */ icon(
+  <>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="M5.2 5.2c3 3.4 3 10.2 0 13.6M18.8 5.2c-3 3.4-3 10.2 0 13.6" />
+  </>,
+);
+export const BasketballIcon = /* @__PURE__ */ icon(
+  <>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="M3.5 12h17M12 3.5v17M6 5.6c2.4 2 2.4 10.8 0 12.8M18 5.6c-2.4 2-2.4 10.8 0 12.8" />
+  </>,
+);
+export const ShowerIcon = /* @__PURE__ */ icon(<path d="M5 21V7a3 3 0 0 1 3-3h1M5.5 8.5h8L15 12H4zM6.5 15.5v.1M9.5 15.5v.1M12.5 15.5v.1M6.5 18.5v.1M9.5 18.5v.1M12.5 18.5v.1" />);
+export const CarIcon = /* @__PURE__ */ icon(
+  <>
+    <path d="M5 16.5 6.6 9.8a2 2 0 0 1 2-1.6h6.8a2 2 0 0 1 2 1.6l1.6 6.7M4 16.5h16v3h-2.5M4 19.5h2.5" />
+    <circle cx="7.5" cy="17.8" r="1.6" />
+    <circle cx="16.5" cy="17.8" r="1.6" />
+  </>,
+);
+export const WifiIcon = /* @__PURE__ */ icon(<path d="M3.5 10a13 13 0 0 1 17 0M6.5 13.5a8.5 8.5 0 0 1 11 0M9.6 16.8a4.2 4.2 0 0 1 4.8 0M12 19.6v.1" />);
+export const LightIcon = /* @__PURE__ */ icon(<path d="M9 18h6M10 21h4M12 3a6 6 0 0 1 3.6 10.8c-.6.5-1 1.1-1.1 2.2h-5c-.1-1.1-.5-1.7-1.1-2.2A6 6 0 0 1 12 3z" />);

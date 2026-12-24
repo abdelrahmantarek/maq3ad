@@ -36,7 +36,7 @@ export function BookingRow({
   return (
     <article
       className={cx(
-        "relative grid h-full grid-cols-1 content-start gap-3 rounded-card border p-4 transition-[background-color,border-color] sm:p-5",
+        "relative grid h-full grid-cols-1 content-start gap-3 rounded-card border p-4 press-card sm:p-5",
         "hover:border-accent-line hover:bg-surface-2 has-[h3_a:focus-visible]:border-accent-line",
         tone === "warn" ? "border-warn-line bg-surface" : "border-line-soft bg-surface",
       )}
@@ -52,7 +52,7 @@ export function BookingRow({
             <h3 className={cx("text-lg", over && "text-muted")}>
               <Link
                 href={localePath(locale, item.path)}
-                className="outline-none after:absolute after:inset-0 after:rounded-card focus-visible:after:outline-2 focus-visible:after:outline-accent-text"
+                className="outline-none after:absolute after:inset-0 after:rounded-card focus-visible:after:outline-2 focus-visible:after:outline-focus"
               >
                 {pick(item.title, locale)}
               </Link>
@@ -77,8 +77,15 @@ export function BookingRow({
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 sm:grid sm:content-between sm:justify-items-end sm:text-end">
             <ItemStatus item={item} now={now} />
             <p className="text-sm text-muted">
-              {quantity(item)} · <Price minor={item.totalMinor} currency={item.currency} locale={locale} className="font-bold text-text" />
-              <span className="sr-only"> {t.item.totalNote}</span>
+              {quantity(item)}
+              {/* An amount beside a hold that was never completed would read as money paid. */}
+              {item.status === "expired" ? null : (
+                <>
+                  {" · "}
+                  <Price minor={item.totalMinor} currency={item.currency} locale={locale} className="font-bold text-text" />
+                  <span className="sr-only"> {t.item.totalNote}</span>
+                </>
+              )}
             </p>
           </div>
         </div>

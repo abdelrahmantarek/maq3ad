@@ -34,9 +34,9 @@ test('an admin plans a match, moves it, stops its sales and calls it off', async
 
   // The same evening as another match in this stadium.
   refusals.add('409 stadium_busy')
-  const cairo = (at: string, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', ...options }).format(Date.parse(at))
-  await kickoff(t.matches.form.kickoffDate).fill(cairo(other.kickoffAt, { dateStyle: 'short' }))
-  await kickoff(t.matches.form.kickoffTime).fill(cairo(other.kickoffAt, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }))
+  const local = (at: string, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Riyadh', ...options }).format(Date.parse(at))
+  await kickoff(t.matches.form.kickoffDate).fill(local(other.kickoffAt, { dateStyle: 'short' }))
+  await kickoff(t.matches.form.kickoffTime).fill(local(other.kickoffAt, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }))
   await panel.button(t.matches.form.createSubmit, dialog).click()
   await expect(dialog.getByText(t.errors.stadium_busy)).toBeVisible()
   await kickoff(t.matches.form.kickoffDate).fill(day(far))

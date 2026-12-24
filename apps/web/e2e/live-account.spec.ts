@@ -21,6 +21,8 @@ import {
   password,
   press,
 } from "./live-account-support";
+import { refuseNext } from "./refusal";
+import { like } from "./tickets-helpers";
 
 /* The visitor's own things against the real server: Arabic on the phone, English on the desktop. */
 
@@ -223,8 +225,9 @@ test("the ticket checkout has one clock, and the reminder never shows the one th
   await main.locator("[name=name]").fill("Demo Visitor");
   await main.locator("[name=phone]").fill("+201000000000");
   for (const box of await main.getByRole("checkbox").all()) await box.check();
-  await main.getByRole("button", { name: common.pay.decline }).click();
-  await expect(main.getByText(common.pay.declinedTitle)).toBeVisible({ timeout: 20_000 });
+  await refuseNext(page);
+  await main.getByRole("button", { name: like(common.confirm.button) }).click();
+  await expect(main.getByText(common.confirm.declinedTitle)).toBeVisible({ timeout: 20_000 });
   await expect(main.getByText(common.hold.paymentLabel)).toBeVisible();
   await expect(clocks).toHaveCount(1);
   await expect(bar).toHaveCount(0);

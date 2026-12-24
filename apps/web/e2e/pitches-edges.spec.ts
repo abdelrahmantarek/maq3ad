@@ -22,6 +22,8 @@ import {
   toPayment,
   words,
 } from "./pitches-helpers";
+import en from "../src/i18n/en/common";
+import { seed } from "./account-support";
 import { choose as chooseOption, nativeOf } from "./select";
 import type { Page } from "@playwright/test";
 
@@ -137,16 +139,16 @@ test.describe("checkout", () => {
     const checkout = page.url();
     await chooseOption(playersField(page), "6");
     await page.clock.fastForward(120_000);
-    await expect(page.getByRole("timer")).toHaveText(/٠٧:/);
+    await expect(page.getByRole("timer")).toHaveText(/07:/);
     await page.reload();
-    await expect(page.getByRole("timer")).toHaveText(/٠٧:/);
+    await expect(page.getByRole("timer")).toHaveText(/07:/);
     await expect(nativeOf(playersField(page))).toHaveValue("6");
 
     await toPayment(page, "ar");
     await page.clock.fastForward(60_000);
     await page.reload();
     await expect(payButton(page, "ar")).toBeVisible();
-    await expect(page.getByRole("timer")).toHaveText(/٠٣:/);
+    await expect(page.getByRole("timer")).toHaveText(/03:/);
     expect(page.url()).toBe(checkout);
 
     await payButton(page, "ar").click();
@@ -173,14 +175,14 @@ test.describe("checkout", () => {
     await expect(slot(page, hour!)).toHaveAttribute("data-status", "free");
   });
 
-  test("the time to pay runs out: nothing is charged", async ({ page }) => {
+  test("the time to confirm runs out: the hours go back", async ({ page }) => {
     await openPitch(page, "ar");
     await hold(page, "ar");
     await toPayment(page, "ar");
     await page.clock.fastForward(5 * 60_000 + 1000);
     await expect(page.getByRole("heading", { name: "انتهت المهلة" })).toBeVisible();
     await expect(payButton(page, "ar")).toHaveCount(0);
-    await expect(page.getByText("لم يُخصم أي مبلغ").filter({ visible: true })).toBeVisible();
+    await expect(page.getByText("فعاد الوقت متاحًا للجميع").filter({ visible: true })).toBeVisible();
   });
 
   test("a new step starts on screen, with the focus on its title", async ({ page }) => {
@@ -188,7 +190,7 @@ test.describe("checkout", () => {
     await openPitch(page, "ar");
     await hold(page, "ar");
     await toPayment(page, "ar");
-    await expect(page.getByRole("heading", { name: "الدفع التجريبي" })).toBeFocused();
+    await expect(page.getByRole("heading", { name: "تأكيد الحجز" })).toBeFocused();
     await expectWithinReach(payButton(page, "ar"));
 
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
@@ -207,7 +209,7 @@ test.describe("checkout", () => {
     await page.goto("/en/pitches");
     await page.goto(checkout);
     await expect(payButton(page, "en")).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Demo payment" })).not.toBeFocused();
+    await expect(page.getByRole("heading", { name: "Confirm your booking" })).not.toBeFocused();
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
   });
 
@@ -216,7 +218,7 @@ test.describe("checkout", () => {
     await hold(page, "en");
     await toPayment(page, "en");
     await page.getByRole("button", { name: words.en.decline }).click();
-    await expect(page.getByText("The demo payment was declined")).toBeVisible();
+    await expect(page.getByText("The booking was not confirmed")).toBeVisible();
     expect((await stored(page))[0]).toMatchObject({ status: "pendingPayment", payment: { attempts: 1 } });
     await payButton(page, "en").evaluate((button: HTMLButtonElement) => {
       button.click();
@@ -224,6 +226,28 @@ test.describe("checkout", () => {
     });
     await page.waitForURL("**/bookings/pitches/*");
     expect((await stored(page))[0]).toMatchObject({ status: "confirmed", payment: { attempts: 2, status: "succeeded" } });
+  });
+
+  test("everything missing at the checkout is said at once, with the focus on the first", async ({ page }) => {
+    await seed(page, { user: null, config: { demo: false } });
+    await openPitch(page, "en");
+    await hold(page, "en");
+    await seen(page, "textarea[name=note]").fill("x".repeat(201));
+    await page.getByRole("button", { name: words.en.toPayment }).click();
+    const main = page.locator("#main:visible");
+    for (const text of [en.contact.nameRequired, en.contact.phoneRequired, en.consent.termsRequired]) {
+      await expect(main.getByText(text)).toBeVisible();
+    }
+    await expect(main.locator("input[name=name]")).toBeFocused();
+
+    await main.locator("input[name=name]").fill("Demo Visitor");
+    await main.locator("input[type=tel]").fill("050 123 4567");
+    await page.getByRole("button", { name: words.en.toPayment }).click();
+    await expect(seen(page, "textarea[name=note]")).toBeFocused();
+    await seen(page, "textarea[name=note]").fill("");
+    await page.getByRole("button", { name: words.en.toPayment }).click();
+    await expect(seen(page, "input[name=terms]")).toBeFocused();
+    expect((await stored(page))[0]?.status).toBe("held");
   });
 
   test("the note is limited to 200 characters and says so", async ({ page }) => {
@@ -255,6 +279,19 @@ test.describe("checkout", () => {
     await expect(ended).toBeFocused();
     await expect(ended).toBeInViewport();
     expect(await live(page)).toHaveLength(0);
+
+    // It was never a booking: neither its page nor the list calls it one, or shows an amount.
+    const { id } = (await stored(page))[0]!;
+    const main = page.locator("#main:visible");
+    await page.goto(`/ar/bookings/pitches/${id}`);
+    await expect(main.getByText("لم يكتمل", { exact: true })).toBeVisible();
+    await expect(main.getByRole("heading", { level: 1, name: "لم يكتمل هذا الحجز" })).toBeVisible();
+    await expect(main.getByText("ريال سعودي")).toHaveCount(0);
+    await page.goto("/ar/bookings?tab=past");
+    const row = main.getByRole("article");
+    await expect(row).toContainText("لم يكتمل");
+    await expect(row).not.toContainText("ملغى");
+    await expect(row.getByText("ريال سعودي")).toHaveCount(0);
   });
 
   test("the time runs out behind the open question: the question goes with it", async ({ page }) => {
@@ -324,13 +361,13 @@ test.describe("a confirmed booking", () => {
     await page.getByRole("button", { name: words.en.cancel }).click();
     await dialog.getByRole("button", { name: words.en.cancelConfirm }).click();
     await expect(page.getByRole("heading", { level: 1, name: "This booking was cancelled" })).toBeVisible();
-    await expect(page.getByText(`The whole amount was refunded: ${total} (demo).`)).toBeVisible();
+    await expect(page.getByText(`Value of the cancelled booking: ${total}.`)).toBeVisible();
     await expect(page.getByRole("button", { name: words.en.cancel })).toHaveCount(0);
   });
 
   test("less than six hours ahead cannot be cancelled, and that is said before paying", async ({ page }) => {
     await openPitch(page, "ar", "2027-01-20");
-    const soon = Date.parse("2027-01-20T16:00:00+02:00");
+    const soon = Date.parse("2027-01-20T16:00:00+03:00");
     const [hour] = await freeRun(page, 1, (at) => Date.parse(at) < soon);
     await choose(page, [hour!]);
     const warning = page.getByText("لا يمكن إلغاء هذا الحجز", { exact: true }).filter({ visible: true });

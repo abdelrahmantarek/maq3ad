@@ -26,7 +26,7 @@ public sealed class CalendarFile(TimeProvider time, IOptions<PlatformOptions> pl
         Line(file, "PRODID:-//Maq3ad//Bookings//EN");
         Line(file, "CALSCALE:GREGORIAN");
         Line(file, "METHOD:PUBLISH");
-        Line(file, $"X-WR-CALNAME:{Text(language == Languages.English ? "Maq3ad (demo)" : "مقعد (تجريبي)")}");
+        Line(file, $"X-WR-CALNAME:{Text(language == Languages.English ? "Maq3ad" : "مقعد")}");
         // How often a subscribed calendar should look again.
         Line(file, "REFRESH-INTERVAL;VALUE=DURATION:PT1H");
         Line(file, "X-PUBLISHED-TTL:PT1H");
@@ -51,8 +51,8 @@ public sealed class CalendarFile(TimeProvider time, IOptions<PlatformOptions> pl
     }
 
     private static string Describe(ScheduleItem item, string language) => language == Languages.English
-        ? $"{item.Subtitle.En}\nReference: {item.Code}\nDemo booking: this site is a demonstration, nothing real was booked or paid."
-        : $"{item.Subtitle.Ar}\nرقم الحجز: {item.Code}\nحجز تجريبي: الموقع للعرض فقط، ولا يوجد حجز أو دفع حقيقي.";
+        ? $"{item.Subtitle.En}\nReference: {item.Code}"
+        : $"{item.Subtitle.Ar}\nرقم الحجز: {item.Code}";
 
     private static string Join(string language, Localized name, Localized city) =>
         $"{name.In(language)}{(language == Languages.English ? ", " : "، ")}{city.In(language)}";

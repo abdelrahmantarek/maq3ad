@@ -5,7 +5,7 @@ import type { Locale } from "@/i18n/config";
  * records exactly the text the visitor read; the server answers `terms_outdated` when its
  * own `legal.termsVersion` differs. Change both together, with the date below.
  */
-export const TERMS_VERSION = "2026-12";
+export const TERMS_VERSION = "2026-12-24";
 
 /** "Last updated" on the legal pages (a calendar date). */
 export const LEGAL_UPDATED = "2026-12-24";
@@ -65,6 +65,6 @@ export type LegalDocument = {
  * comes from +44 7700 900000 to 900999, a range set aside for fiction: it is nobody's.
  */
 export const sampleContact: Record<Locale, { name: string; phone: string }> = {
-  ar: { name: "زائر تجريبي", phone: "+447700900000" },
-  en: { name: "Demo Visitor", phone: "+447700900000" },
+  ar: { name: "زائر", phone: "+447700900000" },
+  en: { name: "Visitor", phone: "+447700900000" },
 };

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { usePresence, useTurn } from "@/components/motion/use-motion";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { ErrorState } from "@/components/ui/error-state";
@@ -26,15 +27,15 @@ import { HoursSkeleton } from "./HoursGrid";
 /** Answers about the booking itself; the others are about the hours on screen. */
 const aboutTheBooking = ["version_conflict", "cancel_window_closed", "booking_not_cancellable"];
 
-type Props = { booking: PitchBooking; state: BookingState; onClose: () => void; onDone: () => void };
+type Props = { open: boolean; booking: PitchBooking; state: BookingState; onClose: () => void; onDone: () => void };
 
 /** Moves a paid booking to another time of the same length and price. */
-export function MoveDialog({ open, ...rest }: Props & { open: boolean }) {
+export function MoveDialog(props: Props) {
   // The hours are only fetched, and kept fresh, while the dialog is on screen.
-  return open ? <OpenMoveDialog {...rest} /> : null;
+  return usePresence(props.open) ? <PresentMoveDialog {...props} /> : null;
 }
 
-function OpenMoveDialog({ booking, state, onClose, onDone }: Props) {
+function PresentMoveDialog({ open, booking, state, onClose, onDone }: Props) {
   const locale = useLocale();
   const t = useMessages("pitches");
   const labels = useLabels(booking.timeZone);
@@ -52,6 +53,7 @@ function OpenMoveDialog({ booking, state, onClose, onDone }: Props) {
   const day = data ? chooseDay(data.days, wantedDay) : null;
   const options = day ? moveOptions(day, booking) : [];
   const chosen = options.find((slot) => slot.startsAt === startsAt) ?? null;
+  const page = useTurn<HTMLDivElement>(day?.date ?? null);
 
   async function confirm() {
     if (!chosen) return;
@@ -81,7 +83,7 @@ function OpenMoveDialog({ booking, state, onClose, onDone }: Props) {
 
   return (
     <Dialog
-      open
+      open={open}
       onClose={onClose}
       dismissible={busy === null}
       size="lg"
@@ -104,7 +106,7 @@ function OpenMoveDialog({ booking, state, onClose, onDone }: Props) {
           </Notice>
         ) : null}
         {data && day ? (
-          <>
+          <div className="arrive grid gap-5">
             <DayStrip
               days={data.days}
               selected={day.date}
@@ -115,6 +117,7 @@ function OpenMoveDialog({ booking, state, onClose, onDone }: Props) {
             />
             {options.length > 0 ? (
               <div
+                ref={page}
                 role="radiogroup"
                 aria-label={t.move.times}
                 className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-2"
@@ -125,9 +128,9 @@ function OpenMoveDialog({ booking, state, onClose, onDone }: Props) {
                     <label
                       key={slot.startsAt}
                       className={cx(
-                        "grid min-h-12 content-center rounded-control border px-3 py-2 text-center text-sm font-bold text-balance transition-colors",
-                        "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent-text",
-                        on ? "border-accent bg-accent text-accent-ink" : "border-pitch bg-pitch-soft hover:border-pitch-text",
+                        "grid min-h-12 content-center rounded-control border px-3 py-2 text-center text-sm font-bold text-balance press",
+                        "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus",
+                        on ? "pick border-accent bg-accent text-accent-ink" : "border-pitch bg-pitch-soft hover:border-pitch-text",
                       )}
                     >
                       <input
@@ -146,7 +149,7 @@ function OpenMoveDialog({ booking, state, onClose, onDone }: Props) {
             ) : (
               <p className="text-sm text-muted">{t.move.none}</p>
             )}
-          </>
+          </div>
         ) : loadError ? (
           <ErrorState error={loadError} title={t.schedule.errorTitle} onRetry={reload} />
         ) : (

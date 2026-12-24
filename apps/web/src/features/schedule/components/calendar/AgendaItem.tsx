@@ -41,7 +41,7 @@ export function AgendaItem({
       onClick={(event) => calendar.open(event, item)}
       aria-haspopup="dialog"
       className={cx(
-        "relative grid gap-x-3 gap-y-1 overflow-hidden rounded-control border border-line-soft bg-surface-2 py-3 ps-4 pe-3 transition-colors hover:border-accent-line hover:bg-surface-3",
+        "relative grid gap-x-3 gap-y-1 overflow-hidden rounded-control border border-line-soft bg-surface-2 py-3 ps-4 pe-3 press-card hover:border-accent-line hover:bg-surface-3",
         !compact && "grid-cols-[4rem_minmax(0,1fr)] sm:grid-cols-[4.75rem_minmax(0,1fr)]",
         phase === "ongoing" && "border-accent-line",
         over && "bg-bg-raised",

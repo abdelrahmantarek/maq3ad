@@ -5,6 +5,7 @@ import { HowItWorks } from "@/components/home/how-it-works";
 import { Page } from "@/components/ui/page";
 import HomeMatches from "@/features/matches/components/HomeMatches";
 import HomePitches from "@/features/pitches/components/HomePitches";
+import { readNextMatch } from "@/features/matches/server/season";
 import HomeNextUp from "@/features/schedule/components/HomeNextUp";
 import { getDictionary, isLocale } from "@/i18n";
 import { pageMetadata } from "@/lib/seo";
@@ -18,18 +19,16 @@ export async function generateMetadata({ params }: PageProps<"/[locale]">): Prom
 export default async function HomePage({ params }: PageProps<"/[locale]">) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
-  const { common, home } = await getDictionary(locale);
+  const [{ home }, next] = await Promise.all([getDictionary(locale), readNextMatch()]);
   return (
     <Page width="bleed">
-      <Hero locale={locale} title={common.tagline} t={home.hero} />
-      <div className="shell pt-5 pb-12 md:pt-10 md:pb-24">
+      <div className="shell grid grid-cols-[minmax(0,1fr)] gap-5.5 pt-2 pb-8 md:gap-14 md:pt-8 md:pb-20">
+        <Hero locale={locale} t={home.hero} competition={next?.competition.name[locale] ?? null} />
         {/* Ready with the page: behind a <Suspense> a large slot arrives late and pushes the rest down. */}
         <HomeNextUp locale={locale} />
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-10 md:gap-20">
-          <HomeMatches locale={locale} />
-          <HomePitches locale={locale} />
-          <HowItWorks locale={locale} t={home.how} />
-        </div>
+        <HomeMatches locale={locale} />
+        <HomePitches locale={locale} />
+        <HowItWorks locale={locale} t={home.how} />
       </div>
     </Page>
   );

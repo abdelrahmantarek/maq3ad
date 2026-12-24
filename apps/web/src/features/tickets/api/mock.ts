@@ -1,6 +1,6 @@
 import { mockKeys, mockRead, mockWrite } from "@/lib/api";
 import { sampleContact } from "@/lib/legal";
-import { fixtures, policy, stadium } from "@/features/matches/api/mock-catalogue";
+import { fixtures, policy } from "@/features/matches/api/mock-catalogue";
 import {
   advanceClock,
   arrive,
@@ -347,8 +347,8 @@ export const mockTickets: TicketsApi = {
       startsAt: match.kickoffAt,
       endsAt: isoOf(Date.parse(match.kickoffAt) + 120 * minute),
       title: `${match.home.name[lang]} ${lang === "ar" ? "×" : "v"} ${match.away.name[lang]}`,
-      place: `${stadium.name[lang]}, ${stadium.city[lang]}`,
-      note: lang === "ar" ? `حجز تجريبي ${order.code}` : `Demo booking ${order.code}`,
+      place: `${match.stadium.name[lang]}, ${match.stadium.city[lang]}`,
+      note: order.code,
     });
     return `data:text/calendar;charset=utf-8,${encodeURIComponent(file)}`;
   },

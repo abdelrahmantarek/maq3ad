@@ -56,8 +56,8 @@ export const mockAuth: AuthApi = {
       throw problem(
         422,
         "demo_email_only",
-        "النسخة التجريبية تقبل بريدًا على example.com فقط.",
-        "The demo only accepts addresses on example.com.",
+        "نقبل الآن بريدًا على example.com فقط.",
+        "For now we only accept addresses on example.com.",
       );
     }
     const passwordProblem = checkNewPassword(input.password);

@@ -11,11 +11,12 @@ import {
   phaseOf,
   splitUpcoming,
   summarize,
+  withCalledOff,
 } from "./agenda";
 import { fromPitchBooking, fromTicketOrder, inScope } from "./derive";
 
-// 23 December 2026, 14:20 in Cairo.
-const now = Date.parse("2026-12-23T12:20:00Z");
+// 23 December 2026, 14:20 in Riyadh.
+const now = Date.parse("2026-12-23T11:20:00Z");
 const { ticketOrders, pitchBookings } = sampleBookings(now);
 const items = [
   ...ticketOrders.map((order) => fromTicketOrder(order, now)),
@@ -29,8 +30,8 @@ describe("schedule items from bookings", () => {
       kind: "match",
       status: "confirmed",
       title: { ar: "صقور الواحة × نجوم المرسى", en: "Oasis Falcons v Marsa Stars" },
-      startsAt: "2026-12-26T18:00:00Z",
-      endsAt: "2026-12-26T20:00:00.000Z",
+      startsAt: "2026-12-26T17:00:00Z",
+      endsAt: "2026-12-26T19:00:00.000Z",
       quantity: 2,
       totalMinor: 52_500,
       deadlineAt: null,
@@ -44,7 +45,7 @@ describe("schedule items from bookings", () => {
       kind: "pitch",
       status: "held",
       quantity: 2,
-      deadlineAt: "2026-12-23T12:28:00Z",
+      deadlineAt: "2026-12-23T11:28:00Z",
       path: "/bookings/pitches/00000002-0000-4000-8000-000000000002",
     });
   });
@@ -80,6 +81,28 @@ describe("schedule items from bookings", () => {
   });
 });
 
+describe("past and cancelled bookings", () => {
+  const past = inScope(items, "past", now);
+  const called = byCode("MQ-SMPL-AAA6");
+
+  it("have what staff cancelled from the moment they cancel it, once and in its place", () => {
+    expect(past).not.toContain(called);
+    const shown = withCalledOff(past, items, now);
+    expect(shown.filter((item) => item.id === called.id)).toEqual([called]);
+    expect(shown).toHaveLength(past.length + 1);
+    expect(shown.map((item) => item.startsAt)).toEqual([...shown.map((item) => item.startsAt)].sort().reverse());
+    // The server lists it here itself once its time is over.
+    const later = Date.parse(called.endsAt);
+    expect(withCalledOff(inScope(items, "past", later), items, later).filter((item) => item.id === called.id)).toHaveLength(1);
+  });
+
+  it("have nothing that will still take place, moved or not", () => {
+    const codes = withCalledOff([], items, now).map((item) => item.code);
+    expect(codes).toEqual([called.code]);
+    expect(splitUpcoming([called], now)).toEqual({ next: null, rest: [] });
+  });
+});
+
 describe("agenda", () => {
   it("groups by the day of the place", () => {
     const groups = groupByDay(items);
@@ -90,10 +113,10 @@ describe("agenda", () => {
 
   it("puts a late booking on the evening it starts", () => {
     const late = byCode("ML-SMPL-BBB8");
-    expect(late.startsAt).toBe("2026-12-31T21:00:00Z");
+    expect(late.startsAt).toBe("2026-12-31T20:00:00Z");
     expect(dayOf(late)).toBe("2026-12-31");
     expect(endsNextDay(late)).toBe(true);
-    expect(endsNextDay({ ...late, endsAt: "2026-12-31T22:00:00Z" })).toBe(false);
+    expect(endsNextDay({ ...late, endsAt: "2026-12-31T21:00:00Z" })).toBe(false);
   });
 
   it("knows where each item stands", () => {

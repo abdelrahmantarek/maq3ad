@@ -1,6 +1,8 @@
 "use client";
 
 import { Fragment } from "react";
+import { useTurn } from "@/components/motion/use-motion";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cx } from "@/lib/cx";
 import { useLocale, useMessages } from "@/lib/messages";
 import { plural } from "@/lib/text";
@@ -19,6 +21,7 @@ export function DayAgenda({
   calendar,
   nextId,
   highlight = false,
+  waiting = false,
 }: {
   date: string;
   items: readonly ScheduleItem[];
@@ -27,6 +30,8 @@ export function DayAgenda({
   /** The visitor's nearest booking gets its time left. */
   nextId?: string;
   highlight?: boolean;
+  /** Its bookings are still on their way: a day is only called empty once that is known. */
+  waiting?: boolean;
 }) {
   const locale = useLocale();
   const t = useMessages("schedule");
@@ -34,42 +39,45 @@ export function DayAgenda({
   const line = isToday ? nowIndex(items, now) : -1;
   const count = summarize(items).total;
   const heading = dayHeading(date, calendar.today, t.item.relative, locale);
+  const page = useTurn<HTMLDivElement>(date);
   return (
     <section
       data-day={date}
       aria-label={heading}
-      className={cx("grid grid-cols-1 content-start gap-3", highlight && "rounded-card border border-line bg-surface p-3 sm:p-4")}
+      className={highlight ? "rounded-card border border-line bg-surface p-3 sm:p-4" : undefined}
     >
-      <header className="flex flex-wrap items-baseline justify-between gap-x-3">
-        <h3 className={cx("text-lg", isToday && "text-accent-text")}>{heading}</h3>
-        {count > 0 ? <p className="text-xs text-muted">{plural(locale, count, t.calendar.count)}</p> : null}
-      </header>
-      {items.length === 0 ? (
-        <div className="grid gap-3">
-          {isToday ? <NowLine now={now} timeZone={PLACE_TIME_ZONE} /> : null}
-          <p className="text-sm text-muted">{t.calendar.dayEmpty}</p>
-        </div>
-      ) : (
-        <ol className="grid gap-2.5">
-          {items.map((item, index) => (
-            <Fragment key={item.id}>
-              {index === line ? (
+      <div ref={page} className="grid grid-cols-1 content-start gap-3">
+        <header className="flex flex-wrap items-baseline justify-between gap-x-3">
+          <h3 className={cx("text-lg", isToday && "text-accent-text")}>{heading}</h3>
+          {count > 0 ? <p className="text-xs text-muted">{plural(locale, count, t.calendar.count)}</p> : null}
+        </header>
+        {items.length === 0 ? (
+          <div className="grid gap-3">
+            {isToday ? <NowLine now={now} timeZone={PLACE_TIME_ZONE} /> : null}
+            {waiting ? <Skeleton className="h-5 w-40" /> : <p className="arrive text-sm text-muted">{t.calendar.dayEmpty}</p>}
+          </div>
+        ) : (
+          <ol className="grid gap-2.5">
+            {items.map((item, index) => (
+              <Fragment key={item.id}>
+                {index === line ? (
+                  <li>
+                    <NowLine now={now} timeZone={item.timeZone} />
+                  </li>
+                ) : null}
                 <li>
-                  <NowLine now={now} timeZone={item.timeZone} />
+                  <AgendaItem item={item} now={now} calendar={calendar} countdown={item.id === nextId} />
                 </li>
-              ) : null}
+              </Fragment>
+            ))}
+            {line === items.length ? (
               <li>
-                <AgendaItem item={item} now={now} calendar={calendar} countdown={item.id === nextId} />
+                <NowLine now={now} timeZone={PLACE_TIME_ZONE} />
               </li>
-            </Fragment>
-          ))}
-          {line === items.length ? (
-            <li>
-              <NowLine now={now} timeZone={PLACE_TIME_ZONE} />
-            </li>
-          ) : null}
-        </ol>
-      )}
+            ) : null}
+          </ol>
+        )}
+      </div>
     </section>
   );
 }

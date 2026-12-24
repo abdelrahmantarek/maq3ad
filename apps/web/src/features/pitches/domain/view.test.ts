@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { formatLocale } from "@/i18n/config";
 import { areas, pitches, summaryOf } from "../api/mock-catalogue";
 import { dayOf } from "../api/mock-schedule";
 import type { AvailabilityDay } from "../api/types";
@@ -6,7 +7,7 @@ import { chooseDay, dayState, groupSlots, nextOpenDay, relativeDay, startsWeek }
 import { filterPitches, filtersToSearch, hasFilters, noFilters, normalizeText, parseFilters } from "./filters";
 import { clockLabel, describePeak, groupOpeningHours, weekdayName } from "./hours";
 
-const zone = "Africa/Cairo";
+const zone = "Asia/Riyadh";
 const nobody = { now: Date.parse("2027-01-20T06:00:00Z"), mine: new Set<string>(), taken: new Set<string>() };
 const pitch = pitches[0]!;
 const day = (date: string, state: "open" | "full" | "closed"): AvailabilityDay => {
@@ -71,18 +72,58 @@ describe("opening hours and peak times", () => {
   });
 
   it("recognises rules for every day and for whole days", () => {
-    expect(describePeak(pitch.peakRules)).toEqual([
+    expect(describePeak(pitch.peakRules, pitch.openingHours)).toEqual([
       { everyDay: true, weekdays: [6, 0, 1, 2, 3, 4, 5], allDay: false, from: "17:00", to: "24:00" },
       { everyDay: false, weekdays: [5, 6], allDay: true, from: "00:00", to: "24:00" },
     ]);
   });
 
+  describe("keeps the peak to the opening hours", () => {
+    const week = [0, 1, 2, 3, 4, 5, 6] as const;
+    const open = (opens: string, closes: string) => week.map((weekday) => ({ weekday, opens, closes }));
+    const evenings = { weekdays: [...week], from: "17:00", to: "24:00" };
+    const lines = (...args: Parameters<typeof describePeak>) =>
+      describePeak(...args).map(({ everyDay, weekdays, allDay, from, to }) => [
+        everyDay ? "every day" : weekdays,
+        allDay ? "all day" : `${from}-${to}`,
+      ]);
+
+    it("ends with the pitch, not at the midnight of the rule", () => {
+      expect(lines([evenings], open("08:00", "22:00"))).toEqual([["every day", "17:00-22:00"]]);
+      expect(lines([evenings], open("18:00", "24:00"))).toEqual([["every day", "all day"]]);
+      expect(lines([evenings], open("08:00", "16:00"))).toEqual([]);
+    });
+
+    it("writes days that close at another hour, or not at all, apart", () => {
+      const hours = open("08:00", "22:00")
+        .filter((entry) => entry.weekday !== 1)
+        .map((entry) => (entry.weekday === 5 ? { ...entry, closes: "24:00" } : entry));
+      expect(lines([evenings], hours)).toEqual([
+        [[6, 0, 2, 3, 4], "17:00-22:00"],
+        [[5], "17:00-24:00"],
+      ]);
+      expect(lines([evenings], hours.filter((entry) => entry.weekday !== 5))).toEqual([["every day", "17:00-22:00"]]);
+      expect(lines([evenings], [])).toEqual([]);
+    });
+
+    it("counts the hours after midnight with the day they fall on", () => {
+      const late = open("16:00", "02:00");
+      expect(lines([evenings], late)).toEqual([["every day", "17:00-24:00"]]);
+      expect(lines([{ weekdays: [5, 6], from: "00:00", to: "24:00" }], late)).toEqual([[[5, 6], "all day"]]);
+      expect(lines([{ weekdays: [5], from: "00:00", to: "17:00" }], late)).toEqual([
+        [[5], "00:00-02:00"],
+        [[5], "16:00-17:00"],
+      ]);
+      expect(lines([evenings], open("00:00", "00:00"))).toEqual([["every day", "17:00-24:00"]]);
+    });
+  });
+
   it("writes weekdays and times in the page's language", () => {
     expect(weekdayName(0, "en-GB")).toBe("Sunday");
-    expect(weekdayName(5, "ar-EG")).toBe("الجمعة");
+    expect(weekdayName(5, formatLocale.ar)).toBe("الجمعة");
     expect(clockLabel("17:00", "en-GB")).toBe("17:00");
     expect(clockLabel("24:00", "en-GB")).toBe("0:00");
-    expect(clockLabel("08:00", "ar-EG")).toContain("٨:٠٠");
+    expect(clockLabel("08:00", formatLocale.ar)).toContain("8:00");
   });
 });
 

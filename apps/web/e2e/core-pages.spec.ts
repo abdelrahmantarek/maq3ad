@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import ar from "../src/i18n/ar";
 import en from "../src/i18n/en";
 import { TERMS_VERSION } from "../src/lib/legal";
+import { plainTitle } from "../src/components/ui/words";
 
 const legalPages = ["terms", "privacy", "cancellation", "cookies", "contact"] as const;
 const languages = [
@@ -13,10 +14,10 @@ test("the home page leads to both kinds of booking", async ({ page }) => {
   for (const [locale, dict] of languages) {
     await page.goto(`/${locale}`);
     const main = page.getByRole("main");
-    await expect(main.getByRole("heading", { level: 1 })).toHaveText(dict.common.tagline);
-    await expect(main.getByRole("link", { name: dict.home.hero.seat })).toHaveAttribute("href", `/${locale}/matches`);
-    await expect(main.getByRole("link", { name: dict.home.hero.pitch })).toHaveAttribute("href", `/${locale}/pitches`);
-    await expect(main.locator("#how ol > li")).toHaveCount(4);
+    await expect(main.getByRole("heading", { level: 1 })).toHaveText(plainTitle(dict.home.hero.title));
+    await expect(main.getByRole("link", { name: plainTitle(dict.home.hero.seat) })).toHaveAttribute("href", `/${locale}/matches`);
+    await expect(main.getByRole("link", { name: plainTitle(dict.home.hero.pitch) })).toHaveAttribute("href", `/${locale}/pitches`);
+    await expect(main.locator("#how ol > li")).toHaveCount(6);
   }
 });
 
@@ -25,7 +26,7 @@ test("both booking buttons are visible on opening the home page on a phone", asy
   await page.goto("/ar");
   const bar = await page.getByRole("navigation", { name: ar.common.nav.main }).boundingBox();
   for (const name of [ar.home.hero.seat, ar.home.hero.pitch]) {
-    const button = await page.getByRole("main").getByRole("link", { name }).boundingBox();
+    const button = await page.getByRole("main").getByRole("link", { name: plainTitle(name) }).boundingBox();
     expect(button!.y + button!.height).toBeLessThan(bar!.y);
   }
 });
@@ -111,7 +112,7 @@ test("browsing sets no cookie, stores nothing and asks no other site for anythin
 });
 
 test.describe("search engines", () => {
-  test("may list the home and legal pages, and the home page says it is a demo", async ({ page }) => {
+  test("may list the home and legal pages", async ({ page }) => {
     for (const path of ["", "/privacy"]) {
       await page.goto(`/en${path}`);
       await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "index, follow");
@@ -119,10 +120,6 @@ test.describe("search engines", () => {
       await expect(page.locator('link[rel="alternate"][hreflang="ar"]')).toHaveAttribute("href", new RegExp(`/ar${path}$`));
       await expect(page.locator('script[type="application/ld+json"]')).toHaveCount(0);
     }
-    await page.goto("/ar");
-    await expect(page).toHaveTitle(new RegExp(ar.common.demo.badge));
-    await page.goto("/en");
-    await expect(page).toHaveTitle(new RegExp(en.common.demo.badge));
   });
 
   test("are told to leave out everything made up or personal", async ({ request }) => {
@@ -187,7 +184,7 @@ test("even a broken frame leaves a page that can be tried again", async ({ page 
   }
 });
 
-test("the demo asks for no name or phone, and promises none in particular", async ({ page }) => {
+test("no name or phone is asked for where the server gives them", async ({ page }) => {
   for (const [locale, dict] of languages) {
     await page.goto(`/${locale}/ui-kit`);
     await expect(page.getByText(dict.common.contact.demoTitle)).toBeVisible();

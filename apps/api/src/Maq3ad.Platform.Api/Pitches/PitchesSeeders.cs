@@ -8,7 +8,7 @@ using Microsoft.Extensions.Options;
 namespace Maq3ad.Platform.Api.Pitches;
 
 /// <summary>The places and pitches. Adds what is missing and leaves what staff changed alone.</summary>
-internal sealed class PitchesCatalogueSeeder(PlatformDbContext db) : IDevelopmentSeeder
+internal sealed class PitchesCatalogueSeeder(PlatformDbContext db, IOptions<PlatformOptions> platform) : IDevelopmentSeeder
 {
     public int Order => 22;
 
@@ -18,7 +18,7 @@ internal sealed class PitchesCatalogueSeeder(PlatformDbContext db) : IDevelopmen
         var facilities = await db.Facilities.Select(row => row.Slug).ToListAsync(cancellationToken);
         var pitches = await db.Pitches.Select(row => row.Slug).ToListAsync(cancellationToken);
         db.Areas.AddRange(PitchesCatalogue.Areas().Where(row => !areas.Contains(row.Slug)));
-        db.Facilities.AddRange(PitchesCatalogue.Facilities().Where(row => !facilities.Contains(row.Slug)));
+        db.Facilities.AddRange(PitchesCatalogue.Facilities(platform.Value.TimeZone).Where(row => !facilities.Contains(row.Slug)));
         db.Pitches.AddRange(PitchesCatalogue.Pitches().Where(row => !pitches.Contains(row.Slug)));
         await db.SaveChangesAsync(cancellationToken);
     }

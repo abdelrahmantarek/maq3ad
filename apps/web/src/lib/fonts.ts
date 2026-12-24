@@ -1,14 +1,18 @@
-import { Alexandria } from "next/font/google";
+import { IBM_Plex_Sans_Arabic } from "next/font/google";
 
 /**
- * One family drawn for Arabic and Latin together, downloaded at build time and served from
- * this origin. The site uses two weights of its variable file: 400 and 700.
+ * One family drawn for Arabic and Latin together, downloaded at build time and served from this
+ * origin, in the two weights the site uses. Its figures all have one width, so a countdown or a
+ * total does not move as it changes.
  */
-export const alexandria = Alexandria({
+export const plex = IBM_Plex_Sans_Arabic({
   subsets: ["arabic", "latin"],
-  weight: "variable",
+  weight: ["400", "700"],
   display: "swap",
-  variable: "--font-alexandria",
+  variable: "--font-plex",
   // The stand-ins are in styles/fallback-fonts.css: the one made here fits Latin letters only.
   adjustFontFallback: false,
 });
+
+/** For <html>: the family as a variable, which styles/tokens.css reads. */
+export const fontVariables = plex.variable;

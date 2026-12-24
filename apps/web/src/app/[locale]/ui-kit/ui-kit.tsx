@@ -5,18 +5,20 @@ import { BookingStatusPill, type BookingStatus } from "@/components/booking/book
 import { CancellationNotice } from "@/components/booking/cancellation-notice";
 import { ConsentCheckbox, useConsentForm } from "@/components/booking/consent-checkbox";
 import { ContactFields, useContactForm } from "@/components/booking/contact-fields";
-import { DemoPayPanel } from "@/components/booking/demo-pay-panel";
+import { ConfirmPanel } from "@/components/booking/confirm-panel";
 import { HoldTimer } from "@/components/booking/hold-timer";
 import { PriceSummary } from "@/components/booking/price-summary";
-import { Badge } from "@/components/ui/badge";
+import { Badge, StatusPill } from "@/components/ui/badge";
 import { Button, IconButton, LinkButton } from "@/components/ui/button";
 import { Card, CardLink } from "@/components/ui/card";
+import { Chip, ChipToggle } from "@/components/ui/chip";
 import { Countdown } from "@/components/ui/countdown";
 import { DateTime } from "@/components/ui/date-time";
 import { Dialog } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { Checkbox, Input, RadioGroup, Select, Textarea } from "@/components/ui/field";
+import { GoOn } from "@/components/ui/go-on";
 import * as icons from "@/components/ui/icons";
 import { Notice } from "@/components/ui/notice";
 import { Section } from "@/components/ui/page";
@@ -27,6 +29,7 @@ import { RichText } from "@/components/ui/rich-text";
 import { Segmented, SegmentedLinks, Tabs } from "@/components/ui/segmented";
 import { LoadingRegion, Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
+import { Ticket, TicketCut, TicketSkeleton } from "@/components/ui/ticket";
 import { toast } from "@/components/ui/toast";
 import { ApiError, mockDelay } from "@/lib/api";
 import { serverNow } from "@/lib/clock";
@@ -34,7 +37,7 @@ import { useLocale, useMessages } from "@/lib/messages";
 import { localePath } from "@/lib/routes";
 import type { Samples } from "./samples";
 
-const cairo = "Africa/Cairo";
+const riyadh = "Asia/Riyadh";
 const statuses: BookingStatus[] = ["held", "pendingPayment", "confirmed", "completed", "cancelled", "expired", "noShow"];
 
 export function UiKit({ s }: { s: Samples }) {
@@ -48,7 +51,7 @@ export function UiKit({ s }: { s: Samples }) {
   const [dialog, setDialog] = useState<"center" | "side" | null>(null);
 
   return (
-    <div className="grid gap-14">
+    <div className="grid gap-9 md:gap-14">
       <Section id="type" title={s.sections.type}>
         <div className="grid gap-3">
           <p className="text-4xl font-bold">{s.headline}</p>
@@ -81,6 +84,10 @@ export function UiKit({ s }: { s: Samples }) {
             {s.primary}
           </Button>
           <Button>{s.primary}</Button>
+          <Button>
+            {s.primary}
+            <GoOn />
+          </Button>
           <Button variant="secondary" icon={<icons.PitchIcon />}>
             {s.secondary}
           </Button>
@@ -92,6 +99,9 @@ export function UiKit({ s }: { s: Samples }) {
           </Button>
           <Button busy>{s.busy}</Button>
           <Button disabled>{s.primary}</Button>
+          <Button variant="secondary" disabled>
+            {s.secondary}
+          </Button>
           <LinkButton href="#buttons" variant="secondary">
             {s.link}
           </LinkButton>
@@ -100,6 +110,9 @@ export function UiKit({ s }: { s: Samples }) {
           </LinkButton>
           <IconButton label={t.actions.close} icon={<icons.CloseIcon />} />
           <IconButton label={t.ui.next} icon={<icons.ChevronEndIcon />} variant="secondary" />
+          <span className="on-green inline-flex rounded-control">
+            <IconButton label={t.actions.close} icon={<icons.CloseIcon />} variant="on-green" />
+          </span>
           <Spinner />
         </div>
       </Section>
@@ -125,7 +138,7 @@ export function UiKit({ s }: { s: Samples }) {
           <Input
             label={s.password}
             type={shown ? "text" : "password"}
-            defaultValue="maq3ad-demo"
+            defaultValue="maq3ad"
             autoComplete="off"
             dir="ltr"
             end={
@@ -192,11 +205,14 @@ export function UiKit({ s }: { s: Samples }) {
           <Badge tone="pitch" icon={<icons.PitchIcon className="size-3.5" />}>
             {s.badgePitch}
           </Badge>
-          <Badge tone="warn">{s.badgeDemo}</Badge>
+          <Badge tone="warn">{s.badgeWarn}</Badge>
           {statuses.map((status) => (
             <BookingStatusPill key={status} status={status} />
           ))}
+          <StatusPill tone="info">{s.badge}</StatusPill>
+          <StatusPill tone="accent">{s.badge}</StatusPill>
         </div>
+        <Chips s={s} />
       </Section>
 
       <Section id="cards" title={s.sections.cards}>
@@ -206,6 +222,37 @@ export function UiKit({ s }: { s: Samples }) {
             <p className="text-sm text-muted">{s.cardText}</p>
           </CardLink>
           <Card>{s.plainCard}</Card>
+        </div>
+      </Section>
+
+      <Section id="tickets" title={s.sections.tickets}>
+        <Ticket className="md:flex-row">
+          <div className="grid flex-1 content-start gap-2 p-3.5 md:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-lg">{s.cardTitle}</h3>
+              <Badge>{s.badge}</Badge>
+            </div>
+            <p>{s.ticketText}</p>
+          </div>
+          <TicketCut from="md" />
+          <div className="grid content-center gap-2.5 p-3.5 md:w-56 md:gap-3 md:p-5">
+            <Price minor={26250} locale={locale} className="text-center text-xl font-bold text-success" />
+            <Button>{s.primary}</Button>
+          </div>
+        </Ticket>
+        <div className="grid gap-4 md:grid-cols-3">
+          <CardLink href="#tickets" padded={false} className="flex flex-col">
+            <div className="grid gap-1 p-3.5 md:p-4">
+              <h3 className="text-lg">{s.cardTitle}</h3>
+              <p className="text-sm text-muted">{s.cardText}</p>
+            </div>
+            <TicketCut />
+            <Price minor={26250} locale={locale} className="p-3.5 font-bold text-success md:p-4" />
+          </CardLink>
+          <LoadingRegion label={t.ui.loading}>
+            <TicketSkeleton />
+          </LoadingRegion>
+          <div className="on-green rounded-card p-3.5 md:p-4">{s.onGreen}</div>
         </div>
       </Section>
 
@@ -223,7 +270,7 @@ export function UiKit({ s }: { s: Samples }) {
                 <RichText
                   text={s.deadline}
                   values={{
-                    deadline: <DateTime iso={iso} timeZone={cairo} locale={locale} format="dateTimeLong" showZone />,
+                    deadline: <DateTime iso={iso} timeZone={riyadh} locale={locale} format="dateTimeLong" showZone />,
                   }}
                 />
               </p>
@@ -313,6 +360,33 @@ export function UiKit({ s }: { s: Samples }) {
   );
 }
 
+function Chips({ s }: { s: Samples }) {
+  const [seats, setSeats] = useState([12, 13]);
+  const [on, setOn] = useState(true);
+  return (
+    <div className="flex flex-wrap items-center gap-2.5">
+      <Chip>{s.badge}</Chip>
+      <Chip tone="green">{s.badgePitch}</Chip>
+      {seats.map((seat) => (
+        <Chip
+          key={seat}
+          tone="accent"
+          removeLabel={`${s.removeSeat} ${seat}`}
+          onRemove={() => setSeats(seats.filter((other) => other !== seat))}
+        >
+          {`${s.seat} ${seat}`}
+        </Chip>
+      ))}
+      <ChipToggle pressed={on} onClick={() => setOn(!on)}>
+        {s.evening}
+      </ChipToggle>
+      <ChipToggle pressed={!on} onClick={() => setOn(!on)}>
+        {s.morning}
+      </ChipToggle>
+    </div>
+  );
+}
+
 const networkError = new ApiError({ status: 0, code: "network_error", message: "" });
 
 function BookingParts({ s }: { s: Samples }) {
@@ -326,7 +400,7 @@ function BookingParts({ s }: { s: Samples }) {
       {(iso, restart) => (
         <Section id="booking" title={s.sections.booking}>
           <div className="grid items-start gap-6 lg:grid-cols-[1.35fr_1fr]">
-            <Card className="grid gap-6">
+            <Card className="grid gap-5 md:gap-6">
               <HoldTimer expiresAt={iso} kind="hold" />
               <ContactFields form={contact} />
               <ConsentCheckbox form={consent} />
@@ -339,16 +413,16 @@ function BookingParts({ s }: { s: Samples }) {
               >
                 {s.checkContact}
               </Button>
-              <CancellationNotice kind="pitch" totalMinor={126000} deadline={iso} timeZone={cairo} cancellable={false} />
+              <CancellationNotice kind="pitch" totalMinor={126000} deadline={iso} timeZone={riyadh} cancellable={false} />
             </Card>
-            <Card className="grid gap-6">
+            <Card className="grid gap-5 md:gap-6">
               <PriceSummary
                 pricing={pricing}
                 lines={[{ key: "a", label: s.lines[0], detail: s.lineDetail, totalMinor: 126000 }]}
               />
               <HoldTimer expiresAt={iso} kind="payment" compact onExpire={() => setOver(true)} />
-              <CancellationNotice kind="tickets" totalMinor={126000} deadline={iso} timeZone={cairo} cancellable />
-              <DemoPayPanel
+              <CancellationNotice kind="tickets" totalMinor={126000} deadline={iso} timeZone={riyadh} cancellable />
+              <ConfirmPanel
                 totalMinor={126000}
                 disabled={over}
                 onPay={async (outcome) => {

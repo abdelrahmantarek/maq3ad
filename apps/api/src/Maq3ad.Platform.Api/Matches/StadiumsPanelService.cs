@@ -6,6 +6,7 @@ using Maq3ad.Platform.Api.Data;
 using Maq3ad.Platform.Api.Errors;
 using Maq3ad.Platform.Api.Site;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace Maq3ad.Platform.Api.Matches;
 
@@ -20,6 +21,7 @@ public sealed class StadiumsPanelService(
     IAuditLog audit,
     ISiteCache site,
     ICurrentUser current,
+    IOptions<PlatformOptions> platform,
     TimeProvider time)
 {
     private const string Subject = "stadium";
@@ -117,7 +119,7 @@ public sealed class StadiumsPanelService(
                 Slug = slug,
                 Name = name,
                 City = city,
-                TimeZone = MatchesRules.TimeZone,
+                TimeZone = platform.Value.TimeZone,
                 LayoutKey = layout.Key,
                 LayoutVersion = layout.Version,
                 SeatCount = layout.SeatCount,

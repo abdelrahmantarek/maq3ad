@@ -3,6 +3,7 @@ using Maq3ad.Platform.Api.Data;
 using Maq3ad.Platform.Api.Errors;
 using Maq3ad.Platform.Api.Ticketing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace Maq3ad.Platform.Api.Matches;
 
@@ -11,7 +12,8 @@ namespace Maq3ad.Platform.Api.Matches;
 /// site: a claim without a deadline is a sold seat, its price and fee are what it brought in, and
 /// it was sold when it was claimed. Seats given back are no longer counted.
 /// </summary>
-public sealed class MatchSalesService(PlatformDbContext db, StadiumLayouts layouts, TimeProvider time)
+public sealed class MatchSalesService(
+    PlatformDbContext db, StadiumLayouts layouts, IOptions<PlatformOptions> platform, TimeProvider time)
 {
     private static readonly int[] Periods = [7, 30, 90];
 
@@ -82,11 +84,11 @@ public sealed class MatchSalesService(PlatformDbContext db, StadiumLayouts layou
         }
 
         var now = time.Now();
-        var zone = ZonedTime.Zone(MatchesRules.TimeZone);
+        var zone = ZonedTime.Zone(platform.Value.TimeZone);
         var today = ZonedTime.LocalDate(now, zone);
         var first = today.AddDays(1 - length);
         var from = ZonedTime.StartOfDay(first, zone);
-        var byDay = Fill(await ByDayAsync(matchId: null, from, MatchesRules.TimeZone, cancellationToken), first, today);
+        var byDay = Fill(await ByDayAsync(matchId: null, from, platform.Value.TimeZone, cancellationToken), first, today);
 
         var matches = await db.Matches.AsNoTracking()
             .Include(match => match.HomeTeam)

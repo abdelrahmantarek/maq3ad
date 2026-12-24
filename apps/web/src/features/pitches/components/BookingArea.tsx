@@ -114,7 +114,7 @@ export function BookingArea({ pitch, children }: { pitch: PitchDetail; children:
         startLeaving(() => {
           // The choice is now a booking: coming back must not find it still chosen.
           setSelection(null);
-          router.push(localePath(locale, checkoutPath(booking.id)));
+          router.push(localePath(locale, checkoutPath(booking.id)), { transitionTypes: ["forward"] });
         });
       });
     } catch (error) {
@@ -144,8 +144,9 @@ export function BookingArea({ pitch, children }: { pitch: PitchDetail; children:
 
   const longestDay = Math.max(...pitch.openingHours.map(({ opens, closes }) => hoursBetween(opens, closes)), 1);
 
+  // On a phone these are parts of the page's own column, for the bar at the end: see ActionBar.
   return (
-    <div className="grid gap-8 md:grid-cols-[minmax(0,1fr)_18rem] md:gap-x-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-x-10">
+    <div className="grid gap-8 max-md:contents md:grid-cols-[minmax(0,1fr)_18rem] md:gap-x-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-x-10">
       <section aria-labelledby="schedule-title" data-pitch={pitch.id} className="grid content-start gap-4">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4">
           <h2 id="schedule-title" ref={heading} tabIndex={-1} className="scroll-mt-24 text-2xl outline-none">
@@ -181,7 +182,7 @@ export function BookingArea({ pitch, children }: { pitch: PitchDetail; children:
         ) : null}
 
         {data && day ? (
-          <>
+          <div className="arrive grid gap-4">
             <DayStrip days={data.days} selected={day.date} onSelect={selectDay} />
             {loadError ? (
               <Notice
@@ -210,10 +211,10 @@ export function BookingArea({ pitch, children }: { pitch: PitchDetail; children:
               day={day}
               timeZone={zone}
               currency={pitch.currency}
-              isSelected={(slot) => slots.includes(slot)}
+              selected={slots}
               onTap={tap}
             />
-          </>
+          </div>
         ) : closed ? (
           <div role="status">
             <EmptyState
@@ -258,10 +259,12 @@ export function BookingArea({ pitch, children }: { pitch: PitchDetail; children:
       <div className="min-w-0">{children}</div>
 
       <ActionBar className={closed ? "hidden" : "md:hidden"}>
+        {/* The bar has something to do now: a light passes along its edge, once. */}
         <div className="flex items-center justify-between gap-4">
           <p className="grid text-sm text-muted">
             <span>{slots.length > 0 ? plural(locale, slots.length, t.hours) : t.price.from}</span>
             <Price
+              rolling
               minor={slots.length > 0 ? selectionTotal(slots) : pitch.fromTotalMinor}
               currency={pitch.currency}
               locale={locale}
@@ -270,7 +273,7 @@ export function BookingArea({ pitch, children }: { pitch: PitchDetail; children:
             <span className="text-xs">{t.summary.feeIncluded}</span>
           </p>
           {slots.length > 0 ? (
-            <Button busy={working} onClick={book}>
+            <Button busy={working} onClick={book} className="pick">
               {working ? t.summary.booking : t.summary.book}
             </Button>
           ) : (

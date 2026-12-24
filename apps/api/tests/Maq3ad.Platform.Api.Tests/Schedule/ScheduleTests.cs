@@ -24,8 +24,8 @@ public sealed class ScheduleApp() : TestApp(new TestAppSettings
         var item = new ScheduleItem(
             kind, id, $"MQ-{id.ToString("N")[..6].ToUpperInvariant()}", status, new Localized("الصقور ضد النجوم", title),
             new Localized("الدوري، الجولة 3", "League, round 3"),
-            new SchedulePlace(new Localized("استاد الواحة", "Oasis Stadium"), new Localized("القاهرة", "Cairo")),
-            start, start.AddHours(hours), "Africa/Cairo", 2, 25_000, "SAR",
+            new SchedulePlace(new Localized("استاد الواحة", "Oasis Stadium"), new Localized("الرياض", "Riyadh")),
+            start, start.AddHours(hours), "Asia/Riyadh", 2, 25_000, "SAR",
             deadlineInMinutes is { } minutes ? Now.AddMinutes(minutes) : null, notice, $"/bookings/tickets/{id}");
         Services.GetRequiredService<FakeBookings>().Items.Add((client.UserId, item));
         return item;
@@ -87,7 +87,7 @@ public sealed class ScheduleTests(ScheduleApp app) : IClassFixture<ScheduleApp>
     public async Task Pages_and_days_narrow_the_list()
     {
         var guest = await app.GuestAsync();
-        var zone = ZonedTime.Zone("Africa/Cairo");
+        var zone = ZonedTime.Zone("Asia/Riyadh");
         var day = ZonedTime.LocalDate(app.Now, zone).AddDays(10);
         double HoursUntil(DateOnly date, int hour) => (ZonedTime.ToUtc(date, new TimeOnly(hour, 0), zone) - app.Now).TotalHours;
         app.Add(guest, HoursUntil(day.AddDays(-1), 20));
@@ -163,7 +163,7 @@ public sealed class ScheduleTests(ScheduleApp app) : IClassFixture<ScheduleApp>
         Assert.Contains($"DTSTART:{item.StartsAt.UtcDateTime:yyyyMMdd'T'HHmmss'Z'}", lines);
         Assert.Contains($"DTEND:{item.EndsAt.UtcDateTime:yyyyMMdd'T'HHmmss'Z'}", lines);
         Assert.Contains(lines, line => line.StartsWith("SUMMARY:Falcons\\, \"the\" Stars\\; and \\\\ friends\\nBEGIN:VALARM xxx", StringComparison.Ordinal));
-        Assert.Contains(lines, line => line.StartsWith("DESCRIPTION:", StringComparison.Ordinal) && line.Contains("Demo booking", StringComparison.Ordinal));
+        Assert.Contains(lines, line => line.StartsWith("DESCRIPTION:", StringComparison.Ordinal) && line.Contains("Reference: ", StringComparison.Ordinal));
         Assert.Contains($"URL:http://localhost:5300/en{item.Path}", lines);
     }
 
@@ -177,7 +177,7 @@ public sealed class ScheduleTests(ScheduleApp app) : IClassFixture<ScheduleApp>
         var arabic = await guest.GetAsync($"me/schedule/probe-b/{item.Id}.ics?lang=ar");
         var lines = Unfold(arabic.Bytes);
         Assert.Contains("SUMMARY:الصقور ضد النجوم", lines);
-        Assert.Contains(lines, line => line.StartsWith("DESCRIPTION:", StringComparison.Ordinal) && line.Contains("حجز تجريبي", StringComparison.Ordinal));
+        Assert.Contains(lines, line => line.StartsWith("DESCRIPTION:", StringComparison.Ordinal) && line.Contains("رقم الحجز: ", StringComparison.Ordinal));
         // The same entry in both languages, so that importing twice updates it.
         Assert.Contains($"UID:probe-b-{item.Id}@maq3ad", lines);
         Assert.Contains($"UID:probe-b-{item.Id}@maq3ad", Unfold((await guest.GetAsync($"me/schedule/probe-b/{item.Id}.ics?lang=en")).Bytes));

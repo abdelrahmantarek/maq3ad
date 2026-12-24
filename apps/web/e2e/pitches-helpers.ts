@@ -14,33 +14,33 @@ test.setTimeout(60_000);
 /** Next keeps the page before this one in the document, hidden: only count what is seen. */
 export const seen = (page: Page, selector: string): Locator => page.locator(selector).filter({ visible: true });
 
-/** Wednesday 20 January 2027, 10:00 in Cairo. */
-export const now = "2027-01-20T10:00:00+02:00";
+/** Wednesday 20 January 2027, 10:00 in Riyadh. */
+export const now = "2027-01-20T10:00:00+03:00";
 export const pitch = { slug: "nakheel-5", ar: "ملاعب النخيل", en: "Nakheel Pitches" };
 export const weekday = "2027-01-24";
 
 export const words = {
   ar: {
     book: "احجز هذا الوقت",
-    toPayment: "تابع إلى الدفع التجريبي",
-    pay: /^ادفع .*تجريبي/,
-    decline: "جرّب حالة رفض الدفع",
+    toPayment: "تابع إلى التأكيد",
+    pay: /^تأكيد الحجز/,
+    decline: "محاكاة الرفض",
     booked: "ملعبك محجوز",
     cancel: "إلغاء الحجز",
     cancelConfirm: "نعم، ألغِ الحجز",
     keep: "الاحتفاظ بالحجز",
-    refund: "سيُرد إليك (تجريبيًا)",
+    refund: "قيمة الحجز الملغى",
   },
   en: {
     book: "Book this time",
-    toPayment: "Continue to the demo payment",
-    pay: /^Pay .*demo/,
-    decline: "Try a declined payment",
+    toPayment: "Continue to confirm",
+    pay: /^Confirm booking/,
+    decline: "Simulate a refusal",
     booked: "Your pitch is booked",
     cancel: "Cancel booking",
     cancelConfirm: "Yes, cancel it",
     keep: "Keep the booking",
-    refund: "You get back (demo)",
+    refund: "Value of the cancelled booking",
   },
 } as const;
 

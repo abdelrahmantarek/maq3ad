@@ -1,5 +1,6 @@
 import type { Localized, PitchBooking, Sport, TicketOrder } from "../api/booking-types";
 import type { ScheduleItem, ScheduleScope } from "../api/types";
+import { calledOff } from "./agenda";
 
 /**
  * How the server builds the schedule out of ticket orders and pitch bookings
@@ -89,8 +90,7 @@ export function fromPitchBooking(booking: PitchBooking, nowMs: number): Schedule
 export function isUpcoming(item: ScheduleItem, nowMs: number): boolean {
   const live = item.status === "confirmed" || item.status === "held" || item.status === "pendingPayment";
   // One that staff cancelled stays in front of its owner until its time has passed.
-  const told = item.status === "cancelled" && (item.notice === "cancelledByStaff" || item.notice === "matchCancelled");
-  return (live || told) && Date.parse(item.endsAt) > nowMs;
+  return (live || calledOff(item)) && Date.parse(item.endsAt) > nowMs;
 }
 
 export function inScope(items: ScheduleItem[], scope: ScheduleScope, nowMs: number): ScheduleItem[] {

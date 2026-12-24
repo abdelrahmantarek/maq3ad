@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef } from "react";
+import { settle } from "@/components/motion/play";
 import { formatLocale } from "@/i18n/config";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cx } from "@/lib/cx";
@@ -63,8 +64,8 @@ export function DayStrip({
               data-current={current ? "" : undefined}
               className={cx(
                 tile,
-                "relative px-1 py-2 text-center transition-colors",
-                "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent-text",
+                "relative px-1 py-2 text-center press",
+                "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus",
                 current ? "border-accent bg-accent-soft text-text" : "border-line bg-surface hover:bg-surface-2",
                 !current && state !== "open" && "text-subtle",
                 // Weeks start on Saturday; the gap before it separates them.
@@ -83,7 +84,10 @@ export function DayStrip({
                 name={name}
                 value={day.date}
                 checked={current}
-                onChange={() => onSelect(day.date)}
+                onChange={(event) => {
+                  settle(event.currentTarget.parentElement);
+                  onSelect(day.date);
+                }}
                 aria-label={words.filter(Boolean).join(separator)}
                 className="sr-only"
               />
@@ -109,7 +113,7 @@ export function DayStripSkeleton({ days = 14 }: { days?: number }) {
     <div aria-hidden="true" className="@container">
       <div className={cx(strip, "overflow-hidden")}>
         {Array.from({ length: days }, (_, index) => (
-          <Skeleton key={index} className={cx(tile, "border-transparent")} />
+          <Skeleton key={index} turn={index} className={cx(tile, "border-transparent")} />
         ))}
       </div>
     </div>

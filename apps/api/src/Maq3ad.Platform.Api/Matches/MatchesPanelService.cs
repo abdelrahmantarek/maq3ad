@@ -30,7 +30,7 @@ public sealed class MatchesPanelService(
     public async Task<Result<Paged<PanelMatch>>> ListAsync(MatchQuery query, CancellationToken cancellationToken)
     {
         var now = time.Now();
-        var filtered = MatchesService.Filter(matches.Catalogue, query, now);
+        var filtered = matches.Filter(query, now);
         return filtered.Failed
             ? filtered.Error
             : await matches.PageAsync(filtered.Value, query, (match, seats) => Describe(match, seats, now), now, cancellationToken);

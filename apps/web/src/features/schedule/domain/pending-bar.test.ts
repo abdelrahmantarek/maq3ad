@@ -1,9 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { hasOwnCountdown } from "./pending-bar";
+import { completePath, hasOwnCountdown } from "./pending-bar";
 
 const basket = { id: "hold-1", path: "/matches/falcons-stars/seats" };
 const order = { id: "order-1", path: "/bookings/tickets/order-1" };
 const pitch = { id: "pitch-1", path: "/bookings/pitches/pitch-1" };
+
+it("a booking is finished at its own step, not on the page that only leads there", () => {
+  expect(completePath({ kind: "pitch", ...pitch })).toBe("/checkout/pitch/pitch-1");
+  expect(completePath({ kind: "match", ...order })).toBe(order.path);
+  expect(completePath({ kind: "match", ...basket })).toBe(basket.path);
+});
 
 describe("where the reminder of unpaid bookings stays away", () => {
   it.each(["/ar/checkout/tickets/falcons-stars", "/en/checkout/pitch/pitch-1", "/en/checkout/pitch/another", "/ar/bookings"])(

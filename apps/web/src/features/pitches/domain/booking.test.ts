@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Slot, SlotStatus } from "../api/types";
-import { cancelDeadline, moveOptions } from "./booking";
+import { cancelDeadline, moveOptions, neverConfirmed } from "./booking";
 import { parseDraft } from "./draft";
 import { chooseFeatured } from "./filters";
 
@@ -44,6 +44,20 @@ describe("moveOptions", () => {
   it("does not use the hours of another booking of the same customer", () => {
     const day = { slots: [slot(8, "mine"), slot(9, "mine")] };
     expect(moveOptions(day, booking([9], 10_000))).toEqual([]);
+  });
+});
+
+describe("neverConfirmed", () => {
+  const at = "2027-01-20T10:00:00Z";
+  const notice = { kind: "cancelledByStaff" as const, reason: "", at, previousStartsAt: null, needsAnswer: false };
+
+  it("tells a hold that ended from a booking that was cancelled", () => {
+    expect(neverConfirmed({ status: "expired", confirmedAt: null, changeNotice: null })).toBe(true);
+    expect(neverConfirmed({ status: "cancelled", confirmedAt: null, changeNotice: null })).toBe(true);
+    expect(neverConfirmed({ status: "cancelled", confirmedAt: at, changeNotice: null })).toBe(false);
+    expect(neverConfirmed({ status: "held", confirmedAt: null, changeNotice: null })).toBe(false);
+    // Staff ended it: that is what its owner has to be told.
+    expect(neverConfirmed({ status: "cancelled", confirmedAt: null, changeNotice: notice })).toBe(false);
   });
 });
 

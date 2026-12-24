@@ -8,8 +8,11 @@ public sealed class PlatformOptions
     /// <summary>Public address of the customer site, for links in e-mails and calendars. No trailing slash.</summary>
     public string SiteUrl { get; set; } = "";
 
-    /// <summary>Time zone of lists that are not tied to one place, such as "my calendar".</summary>
-    public string TimeZone { get; set; } = "Africa/Cairo";
+    /// <summary>
+    /// The time zone of the platform: new stadiums and facilities get it, and lists that are not tied to one place,
+    /// such as "my calendar" or the programme, are read in it.
+    /// </summary>
+    public string TimeZone { get; set; } = "Asia/Riyadh";
 
     internal static IEnumerable<string> Check(PlatformOptions options, IHostEnvironment environment)
     {

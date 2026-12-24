@@ -48,11 +48,13 @@ export function ErrorState({
     <div
       role="alert"
       className={cx(
-        "grid content-center justify-items-center gap-3 rounded-card border border-danger-line bg-danger-soft px-5 py-8 text-center",
+        "arrive grid content-center justify-items-center gap-2 rounded-card border border-line bg-surface px-4 py-6 shadow-raised text-center md:gap-3 md:px-5 md:py-8",
         className,
       )}
     >
-      <AlertIcon className="size-7 text-danger" />
+      <span className="mb-1 grid size-12 place-items-center rounded-full bg-danger-soft text-danger md:size-14">
+        <AlertIcon className="size-6" />
+      </span>
       <p className="text-lg font-bold">{title ?? t.errors.title}</p>
       <p className="max-w-prose text-sm text-muted">{errorText(error, t.errors)}</p>
       {onRetry || action ? (

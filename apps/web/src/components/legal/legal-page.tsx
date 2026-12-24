@@ -41,9 +41,9 @@ export function LegalPage({
   );
   return (
     <Page>
-      <header className="mb-8 grid gap-3 md:mb-12">
+      <header className="mb-5 grid gap-2 md:mb-12 md:gap-3">
         <h1 className="text-3xl">{doc.title}</h1>
-        <p className="max-w-prose text-lg text-muted">{doc.intro}</p>
+        <p className="max-w-prose text-muted md:text-lg">{doc.intro}</p>
         <p className="flex flex-wrap gap-x-5 text-sm text-subtle">
           <span>{fill(t.updated, { date: formatDay(LEGAL_UPDATED, locale, "date") })}</span>
           <span>
@@ -51,24 +51,25 @@ export function LegalPage({
           </span>
         </p>
       </header>
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_15rem] lg:gap-16">
+      <div className="grid gap-6 md:gap-8 lg:grid-cols-[minmax(0,1fr)_15rem] lg:gap-16">
         {toc ? (
           <details className="group rounded-control border border-line bg-surface lg:hidden">
-            <summary className="flex min-h-12 cursor-pointer items-center justify-between px-4 font-bold">
+            <summary className="flex min-h-11 cursor-pointer items-center justify-between px-3.5 font-bold md:min-h-12 md:px-4">
               {t.onThisPage}
               <span
                 aria-hidden="true"
                 className="size-2.5 -translate-y-0.5 rotate-45 border-r-2 border-b-2 border-muted transition-transform group-open:translate-y-0.5 group-open:-rotate-135"
               />
             </summary>
-            <nav aria-label={t.onThisPage} className="px-4 pb-3">
+            <nav aria-label={t.onThisPage} className="px-3.5 pb-2 md:px-4 md:pb-3">
               {toc}
             </nav>
           </details>
         ) : null}
-        <div className="max-w-prose min-w-0">
+        {/* A printed sheet from tablets up; a phone has no room to spare for its margins. */}
+        <div className="max-w-prose min-w-0 md:max-w-[calc(var(--container-prose)+6rem)] md:rounded-panel md:border md:border-line md:bg-surface md:px-12 md:py-10">
           {children}
-          <div className="grid gap-10 md:gap-12">
+          <div className="grid gap-7 md:gap-12">
             {doc.sections.map((section) => (
               <Part key={section.id} section={section} values={values} />
             ))}
@@ -94,13 +95,13 @@ function Part({ section, values }: { section: LegalSection; values: Values }) {
     </p>
   );
   return (
-    <section aria-labelledby={section.id} className="grid gap-3">
+    <section aria-labelledby={section.id} className="grid gap-2 md:gap-3">
       <h2 id={section.id} className="text-xl">
         {section.title}
       </h2>
       {section.text?.map(paragraph)}
       {section.list ? (
-        <ul className="grid list-disc gap-2 ps-5 marker:text-accent">
+        <ul className="grid list-disc gap-1.5 ps-5 marker:text-green md:gap-2">
           {section.list.map((item) => (
             <li key={item} className="ps-1">
               <RichText text={item} values={values} />
@@ -144,7 +145,7 @@ function FactTable({
       </thead>
       <tbody role="rowgroup" className="block md:table-row-group">
         {table.rows.map(([first = "", ...rest]) => (
-          <tr key={first} role="row" className="block border-b border-line py-4 md:table-row md:border-t md:py-0">
+          <tr key={first} role="row" className="block border-b border-line py-3 md:table-row md:border-t md:py-0">
             <th
               role="rowheader"
               scope="row"

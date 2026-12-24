@@ -82,16 +82,16 @@ public sealed class AccountLinks(PlatformDbContext db, TimeProvider time, IMaile
         {
             (AccountTokenPurposes.ResetPassword, false) => (
                 "استعادة كلمة المرور في مقعد",
-                $"طلبت تغيير كلمة المرور. افتح الرابط خلال ساعة:\n{link}\n\nإن لم تطلب ذلك فتجاهل هذه الرسالة؛ كلمة المرور لم تتغير.\n\nمقعد موقع تجريبي ولا يبيع تذاكر حقيقية."),
+                $"طلبت تغيير كلمة المرور. افتح الرابط خلال ساعة:\n{link}\n\nإن لم تطلب ذلك فتجاهل هذه الرسالة؛ كلمة المرور لم تتغير."),
             (AccountTokenPurposes.ResetPassword, true) => (
                 "Reset your Maq3ad password",
-                $"You asked to change your password. Open this link within an hour:\n{link}\n\nIf it was not you, ignore this message; nothing has changed.\n\nMaq3ad is a demo and sells no real tickets."),
+                $"You asked to change your password. Open this link within an hour:\n{link}\n\nIf it was not you, ignore this message; nothing has changed."),
             (_, false) => (
                 "تأكيد بريدك في مقعد",
-                $"أكّد بريدك بفتح الرابط خلال 24 ساعة:\n{link}\n\nمقعد موقع تجريبي ولا يبيع تذاكر حقيقية."),
+                $"أكّد بريدك بفتح الرابط خلال 24 ساعة:\n{link}"),
             _ => (
                 "Confirm your e-mail for Maq3ad",
-                $"Confirm your e-mail by opening this link within 24 hours:\n{link}\n\nMaq3ad is a demo and sells no real tickets."),
+                $"Confirm your e-mail by opening this link within 24 hours:\n{link}"),
         };
         return new MailMessage(user.Email!, purpose, subject, text);
     }

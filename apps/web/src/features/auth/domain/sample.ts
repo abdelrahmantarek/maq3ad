@@ -9,7 +9,7 @@ function pickFrom(alphabet: string, count: number): string {
 /** A made-up sign-in for the demo: an address nobody can own and a password nobody uses. */
 export function sampleCredentials(): { email: string; password: string } {
   return {
-    email: `demo-${pickFrom(letters + digits, 8)}@example.com`,
+    email: `visitor-${pickFrom(letters + digits, 8)}@example.com`,
     password: `${pickFrom(letters, 8)}-${pickFrom(digits, 4)}`,
   };
 }

@@ -143,15 +143,24 @@ export function toE164(value: string, country: string): string | null {
   return strict && !strict.test(number) ? null : number;
 }
 
+/** Mobiles of the two home countries, written as their numbering plans write them. */
+function homeMobile(e164: string): PhoneParts | null {
+  const saudi = /^\+966(5\d)(\d{3})(\d{4})$/.exec(e164);
+  if (saudi) return { country: "SA", national: `0${saudi[1]} ${saudi[2]} ${saudi[3]}` };
+  const egypt = /^\+20(1\d)(\d{8})$/.exec(e164);
+  return egypt ? { country: "EG", national: `0${egypt[1]} ${egypt[2]}` } : null;
+}
+
 /**
  * How the country itself writes the number ("050 123 4567"), and the country the number
- * really belongs to among those that share a code. Null until the numbering plans are there
- * or when the number is not complete.
+ * really belongs to among those that share a code. Null when the number is not complete and,
+ * until the numbering plans are there, for anything but a mobile of the two home countries.
  */
 export function nationalForm(value: string, country: string): PhoneParts | null {
-  if (!rules) return null;
   // A number that is refused stays as it was typed, so that what is wrong with it can be seen.
-  if (!toE164(value, country)) return null;
+  const e164 = toE164(value, country);
+  if (!e164) return null;
+  if (!rules) return homeMobile(e164);
   const text = toLatinDigits(value).replace(separators, "");
   if (!/^\+?\d+$/.test(text)) return null;
   const parsed = rules.parsePhoneNumberFromString(text, country as Country);

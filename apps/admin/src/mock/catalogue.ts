@@ -9,14 +9,20 @@ import { uuid } from './hash'
 /* @__NO_SIDE_EFFECTS__ */
 const text = (ar: string, en: string): Localized => ({ ar, en })
 
+const cities = {
+  riyadh: text('الرياض', 'Riyadh'),
+  jeddah: text('جدة', 'Jeddah'),
+  dammam: text('الدمام', 'Dammam'),
+}
+
 /* @__NO_SIDE_EFFECTS__ */
-const area = (slug: string, ar: string, en: string): Area => ({ id: uuid(`area:${slug}`), slug, name: text(ar, en) })
+const area = (slug: string, ar: string, en: string, city: Localized): Area => ({ id: uuid(`area:${slug}`), slug, name: text(ar, en), city })
 const areas = {
-  nakheel: area('nakheel', 'حي النخيل', 'Nakheel District'),
-  waterfront: area('waterfront', 'الواجهة البحرية', 'Waterfront'),
-  zaytoun: area('zaytoun', 'حي الزيتون', 'Zaytoun District'),
-  rawda: area('rawda', 'حي الروضة', 'Rawda District'),
-  centre: area('centre', 'وسط المدينة', 'City Centre'),
+  nakheel: area('nakheel', 'حي النخيل', 'Nakheel District', cities.riyadh),
+  waterfront: area('waterfront', 'الواجهة البحرية', 'Waterfront', cities.jeddah),
+  zaytoun: area('zaytoun', 'حي الزيتون', 'Zaytoun District', cities.dammam),
+  rawda: area('rawda', 'حي الروضة', 'Rawda District', cities.dammam),
+  centre: area('centre', 'وسط المدينة', 'City Centre', cities.riyadh),
 }
 
 /* @__NO_SIDE_EFFECTS__ */
@@ -25,7 +31,7 @@ const facility = (slug: string, ar: string, en: string, where: keyof typeof area
   slug,
   name: text(ar, en),
   area: areas[where],
-  address: text(`${areas[where].name.ar}، مدينة الواحة`, `${areas[where].name.en}, Oasis City`),
+  address: text(`${areas[where].name.ar}، ${areas[where].city.ar}`, `${areas[where].name.en}, ${areas[where].city.en}`),
   timeZone: DEFAULT_ZONE,
   amenities,
 })
@@ -122,7 +128,7 @@ export const stadiumSeed: StadiumRef & { layoutVersion: string } = {
   id: uuid('stadium:grand-oasis'),
   slug: 'grand-oasis',
   name: text('ملعب الواحة الكبير', 'Grand Oasis Stadium'),
-  city: text('مدينة الواحة', 'Oasis City'),
+  city: cities.riyadh,
   timeZone: DEFAULT_ZONE,
   layoutVersion: '16yc-bpr19z',
 }

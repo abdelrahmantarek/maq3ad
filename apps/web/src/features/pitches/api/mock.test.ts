@@ -6,7 +6,7 @@ import { pitches } from "./mock-catalogue";
 import { dayOf, slotsOfDay } from "./mock-schedule";
 import type { Availability, CheckoutInput, PitchBooking, Slot } from "./types";
 
-const zone = "Africa/Cairo";
+const zone = "Asia/Riyadh";
 const at = (date: string, time: string) => instantOf(date, time, zone);
 const pitch = pitches[0]!;
 const today = "2027-01-20";
@@ -112,8 +112,10 @@ describe("availability", () => {
     expect(peaks("2027-01-22")).toBe(16);
   });
 
+  // The clocks of Riyadh never change, but the contract leaves room for a place where they do.
   it("follows the clock changes: one hour less in spring, one more in autumn", () => {
-    const late = { ...pitch, openingHours: pitch.openingHours.map((h) => ({ ...h, opens: "20:00", closes: "03:00" })) };
+    const facility = { ...pitch.facility, timeZone: "Africa/Cairo" };
+    const late = { ...pitch, facility, openingHours: pitch.openingHours.map((h) => ({ ...h, opens: "20:00", closes: "03:00" })) };
     const hours = (date: string) => slotsOfDay(late, date).map((slot) => slot.localStart);
     expect(hours("2027-01-20")).toEqual(["20:00", "21:00", "22:00", "23:00", "00:00", "01:00", "02:00"]);
     expect(hours("2027-04-29")).toEqual(["20:00", "21:00", "22:00", "23:00", "01:00", "02:00"]);
@@ -329,11 +331,11 @@ describe("after booking", () => {
     expect((await api.listBookings()).total).toBe(0);
   });
 
-  it("offers the booking as a calendar file that says it is a demo", async () => {
+  it("offers the booking as a calendar file with its number", async () => {
     const booking = await confirmed();
     const file = decodeURIComponent(api.calendarHref(booking, "ar").split(",").slice(1).join(","));
     expect(file).toContain(`DTSTART:${booking.startsAt.replace(/[-:]/g, "")}`);
-    expect(file.replace(/\r\n /g, "")).toContain("تجريبي");
+    expect(file.replace(/\r\n /g, "")).toContain(`DESCRIPTION:${booking.code}`);
     const longest = Math.max(...file.split("\r\n").map((line) => new TextEncoder().encode(line).length));
     expect(longest).toBeLessThanOrEqual(75);
   });

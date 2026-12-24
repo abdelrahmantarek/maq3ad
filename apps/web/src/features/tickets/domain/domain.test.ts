@@ -136,7 +136,7 @@ describe("words", () => {
 
   it("name a seat in the digits of the language", () => {
     const seat = { block: "1107", row: 3, number: 12 };
-    expect(seatText(ar.seatLine, seat, "ar")).toBe("بلوك ١١٠٧، صف ٣، مقعد ١٢");
+    expect(seatText(ar.seatLine, seat, "ar")).toBe("بلوك 1107، صف 3، مقعد 12");
     expect(blockText("1107", "en")).toBe("1107");
     expect(blockText("A3", "ar")).toBe("A3");
   });

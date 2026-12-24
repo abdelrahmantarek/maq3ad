@@ -164,10 +164,10 @@ public sealed record PanelPitch : PitchSummary
     public required int Version { get; init; }
 }
 
-public sealed record NewAreaRequest(Localized? Name = null, string? RequestId = null);
+public sealed record NewAreaRequest(Localized? Name = null, Localized? City = null, string? RequestId = null);
 
 /// <summary>Only what is given changes.</summary>
-public sealed record AreaChanges(Localized? Name = null);
+public sealed record AreaChanges(Localized? Name = null, Localized? City = null);
 
 public sealed record NewFacilityRequest(
     Localized? Name = null,

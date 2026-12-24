@@ -12,6 +12,7 @@ import {
   words,
   type Lang,
 } from "./pitches-helpers";
+import { refuseNext } from "./refusal";
 import { choose as chooseOption } from "./select";
 import {
   allPitches,
@@ -60,8 +61,9 @@ for (const lang of ["ar", "en"] as Lang[]) {
     await chooseOption(playersField(page), "2");
     await fillDetails(page, lang);
     expect(minorOf(await payButton(page, lang).innerText())).toBe(totalMinor);
-    await page.getByRole("button", { name: words[lang].decline }).click();
-    await expect(page.getByText(lang === "ar" ? "رُفضت عملية الدفع التجريبية" : "The demo payment was declined")).toBeVisible();
+    await refuseNext(page);
+    await payButton(page, lang).click();
+    await expect(page.getByText(lang === "ar" ? "لم يتأكد الحجز" : "The booking was not confirmed")).toBeVisible();
 
     await payDemo(page, lang);
     const booking = await bookingOf(page);
@@ -84,13 +86,13 @@ test("on a phone the payment is on screen at once, and a second booking knows wh
   const name = seen(page, "input[name=name]");
   const typed = await name.isEditable();
   await fillDetails(page, "ar");
-  await expect(page.getByRole("heading", { name: "الدفع التجريبي" })).toBeFocused();
+  await expect(page.getByRole("heading", { name: "تأكيد الحجز" })).toBeFocused();
   await expectWithinReach(payButton(page, "ar"));
   await payDemo(page, "ar");
 
   await holdHours(page, "ar");
   await expect(name).toHaveValue(typed ? "زائر تجريبي" : /.+/);
-  await expect(seen(page, "input[name=phone]")).toHaveValue(typed ? "100 000 0000" : /.+/);
+  await expect(seen(page, "input[name=phone]")).toHaveValue(typed ? "010 00000000" : /.+/);
 });
 
 test("an hour taken by somebody else in the meantime is refused, and the hours are read again", async ({

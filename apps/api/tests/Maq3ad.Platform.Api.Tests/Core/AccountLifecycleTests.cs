@@ -53,7 +53,7 @@ public sealed class AccountLifecycleTests(ProbeApp app) : IClassFixture<ProbeApp
         var guest = await app.GuestAsync();
         var member = await app.MemberAsync();
         await app.UseAsync(services => services.GetRequiredService<IConsentLog>().AcceptAsync(
-            guest.UserId, new Acceptance(true, "2026-12"), ConsentSources.Pitch, null, "ar", CancellationToken.None));
+            guest.UserId, new Acceptance(true, "2026-12-24"), ConsentSources.Pitch, null, "ar", CancellationToken.None));
         var payment = await app.DbAsync(async db =>
         {
             var row = PaymentsTests.NewPayment(app.Now);

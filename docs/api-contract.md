@@ -94,7 +94,7 @@ type Acceptance = { terms: true; termsVersion: string; dataTransfer?: boolean };
   personal data is stored. The server then: accepts only e-mail addresses on the reserved
   domains `example.com`, `example.org`, `example.net` and `*.test` (`demo_email_only` 422);
   replaces every customer-supplied name and phone (profile, booking contact, manual staff
-  bookings) with sample values; discards free text written by customers (`note`, `reason`).
+  bookings) with generated ones ("Guest", a number from a range nobody has); discards free text written by customers (`note`, `reason`).
   Clients show a "sample details" notice, prefill and lock those fields, and still send them.
 - **Consent.** Registration and both checkouts carry `acceptance`. One unticked checkbox
   covers the terms, the cancellation policy and being 18 or older; the server stores each
@@ -226,9 +226,13 @@ type SeatMapState = {
 };
 ```
 
-The committed file `packages/seatmap/layouts/grand-oasis.json` is the `StadiumLayoutV1` of the
-demo stadium; the server keeps it byte for byte and the 3D client rebuilds the same seats from
-`shape` and verifies them against `blocks`. Section 8 describes the layouts staff make.
+The committed files in `packages/seatmap/layouts` are the layouts of the sample stadiums: `grand-oasis.json`
+is a `StadiumLayoutV1`, `blue-coral.json` and `white-sail.json` are what the panel's builder makes of the
+`<key>.design.json` next to them. The server keeps them byte for byte; the 3D client rebuilds the same seats
+from `shape` and verifies them against `blocks`. Section 8 describes the layouts staff make.
+
+`stadium.city` is in the list as well as in the detail. Clients that group or filter by city compare
+`city.en`; the server has no parameter for it.
 
 The categories of a match are those of its layout version. `seatCount` counts every seat of the
 layout, closed ones included, because it is the length of the bitset.
@@ -320,7 +324,7 @@ Codes: `hold_not_found` 409, `hold_expired` 409, `cancel_window_closed` 409,
 `order_not_cancellable` 409, `no_pending_change` 409.
 
 The QR encodes an opaque signed token (`MQT1.<id>.<signature>`) with no personal data; only
-the server can tell whether it is valid. Every ticket view says that the ticket is a demo.
+the server can tell whether it is valid.
 
 ### Payments (demo provider)
 
@@ -338,7 +342,8 @@ try again until the deadline) and counts an attempt. Codes: `payment_not_pending
 type Sport = 'football5' | 'football7' | 'padel' | 'tennis' | 'basketball';
 type Surface = 'turf' | 'hard' | 'clay' | 'wood';
 type Amenity = 'parking' | 'showers' | 'lights' | 'cafe' | 'lockers' | 'balls' | 'ac' | 'wifi';
-type Area = { id: string; slug: string; name: Localized };
+type Area = { id: string; slug: string; name: Localized;
+              city: Localized };         // clients group and filter by city.en
 type Facility = { id: string; slug: string; name: Localized; area: Area; address: Localized;
                   timeZone: string; amenities: Amenity[] };
 type SlotPrice = { priceMinor: number; feeMinor: number; totalMinor: number };
@@ -637,8 +642,8 @@ type PitchesOverview = {
 | Method and path | Body / query | Result |
 |---|---|---|
 | `GET /areas` | – | `Area[]`, those without a facility included |
-| `POST /areas` | `{ name: Localized, requestId }` | `201 Area` |
-| `PATCH /areas/{id}` | `{ name? }` | `Area` |
+| `POST /areas` | `{ name: Localized, city: Localized, requestId }` | `201 Area` |
+| `PATCH /areas/{id}` | `{ name?, city? }` | `Area` |
 | `GET /facilities` | – | `Facility[]`, those without a pitch included |
 | `POST /facilities` | `{ name: Localized, address: Localized, areaId, amenities?: Amenity[], requestId }` | `201 Facility` |
 | `PATCH /facilities/{id}` | `{ name?, address?, areaId?, amenities? }` | `Facility` |
@@ -651,8 +656,10 @@ Every `POST` and `PATCH` here is for `admin` (`forbidden` 403 for `staff`), who 
 prices, hours and what is on sale; bookings, moves, cancellations, blocks and attendance are
 for every member of staff.
 
-- Only what is sent changes. `name`, `description` and `address` are sent whole, in both
+- Only what is sent changes. `name`, `city`, `description` and `address` are sent whole, in both
   languages.
+- The city belongs to the area. It is free text, so the areas of one city have to spell it alike, in
+  English above all: clients offer one filter per `city.en`.
 - The server gives a new area, facility or pitch its `slug`, made from the English name and
   numbered (`-2`, `-3`) when it is taken. It never changes, so a new name breaks no link. New
   entries come last in every list.
@@ -672,6 +679,7 @@ for every member of staff.
 | Field | Rule | Field codes |
 |---|---|---|
 | `name.ar`, `name.en` | up to 80 characters for an area, 120 for a facility or a pitch | `required`, `too_long`, `invalid` |
+| `city.ar`, `city.en` | of an area, up to 80 characters | `required`, `too_long`, `invalid` |
 | `address.ar`, `address.en` | up to 200 characters | `required`, `too_long`, `invalid` |
 | `description.ar`, `description.en` | up to 600 characters, may contain `\n` | `required`, `too_long`, `invalid` |
 | `areaId`, `facilityId` | one that exists | `required`, `invalid` |

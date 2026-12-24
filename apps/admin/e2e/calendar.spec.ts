@@ -2,7 +2,7 @@ import type { Locator } from '@playwright/test'
 import { HOUR, localDate, localMinutes, MINUTE, timeText, toInstant } from '../src/lib/time'
 import { expect, NOW, test, TODAY, TOMORROW, type Panel } from './support'
 
-const zone = 'Africa/Cairo'
+const zone = 'Asia/Riyadh'
 const clock = (at: number) => timeText(localMinutes(at, zone))
 
 type Booking = Awaited<ReturnType<Panel['read']>>['bookings'][number]

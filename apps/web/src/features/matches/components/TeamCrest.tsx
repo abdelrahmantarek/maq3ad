@@ -1,44 +1,32 @@
 import type { Locale } from "@/i18n/config";
 import { cx } from "@/lib/cx";
 import type { Team } from "../api/types";
-import { needsLightText, patternOf, type CrestPattern } from "../domain/crest";
+import { crests } from "../crests";
+import { crestColor } from "../domain/crest";
 
-/* The outline is the site's seat: round at the top, square at the foot. */
-const outline = "M4 17C4 8 9 3 24 3s20 5 20 14v23c0 3-2 5-5 5H9c-3 0-5-2-5-5z";
-
-const seconds: Record<CrestPattern, string> = {
-  halves: "M24 0h24v48H24z",
-  sash: "M0 30 30 0h18v2L2 48H0z",
-  hoops: "M0 11h48v9H0zM0 29h48v9H0z",
-  chevron: "M0 28 24 12l24 16v20L24 32 0 48z",
-};
-
-/** A made-up crest: the team's two colours and its first letter. The name stands next to it. */
+/** A team's badge. Its name stands next to it, so the picture itself says nothing to a screen reader. */
 export function TeamCrest({ team, locale, className }: { team: Team; locale: Locale; className?: string }) {
-  const [first, second] = team.colors;
-  const clip = `crest-${team.slug}`;
+  const size = cx("shrink-0", className ?? "size-8");
+  const crest = crests[team.slug];
+  if (crest) {
+    // A drawing of one or two kilobytes is sharp at every size: there is nothing to optimise.
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={crest.src} width={64} height={64} alt="" decoding="async" draggable={false} className={size} />;
+  }
+  const color = crestColor(team.colors);
   return (
-    <svg viewBox="0 0 48 48" aria-hidden="true" className={cx("shrink-0", className ?? "size-8")}>
-      <clipPath id={clip}>
-        <path d={outline} />
-      </clipPath>
-      <g clipPath={`url(#${clip})`}>
-        <path fill={first} d="M0 0h48v48H0z" />
-        <path fill={second} d={seconds[patternOf(team.slug)]} />
-      </g>
-      <circle cx="24" cy="25" r="12.5" fill={first} className="stroke-line-control" strokeWidth="0.75" />
-      <text
-        x="24"
-        y="25"
-        textAnchor="middle"
-        dominantBaseline="central"
-        fontSize="15"
-        className={cx("font-bold", needsLightText(first) ? "fill-text" : "fill-bg")}
-      >
+    <svg viewBox="0 0 64 64" aria-hidden="true" className={size}>
+      <path
+        d="M32 1.500C39.500 5.600 49 7 58.500 6v26.500c0 14-11 23.500-26.500 30C16.500 56 5.500 46.500 5.500 32.500V6C15 7 24.500 5.600 32 1.500Z"
+        fill={color}
+      />
+      <path
+        d="M32 6.600C38.800 9.900 46.600 11.200 54.300 10.700v21.800c0 11.500-8.900 19.500-22.300 25.400C18.600 52 9.700 44 9.700 32.500V10.700C17.400 11.200 25.200 9.900 32 6.600Z"
+        className="fill-surface"
+      />
+      <text x="32" y="32" textAnchor="middle" dominantBaseline="central" fontSize="24" fill={color} className="font-bold">
         {[...team.name[locale]][0]}
       </text>
-      {/* Dark colours would melt into a dark page without it. */}
-      <path d={outline} fill="none" className="stroke-muted" strokeWidth="1.25" />
     </svg>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { usePresence } from "@/components/motion/use-motion";
 import { Button } from "@/components/ui/button";
 import { DateTime } from "@/components/ui/date-time";
 import { Dialog } from "@/components/ui/dialog";
@@ -17,7 +18,6 @@ import { PLACE_TIME_ZONE } from "@/features/schedule/domain/dates";
 import { pick } from "@/i18n";
 import { isApiError } from "@/lib/api";
 import { useLocale, useMessages } from "@/lib/messages";
-import { useSession } from "@/lib/session";
 import { accountApi, type DeletionPreview } from "../api";
 
 type Preview = { data?: DeletionPreview; error?: unknown };
@@ -29,6 +29,8 @@ type Preview = { data?: DeletionPreview; error?: unknown };
 export function DeleteAccount({ member, onDeleted }: { member: boolean; onDeleted: () => void }) {
   const t = useMessages("account").remove;
   const [open, setOpen] = useState(false);
+  // Gone as soon as it has left the screen, so a password never waits in a closed dialog.
+  const present = usePresence(open);
   const [preview, setPreview] = useState<Preview>({});
 
   async function load() {
@@ -56,16 +58,16 @@ export function DeleteAccount({ member, onDeleted }: { member: boolean; onDelete
           {member ? t.action : t.actionGuest}
         </Button>
       </div>
-      <DeleteDialog
-        // A fresh form every time, so a password never waits in a closed dialog.
-        key={String(open)}
-        open={open}
-        member={member}
-        preview={preview}
-        onRetry={() => void load()}
-        onClose={() => setOpen(false)}
-        onDeleted={onDeleted}
-      />
+      {present ? (
+        <DeleteDialog
+          open={open}
+          member={member}
+          preview={preview}
+          onRetry={() => void load()}
+          onClose={() => setOpen(false)}
+          onDeleted={onDeleted}
+        />
+      ) : null}
     </>
   );
 }
@@ -86,7 +88,6 @@ function DeleteDialog({
   onDeleted: () => void;
 }) {
   const t = useMessages("account").remove;
-  const { demo } = useSession();
   const form = useForm({
     initial: { password: "" },
     checks: { password: ({ password }) => (member && !password ? "required" : null) },
@@ -124,12 +125,12 @@ function DeleteDialog({
       ) : !preview.data ? (
         <LoadingRegion label={t.loading} className="grid gap-3">
           <Skeleton className="h-6 w-52" />
-          <Skeleton className="h-20 rounded-control" />
-          <Skeleton className="h-20 rounded-control" />
+          <Skeleton turn={1} className="h-20 rounded-control" />
+          <Skeleton turn={2} className="h-20 rounded-control" />
         </LoadingRegion>
       ) : (
-        <form noValidate onSubmit={form.onSubmit} className="grid gap-5">
-          <Cancellations preview={preview.data} demo={demo} />
+        <form noValidate onSubmit={form.onSubmit} className="arrive grid gap-5">
+          <Cancellations preview={preview.data} />
           <section className="grid gap-1">
             <h3 className="text-base">{t.erasedTitle}</h3>
             <p className="text-sm text-muted">{t.erased}</p>
@@ -157,7 +158,7 @@ function DeleteDialog({
   );
 }
 
-function Cancellations({ preview, demo }: { preview: DeletionPreview; demo: boolean }) {
+function Cancellations({ preview }: { preview: DeletionPreview }) {
   const locale = useLocale();
   const t = useMessages("account").remove;
   if (preview.items.length === 0) return <p>{t.none}</p>;
@@ -196,7 +197,6 @@ function Cancellations({ preview, demo }: { preview: DeletionPreview; demo: bool
       {preview.items.some((item) => item.refundMinor === 0) ? (
         <p className="text-xs text-muted">{t.noRefundHint}</p>
       ) : null}
-      {demo ? <p className="text-xs text-warn">{t.demo}</p> : null}
     </section>
   );
 }

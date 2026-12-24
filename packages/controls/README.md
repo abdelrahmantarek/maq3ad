@@ -32,7 +32,9 @@ import { PhoneControl, SelectControl } from '@maq3ad/controls';
 The value of a phone field is one text, the calling code and the number as it
 was typed: `+966 050 123 4567`. `toE164` from `@maq3ad/controls/phone` turns it
 into what is stored (`+966501234567`) or `null` when it cannot be a number;
-`displayPhone` writes a stored number for reading.
+`displayPhone` writes a stored number for reading. The box shows a whole number the
+way its country writes it (`050 123 4567`) whenever nobody is typing in it, also
+when the value came from an account (`+966 50 123 4567`).
 
 A page that has no phone field need not load the phone field's code: import each control from
 its own entry, `@maq3ad/controls/select` and `@maq3ad/controls/phone-field`, in separate
@@ -56,7 +58,9 @@ An application that uses the package:
   a dialog the field stands in. A browser without popovers gets the sheet.
 - The numbering plans of all countries (`libphonenumber-js`) and the flags are
   loaded when a phone field needs them, not with the page. Until the plans are
-  there a number is checked by its length alone.
+  there a number is checked by its length alone, and only the mobiles of Saudi
+  Arabia and Egypt are written the way the country does; the others follow when
+  the plans arrive.
 
 ## Generated files
 

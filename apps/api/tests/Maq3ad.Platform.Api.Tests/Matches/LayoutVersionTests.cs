@@ -143,7 +143,7 @@ public sealed class LayoutVersionTests(LayoutVersionTests.RebuiltStadium app) : 
         await own.UseAsync(services => services.GetRequiredService<DatabaseInitializer>().MigrateAsync(CancellationToken.None));
 
         Assert.Equal(before, await SnapshotAsync(own));
-        var stored = await own.DbAsync(db => db.StadiumLayoutDocuments.SingleAsync());
+        var stored = await own.DbAsync(db => db.StadiumLayoutDocuments.SingleAsync(row => row.Key == "grand-oasis"));
         Assert.True(TestLayouts.GrandOasis.Document.Span.SequenceEqual(stored.Document));
         Assert.True(await own.DbAsync(db => db.Stadiums.AllAsync(row => row.Active && row.Version == 1)));
     }
@@ -159,7 +159,7 @@ public sealed class LayoutVersionTests(LayoutVersionTests.RebuiltStadium app) : 
     /// <summary>Everything about layouts that has to survive, and the claims that depend on it.</summary>
     private static Task<string> SnapshotAsync(TestApp app) => app.DbAsync(async db => System.Text.Json.JsonSerializer.Serialize(new
     {
-        Versions = await db.StadiumLayoutVersions.AsNoTracking().Include(row => row.Categories.OrderBy(category => category.CategoryId))
+        Versions = await db.StadiumLayoutVersions.AsNoTracking().Include(row => row.Categories.OrderBy(category => category.CategoryId)).OrderBy(row => row.Key)
             .Select(row => new { row.Key, row.Version, row.SeatCount, row.SellableSeats, row.CreatedBy, row.Categories }).ToListAsync(),
         Matches = await db.Matches.AsNoTracking().OrderBy(row => row.Id)
             .Select(row => new { row.Id, row.LayoutKey, row.LayoutVersion, row.SeatCount }).ToListAsync(),
@@ -216,7 +216,7 @@ public sealed class LayoutVersionTests(LayoutVersionTests.RebuiltStadium app) : 
                 {
                     Key = Rebuilt.Key, Version = Rebuilt.Version, Document = Rebuilt.Document.ToArray(),
                 });
-                var stadium = await db.Stadiums.Include(row => row.Categories).SingleAsync();
+                var stadium = await db.Stadiums.Include(row => row.Categories).SingleAsync(row => row.Id == Stadium.Id);
                 stadium.LayoutVersion = Rebuilt.Version;
                 stadium.SeatCount = Rebuilt.SeatCount;
                 stadium.Categories.Clear();

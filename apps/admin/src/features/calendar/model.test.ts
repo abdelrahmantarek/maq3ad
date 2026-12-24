@@ -4,7 +4,7 @@ import type { PanelBookingEvent, PitchBookingStatus } from '../bookings/api/type
 import type { CalendarResource, PanelBlock, PanelCalendar } from './api/types'
 import { buildBoard, dropProblem, freeStarts, targetAt } from './model'
 
-const zone = 'Africa/Cairo'
+const zone = 'Asia/Riyadh'
 const day = '2026-12-23'
 const next = '2026-12-24'
 const iso = (date: string, hour: number) => new Date(toInstant(date, hour * 60, zone)).toISOString()
