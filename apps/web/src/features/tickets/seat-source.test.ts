@@ -1,10 +1,11 @@
 import { HoldRefused } from "@maq3ad/seatmap/core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { matchesApi } from "@/features/matches/api";
+import { httpMatches } from "@/features/matches/api/http";
 import { ApiError } from "@/lib/api";
 import * as session from "@/lib/session-store";
 import { ticketsApi } from "./api";
-import { seatSource } from "./seat-source";
+import { seatSource, stadiumLayout } from "./seat-source";
 
 const signal = new AbortController().signal;
 const word = (error: unknown) => (error instanceof ApiError ? `because ${error.code}` : "because");
@@ -54,5 +55,32 @@ describe("the seat source", () => {
       message: "because sales_closed",
       seats: [],
     });
+  });
+});
+
+describe("the layout of a stadium", () => {
+  it("is asked for by the version the match is sold with", async () => {
+    const fetched = vi.fn<(url: string) => Promise<Response>>(async () => new Response("{}"));
+    vi.stubGlobal("fetch", fetched);
+    await httpMatches.getLayout("grand-oasis", "16yc-b");
+    vi.unstubAllGlobals();
+    expect(fetched.mock.calls[0]![0]).toMatch(/\/stadiums\/grand-oasis\/layout\?v=16yc-b$/);
+  });
+
+  it("is asked for once per version, and again after a failure", async () => {
+    const ask = vi
+      .spyOn(matchesApi, "getLayout")
+      .mockImplementation(async (slug, version) => ({ key: slug, version }) as never);
+    const old = await stadiumLayout("oval", "v1");
+    expect(await stadiumLayout("oval", "v1")).toBe(old);
+    expect(await stadiumLayout("oval", "v2")).toMatchObject({ version: "v2" });
+    expect(ask.mock.calls).toEqual([
+      ["oval", "v1"],
+      ["oval", "v2"],
+    ]);
+
+    ask.mockRejectedValueOnce(new ApiError({ status: 0, code: "network_error", message: "" }));
+    await expect(stadiumLayout("oval", "v3")).rejects.toThrow();
+    expect(await stadiumLayout("oval", "v3")).toMatchObject({ version: "v3" });
   });
 });

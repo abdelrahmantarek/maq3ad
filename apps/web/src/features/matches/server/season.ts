@@ -50,12 +50,16 @@ export async function readMatch(slug: string): Promise<Snapshot<MatchDetail> | "
   }
 }
 
-/** The shapes of the match's stadium. They hardly ever change, and a page can do without. */
+/**
+ * The shapes of the stadium as the match is sold with it. They change with the match's prices
+ * and hardly ever otherwise, and a page can do without.
+ */
 export async function readPlan(slug: string): Promise<StadiumPaths | null> {
   "use cache";
+  cacheTag("matches", `match:${slug}`);
   try {
     const match = await matchesApi.getMatch(slug);
-    const plan = planOf(await matchesApi.getLayout(match.stadium.slug), match.categories);
+    const plan = planOf(await matchesApi.getLayout(match.stadium.slug, match.layoutVersion), match.categories);
     cacheLife("days");
     return plan;
   } catch {

@@ -97,6 +97,7 @@ function Screen({ slug, snapshot, view }: Omit<Props, "intro"> & { view: View })
   const checkoutHref = localePath(locale, `/checkout/tickets/${slug}`);
   const matchId = match?.id;
   const stadium = match?.stadium.slug;
+  const version = match?.layoutVersion;
   const limit = match?.policy.maxSeatsPerCustomer ?? 0;
   const status = match ? statusAt(match, now) : null;
   // Sold out is not closed: the visitor may hold the last seats, and others may come back.
@@ -117,10 +118,10 @@ function Screen({ slug, snapshot, view }: Omit<Props, "intro"> & { view: View })
 
   // One basket for both ways of choosing, for as long as the screen is open.
   useEffect(() => {
-    if (!matchId || !stadium || !open) return;
+    if (!matchId || !stadium || !version || !open) return;
     let live = true;
     let session: SeatSession | null = null;
-    stadiumLayout(stadium)
+    stadiumLayout(stadium, version)
       .then(async (layout) => {
         if (!live) return;
         const source = seatSource(matchId, (reason) => word(reason));
@@ -139,7 +140,7 @@ function Screen({ slug, snapshot, view }: Omit<Props, "intro"> & { view: View })
       setWorld(null);
       setFailure(null);
     };
-  }, [matchId, stadium, limit, open, attempt]);
+  }, [matchId, stadium, version, limit, open, attempt]);
 
   // The stadium says so itself; the list has only the site's own messages.
   useEffect(() => {

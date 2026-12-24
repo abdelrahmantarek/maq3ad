@@ -7,6 +7,7 @@ import { crestPatterns, needsLightText, patternOf } from "./crest";
 import { applyFilters, filterSearch, monthsOf, noFilters, parseFilters } from "./filters";
 import { addMonths, monthWeeks } from "./month";
 import { matchName, matchSummary, placeName, roundName } from "./names";
+import { planOf } from "./plan";
 import { statusAt } from "./sale";
 import { countFree, placeOf } from "./stadium";
 import { addDays, instantOf } from "./zoned";
@@ -81,6 +82,24 @@ describe("places of seats", () => {
 
   it("counts what is free", () => {
     expect(countFree(Uint8Array.from([0, 1, 0, 0, 2]), 1, 3)).toBe(2);
+  });
+});
+
+describe("the stadium from above", () => {
+  const categories = [1, 2, 3, 4].map((id) => ({ id, color: `#00000${id}` }));
+  const blocksIn = (d: string) => d.split("z").length - 1;
+
+  it("has one shape per category, with every block in it", () => {
+    const { shapes } = planOf(layout, categories);
+    expect(shapes.map(({ category, color }) => ({ id: category, color }))).toEqual(categories);
+    expect(shapes.reduce((sum, { d }) => sum + blocksIn(d), 0)).toBe(layout.blocks.length);
+  });
+
+  it("keeps the blocks without a price, in a colour of no category", () => {
+    const { shapes } = planOf(layout, categories.slice(1));
+    expect(shapes.map(({ category }) => category)).toEqual([2, 3, 4, 0]);
+    expect(categories.map(({ color }) => color)).not.toContain(shapes[3]!.color);
+    expect(blocksIn(shapes[3]!.d)).toBe(layout.blocks.filter((block) => block.category === 1).length);
   });
 });
 

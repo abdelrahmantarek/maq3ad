@@ -86,7 +86,8 @@ export type MatchesApi = {
   getMatch(slug: string): Promise<MatchDetail>;
   listTeams(): Promise<Team[]>;
   listCompetitions(): Promise<Competition[]>;
-  getLayout(stadiumSlug: string): Promise<StadiumLayout>;
+  /** `version` is the match's `layoutVersion`: its seat numbers only mean something there. */
+  getLayout(stadiumSlug: string, version: string): Promise<StadiumLayout>;
   /** `null` when nothing changed since the answer `etag` came with. */
   getSeats(
     matchId: string,
