@@ -104,8 +104,10 @@ limit who can open them: they contain personal data too.
   personal data lives and who can see it.
 - For a staff account: filter the audit log by its id. These entries mean that personal data was
   shown: `customer.view`, `customer.reveal`, `customer.export`, `ticketOrder.revealPhone` and
-  `pitchBooking.revealPhone`. `customer.erase` means it was removed. Lists of bookings, orders and
-  customers show names next to masked phones and leave no entry.
+  `pitchBooking.revealPhone`. `customer.erase` means an account was removed, and
+  `pitchBooking.eraseContact` the name and phone of a booking that has no account. A name or a
+  phone that was changed on request is `pitchBooking.correctContact` or `ticketOrder.correctContact`.
+  Lists of bookings, orders and customers show names next to masked phones and leave no entry.
 - When that account signed in: `staff.signIn`, and `staff.signInRecovery` for a sign-in with a
   recovery code instead of the authenticator. Ask the person about every one of the latter.
 - Attempts that failed are in the API log, not in the audit log, one line each. For the password:
