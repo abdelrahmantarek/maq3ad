@@ -22,6 +22,11 @@ export function useLabels(timeZone: string) {
       const near = relativeDay(date, today);
       return near ? t.schedule[near] : formatDay(date, locale, "dateLong");
     },
+    /** The same without the year, for a line that shares its place. */
+    shortDay: (date: string, today: string) => {
+      const near = relativeDay(date, today);
+      return near ? t.schedule[near] : formatDay(date, locale, "weekday") + t.separator + formatDay(date, locale, "dayMonth");
+    },
     dayOf: (iso: string) => localDateOf(iso, timeZone),
   };
 }

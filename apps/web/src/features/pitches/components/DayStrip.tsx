@@ -18,8 +18,8 @@ const strip =
   "md:-mx-1 md:scroll-px-1 md:px-1 @min-[33rem]:mx-0 @min-[33rem]:grid @min-[33rem]:grid-cols-7 " +
   "@min-[33rem]:overflow-visible @min-[33rem]:px-0";
 const tile =
-  "grid min-h-19 w-17 shrink-0 snap-start content-center justify-items-center gap-0.5 rounded-control border " +
-  "md:min-h-21 @min-[33rem]:w-auto";
+  "grid min-h-17 w-15.5 shrink-0 snap-start content-center justify-items-center rounded-control border " +
+  "md:min-h-21 md:w-17 md:gap-0.5 @min-[33rem]:w-auto";
 
 /** The days that can be booked. It is a radio group: arrow keys move between the days. */
 export function DayStrip({
@@ -51,6 +51,7 @@ export function DayStrip({
         {days.map((day, index) => {
           const state = dayState(day);
           const current = day.date === selected;
+          const quiet = current ? "text-green-muted" : "text-muted";
           const words = [
             day.date === today && t.today,
           formatDay(day.date, locale, "dateLong"),
@@ -64,9 +65,9 @@ export function DayStrip({
               data-current={current ? "" : undefined}
               className={cx(
                 tile,
-                "relative px-1 py-2 text-center press",
+                "relative px-1 py-1.5 text-center press md:py-2",
                 "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus",
-                current ? "border-accent bg-accent-soft text-text" : "border-line bg-surface hover:bg-surface-2",
+                current ? "action border-transparent shadow-pill" : "border-line bg-surface hover:border-line-strong",
                 !current && state !== "open" && "text-subtle",
                 // Weeks start on Saturday; the gap before it separates them.
                 startsWeek(day, index) && "ms-3 @min-[33rem]:ms-0",
@@ -91,13 +92,13 @@ export function DayStrip({
                 aria-label={words.filter(Boolean).join(separator)}
                 className="sr-only"
               />
-              <span className="text-xs text-muted">
+              <span className={cx("text-xs", quiet)}>
                 {day.date === today ? t.today : weekdayName(day.weekday, tag, "short")}
               </span>
               <span className={cx("text-xl leading-tight font-bold tabular-nums", state === "full" && "line-through")}>
                 {formatNumber(Number(day.date.slice(8)), locale)}
               </span>
-              <span className="text-xs text-muted">
+              <span className={cx("text-xs", quiet)}>
                 {state === "open" ? monthName(day.date, tag) : state === "full" ? t.dayFullShort : t.dayClosed}
               </span>
             </label>

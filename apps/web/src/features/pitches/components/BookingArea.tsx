@@ -8,12 +8,14 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { PitchIcon } from "@/components/ui/icons";
 import { Notice } from "@/components/ui/notice";
-import { ActionBar } from "@/components/ui/page";
+import { ActionBar, sectionTitle } from "@/components/ui/page";
+import { GoOn } from "@/components/ui/go-on";
 import { Price } from "@/components/ui/price";
 import { LoadingRegion } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
 import { zoneName } from "@/i18n/zones";
 import { isApiError } from "@/lib/api";
+import { cx } from "@/lib/cx";
 import { formatDay } from "@/lib/format";
 import { useLocale, useMessages } from "@/lib/messages";
 import { localePath } from "@/lib/routes";
@@ -32,7 +34,7 @@ import { useProblemText } from "../hooks/use-problem-text";
 import { replaceUrlSearch, useUrlSearch } from "../hooks/use-url-search";
 import { BookingSummary } from "./BookingSummary";
 import { DayStrip, DayStripSkeleton } from "./DayStrip";
-import { HoursGrid, HoursLegend, HoursSkeleton } from "./HoursGrid";
+import { HoursGrid, HoursSkeleton } from "./HoursGrid";
 import { OpenBookingNotice } from "./OpenBookingNotice";
 
 type Chosen = Selection & { date: string };
@@ -66,7 +68,7 @@ export function BookingArea({ pitch, children }: { pitch: PitchDetail; children:
   });
   const open = useOpenBooking(pitch.id, data);
   const [selection, setSelection] = useState<Chosen | null>(null);
-  const [refused, setRefused] = useState<{ text: string; toBookings?: boolean } | null>(null);
+  const [refused, setRefused] = useState<{ text: string; toBookings?: boolean; again?: boolean } | null>(null);
   const [retrying, setRetrying] = useState(false);
   const { busy, run } = useIntent();
   const [leaving, startLeaving] = useTransition();
@@ -80,9 +82,12 @@ export function BookingArea({ pitch, children }: { pitch: PitchDetail; children:
   const kept = selection && selection.date === day?.date ? selection : null;
   const chosen = day && kept && isBookable(day.slots, kept, max) ? kept : null;
   const slots = day ? selectedSlots(day.slots, chosen) : [];
+  const [first, last] = [slots[0], slots.at(-1)];
   const lost =
     day !== null && kept !== null && !chosen && selectedSlots(day.slots, kept).some(({ status }) => status !== "mine");
-  const message = refused ?? (lost ? { text: t.schedule.lost } : null);
+  /** Nothing is wrong with the choice, so this stands by the button that is to be pressed again. */
+  const failed = refused?.again ? refused.text : null;
+  const message = refused && !refused.again ? refused : lost ? { text: t.schedule.lost } : null;
   const working = busy !== null || leaving;
   /** Staff took the pitch off the site after this page was made. */
   const closed = isApiError(loadError, "not_found");
@@ -131,7 +136,8 @@ export function BookingArea({ pitch, children }: { pitch: PitchDetail; children:
         setRefused({ text: problemText(error), toBookings: true });
         focusOnScreen(heading.current);
       } else {
-        toast({ message: problemText(error), tone: "danger" });
+        // Not a toast: on a phone it would lie over the button.
+        setRefused({ text: problemText(error), again: true });
       }
     }
   }
@@ -147,12 +153,12 @@ export function BookingArea({ pitch, children }: { pitch: PitchDetail; children:
   // On a phone these are parts of the page's own column, for the bar at the end: see ActionBar.
   return (
     <div className="grid gap-8 max-md:contents md:grid-cols-[minmax(0,1fr)_18rem] md:gap-x-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-x-10">
-      <section aria-labelledby="schedule-title" data-pitch={pitch.id} className="grid content-start gap-4">
+      <section aria-labelledby="schedule-title" data-pitch={pitch.id} className="grid content-start gap-2 md:gap-4">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-          <h2 id="schedule-title" ref={heading} tabIndex={-1} className="scroll-mt-24 text-2xl outline-none">
-            {t.schedule.title}
+          <h2 id="schedule-title" ref={heading} tabIndex={-1} className={cx(sectionTitle, "scroll-mt-24 outline-none")}>
+            {t.schedule.pickDay}
           </h2>
-          <p className="text-sm text-muted">{fill(t.schedule.zone, { zone: zoneName(zone, locale) })}</p>
+          <p className="text-xs text-muted md:text-sm">{fill(t.schedule.zone, { zone: zoneName(zone, locale) })}</p>
         </div>
 
         {message ? (
@@ -182,7 +188,7 @@ export function BookingArea({ pitch, children }: { pitch: PitchDetail; children:
         ) : null}
 
         {data && day ? (
-          <div className="arrive grid gap-4">
+          <div className="arrive grid gap-3 md:gap-5">
             <DayStrip days={data.days} selected={day.date} onSelect={selectDay} />
             {loadError ? (
               <Notice
@@ -196,9 +202,15 @@ export function BookingArea({ pitch, children }: { pitch: PitchDetail; children:
                 {t.schedule.refreshFailed}
               </Notice>
             ) : null}
-            <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-              <h3 className="text-lg">{labels.day(day.date, today)}</h3>
-              <HoursLegend />
+            <div className="grid gap-x-4 md:gap-1">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+                <h2 id="hours-title" className={cx(sectionTitle, "scroll-mt-24")}>
+                  {t.schedule.times}
+                </h2>
+                <p className="text-xs font-bold text-muted md:text-sm">{labels.day(day.date, today)}</p>
+              </div>
+              {/* On a phone the bar at the bottom says so. */}
+              <p className="text-sm text-muted max-md:hidden">{t.schedule.timesText}</p>
             </div>
             {dayState(day) === "open" ? null : (
               <ClosedDay
@@ -237,7 +249,8 @@ export function BookingArea({ pitch, children }: { pitch: PitchDetail; children:
       <aside
         aria-labelledby="summary-title"
         hidden={closed}
-        className="md:row-span-2 md:sticky md:top-[calc(var(--mq-header-h)+1.25rem)] md:self-start"
+        // A phone has the bar to say that nothing is chosen yet.
+        className={cx(slots.length === 0 && "max-md:hidden", "md:row-span-2 md:sticky md:top-[calc(var(--mq-header-h)+1.25rem)] md:self-start")}
       >
         <Card className="grid gap-3">
           <h2 id="summary-title" className="text-xl">
@@ -252,36 +265,55 @@ export function BookingArea({ pitch, children }: { pitch: PitchDetail; children:
             onCount={(count) => chosen && setSelection({ ...chosen, count })}
             onBook={book}
             busy={working}
+            problem={failed}
           />
         </Card>
       </aside>
 
       <div className="min-w-0">{children}</div>
 
-      <ActionBar className={closed ? "hidden" : "md:hidden"}>
-        {/* The bar has something to do now: a light passes along its edge, once. */}
-        <div className="flex items-center justify-between gap-4">
-          <p className="grid text-sm text-muted">
-            <span>{slots.length > 0 ? plural(locale, slots.length, t.hours) : t.price.from}</span>
-            <Price
-              rolling
-              minor={slots.length > 0 ? selectionTotal(slots) : pitch.fromTotalMinor}
-              currency={pitch.currency}
-              locale={locale}
-              className="justify-self-start text-lg leading-tight font-bold text-text"
-            />
-            <span className="text-xs">{t.summary.feeIncluded}</span>
-          </p>
-          {slots.length > 0 ? (
-            <Button busy={working} onClick={book} className="pick">
-              {working ? t.summary.booking : t.summary.book}
-            </Button>
-          ) : (
-            <a href="#schedule-title" className={buttonClass("secondary")}>
+      <ActionBar className={cx("grid gap-1 p-2.5!", closed ? "hidden" : "md:hidden")}>
+        {first && last && day ? (
+          <>
+            {failed ? (
+              <p role="alert" className="drop px-0.5 text-sm font-bold text-danger">
+                {failed}
+              </p>
+            ) : null}
+            <p className="flex flex-wrap justify-between gap-x-3 px-0.5 text-xs text-muted">
+              <span className="font-bold text-text">{t.summary.chosen}</span>
+              <span>
+                {labels.shortDay(day.date, today)} · {labels.range(first.startsAt, last.endsAt)}
+              </span>
+            </p>
+            <div className="flex flex-wrap items-end gap-x-4 gap-y-1.5 px-0.5">
+              <p className="grid text-xs text-muted">
+                {t.summary.totalWithFees}
+                <Price
+                  rolling
+                  minor={selectionTotal(slots)}
+                  currency={pitch.currency}
+                  locale={locale}
+                  className="justify-self-start text-3xl leading-tight! font-bold text-success"
+                />
+              </p>
+              <Button size="lg" busy={working} onClick={book} className="pick grow whitespace-nowrap max-[22rem]:[&_.mq-trail]:hidden">
+                {working ? t.summary.booking : t.summary.book}
+                {working ? null : <GoOn />}
+              </Button>
+            </div>
+          </>
+        ) : (
+          <div className="flex items-center justify-between gap-3 px-0.5">
+            <p className="grid text-xs text-muted">
+              <span className="text-sm font-bold text-text">{t.summary.pick}</span>
+              {t.summary.pickText}
+            </p>
+            <a href="#hours-title" className={buttonClass("secondary", "sm", "whitespace-nowrap")}>
               {t.summary.chooseTime}
             </a>
-          )}
-        </div>
+          </div>
+        )}
       </ActionBar>
     </div>
   );

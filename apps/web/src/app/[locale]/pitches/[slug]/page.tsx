@@ -34,7 +34,7 @@ export default async function PitchPage({ params }: PageProps<"/[locale]/pitches
   const [dict, pitch] = await Promise.all([getDictionary(locale), loadPitch(slug)]);
   if (pitch === "missing") notFound();
   return (
-    <Page className="grid content-start gap-8 md:gap-10">
+    <Page className="grid content-start gap-5 md:gap-10">
       {pitch ? <PitchHeader pitch={pitch} locale={locale} t={dict.pitches} /> : null}
       <MessagesProvider locale={locale} messages={{ pitches: dict.pitches }}>
         <Suspense fallback={null}>

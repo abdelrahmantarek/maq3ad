@@ -1,29 +1,32 @@
 import type { ReactNode } from "react";
-import { CheckIcon } from "@/components/ui/icons";
+import { Card } from "@/components/ui/card";
+import { CalendarIcon, ClockIcon, MapPinIcon, PitchIcon, RefreshIcon, TagIcon, UsersIcon } from "@/components/ui/icons";
+import { sectionTitle } from "@/components/ui/page";
 import { Price } from "@/components/ui/price";
+import { RichText } from "@/components/ui/rich-text";
 import { formatLocale, type Dictionary, type Locale } from "@/i18n";
 import { formatNumber } from "@/lib/format";
 import { fill, plural } from "@/lib/text";
 import type { PitchDetail } from "../api";
 import { clockLabel, describePeak, groupOpeningHours, weekdayName, type PeakPeriod } from "../domain/hours";
 
-function Block({ title, children }: { title: string; children: ReactNode }) {
+/** One fact in the card: its mark, what it is about, and what is so. */
+function Row({ icon, label, children }: { icon: ReactNode; label: string; children: ReactNode }) {
   return (
-    <section className="grid content-start gap-3 border-t border-line-soft pt-5">
-      <h3 className="text-lg">{title}</h3>
-      {children}
-    </section>
-  );
-}
-
-function Row({ label, children }: { label: ReactNode; children: ReactNode }) {
-  return (
-    <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5">
-      <dt className="text-muted">{label}</dt>
-      <dd>{children}</dd>
+    <div className="flex items-start gap-3 border-t border-dashed border-line py-2.5 first:border-t-0 md:gap-4 md:py-4 md:first:col-span-full">
+      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-accent-soft text-green md:size-12 *:size-4.5 md:*:size-5.5">
+        {icon}
+      </span>
+      <div className="grid min-h-9 min-w-0 content-center gap-0.5 md:min-h-12">
+        <dt className="text-xs text-muted md:text-sm">{label}</dt>
+        {children}
+      </div>
     </div>
   );
 }
+
+const value = "font-bold text-balance";
+const more = "text-xs text-muted md:text-sm";
 
 /** Everything about the pitch that does not change with the day: read after the hours. */
 export function PitchInfo({ pitch, locale, t }: { pitch: PitchDetail; locale: Locale; t: Dictionary["pitches"] }) {
@@ -44,77 +47,71 @@ export function PitchInfo({ pitch, locale, t }: { pitch: PitchDetail; locale: Lo
   const samePrice = pitch.offPeak.totalMinor === pitch.peak.totalMinor;
   const { policy } = pitch;
 
-  return (
-    <section className="grid gap-5 text-sm">
-      <div className="grid gap-2">
-        <h2 className="text-2xl">{t.detail.about}</h2>
-        <p className="max-w-prose text-base text-muted">{pitch.description[locale]}</p>
-      </div>
-      <div className="grid gap-x-10 gap-y-7 lg:grid-cols-2">
-        <Block title={t.detail.facts}>
-          <dl className="grid gap-2">
-            <Row label={t.detail.sport}>{t.sports[pitch.sport]}</Row>
-            <Row label={t.detail.surface}>{t.surfaces[pitch.surface]}</Row>
-            <Row label={t.detail.cover}>{pitch.indoor ? t.covers.indoor : t.covers.outdoor}</Row>
-            <Row label={t.detail.players}>{plural(locale, pitch.players, t.playersUpTo)}</Row>
-            <Row label={t.detail.address}>{pitch.facility.address[locale]}</Row>
-          </dl>
-        </Block>
+  const amount = (minor: number) => <Price minor={minor} currency={pitch.currency} locale={locale} />;
 
-        <Block title={t.detail.openingHours}>
-          <dl className="grid gap-2">
+  return (
+    <section className="grid gap-2.5 md:gap-5">
+      <h2 className={sectionTitle}>{t.detail.about}</h2>
+      <p className="max-w-prose text-muted">{pitch.description[locale]}</p>
+      <Card className="py-1! md:px-6! md:py-2!">
+        <dl className="grid md:grid-cols-2 md:gap-x-10">
+          <Row icon={<TagIcon />} label={t.detail.price}>
+            <dd className={value}>
+              {samePrice ? (
+                amount(pitch.offPeak.totalMinor)
+              ) : (
+                <RichText
+                  text={t.detail.priceAndPeak}
+                  values={{ price: amount(pitch.offPeak.totalMinor), peak: amount(pitch.peak.totalMinor) }}
+                />
+              )}
+            </dd>
+            {samePrice ? (
+              <dd className={more}>{t.price.samePrice}</dd>
+            ) : (
+              describePeak(pitch.peakRules, pitch.openingHours).map((period, index) => (
+                <dd key={index} className={more}>
+                  {fill(t.detail.peakTimes, { times: peakText(period) })}
+                </dd>
+              ))
+            )}
+            <dd className={more}>{fill(t.detail.feeIncluded, { fee: formatNumber(pitch.feeRatePercent, locale) })}</dd>
+          </Row>
+          <Row icon={<ClockIcon />} label={t.detail.openingHours}>
             {groupOpeningHours(pitch.openingHours).map((group) => (
-              <Row key={group.weekdays[0]} label={days(group.weekdays)}>
+              <dd key={group.weekdays[0]} className={value}>
+                {days(group.weekdays)}
+                {t.detail.colon}{" "}
                 {group.opens && group.closes
                   ? fill(t.summary.period, { from: time(group.opens), to: time(group.closes) })
                   : t.detail.closed}
-              </Row>
+              </dd>
             ))}
-          </dl>
-        </Block>
-
-        <Block title={t.detail.prices}>
-          <dl className="grid gap-2">
-            <Row label={samePrice ? t.price.samePrice : t.detail.offPeak}>
-              <Price minor={pitch.offPeak.totalMinor} currency={pitch.currency} locale={locale} className="font-bold" />
-            </Row>
-            {samePrice ? null : (
-              <Row label={t.detail.peak}>
-                <Price minor={pitch.peak.totalMinor} currency={pitch.currency} locale={locale} className="font-bold" />
-              </Row>
-            )}
-          </dl>
-          {samePrice ? null : (
-            <ul className="grid gap-1 text-muted">
-              {describePeak(pitch.peakRules, pitch.openingHours).map((period, index) => (
-                <li key={index}>{peakText(period)}</li>
-              ))}
-            </ul>
-          )}
-          <p className="text-muted">{fill(t.detail.feeIncluded, { fee: formatNumber(pitch.feeRatePercent, locale) })}</p>
-        </Block>
-
-        <Block title={t.detail.policy}>
-          <ul className="grid gap-2 text-muted">
-            <li>{fill(t.detail.policyCancel, { hours: formatNumber(policy.cancelUntilHoursBefore, locale) })}</li>
-            <li>{fill(t.detail.policyMax, { hours: formatNumber(pitch.maxSlots, locale) })}</li>
-            <li>{fill(t.detail.policyHold, { minutes: formatNumber(policy.holdMinutes, locale) })}</li>
-          </ul>
-        </Block>
-
-        {pitch.facility.amenities.length > 0 ? (
-          <Block title={t.detail.amenities}>
-            <ul className="flex flex-wrap gap-x-5 gap-y-2">
-              {pitch.facility.amenities.map((amenity) => (
-                <li key={amenity} className="flex items-center gap-1.5">
-                  <CheckIcon className="size-4 text-pitch-text" />
-                  {t.amenities[amenity]}
-                </li>
-              ))}
-            </ul>
-          </Block>
-        ) : null}
-      </div>
+          </Row>
+          <Row icon={<UsersIcon />} label={t.detail.players}>
+            <dd className={value}>{plural(locale, pitch.players, t.playersUpTo)}</dd>
+          </Row>
+          <Row icon={<PitchIcon />} label={t.detail.surface}>
+            <dd className={value}>
+              {t.surfaces[pitch.surface]}
+              {t.separator}
+              {pitch.indoor ? t.covers.indoor : t.covers.outdoor}
+            </dd>
+          </Row>
+          <Row icon={<MapPinIcon />} label={t.detail.address}>
+            <dd className={value}>{pitch.facility.address[locale]}</dd>
+          </Row>
+          <Row icon={<RefreshIcon />} label={t.detail.policyCancelLabel}>
+            <dd className={value}>
+              {fill(t.detail.policyCancel, { hours: formatNumber(policy.cancelUntilHoursBefore, locale) })}
+            </dd>
+          </Row>
+          <Row icon={<CalendarIcon />} label={t.detail.policy}>
+            <dd className={value}>{fill(t.detail.policyMax, { hours: formatNumber(pitch.maxSlots, locale) })}</dd>
+            <dd className={more}>{fill(t.detail.policyHold, { minutes: formatNumber(policy.holdMinutes, locale) })}</dd>
+          </Row>
+        </dl>
+      </Card>
     </section>
   );
 }
