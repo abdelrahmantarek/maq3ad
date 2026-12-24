@@ -125,6 +125,9 @@ release and of the one before it.
 - The site's build prerenders its public pages from an API with sample data that runs inside the job.
   After the containers have started, the deploy script tells the site to renew every cached page from
   the installation's own API and asks for the main pages once.
+- The site carries the commit as `NEXT_DEPLOYMENT_ID`, in its build and in its image, so that pages still
+  open from the release before load themselves again (`docs/web-ui.md`, "A new release and the pages already
+  open"). Nothing has to be set on the server.
 - When a container does not become healthy, the script starts the previous release again. A migration
   is not undone by that: `backups/` holds the dump taken just before it.
 - Going back by hand: set `RELEASE` in `.env` to the commit of the previous release, then
