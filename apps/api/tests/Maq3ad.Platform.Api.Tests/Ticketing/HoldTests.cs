@@ -19,7 +19,7 @@ public sealed class HoldTests(TicketingApp app) : IClassFixture<TicketingApp>
         Assert.Equal([0, TicketingApp.FirstClass + 1], hold.Seats.Select(line => line.Seat));
         Assert.Equal(new SeatLine(0, "101", 1, 1, 3, 40_000, 2_000, 42_000), hold.Seats[0]);
         Assert.Equal(new SeatLine(TicketingApp.FirstClass + 1, "105", 1, 2, 1, 120_000, 6_000, 126_000), hold.Seats[1]);
-        Assert.Equal(new Pricing(160_000, 8_000, 168_000, "EGP"), hold.Pricing);
+        Assert.Equal(new Pricing(160_000, 8_000, 168_000, "SAR"), hold.Pricing);
         Assert.InRange(hold.ExpiresAt - hold.ServerTime, TimeSpan.FromMinutes(9.9), TimeSpan.FromMinutes(10));
         Assert.Equal(await app.MatchRowAsync(match, row => row.KickoffAt.AddHours(-48)), hold.CancelDeadlineAt);
         Assert.True(hold.CancellableAfterPayment);

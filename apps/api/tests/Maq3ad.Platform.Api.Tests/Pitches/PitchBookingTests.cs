@@ -21,7 +21,7 @@ public sealed class PitchBookingTests(TestApp app) : PitchTest(app), IClassFixtu
         Assert.Matches("^ML-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$", held.Code);
         // One slot at the day price and one in the evening.
         Assert.Equal([OffPeakTotal, PeakTotal], held.Lines.Select(line => line.TotalMinor));
-        Assert.Equal(new Pricing(75_000, 3_750, 78_750, "EGP"), held.Pricing);
+        Assert.Equal(new Pricing(75_000, 3_750, 78_750, "SAR"), held.Pricing);
         Assert.Equal(TimeSpan.FromMinutes(10), held.HoldExpiresAt!.Value - held.CreatedAt);
         Assert.Null(held.Contact);
         Assert.Null(held.Payment);

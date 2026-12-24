@@ -106,7 +106,7 @@ internal sealed class MatchesSeeder(PlatformDbContext db, StadiumLayouts layouts
         match.Prices.AddRange(stadium.Categories.Select(category => new MatchPrice
         {
             CategoryId = category.CategoryId,
-            // Whole tens of pounds, as a box office would print them.
+            // Whole tens of riyals, as a box office would print them.
             PriceMinor = (long)Math.Round(Prices[category.CategoryId - 1] * seeded.PricePercent / 100m / 1000m) * 1000,
         }));
         return match;

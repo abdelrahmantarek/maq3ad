@@ -203,7 +203,7 @@ public sealed class PitchesPanelBookings(
             Notify(booking, ChangeNoticeKinds.CancelledByStaff, reason, null, needsAnswer: false, now);
             await settlement.EndAsync(booking, PitchBookingStatus.Cancelled, await StaffAsync(token), reason, token);
             await audit.RecordAsync("pitchBooking.cancel", Subject, booking.Id, booking.Code,
-                booking.RefundedMinor is { } refunded ? $"refunded {refunded}" : "nothing to refund", token);
+                booking.RefundedMinor is { } refunded ? $"{Money.Text(refunded)} refunded" : "nothing to refund", token);
             return Result.Ok;
         }, cancellationToken);
     }
@@ -218,7 +218,7 @@ public sealed class PitchesPanelBookings(
             }
 
             await RecordPaymentAsync(booking, token);
-            await audit.RecordAsync("pitchBooking.markPaid", Subject, booking.Id, booking.Code, $"{booking.TotalMinor}", token);
+            await audit.RecordAsync("pitchBooking.markPaid", Subject, booking.Id, booking.Code, Money.Text(booking.TotalMinor), token);
             return Result.Ok;
         }, cancellationToken);
 

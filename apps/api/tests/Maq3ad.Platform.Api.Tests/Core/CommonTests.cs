@@ -99,6 +99,13 @@ public sealed class CommonTests
         Assert.Equal(expected, Money.Fee(price, rate));
 
     [Theory]
+    [InlineData(315_000, "3150.00 SAR")]
+    [InlineData(5, "0.05 SAR")]
+    [InlineData(0, "0.00 SAR")]
+    public void Amounts_read_the_same_everywhere_in_the_audit_log(long minor, string expected) =>
+        Assert.Equal(expected, Money.Text(minor));
+
+    [Theory]
     [InlineData("abcdEFGH", true)]
     [InlineData("a1b2-c3_d4", true)]
     [InlineData("short", false)]

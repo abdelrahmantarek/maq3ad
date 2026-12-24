@@ -118,7 +118,7 @@ public sealed class PanelOrderTests(TicketingApp app) : IClassFixture<TicketingA
         Assert.Equal(("cancelledByStaff", "Seats are damaged"), (seen.ChangeNotice!.Kind, seen.ChangeNotice.Reason));
         Assert.Empty(await app.LiveClaimsAsync(match));
         Assert.Equal([("ticketOrder.cancel", order.Code)], await AuditAsync(staff));
-        Assert.Equal("2 seats, 840.00 EGP refunded", await app.DbAsync(db =>
+        Assert.Equal("2 seats, 840.00 SAR refunded", await app.DbAsync(db =>
             db.AuditEntries.Where(entry => entry.ActorId == staff.UserId).Select(entry => entry.Summary).SingleAsync()));
     }
 
