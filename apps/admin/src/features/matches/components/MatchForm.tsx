@@ -88,11 +88,15 @@ export function MatchForm({
   const moved = match !== undefined && kickoffAt !== null && kickoffAt !== Date.parse(match.kickoffAt)
   const need = (value: string) => (checked && !value ? t.form.required : null)
   const kickoffError = checked && (kickoffAt === null ? t.form.required : (!match || moved) && kickoffAt <= serverNow() ? t.matches.form.past : null)
-  const windowError =
+  // A missing kick-off is said under the kick-off alone, not as a sales window that is wrong.
+  const opensError =
     checked &&
-    (opensAt === null || closesAt === null || opensAt >= closesAt || (kickoffAt !== null && closesAt > kickoffAt + MATCH_LENGTH))
-      ? t.matches.form.window
-      : null
+    (opensAt === null
+      ? t.form.required
+      : closesAt !== null && (opensAt >= closesAt || (kickoffAt !== null && closesAt > kickoffAt + MATCH_LENGTH))
+        ? t.matches.form.window
+        : null)
+  const closesError = checked && closeTyped && closesAt === null ? t.form.required : null
   const sameTeam = !!homeTeamId && homeTeamId === awayTeamId
   const halfRound = !!roundAr.trim() !== !!roundEn.trim()
   const valid =
@@ -192,7 +196,7 @@ export function MatchForm({
       wide
       title={match ? t.matches.form.editTitle : t.matches.form.createTitle}
       onClose={onClose}
-      onSubmit={() => void submit()}
+      onSubmit={submit}
       footer={
         <>
           <Button onClick={onClose}>{t.actions.cancel}</Button>
@@ -267,8 +271,8 @@ export function MatchForm({
             <div className="sm:col-span-2 sm:max-w-[calc(50%-0.5rem)]">
               {whenFields(t.orders.panel.kickoff, kickoff, setKickoff, kickoffError)}
             </div>
-            {whenFields(t.matches.form.salesOpen, opens, setOpens, windowError)}
-            {whenFields(t.matches.form.salesClose, closes, setTypedClose, null, match ? undefined : t.matches.form.salesCloseHint)}
+            {whenFields(t.matches.form.salesOpen, opens, setOpens, opensError)}
+            {whenFields(t.matches.form.salesClose, closes, setTypedClose, closesError, match ? undefined : t.matches.form.salesCloseHint)}
           </div>
 
           {moved && (
