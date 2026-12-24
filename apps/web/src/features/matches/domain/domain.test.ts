@@ -4,7 +4,7 @@ import ar from "@/i18n/ar/matches";
 import en from "@/i18n/en/matches";
 import type { MatchSummary, StadiumLayout } from "../api/types";
 import { contrastWithWhite, crestColor } from "./crest";
-import { applyFilters, filterSearch, monthsOf, noFilters, parseFilters } from "./filters";
+import { applyFilters, filterSearch, hasFilters, maxQueryLength, monthsOf, noFilters, parseFilters } from "./filters";
 import { addMonths, monthWeeks } from "./month";
 import { matchName, matchSummary, placeName, roundName } from "./names";
 import { planOf } from "./plan";
@@ -138,6 +138,48 @@ describe("filters", () => {
     expect(applyFilters(matches, { ...noFilters, day: "2027-02-01" })).toEqual([matches[1]]);
     expect(applyFilters(matches, { ...noFilters, team: "a", month: "2027-02" }, ["month"])).toHaveLength(2);
     expect(monthsOf(matches)).toEqual(["2027-01", "2027-02"]);
+  });
+});
+
+describe("the search", () => {
+  const named = (home: [string, string], away: [string, string], stadium: [string, string], city: [string, string]) => {
+    const name = ([ar, en]: [string, string]) => ({ ar, en });
+    return {
+      ...match("a", "b", "cup", "2027-01-31T18:00:00Z"),
+      home: { slug: "a", name: name(home) },
+      away: { slug: "b", name: name(away) },
+      stadium: { name: name(stadium), city: name(city), timeZone: "Asia/Riyadh" },
+    } as MatchSummary;
+  };
+  const falcons = named(["صقور الواحة", "Oasis Falcons"], ["نجوم المرسى", "Marsa Stars"], ["ملعب الواحة الكبير", "Grand Oasis Stadium"], ["الرياض", "Riyadh"]);
+  const lions = named(["أسود الوادي", "Valley Lions"], ["أمواج الميناء", "Harbour Waves"], ["ملعب المرجان الأزرق", "Blue Coral Stadium"], ["جدة", "Jeddah"]);
+  const find = (q: string) => applyFilters([falcons, lions], { ...noFilters, q });
+
+  it("finds a team, a stadium or a city in either language", () => {
+    for (const q of ["صقور", "المرسى", "الواحة الكبير", "الرياض", "falcons", "Grand Oasis", "RIYADH"]) expect(find(q), q).toEqual([falcons]);
+    for (const q of ["الميناء", "المرجان", "جدة", "jeddah"]) expect(find(q), q).toEqual([lions]);
+    expect(find("ملعب")).toHaveLength(2);
+    expect(find("فريق آخر")).toEqual([]);
+  });
+
+  it("does not mind how it is spelled", () => {
+    for (const q of ["الواحه", "صُقُور", "نجوم المرسي", "  صقور   المرسى ", "صقـــور"]) expect(find(q), q).toEqual([falcons]);
+    for (const q of ["اسود", "إسود", "جده", "امواج"]) expect(find(q), q).toEqual([lions]);
+  });
+
+  it("wants every word, in any order, and narrows with the other filters", () => {
+    expect(find("نجوم صقور")).toEqual([falcons]);
+    expect(find("نجوم أسود")).toEqual([]);
+    expect(applyFilters([falcons, lions], { ...noFilters, q: "ملعب", team: "c" })).toEqual([]);
+    expect(applyFilters([falcons, lions], { ...noFilters, q: " " })).toHaveLength(2);
+  });
+
+  it("goes through the address, without what surrounds it and no longer than it may be", () => {
+    const search = filterSearch({ ...noFilters, q: " صقور الواحة ", team: "a" });
+    expect(parseFilters(new URLSearchParams(search))).toEqual({ ...noFilters, q: "صقور الواحة", team: "a" });
+    expect(filterSearch({ ...noFilters, q: "  " })).toBe("");
+    expect(hasFilters(parseFilters(new URLSearchParams("q=%20%20")))).toBe(false);
+    expect(parseFilters(new URLSearchParams({ q: "x".repeat(500) })).q).toHaveLength(maxQueryLength);
   });
 });
 

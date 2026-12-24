@@ -21,7 +21,7 @@ export default async function MatchesPage({ params }: PageProps<"/[locale]/match
   const [{ matches: t }, season] = await Promise.all([getDictionary(locale), readSeason()]);
   return (
     <Page>
-      <PageHeader title={t.title} intro={t.intro} />
+      <PageHeader title={t.heading} intro={t.intro} />
       <MessagesProvider locale={locale} messages={{ matches: t }}>
         <Suspense fallback={<MatchBrowserFallback season={season} />}>
           <MatchBrowser season={season} />
