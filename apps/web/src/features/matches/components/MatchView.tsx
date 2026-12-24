@@ -84,7 +84,8 @@ export function MatchView({
         </dl>
       </section>
 
-      <div className="grid gap-8 lg:grid-cols-[1fr_22rem] lg:items-start">
+      {/* On a phone its parts belong to the page as a whole, for the bar below: see ActionBar. */}
+      <div className="grid gap-8 max-md:contents lg:grid-cols-[1fr_22rem] lg:items-start">
         <div className="grid gap-8">
           <section className="grid gap-4">
             <div className="grid gap-1">

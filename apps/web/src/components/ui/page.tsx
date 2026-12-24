@@ -101,6 +101,11 @@ export function Section({
 /**
  * The action of a page (total and button). On phones it stays in reach above the bottom
  * bar; from tablets up it is an ordinary block where you place it.
+ *
+ * It sticks within the box around it and cannot rise above the start of that box. So on a
+ * phone that box has to start at the top of the page: make the bar a child of the page itself,
+ * or give what is between them `max-md:contents`. Otherwise it is out of sight until the
+ * visitor scrolls.
  */
 export function ActionBar({ className, children }: { className?: string; children: ReactNode }) {
   return (

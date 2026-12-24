@@ -110,7 +110,7 @@ import { Page, PageHeader, Section } from "@/components/ui/page";
 | `Page` | `width`: `"shell"` (default), `"prose"`, `"narrow"` (one form), `"bleed"`; `immersive` hides footer, bottom bar and demo strip (the "Demo" badge stays) and is meant for the 3D picker |
 | `PageHeader` | `title` (the only `h1`), `intro`, `action`, `back` |
 | `Section` | `title` (`h2`), `intro`, `action`, `id` |
-| `ActionBar` | Total and main button: sticks above the bottom bar on phones, an ordinary block from `md` up |
+| `ActionBar` | Total and main button: sticks above the bottom bar on phones, an ordinary block from `md` up. The box around it has to start at the top of the page on a phone (a child of `Page`, or `max-md:contents` on what is between), or it is out of sight until the visitor scrolls |
 
 Sizes to respect: sticky things start at `top-(--mq-header-h)`; the phone's bottom bar takes
 `--mq-bottom-inset`. The header row, the payment bar and the bottom bar are lower on a phone
