@@ -64,7 +64,10 @@ export function like(text: string): RegExp {
   return new RegExp(parts.join(".+"));
 }
 
-/** An amount in minor units, from Arabic or Latin digits; the price of one in "2 × SAR 1,260". */
+/**
+ * An amount in minor units, from Arabic or Latin digits; the price of one in "2 × 1,260 Saudi
+ * riyals". The riyal's sign is a drawing: its name, for a screen reader, is all the text there is.
+ */
 export async function amount(price: Locator): Promise<number> {
   const text = ((await price.textContent()) ?? "")
     .replace(/^.*×/, "")

@@ -216,8 +216,7 @@ test.describe("the phone field", () => {
     await expect(number).not.toHaveAttribute("aria-invalid", "true");
   });
 
-  // Waits for the shared package: its rule for Saudi numbers takes ten digits that begin with 1.
-  test.fixme("an Egyptian mobile typed under the Saudi code is not taken for a Saudi number", async ({ page }) => {
+  test("an Egyptian mobile typed under the Saudi code is not taken for a Saudi number", async ({ page }) => {
     const { number } = await openPhone(page, "ar");
     for (const mobile of ["0100 123 4567", "0111 123 4567", "0122 123 4567", "0155 123 4567"]) {
       await number.fill(mobile);
