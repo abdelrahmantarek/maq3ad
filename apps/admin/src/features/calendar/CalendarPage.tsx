@@ -171,7 +171,7 @@ export default function CalendarPage() {
 
       {place.view !== 'month' && board && (
         <div
-          className={`relative flex min-h-0 flex-1 flex-col ${selected && wide ? 'xl:pe-(--side-panel)' : ''}`}
+          className={`relative flex min-h-0 flex-1 flex-col ${selected && wide ? 'pe-(--side-panel)' : ''}`}
         >
           {!data && <div aria-hidden="true" className="progress-line absolute inset-x-0 top-0 z-[8] h-0.5 overflow-hidden" />}
           {!wide && (

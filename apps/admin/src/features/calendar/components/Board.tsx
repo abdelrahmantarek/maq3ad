@@ -94,6 +94,12 @@ export function Board({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [place])
 
+  // The details open beside the board and make it narrower; what they are about stays in view.
+  const selectedShown = columns.some((c) => c.items.some((i) => i.id === selected))
+  useLayoutEffect(() => {
+    if (selectedShown) root.current?.querySelector('[data-item][aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }, [selected, selectedShown, place])
+
   const at = (minute: number): CSSProperties['top'] => `calc(${(minute - axis.start) / 60} * var(--hour))`
   const box = (item: { start: number; end: number; lane?: number; lanes?: number }): CSSProperties => ({
     top: at(item.start),
@@ -206,7 +212,7 @@ export function Board({
       aria-busy={loading}
       ref={root}
       onKeyDown={navigate}
-      className="min-h-0 flex-1 overflow-auto overscroll-contain bg-surface"
+      className={`min-h-0 flex-1 overflow-auto overscroll-contain bg-surface ${single ? '' : 'scroll-ps-15 scroll-pt-20'}`}
     >
       <p id={help} className="sr-only">
         {t.calendar.gridHelp}
