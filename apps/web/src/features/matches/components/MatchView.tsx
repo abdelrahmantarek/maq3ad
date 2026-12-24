@@ -68,7 +68,7 @@ export function MatchView({
 
   return (
     <div className="grid gap-6 md:gap-8 lg:gap-12">
-      <div className="-mb-5 grid md:-mb-6 lg:-mb-10">
+      <div className="hidden md:-mb-6 md:grid lg:-mb-10">
         <BackLink href={localePath(locale, "/matches")}>{t.title}</BackLink>
       </div>
       <section className="grid gap-4 rounded-panel border border-line-soft bg-surface p-3 sm:px-8 md:gap-6 md:py-10">
@@ -167,7 +167,7 @@ export function MatchSkeleton() {
   const common = useMessages("common");
   return (
     <div className="grid gap-6 md:gap-8 lg:gap-12">
-      <div className="-mb-5 grid md:-mb-6 lg:-mb-10">
+      <div className="hidden md:-mb-6 md:grid lg:-mb-10">
         <BackLink href={localePath(useLocale(), "/matches")}>{common.nav.matches}</BackLink>
       </div>
       <LoadingRegion label={common.ui.loading} className="grid gap-6 md:gap-8">

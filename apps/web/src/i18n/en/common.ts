@@ -28,6 +28,19 @@ const common: typeof ar = {
     languageHint: "Switch to Arabic",
   },
 
+  pages: {
+    match: "Match details",
+    seats: "Choose your seats",
+    pitch: "Book a pitch",
+    checkout: "Complete booking",
+    booking: "Booking details",
+    account: "My account",
+    login: "Log in",
+    register: "New account",
+    password: "Password",
+    verify: "Confirm e-mail",
+  },
+
   footer: {
     label: "Site links",
     book: "Book",

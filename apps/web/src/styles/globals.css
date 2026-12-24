@@ -365,10 +365,48 @@ body:has(:read-write:focus:not([style*="display: none"] *)) [data-shell="bottom-
 }
 
 @supports (animation-timeline: scroll()) {
+  /* On a page too short to scroll nothing drives it, and it stays away. */
   [data-shell="header"]::before {
-    animation: mq-fade 1ms linear both;
+    opacity: 0;
+    animation: mq-bar-in 1ms linear both;
     animation-timeline: scroll(root block);
     animation-range: 0 3rem;
+  }
+}
+
+@keyframes mq-bar-in {
+  to {
+    opacity: 1;
+  }
+}
+
+/*
+ * On a phone the bar at the top is that of an app: below the main sections the way back and the
+ * page's title stand where the logo and the city were (components/shell/page-bar.tsx), and the
+ * page ends with its own content. The footer's links are in the account menu there.
+ */
+@media (width < 48rem) {
+  [data-shell="header"]:has([data-page="inner"]) [data-site-bar] {
+    display: none;
+  }
+
+  /* Nothing of the page shows through it. */
+  [data-shell="header"]::before {
+    background: var(--mq-bg);
+  }
+
+  body:has([data-page="inner"], [data-page="tab"]) {
+    & [data-shell="footer"] {
+      display: none;
+    }
+
+    & #main:not([data-immersive]) {
+      padding-bottom: calc(var(--mq-bottom-inset) + 1.5rem);
+    }
+  }
+
+  html:active-view-transition [data-page-title] {
+    animation: mq-fade var(--mq-base) ease-out both;
   }
 }
 

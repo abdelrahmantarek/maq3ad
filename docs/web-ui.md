@@ -157,7 +157,7 @@ import { Page, PageHeader, Section } from "@/components/ui/page";
 | Component | Props |
 |---|---|
 | `Page` | `width`: `"shell"` (default), `"prose"`, `"narrow"` (one form), `"bleed"`; `immersive` hides footer and bottom bar and is meant for the 3D picker |
-| `PageHeader` | `title` (the only `h1`), `intro`, `action`, `back` |
+| `PageHeader` | `title` (the only `h1`), `intro`, `action`, `back`, `inBar` (a phone shows the title in its top bar) |
 | `Section` | `title` (`h2`), `intro`, `action`, `id`. `SectionLink` is the "Show all" at the far end of its heading |
 | `ActionBar` | Total and main button: sticks above the bottom bar on phones, an ordinary block from `md` up |
 
@@ -536,6 +536,16 @@ page and a 404 inside the site's frame. Call `notFound()` for an unknown match o
    for an outside library.
 8. Heavy libraries load on first use with `next/dynamic` or `import()`. three.js must never
    reach a page that does not draw the stadium.
+
+### A new release and the pages already open
+
+- Pages leave with `Cache-Control: private, no-cache` (`next.config.ts`). Next's own header lets a
+  browser show a kept page for a day without asking, and then the data of one release meets the
+  code of another: the page stops with an error that a reload does not cure.
+- `NEXT_DEPLOYMENT_ID` names the release, in the build and in the running server: the same value,
+  or every visit loads twice. A page that meets another release loads itself again.
+- `instrumentation-client.ts` asks the server for a page's data even when the browser has it.
+- A page that fails all the same reloads itself once (`lib/recover.ts`) before it says so.
 
 ### Clearing the cache from the API
 

@@ -116,7 +116,7 @@
 
   /* Layout */
   --mq-gutter: clamp(1rem, 0.5rem + 2.2vw, 2.5rem);
-  --mq-header-row: 2.875rem;
+  --mq-header-row: 3.25rem;
   /* What sticks below the header starts here: with the bar for no connection and, inside a page, the payment bar. */
   --mq-header-h: calc(var(--mq-header-row) + var(--mq-offline-h));
   --mq-offline-h: 0rem;

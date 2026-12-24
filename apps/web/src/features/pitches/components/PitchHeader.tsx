@@ -26,7 +26,7 @@ export function PitchHeader({ pitch, locale, t }: { pitch: PitchDetail; locale: 
       <Link
         href={localePath(locale, "/pitches")}
         transitionTypes={["back"]}
-        className="inline-flex min-h-11 items-center gap-2 justify-self-start text-sm font-bold text-accent-text"
+        className="hidden min-h-11 items-center gap-2 justify-self-start text-sm font-bold text-accent-text md:inline-flex"
       >
         <ArrowStartIcon className="size-4" />
         {t.detail.allPitches}

@@ -42,7 +42,8 @@ export function LegalPage({
   return (
     <Page>
       <header className="mb-5 grid gap-2 md:mb-12 md:gap-3">
-        <h1 className="text-3xl">{doc.title}</h1>
+        {/* A phone shows it in its top bar. */}
+        <h1 className="text-3xl max-md:sr-only">{doc.title}</h1>
         <p className="max-w-prose text-muted md:text-lg">{doc.intro}</p>
         <p className="flex flex-wrap gap-x-5 text-sm text-subtle">
           <span>{fill(t.updated, { date: formatDay(LEGAL_UPDATED, locale, "date") })}</span>

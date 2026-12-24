@@ -91,15 +91,15 @@ function Browser({ season, filters }: { season: Season; filters: MatchFilters })
       ));
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_21rem] lg:items-start lg:gap-8 xl:grid-cols-[1fr_24rem]">
-      <div className="@container grid gap-4">
+    <div className="grid gap-2 md:gap-6 lg:grid-cols-[1fr_21rem] lg:items-start lg:gap-8 xl:grid-cols-[1fr_24rem]">
+      <div className="@container grid gap-2.5 md:gap-4">
         {/* The columns follow the room there is, so that no team, competition or month is cut short.
             Each list names itself by its first choice: a phone shows no label above it. */}
         <form
           role="search"
           aria-label={t.filters.label}
           onSubmit={(event) => event.preventDefault()}
-          className="grid gap-x-2 gap-y-3 @min-[25.5rem]:grid-cols-[1.15fr_1fr] @min-[38.5rem]:grid-cols-[1fr_1.2fr_1fr] @min-[38.5rem]:gap-x-3"
+          className="grid gap-x-2 gap-y-2 md:gap-y-3 @min-[25.5rem]:grid-cols-[1.15fr_1fr] @min-[38.5rem]:grid-cols-[1fr_1.2fr_1fr] @min-[38.5rem]:gap-x-3"
         >
           <div className="@min-[25.5rem]:col-span-2 @min-[38.5rem]:col-span-1">
             <Select
@@ -191,7 +191,7 @@ function Browser({ season, filters }: { season: Season; filters: MatchFilters })
         />
       </aside>
 
-      <div ref={list} className="grid gap-8">
+      <div ref={list} className="grid gap-6 md:gap-8">
         {shown.length === 0 ? (
           <EmptyState
             icon={<CalendarIcon />}

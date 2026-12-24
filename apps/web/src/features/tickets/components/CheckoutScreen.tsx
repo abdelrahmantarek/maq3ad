@@ -128,7 +128,7 @@ function CheckoutFrame({ children }: { children: React.ReactNode }) {
   const t = useMessages("tickets").checkout;
   return (
     <Page width="narrow">
-      <PageHeader title={t.title} />
+      <PageHeader title={t.title} inBar />
       {children}
     </Page>
   );
@@ -139,7 +139,7 @@ export function CheckoutFallback() {
   const common = useMessages("common").ui;
   return (
     <Page>
-      <PageHeader title={t.title} />
+      <PageHeader title={t.title} inBar />
       <LoadingRegion label={common.loading} className="grid gap-6 lg:grid-cols-[1fr_23rem]">
         <Skeleton className="h-112 w-full rounded-card" />
         <Skeleton turn={1} className="h-80 w-full rounded-card" />
@@ -222,6 +222,7 @@ function CheckoutForm({
     <Page>
       <PageHeader
         title={t.title}
+        inBar
         back={
           order ? (
             <BackLink href={orderHref(order.id)}>{t.orderDetails}</BackLink>
