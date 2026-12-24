@@ -8,6 +8,9 @@
 # sells for real takes the "maq3ad-noindex" middleware off the site's router first.
 name: maq3ad
 
+# The machine may serve other projects: every container has a memory limit and a processor limit, and
+# is asked how it is every 30 seconds only. While one starts it is asked every 3 seconds, so that a
+# release does not wait for the slow rhythm.
 x-service: &service
   restart: unless-stopped
   security_opt: ["no-new-privileges:true"]
@@ -35,12 +38,15 @@ services:
     volumes: ["db:/var/lib/postgresql/data"]
     networks: [data]
     mem_limit: 512m
+    cpus: 1.0
     shm_size: 128m
     healthcheck:
       test: ["CMD-SHELL", "pg_isready --username postgres --dbname postgres"]
-      interval: 10s
+      interval: 30s
       timeout: 5s
-      retries: 10
+      retries: 5
+      start_period: 60s
+      start_interval: 3s
 
   api:
     <<: *service
@@ -52,6 +58,7 @@ services:
       db: { condition: service_healthy }
     cap_drop: [ALL]
     mem_limit: 768m
+    cpus: 1.0
     networks:
       data: {}
       app: { ipv4_address: "${API_ADDRESS}" }
@@ -63,10 +70,11 @@ services:
         - -c
         - |-
           exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /api/health HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3 && head -n 1 <&3 | grep -q ' 200 '
-      interval: 15s
-      timeout: 5s
-      retries: 8
-      start_period: 20s
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 90s
+      start_interval: 3s
 
   # One-off commands, as the owner of the tables:
   #   docker compose run --rm tools db migrate
@@ -81,6 +89,8 @@ services:
       db: { condition: service_healthy }
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
+    mem_limit: 768m
+    cpus: 1.0
     networks: [data]
 
   web:
@@ -100,6 +110,7 @@ services:
       api: { condition: service_healthy }
     cap_drop: [ALL]
     mem_limit: 1g
+    cpus: 1.0
     networks:
       app: { ipv4_address: "${WEB_ADDRESS}" }
       edge: {}
@@ -110,10 +121,11 @@ services:
         - -e
         - |-
           fetch('http://127.0.0.1:3000/robots.txt').then((answer) => process.exit(answer.ok ? 0 : 1), () => process.exit(1))
-      interval: 15s
-      timeout: 5s
-      retries: 8
-      start_period: 20s
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 90s
+      start_interval: 3s
     labels:
       traefik.enable: "true"
       traefik.docker.network: ${EDGE_NETWORK}
@@ -152,14 +164,17 @@ services:
       api: { condition: service_healthy }
     cap_drop: [ALL]
     mem_limit: 128m
+    cpus: 0.25
     networks:
       app: { ipv4_address: "${PANEL_ADDRESS}" }
       edge: {}
     healthcheck:
       test: ["CMD", "wget", "--quiet", "--output-document=/dev/null", "http://127.0.0.1:8080/index.html"]
-      interval: 15s
+      interval: 30s
       timeout: 5s
-      retries: 8
+      retries: 5
+      start_period: 30s
+      start_interval: 3s
     labels:
       traefik.enable: "true"
       traefik.docker.network: ${EDGE_NETWORK}

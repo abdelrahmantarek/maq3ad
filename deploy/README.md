@@ -25,6 +25,12 @@ The server builds nothing.
 - Keep `/api/app/v1/calendar/` out of its access log: the address of a calendar subscription is a
   secret.
 
+## What each container may use
+
+The machine may serve other projects. `compose.yml` gives every container a memory limit and a
+processor limit, and asks each one how it is every 30 seconds only, every 3 seconds while it starts.
+An installation with more room raises `mem_limit` and `cpus` there; nothing else depends on them.
+
 ## The installation directory
 
 Everything of one installation lives in one directory, for example `/opt/maq3ad`:
