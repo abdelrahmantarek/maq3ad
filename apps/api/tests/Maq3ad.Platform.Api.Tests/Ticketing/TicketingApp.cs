@@ -44,7 +44,10 @@ public class TicketingApp : TestApp, IAsyncLifetime
 
     public IReadOnlyList<Guid> TeamIds => teamIds;
 
-    async Task IAsyncLifetime.InitializeAsync()
+    Task IAsyncLifetime.InitializeAsync() => InitializeSeasonAsync();
+
+    /// <summary>For tests that prepare more than this: an interface cannot be called through <c>base</c>.</summary>
+    protected async Task InitializeSeasonAsync()
     {
         await InitializeAsync();
         await UseAsync(async services =>

@@ -6,7 +6,8 @@ internal static class MatchesSetup
 {
     public static IServiceCollection AddMatches(this IServiceCollection services, IConfiguration configuration)
     {
-        services.AddSingleton<StadiumLayouts>(_ => new StadiumLayouts());
+        services.AddSingleton<StadiumLayouts>();
+        services.AddScoped<LayoutImport>();
         services.AddScoped<MatchesService>();
         services.AddScoped<MatchesPanelService>();
         services.AddScoped<MatchSalesService>();
