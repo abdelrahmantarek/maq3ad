@@ -8,18 +8,20 @@ import { ContactFields, useContactForm } from "@/components/booking/contact-fiel
 import { ConfirmPanel, type PayOutcome } from "@/components/booking/confirm-panel";
 import { HoldTimer } from "@/components/booking/hold-timer";
 import { rememberPaid } from "@/components/booking/just-paid";
-import { PriceSummary } from "@/components/booking/price-summary";
 import { LinkButton } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { DateTime } from "@/components/ui/date-time";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { SeatIcon } from "@/components/ui/icons";
 import { Notice } from "@/components/ui/notice";
-import { Page, PageHeader } from "@/components/ui/page";
+import { ActionBar, Page, PageHeader, sectionTitle } from "@/components/ui/page";
 import { LoadingRegion, Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
 import { matchesApi, type MatchDetail } from "@/features/matches/api";
 import { BackLink } from "@/features/matches/components/BackLink";
+import { TeamCrest } from "@/features/matches/components/TeamCrest";
+import { matchName, placeName, roundName } from "@/features/matches/domain/names";
 import { useLatest, type Snapshot } from "@/features/matches/use-latest";
 import { ApiError, isApiError } from "@/lib/api";
 import { cx } from "@/lib/cx";
@@ -32,8 +34,7 @@ import { ticketsApi, type TicketHold, type TicketOrder } from "../api";
 import { buy, type Deal } from "../domain/buy";
 import { findCheckout, type Checkout } from "../domain/checkout";
 import { ticketErrorText, worded } from "../domain/errors";
-import { seatText } from "../domain/seats";
-import { MatchStrip } from "./MatchStrip";
+import { Row, Rows, SeatsAndTotal } from "./BookingSummary";
 
 /** Answers after which the seats or the order are no longer what the page shows. */
 const outdated = ["hold_expired", "hold_not_found", "payment_expired", "payment_not_pending", "order_not_payable"];
@@ -203,6 +204,7 @@ function CheckoutForm({
 }) {
   const messages = useMessages("tickets");
   const t = messages.checkout;
+  const names = useMessages("matches");
   const common = useMessages("common");
   const locale = useLocale();
   const router = useRouter();
@@ -237,7 +239,6 @@ function CheckoutForm({
         throw new ApiError({ status: 409, code: "hold_changed", message: messages.errors.holdChanged });
       }
       if (result.kind === "declined") return "declined";
-      toast({ message: t.paid, tone: "success" });
       rememberPaid(result.order.id);
       router.replace(orderHref(result.order.id));
       return "paid";
@@ -257,6 +258,7 @@ function CheckoutForm({
     <Page>
       <PageHeader
         title={t.title}
+        intro={t.intro}
         inBar
         back={
           order ? (
@@ -267,7 +269,7 @@ function CheckoutForm({
         }
       />
       {/* One column on phones, where the time left stays in view on the way to the pay button. */}
-      <div className="arrive flex flex-col gap-6 lg:grid lg:grid-cols-[1fr_23rem] lg:items-start lg:gap-10">
+      <div className="arrive flex flex-col gap-3.5 md:gap-6 lg:grid lg:grid-cols-[1fr_23rem] lg:items-start lg:gap-10">
         <aside
           aria-label={t.summary}
           className="max-lg:contents lg:sticky lg:top-[calc(var(--mq-header-h)+1.5rem)] lg:order-last lg:grid lg:gap-4"
@@ -290,22 +292,34 @@ function CheckoutForm({
               {t.changedText}
             </ChangedBasket>
           ) : null}
-          <Card className="grid gap-5">
-            <MatchStrip match={match} />
-            <PriceSummary
-              title={t.summary}
-              pricing={deal.pricing}
-              lines={deal.seats.map((line) => ({
-                key: String(line.seat),
-                label: seatText(messages.seatLine, line, locale),
-                detail: match.categories.find((item) => item.id === line.categoryId)?.name[locale],
-                totalMinor: line.totalMinor,
-              }))}
-            />
+          <Card as="section" padded={false} className="px-3 py-1.5 pb-3 md:px-5 md:py-3 md:pb-5">
+            <h2 className="pt-2 text-lg max-md:sr-only">{t.summary}</h2>
+            <Rows className="border-b border-dashed border-line">
+              <Row label={t.match}>
+                <span className="me-1.5 inline-flex -space-x-1 align-middle rtl:space-x-reverse" aria-hidden="true">
+                  <TeamCrest team={match.home} locale={locale} className="size-5 md:size-6" />
+                  <TeamCrest team={match.away} locale={locale} className="size-5 md:size-6" />
+                </span>
+                {matchName(match, locale, names)}
+              </Row>
+              <Row label={t.competition}>{roundName(match, locale, names)}</Row>
+              <Row label={names.detail.when}>
+                <DateTime
+                  iso={match.kickoffAt}
+                  timeZone={match.stadium.timeZone}
+                  locale={locale}
+                  format="dateTimeLong"
+                  showZone
+                />
+              </Row>
+              <Row label={names.detail.where}>{placeName(match.stadium, locale, names)}</Row>
+            </Rows>
+            <SeatsAndTotal seats={deal.seats} pricing={deal.pricing} categories={match.categories} />
           </Card>
         </aside>
 
-        <div className="grid gap-8">
+        {/* No box of its own on a phone: the bar with the button sticks within the whole form then. */}
+        <div className="max-md:contents md:grid md:gap-8">
           {order ? (
             <section className={cx("grid gap-4", startedWith === null && "arrive")}>
               {over ? null : <Notice>{fill(t.pendingNote, { code: order.code })}</Notice>}
@@ -317,7 +331,7 @@ function CheckoutForm({
             </section>
           ) : (
             <section className="grid gap-4">
-              <h2 className="text-lg">{common.contact.title}</h2>
+              <h2 className={sectionTitle}>{common.contact.title}</h2>
               <ContactFields form={contact} />
               <ConsentCheckbox form={consent} />
             </section>
@@ -331,22 +345,26 @@ function CheckoutForm({
             cancellable={order ? Date.parse(order.cancelDeadlineAt) > Date.parse(order.serverTime) : (hold?.cancellableAfterPayment ?? false)}
           />
           {order || over ? null : (
-            <p className="-mb-4 text-sm text-muted">{plural(locale, match.policy.paymentMinutes, t.payWindow)}</p>
+            <p className="text-sm text-muted md:-mb-4">{plural(locale, match.policy.paymentMinutes, t.payWindow)}</p>
           )}
-          <ConfirmPanel
-            // Another basket is another payment: what was said about the last one does not count for it.
-            key={changes}
-            totalMinor={deal.pricing.totalMinor}
-            currency={deal.pricing.currency}
-            disabled={over}
-            beforePay={() => {
-              if (order) return true;
-              // Both are asked, so that everything missing is pointed out at once.
-              const accepted = consent.validate() !== null;
-              return contact.validate() !== null && accepted;
-            }}
-            onPay={pay}
-          />
+          <p className="-mt-3 text-sm text-muted md:hidden">{common.confirm.explain}</p>
+          {/* On a phone the button with the total is always in reach, and what goes over it from `md` up is said above. */}
+          <ActionBar className="max-md:[&_section]:gap-2 max-md:[&_section>div:has(>h2)]:hidden">
+            <ConfirmPanel
+              // Another basket is another payment: what was said about the last one does not count for it.
+              key={changes}
+              totalMinor={deal.pricing.totalMinor}
+              currency={deal.pricing.currency}
+              disabled={over}
+              beforePay={() => {
+                if (order) return true;
+                // Both are asked, so that everything missing is pointed out at once.
+                const accepted = consent.validate() !== null;
+                return contact.validate() !== null && accepted;
+              }}
+              onPay={pay}
+            />
+          </ActionBar>
         </div>
       </div>
     </Page>
@@ -379,7 +397,7 @@ function ChangedBasket({ label, title, children }: { label: string; title: strin
   );
 }
 
-export function ContactLines({ name, phone }: { name: string; phone: string }) {
+function ContactLines({ name, phone }: { name: string; phone: string }) {
   const t = useMessages("common").contact;
   return (
     <dl className="grid grid-cols-2 gap-4 text-sm">

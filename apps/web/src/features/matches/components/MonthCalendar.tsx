@@ -65,7 +65,7 @@ export function MonthCalendar({
         <thead>
           <tr>
             {weeks[0]!.map(({ date }) => (
-              <th key={date} scope="col" className="pb-1 text-xs font-normal text-muted">
+              <th key={date} scope="col" className="pb-1 text-xs whitespace-nowrap font-normal text-muted">
                 <abbr title={formatDay(date, locale, "weekday")} className="no-underline">
                   {shortWeekday(date, locale)}
                 </abbr>
