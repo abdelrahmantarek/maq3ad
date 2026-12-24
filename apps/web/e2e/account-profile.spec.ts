@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import { guest, memberOf, memberPassword, seed } from "./account-support";
+import { choose } from "./select";
 
 test("a member edits the details, and the language choice carries over to the site", async ({ page }) => {
   await seed(page, { user: memberOf("ar") });
@@ -9,7 +10,7 @@ test("a member edits the details, and the language choice carries over to the si
   await expect(main.getByLabel("الاسم")).not.toBeEditable();
   await main.getByRole("button", { name: "احفظ التغييرات" }).click();
   await expect(main.getByText("لا توجد تغييرات لحفظها")).toBeVisible();
-  await main.getByLabel("اللغة المفضلة").selectOption("en");
+  await choose(main.getByLabel("اللغة المفضلة"), "en");
   await main.getByRole("button", { name: "احفظ التغييرات" }).click();
   await expect(page).toHaveURL(/\/en\/account$/);
   await expect(page.getByRole("heading", { level: 1, name: "My account" })).toBeVisible();

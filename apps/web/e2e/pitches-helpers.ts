@@ -116,6 +116,9 @@ export async function toPayment(page: Page, lang: Lang): Promise<void> {
   await expect(payButton(page, lang)).toBeVisible();
 }
 
+/** How many play, on the checkout page: the button; its value is in the hidden select beside it. */
+export const playersField = (page: Page): Locator => seen(page, ".mqc-root:has(select[name=players]) > button");
+
 export const payButton = (page: Page, lang: Lang) => page.getByRole("button", { name: words[lang].pay });
 
 /** A phone in Safari with its bars, where a script's focus() does not scroll the page. */

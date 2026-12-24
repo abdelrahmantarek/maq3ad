@@ -21,6 +21,7 @@ import {
   watchErrors,
   type Lang,
 } from "./tickets-helpers";
+import { chooseWithKeys, valuesOf } from "./select";
 
 test.describe.configure({ timeout: 90_000 });
 
@@ -80,10 +81,7 @@ for (const lang of ["ar", "en"] as Lang[]) {
     const row = main(page).getByRole("combobox", { name: t.tickets.list.row, exact: true });
     await expect(block).toBeVisible({ timeout: 30_000 });
     for (const select of [block, row]) {
-      const first = await select.evaluate(
-        (el) => [...(el as HTMLSelectElement).options].find((option) => option.value && !option.disabled)!.value,
-      );
-      await select.selectOption(first);
+      await chooseWithKeys(select, (await valuesOf(select))[0]!);
     }
     const free = main(page).getByRole("group").getByRole("checkbox", { checked: false, disabled: false });
     await free.first().focus();

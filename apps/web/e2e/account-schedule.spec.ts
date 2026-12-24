@@ -80,9 +80,13 @@ test.describe("my calendar", () => {
     await expect(page).toHaveURL(/view=month/);
     await main.getByRole("button", { name: "Next month" }).click();
     await expect(page).toHaveURL(/date=\d{4}-\d{2}-\d{2}/);
-    const heading = await main.getByRole("heading", { level: 2 }).first().innerText();
+    // Read from the address: the heading follows it a moment later.
+    const day = new URL(page.url()).searchParams.get("date")!;
+    const month = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(day));
+    const heading = main.getByRole("heading", { level: 2 }).first();
+    await expect(heading).toHaveText(month);
     await page.reload();
-    await expect(main.getByRole("heading", { level: 2 }).first()).toHaveText(heading);
+    await expect(heading).toHaveText(month);
     await main.getByRole("button", { name: "Today", exact: true }).click();
     await expect(main.locator("[data-now-line]:visible").first()).toBeVisible();
   });

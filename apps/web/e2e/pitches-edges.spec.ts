@@ -13,6 +13,7 @@ import {
   openPitch,
   payButton,
   pitch,
+  playersField,
   seen,
   setScenario,
   slot,
@@ -21,6 +22,7 @@ import {
   toPayment,
   words,
 } from "./pitches-helpers";
+import { choose as chooseOption, nativeOf } from "./select";
 import type { Page } from "@playwright/test";
 
 test.describe("holding a time", () => {
@@ -133,12 +135,12 @@ test.describe("checkout", () => {
     await openPitch(page, "ar");
     await hold(page, "ar");
     const checkout = page.url();
-    await seen(page, "select[name=players]").selectOption("6");
+    await chooseOption(playersField(page), "6");
     await page.clock.fastForward(120_000);
     await expect(page.getByRole("timer")).toHaveText(/٠٧:/);
     await page.reload();
     await expect(page.getByRole("timer")).toHaveText(/٠٧:/);
-    await expect(seen(page, "select[name=players]")).toHaveValue("6");
+    await expect(nativeOf(playersField(page))).toHaveValue("6");
 
     await toPayment(page, "ar");
     await page.clock.fastForward(60_000);

@@ -5,12 +5,14 @@ import {
   likeSafariOnPhone,
   minorOf,
   payButton,
+  playersField,
   seen,
   slot,
   test,
   words,
   type Lang,
 } from "./pitches-helpers";
+import { choose as chooseOption } from "./select";
 import {
   allPitches,
   bookHours,
@@ -55,7 +57,7 @@ for (const lang of ["ar", "en"] as Lang[]) {
     const { hours, pitch, totalMinor } = await holdHours(page, lang, 2);
     expect(await bookingOf(page)).toMatchObject({ status: "held", startsAt: hours[0], slots: 2, pricing: { totalMinor } });
 
-    await seen(page, "select[name=players]").selectOption("2");
+    await chooseOption(playersField(page), "2");
     await fillDetails(page, lang);
     expect(minorOf(await payButton(page, lang).innerText())).toBe(totalMinor);
     await page.getByRole("button", { name: words[lang].decline }).click();
@@ -88,7 +90,7 @@ test("on a phone the payment is on screen at once, and a second booking knows wh
 
   await holdHours(page, "ar");
   await expect(name).toHaveValue(typed ? "زائر تجريبي" : /.+/);
-  await expect(seen(page, "input[name=phone]")).toHaveValue(typed ? "+20 100 000 0000" : /.+/);
+  await expect(seen(page, "input[name=phone]")).toHaveValue(typed ? "100 000 0000" : /.+/);
 });
 
 test("an hour taken by somebody else in the meantime is refused, and the hours are read again", async ({
