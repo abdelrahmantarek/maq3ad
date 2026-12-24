@@ -31,7 +31,7 @@ export function NextUpCard({
   const ongoing = now !== null && phaseOf(item, now) === "ongoing";
   const Heading = headingLevel === 2 ? "h2" : "h3";
   return (
-    <article className="grid grid-cols-1 items-center gap-5 rounded-panel border border-accent-line bg-surface bg-[radial-gradient(120%_140%_at_50%_-40%,var(--mq-accent-soft),transparent_60%)] p-5 md:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] md:gap-8 md:p-7">
+    <article className="grid grid-cols-1 items-center gap-5 rounded-panel border border-line-strong bg-surface p-5 md:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] md:gap-8 md:p-7">
       <div className="grid gap-2">
         <div className="flex flex-wrap gap-1.5">
           <KindBadge kind={item.kind} />

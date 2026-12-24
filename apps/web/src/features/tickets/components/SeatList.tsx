@@ -288,7 +288,6 @@ export function SeatList({
       {/* On phones the next step stays under the thumb: keep what is ticked, or go on. */}
       <div className="above-nav sticky z-20 -mx-(--mq-gutter) border-t border-line bg-bg-raised px-(--mq-gutter) py-3 lg:hidden">
         {/* One light along its edge when the first seat is chosen: here is the next step. */}
-        {hold || chosen.length > 0 ? <span className="sheen bottom-auto h-0.5" aria-hidden="true" /> : null}
         {lostNotice}
         {hold && chosen.length === 0 ? (
           <LinkButton href={checkoutHref} transitionTypes={["forward"]} size="lg" block className="pick">
@@ -344,7 +343,7 @@ function SeatBox({
     <label
       className={cx(
         "relative grid h-12 place-items-center rounded-seat text-sm font-bold press",
-        "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent-text",
+        "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus",
         looks[look],
         look === "taken" ? "line-through" : null,
         disabled && look === "free" ? "opacity-60" : null,

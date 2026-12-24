@@ -83,9 +83,9 @@ function Details({ booking, state, waited }: { booking: PitchBooking; state: Boo
               <PitchArt
                 sport={pitch.sport}
                 surface={pitch.surface}
-                className={cx("aspect-[4/1]", justPaid && "lights-up")}
+                sizes="(min-width: 80rem) 50rem, (min-width: 48rem) 60vw, 94vw"
+                className={cx("aspect-[3/1]", justPaid && "settle-in")}
               />
-              {justPaid ? <span className="sheen" style={turn(12)} aria-hidden="true" /> : null}
             </div>
             <Reference code={booking.code} />
             <dl className="grid gap-5 p-4 sm:grid-cols-2 sm:p-5">

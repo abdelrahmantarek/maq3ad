@@ -163,7 +163,7 @@ function OrderView({
         <section
           className={cx(
             "grid gap-6 rounded-panel border border-line-soft bg-surface px-4 py-6 sm:px-8 sm:py-8",
-            justPaid && "floodlit",
+            justPaid && "printed",
           )}
         >
           <div className="flex flex-wrap items-center justify-between gap-3 text-sm">

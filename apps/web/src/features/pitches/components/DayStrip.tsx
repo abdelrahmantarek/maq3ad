@@ -63,7 +63,7 @@ export function DayStrip({
               className={cx(
                 tile,
                 "relative px-1 py-2 text-center press",
-                "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent-text",
+                "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus",
                 current ? "border-accent bg-accent-soft text-text" : "border-line bg-surface hover:bg-surface-2",
                 !current && state !== "open" && "text-subtle",
                 // Weeks start on Saturday; the gap before it separates them.

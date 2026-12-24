@@ -259,7 +259,6 @@ export function BookingArea({ pitch, children }: { pitch: PitchDetail; children:
 
       <ActionBar className={closed ? "hidden" : "md:hidden"}>
         {/* The bar has something to do now: a light passes along its edge, once. */}
-        {slots.length > 0 ? <span className="sheen bottom-auto h-0.5" aria-hidden="true" /> : null}
         <div className="flex items-center justify-between gap-4">
           <p className="grid text-sm text-muted">
             <span>{slots.length > 0 ? plural(locale, slots.length, t.hours) : t.price.from}</span>

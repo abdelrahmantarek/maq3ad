@@ -52,7 +52,7 @@ export function BookingRow({
             <h3 className={cx("text-lg", over && "text-muted")}>
               <Link
                 href={localePath(locale, item.path)}
-                className="outline-none after:absolute after:inset-0 after:rounded-card focus-visible:after:outline-2 focus-visible:after:outline-accent-text"
+                className="outline-none after:absolute after:inset-0 after:rounded-card focus-visible:after:outline-2 focus-visible:after:outline-focus"
               >
                 {pick(item.title, locale)}
               </Link>
