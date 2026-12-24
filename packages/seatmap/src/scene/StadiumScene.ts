@@ -16,8 +16,8 @@ import {
   EYE_HEIGHT,
   fingerDistance,
   HOME_LOOK,
-  homeDistanceFor,
   homePosition,
+  homeView,
   nearPlane,
   ORBIT_FOV,
   PUSH_ZOOM,
@@ -31,6 +31,8 @@ import {
   tourLook,
   tourPosition,
   zoomBetween,
+  type Extent,
+  type HomeView,
   type ViewMode,
 } from './framing';
 import { MatchSim } from './match';
@@ -125,6 +127,7 @@ export class StadiumScene {
   private readonly venue: SceneConfig;
   private readonly seating: { seatWidth: number; aisle: number };
   /** How much larger than usual the stadium is, for everything measured from outside it. */
+  private readonly extent: Extent;
   private readonly scale: number;
   private readonly tourLook: THREE.Vector3;
   private readonly status: Uint8Array;
@@ -175,7 +178,7 @@ export class StadiumScene {
   private framing = 0;
   private reframe = false;
   private viewShift = 0;
-  private homeDistance = 0;
+  private home: HomeView = { look: HOME_LOOK.clone(), distance: 0, lift: 0 };
   private disposed = false;
   private frame = 0;
 
@@ -187,9 +190,9 @@ export class StadiumScene {
     this.events = events;
     this.reducedMotion = venue.reducedMotion ?? window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.seating = seatingOf(venue.shape);
-    const extent = extentOf(layout);
-    this.scale = scaleOf(extent);
-    this.tourLook = tourLook(extent);
+    this.extent = extentOf(layout);
+    this.scale = scaleOf(this.extent);
+    this.tourLook = tourLook(this.extent);
     this.autoRotate = !this.reducedMotion;
 
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -207,7 +210,7 @@ export class StadiumScene {
       this.filter.add(c.id);
     }
 
-    buildEnvironment(this.scene, extent);
+    buildEnvironment(this.scene, this.extent);
     buildPitch(this.scene, venue.shape);
     buildStands(this.scene, venue.shape);
     this.seats = this.buildSeats();
@@ -246,8 +249,8 @@ export class StadiumScene {
     this.resizeObserver = new ResizeObserver(() => this.resize());
     this.resizeObserver.observe(container);
     this.resize();
-    this.camera.position.copy(homePosition(this.camera.aspect, this.homeDistance));
-    this.controls.target.copy(HOME_LOOK);
+    this.camera.position.copy(homePosition(this.camera.aspect, this.home));
+    this.controls.target.copy(this.home.look);
     this.controls.update();
     this.ready = this.start();
   }
@@ -486,9 +489,9 @@ export class StadiumScene {
   private applyControlLimits(): void {
     const c = this.controls;
     if (this.mode === 'stadium') {
-      Object.assign(c, stadiumLimits(this.homeDistance, this.scale));
+      Object.assign(c, stadiumLimits(this.home.distance, this.scale));
       c.autoRotate = this.autoRotate;
-      c.cursor.copy(HOME_LOOK);
+      c.cursor.copy(this.home.look);
       c.screenSpacePanning = false;
       this.reach = stadiumReach(this.scale);
     } else {
@@ -519,7 +522,7 @@ export class StadiumScene {
    */
   private updateReach(): void {
     const c = this.controls;
-    const opening = this.mode === 'stadium' ? this.homeDistance : this.blockDistance();
+    const opening = this.mode === 'stadium' ? this.home.distance : this.blockDistance();
     const zoom = zoomBetween(opening, c.minDistance, c.getDistance());
     c.maxTargetRadius = this.reach * pushShare(zoom);
     c.touches.ONE = zoom > PUSH_ZOOM ? THREE.TOUCH.PAN : THREE.TOUCH.ROTATE;
@@ -576,9 +579,9 @@ export class StadiumScene {
     this.selection = [];
     this.clearHover();
     this.crowdGroup.visible = true;
-    this.flyTo(homePosition(this.camera.aspect, this.homeDistance), HOME_LOOK.clone(), ORBIT_FOV, () => {
+    this.flyTo(homePosition(this.camera.aspect, this.home), this.home.look.clone(), ORBIT_FOV, () => {
       this.showDetail(-1);
-      this.settleOrbit(HOME_LOOK);
+      this.settleOrbit(this.home.look);
     });
   }
 
@@ -909,13 +912,15 @@ export class StadiumScene {
     this.camera.clearViewOffset();
     this.camera.updateProjectionMatrix();
 
-    const before = this.homeDistance;
-    this.homeDistance = homeDistanceFor(this.camera.aspect, this.scale);
+    const before = this.home;
+    this.home = homeView(this.venue.shape, this.extent, this.camera.aspect);
     this.applyControlLimits();
     // Rotating the device keeps the visitor's zoom relative to the new framing.
-    if (before > 0 && this.mode === 'stadium' && !this.tween) {
+    if (before.distance > 0 && this.mode === 'stadium' && !this.tween) {
       const { target } = this.controls;
-      this.camera.position.sub(target).multiplyScalar(this.homeDistance / before).add(target);
+      this.camera.position.sub(target).multiplyScalar(this.home.distance / before.distance);
+      target.add(this.home.look).sub(before.look);
+      this.camera.position.add(target);
     }
   }
 
@@ -928,7 +933,8 @@ export class StadiumScene {
     // In a block the picture only moves when the visitor or a flight moves it:
     // a panel that changes size must not slide seats away from under a finger.
     if (this.mode !== 'block' || this.tween?.reframe || this.reframe) {
-      this.framing = (this.insets.bottom - this.insets.top) / 2;
+      const lift = this.mode === 'stadium' ? this.home.lift * this.container.clientHeight : 0;
+      this.framing = (this.insets.bottom - this.insets.top) / 2 + lift;
       this.reframe = false;
     }
     this.viewShift += (this.framing - this.viewShift) * k;

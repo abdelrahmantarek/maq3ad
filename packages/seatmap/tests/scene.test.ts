@@ -5,7 +5,17 @@ import { defaultDesign, type StadiumDesign } from '../src/design';
 import { buildLayout, type Layout } from '../src/domain/layout';
 import { rebuildLayout } from '../src/domain/layoutExport';
 import type { StadiumShape } from '../src/domain/shape';
-import { extentOf, homeDistanceFor, scaleOf, stadiumLimits, stadiumReach, tourLook, tourPosition } from '../src/scene/framing';
+import {
+  extentOf,
+  homePosition,
+  homeView,
+  ORBIT_FOV,
+  scaleOf,
+  stadiumLimits,
+  stadiumReach,
+  tourLook,
+  tourPosition,
+} from '../src/scene/framing';
 import { buildPitch, buildScoreboards, buildStands } from '../src/scene/structure';
 import { DESIGNS, draftOf, layoutOf } from './fixtures/build';
 
@@ -18,23 +28,76 @@ const LARGEST: StadiumDesign = {
   tiers: [[28, 36], [20, 40], [24, 48]].map(([rows, ring]) => ({ rows, blocks: { ring } })),
 };
 
+const HIGH: StadiumDesign = {
+  ...defaultDesign('opposite'),
+  tiers: [20, 18, 16, 14].map((rows) => ({ rows, blocks: { side: 7 } })),
+};
+
 describe('framing', () => {
   it('keeps the distances of the first stadium', () => {
     const extent = extentOf(buildLayout(venue));
     const scale = scaleOf(extent);
     expect(scale).toBe(1);
     expect(tourLook(extent).toArray()).toEqual([0, 8, 0]);
-    expect(homeDistanceFor(1.6, scale)).toBe(278);
+    expect(homeView(venue, extent, 1.6)).toMatchObject({ distance: 278, lift: 0 });
+    expect(homeView(venue, extent, 0.5).distance).toBeCloseTo(523.3, 1);
+    expect(homeView(venue, extent, 1.6).look.toArray()).toEqual([0, 8, 0]);
     expect(stadiumReach(scale)).toBe(122);
     expect(stadiumLimits(278, scale)).toMatchObject({ minDistance: 110, maxDistance: 470 });
     expect(tourPosition(0, 0, scale).toArray()).toEqual([215, 150, 0]);
   });
 
-  it('steps back for a larger one, and no closer for a smaller one', () => {
-    const large = extentOf(built(LARGEST).layout);
-    expect(scaleOf(large)).toBeGreaterThan(1);
-    expect(155 * scaleOf(large)).toBeGreaterThan(large.halfWidth);
-    expect(scaleOf(extentOf(built(DESIGNS.single).layout))).toBe(1);
+  const others = Object.entries({ ...DESIGNS, largest: LARGEST, high: HIGH });
+
+  /** Where the seats and the corners of the pitch are in the opening view: -1 to 1 across the screen and up it. */
+  const seenIn = ({ layout, shape }: ReturnType<typeof built>, aspect: number) => {
+    const view = homeView(shape, extentOf(layout), aspect);
+    const camera = new THREE.PerspectiveCamera(ORBIT_FOV, aspect, 0.3, 4000);
+    camera.position.copy(homePosition(aspect, view));
+    camera.lookAt(view.look);
+    camera.updateMatrixWorld();
+    const box = new THREE.Box2();
+    const show = (x: number, y: number, z: number) => {
+      const at = new THREE.Vector3(x, y, z).project(camera);
+      box.expandByPoint(new THREE.Vector2(at.x, at.y + 2 * view.lift));
+    };
+    for (let i = 0; i < layout.pos.length; i += 3) show(layout.pos[i], layout.pos[i + 1], layout.pos[i + 2]);
+    for (const x of [-52.5, 52.5]) for (const z of [-34, 34]) show(x, 0, z);
+    return box;
+  };
+
+  it.each(others)('opens with all of a stadium on screen, and as large as it goes: %s', (name, design) => {
+    for (const aspect of [320 / 568, 390 / 844, 820 / 1180, 1440 / 900, 844 / 390]) {
+      const { min, max } = seenIn(built(design), aspect);
+      expect(Math.max(-min.x, max.x, -min.y, max.y)).toBeLessThan(0.95);
+      const [across, up] = [(max.x - min.x) / 2, (max.y - min.y) / 2];
+      // Walls and roof come around the seats, and a wide screen can be too low for a deep stadium.
+      expect(Math.max(across, up)).toBeGreaterThan(0.6);
+      if (aspect < 1 || (aspect < 2 && name !== 'high')) expect(across).toBeGreaterThan(0.65);
+    }
+  });
+
+  it.each(others)('keeps the visitor above the roof and near the stadium: %s', (_, design) => {
+    const { layout, shape } = built(design);
+    const extent = extentOf(layout);
+    for (const aspect of [390 / 844, 1440 / 900]) {
+      const { distance, look } = homeView(shape, extent, aspect);
+      const limits = stadiumLimits(distance, scaleOf(extent));
+      expect(look.y + limits.minDistance * Math.cos(limits.maxPolarAngle)).toBeGreaterThan(extent.top + 5);
+      expect(limits.minDistance).toBeLessThan(distance);
+      expect(limits.maxDistance / distance).toBeGreaterThan(1.1);
+      expect(limits.maxDistance / distance).toBeLessThan(1.75);
+    }
+  });
+
+  it('goes around the outside of every stadium', () => {
+    for (const [, design] of others) {
+      const extent = extentOf(built(design).layout);
+      for (let angle = 0; angle < Math.PI * 2; angle += 0.2) {
+        const { x, y, z } = tourPosition(Math.PI / 2, angle, scaleOf(extent));
+        expect(Math.abs(x) > extent.halfWidth || Math.abs(z) > extent.halfDepth || y > extent.top + 5).toBe(true);
+      }
+    }
   });
 
   it('looks at the stands in a lap, not at an empty side', () => {
