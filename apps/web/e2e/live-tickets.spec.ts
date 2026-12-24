@@ -72,7 +72,7 @@ for (const [n, lang] of (["ar", "en"] as Lang[]).entries()) {
     await expect(tickets).toHaveCount(2);
     for (const ticket of await tickets.all()) {
       const code = ticket.getByRole("img");
-      await expect(code).toHaveAttribute("src", /\/api\/app\/v1\/tickets\/[\w-]+\/qr\.svg$/);
+      await expect(code).toHaveAttribute("src", /\/api\/app\/v1\/tickets\/[\w-]+\/qr\.svg(\?dpl=[\w-]+)?$/);
       expect(await code.evaluate((img: HTMLImageElement) => img.decode().then(() => img.naturalWidth))).toBeGreaterThan(0);
     }
     const calendar = main(page).getByRole("link", { name: t.tickets.order.addToCalendar });

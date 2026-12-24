@@ -270,6 +270,10 @@ function CheckoutForm({
             <section className={cx("grid gap-4", startedWith === null && "arrive")}>
               {over ? null : <Notice>{fill(t.pendingNote, { code: order.code })}</Notice>}
               <ContactLines name={order.contact.name} phone={order.contact.phone} />
+              {/* Wider screens have it over the title; a phone's bar leads back to the seats. */}
+              <LinkButton href={orderHref(order.id)} size="sm" variant="secondary" className="justify-self-start md:hidden">
+                {t.orderDetails}
+              </LinkButton>
             </section>
           ) : (
             <section className="grid gap-4">
