@@ -61,6 +61,12 @@ export const common: typeof ar = {
     reasonHint: 'The customer sees this reason exactly as you write it.',
     reasonStaffOnly: 'Only staff see this: the booking has no account.',
     reasonRequired: 'Write the reason first',
+    unsaved: {
+      title: 'Your changes are not saved',
+      text: 'Closing the form now loses what you entered in it.',
+      stay: 'Keep editing',
+      discard: 'Close without saving',
+    },
   },
   sports: { football5: 'Five-a-side', football7: 'Seven-a-side', padel: 'Padel', tennis: 'Tennis', basketball: 'Basketball' },
   actors: { customer: 'Customer', staff: 'Staff', system: 'System' },

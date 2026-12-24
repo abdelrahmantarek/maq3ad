@@ -109,3 +109,93 @@ test('a password that is refused by the server puts the keyboard back in its fie
   await expect(form.getByText(t.auth.change.wrong)).toBeVisible()
   await expect(form.getByLabel(t.auth.change.current, { exact: true })).toBeFocused()
 })
+
+test.describe('changes that are not saved', () => {
+  test('are asked about before a form closes, and nothing else is', async ({ page, panel, t }) => {
+    await panel.signIn('admin', '/pitches')
+    const { pitches } = await panel.read()
+    const title = panel.fill(t.pitches.edit.title, { name: pitches.find((p) => p.active)!.name[panel.lang] })
+    const form = panel.dialog(title)
+    const question = panel.dialog(t.form.unsaved.title)
+    const open = async () => {
+      await panel.button(title).click()
+      await expect(form).toBeVisible()
+    }
+    const beside = () => page.mouse.click(195, 8)
+    const asked = async () => {
+      await expect(question).toBeVisible()
+      await panel.button(t.form.unsaved.stay, question).click()
+      await expect(question).toHaveCount(0)
+      await expect(form).toBeVisible()
+    }
+
+    // Nothing was changed: it closes at once, also after a look around.
+    await open()
+    await page.keyboard.press('Escape')
+    await expect(form).toHaveCount(0)
+    await open()
+    await form.getByLabel(t.pitches.edit.price, { exact: true }).click()
+    await beside()
+    await expect(form).toHaveCount(0)
+
+    // A text, a list, a switch and a pressed choice, in all three ways out.
+    await open()
+    const price = form.getByLabel(t.pitches.edit.price, { exact: true })
+    const before = await price.inputValue()
+    await price.fill('333')
+    await page.keyboard.press('Escape')
+    await asked()
+    await expect(price).toHaveValue('333')
+    await price.fill(before)
+    await panel.choose(t.pitches.form.maxSlots, { index: 0 }, form)
+    await beside()
+    await asked()
+    await panel.button(t.actions.close, form).first().click()
+    // Asked again and again it is still there.
+    for (let press = 0; press < 5; press++) await page.keyboard.press('Escape')
+    await expect(form).toBeVisible()
+    if (await question.count()) await panel.button(t.form.unsaved.stay, question).click()
+    await panel.button(t.actions.close, form).first().click()
+    await panel.button(t.form.unsaved.discard, question).click()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+
+    await open()
+    const active = form.getByRole('switch', { name: t.pitches.active })
+    await active.click()
+    await page.keyboard.press('Escape')
+    await asked()
+    // Changed back there is nothing to lose.
+    await form.getByRole('switch', { name: t.pitches.inactive }).first().click()
+    await page.keyboard.press('Escape')
+    await expect(form).toHaveCount(0)
+
+    // The form's own way back is a decision.
+    await open()
+    await form.getByLabel(t.pitches.edit.price, { exact: true }).fill('333')
+    await panel.button(t.actions.cancel, form).click()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+  })
+
+  test('are only what somebody did: what a form loads is not a change', async ({ page, panel, t }) => {
+    await panel.signIn('staff', '/bookings')
+    await panel.go(`/bookings?open=${(await guestBooking(panel)).id}`)
+    await panel.button(t.contact.correct, panel.dialog(t.bookings.panel.title)).click()
+    const form = panel.dialog(t.contact.correct)
+    await panel.button(t.actions.reveal, form).click()
+    await expect(form.getByLabel(t.contact.phone, { exact: true })).not.toHaveValue('')
+    await page.keyboard.press('Escape')
+    await expect(form).toHaveCount(0)
+  })
+
+  test('are kept while a list inside the form opens and closes', async ({ page, panel, t }) => {
+    await panel.signIn('staff', '/calendar')
+    await panel.button(t.calendar.newBooking).click()
+    const form = panel.dialog(t.bookings.create.title)
+    await form.getByLabel(t.contact.name, { exact: true }).fill('Sample Person')
+    await panel.list(t.bookings.create.pitch, form).click()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('listbox')).toHaveCount(0)
+    await expect(panel.dialog(t.form.unsaved.title)).toHaveCount(0)
+    await expect(form.getByLabel(t.contact.name, { exact: true })).toHaveValue('Sample Person')
+  })
+})

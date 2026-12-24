@@ -61,6 +61,12 @@ export const common = {
     reasonHint: 'يظهر هذا السبب للعميل كما تكتبه.',
     reasonStaffOnly: 'يراه الموظفون فقط، فهذا الحجز بلا حساب.',
     reasonRequired: 'اكتب السبب أولًا',
+    unsaved: {
+      title: 'لم تُحفظ تغييراتك',
+      text: 'إذا أغلقت النموذج الآن ضاع ما كتبته فيه.',
+      stay: 'متابعة التعديل',
+      discard: 'إغلاق بلا حفظ',
+    },
   },
   sports: { football5: 'كرة خماسية', football7: 'كرة سباعية', padel: 'بادل', tennis: 'تنس', basketball: 'كرة سلة' },
   actors: { customer: 'العميل', staff: 'الموظف', system: 'النظام' },
