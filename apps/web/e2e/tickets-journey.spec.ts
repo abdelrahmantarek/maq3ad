@@ -122,7 +122,7 @@ test("seats are chosen with a finger: closer first, then seat by seat", async ({
   await picker(page, "[data-action=confirm-seats]").tap();
   await expect(root).toHaveAttribute("data-mode", "seat");
   await picker(page, "[data-part=card] [data-action=toggle-seat]").tap();
-  await expect(basketCount(page)).toHaveText("٢");
+  await expect(basketCount(page)).toHaveText("2");
   const each = await amount(picker(page, "[data-part=card] .sm-price"));
 
   // One step back at a time: the view, the block, the stadium.
