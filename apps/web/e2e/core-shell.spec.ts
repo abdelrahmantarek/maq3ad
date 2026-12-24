@@ -29,6 +29,8 @@ test.describe("language", () => {
 
   test("switching keeps the page and its filters, and is remembered", async ({ page, context }) => {
     await page.goto("/ar/privacy?x=1");
+    // A phone has it in the account menu.
+    if (isPhone(page)) await page.getByRole("banner").getByRole("button").last().click();
     await page.getByRole("link", { name: ar.nav.languageHint }).last().click();
     await expect(page).toHaveURL(/\/en\/privacy\?x=1$/);
     await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
@@ -40,7 +42,8 @@ test.describe("language", () => {
   test("the link knows the page and its filters before the application has loaded", async ({ page, context }) => {
     await page.route(/_next\/static\/.*\.js/, (route) => route.abort());
     // The second address is one that no page was prerendered for: its link says /en on its own.
-    for (const path of ["/privacy?x=1", "/matches/no-such-match?x=1"]) {
+    // Without the application a phone has the link at the end of the home page only.
+    for (const path of isPhone(page) ? ["?x=1"] : ["/privacy?x=1", "/matches/no-such-match?x=1"]) {
       await context.clearCookies();
       await page.goto(`/ar${path}`);
       await page.getByRole("link", { name: ar.nav.languageHint }).last().click();
@@ -100,7 +103,7 @@ test.describe("navigation", () => {
     // Leaving the page from a field brings it back as well.
     await email.focus();
     await expect(nav).toBeHidden();
-    await page.getByRole("link", { name: ar.siteName }).first().click();
+    await page.getByRole("banner").getByRole("link", { name: ar.actions.back }).click();
     await expect(page).toHaveURL(/\/ar$/);
     await expect(nav).toBeVisible();
   });

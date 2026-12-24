@@ -36,7 +36,7 @@ const nextConfig: NextConfig = {
         // A browser may keep a page but asks before it shows it again. Next's own answer allows a
         // day without asking, which is meant for a cache in front of the site: in a browser, pages
         // of an old release would then meet the code of a new one.
-        source: "/((?!api/|_next/).*)",
+        source: "/((?!api/|_next/|internal/).*)",
         headers: [{ key: "Cache-Control", value: "private, no-cache" }],
       },
       {
