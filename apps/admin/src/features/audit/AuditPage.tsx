@@ -120,14 +120,21 @@ export default function AuditPage() {
                 cell: (e) => <time dateTime={e.at}>{instant(e.at, DEFAULT_ZONE, 'dateTime')}</time>,
               },
               { key: 'actor', head: t.audit.columns.actor, cell: (e) => <OwnText className="max-w-40 font-medium">{e.actor.name}</OwnText> },
-              { key: 'action', head: t.audit.columns.action, cell: actionOf },
-              { key: 'subject', head: t.audit.columns.subject, cell: subject },
               {
-                key: 'summary',
-                head: t.audit.columns.summary,
-                className: 'max-lg:hidden',
-                cell: (e) => <Details entry={e} />,
+                key: 'action',
+                head: t.audit.columns.action,
+                cell: (e) => (
+                  <>
+                    {actionOf(e)}
+                    {/* A tablet has no room for the last column. */}
+                    <span className="mt-1 block lg:hidden">
+                      <Details entry={e} />
+                    </span>
+                  </>
+                ),
               },
+              { key: 'subject', head: t.audit.columns.subject, cell: subject },
+              { key: 'summary', head: t.audit.columns.summary, className: 'max-lg:hidden', cell: (e) => <Details entry={e} /> },
             ]}
             phone={(e) => (
               <div className="grid grid-cols-1 gap-1">

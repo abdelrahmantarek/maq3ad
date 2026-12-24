@@ -63,6 +63,7 @@ export function CancelDialog({
           value={reason}
           onChange={setReason}
           suggestions={t.bookings.cancel.reasons}
+          hint={booking.customer?.id ? undefined : t.form.reasonStaffOnly}
           error={checked && !reason.trim() ? t.form.reasonRequired : null}
         />
         {cancel.error !== null && !cancel.busy && <ActionError error={cancel.error} />}

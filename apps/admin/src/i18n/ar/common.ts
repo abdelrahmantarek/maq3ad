@@ -58,6 +58,7 @@ export const common = {
     invalidEmail: 'اكتب بريدًا صحيحًا',
     reason: 'السبب',
     reasonHint: 'يظهر هذا السبب للعميل كما تكتبه.',
+    reasonStaffOnly: 'يراه الموظفون فقط، فهذا الحجز بلا حساب.',
     reasonRequired: 'اكتب السبب أولًا',
   },
   sports: { football5: 'كرة خماسية', football7: 'كرة سباعية', padel: 'بادل', tennis: 'تنس', basketball: 'كرة سلة' },

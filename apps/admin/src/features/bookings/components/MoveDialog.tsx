@@ -137,6 +137,7 @@ export function MoveDialog({
           value={reason}
           onChange={setReason}
           suggestions={t.bookings.move.reasons}
+          hint={booking.customer?.id ? undefined : t.form.reasonStaffOnly}
           error={checked && !reason.trim() ? t.form.reasonRequired : null}
         />
         <p className="text-sm text-ink-2">{t.bookings.move.priceNote}</p>

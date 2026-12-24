@@ -131,6 +131,7 @@ test('moving offers pitches of the same sport and says that nobody is told', asy
     await panel.button(t.bookings.actions.move, details).click()
     const form = panel.dialog(t.bookings.move.title)
     await expect(form).toContainText(contact === 'guest' ? t.bookings.move.tellNoAccount : t.bookings.move.tell)
+    await expect(form).toContainText(contact === 'guest' ? t.form.reasonStaffOnly : t.form.reasonHint)
     const sport = pitches.find((p) => p.id === booking.pitchId)!.sport
     const same = pitches.filter((p) => p.sport === sport).map((p) => p.id)
     const options = form.getByLabel(t.bookings.create.pitch, { exact: true }).locator('option')

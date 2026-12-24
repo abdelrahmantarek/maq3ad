@@ -58,6 +58,7 @@ export const common: typeof ar = {
     invalidEmail: 'Enter a valid e-mail address',
     reason: 'Reason',
     reasonHint: 'The customer sees this reason exactly as you write it.',
+    reasonStaffOnly: 'Only staff see this: the booking has no account.',
     reasonRequired: 'Write the reason first',
   },
   sports: { football5: 'Five-a-side', football7: 'Seven-a-side', padel: 'Padel', tennis: 'Tennis', basketball: 'Basketball' },
