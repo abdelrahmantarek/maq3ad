@@ -11,6 +11,7 @@ internal static class MatchesSetup
         services.AddScoped<MatchesService>();
         services.AddScoped<MatchesPanelService>();
         services.AddScoped<MatchSalesService>();
+        services.AddScoped<StadiumsPanelService>();
         services.AddScoped<IDevelopmentSeeder, MatchesSeeder>();
         return services;
     }

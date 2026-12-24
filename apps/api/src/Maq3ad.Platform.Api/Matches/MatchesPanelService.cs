@@ -152,7 +152,7 @@ public sealed class MatchesPanelService(
 
     private async Task<Result> PlanAsync(Guid matchId, NewMatchRequest request, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        await LockProgrammeAsync(cancellationToken);
+        await db.LockProgrammeAsync(cancellationToken);
         var stadium = await db.Stadiums.AsNoTracking().Include(row => row.Layout).ThenInclude(layout => layout.Categories)
             .SingleOrDefaultAsync(row => row.Id == request.StadiumId, cancellationToken);
         var teams = await db.Teams.AsNoTracking()
@@ -162,7 +162,7 @@ public sealed class MatchesPanelService(
             .That(await db.Competitions.AnyAsync(row => row.Id == request.CompetitionId, cancellationToken), "competitionId", FieldErrors.Invalid)
             .That(teams.ContainsKey(request.HomeTeamId!.Value), "homeTeamId", FieldErrors.Invalid)
             .That(teams.ContainsKey(request.AwayTeamId!.Value), "awayTeamId", FieldErrors.Invalid)
-            .That(stadium is not null, "stadiumId", FieldErrors.Invalid);
+            .That(stadium is { Active: true }, "stadiumId", FieldErrors.Invalid);
         var kickoffAt = MatchesRules.WholeSeconds(request.KickoffAt!.Value);
         var salesOpenAt = MatchesRules.WholeSeconds(request.SalesOpenAt ?? now);
         var salesCloseAt = MatchesRules.WholeSeconds(
@@ -211,7 +211,7 @@ public sealed class MatchesPanelService(
     {
         if (changes.KickoffAt is not null)
         {
-            await LockProgrammeAsync(cancellationToken);
+            await db.LockProgrammeAsync(cancellationToken);
         }
 
         if (await LockAsync(matchId, cancellationToken) is not { } match)
@@ -302,13 +302,6 @@ public sealed class MatchesPanelService(
 
     private void RefreshSite(Match match) => site.Invalidate(SiteCacheTags.Matches, SiteCacheTags.Match(match.Slug));
 
-    /// <summary>
-    /// Only one member of staff plans or moves a match at a time, so that two of them cannot give
-    /// the same evening or the same address to two matches.
-    /// </summary>
-    private Task LockProgrammeAsync(CancellationToken cancellationToken) =>
-        db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended('matches:programme', 0))", cancellationToken);
-
     /// <summary>Waits for customers who are taking seats at this moment, then keeps new ones out.</summary>
     private async Task<Match?> LockAsync(Guid matchId, CancellationToken cancellationToken)
     {
@@ -381,7 +374,7 @@ public sealed class MatchesPanelService(
     }
 
     private PanelMatch Describe(Match match, SeatSnapshot seats, DateTimeOffset now) => new(
-        matches.Summarize(match, seats, now), matches.Categories(match, seats, now), match.SalesPaused, seats.Sold,
+        matches.Summarize(match, seats, now), matches.Categories(match, seats, now), match.LayoutVersion, match.SalesPaused, seats.Sold,
         seats.Held(now), seats.RevenueMinor, match.Version);
 
     private static InputChecks CheckPrices(InputChecks checks, IReadOnlyList<PriceInput>? prices)

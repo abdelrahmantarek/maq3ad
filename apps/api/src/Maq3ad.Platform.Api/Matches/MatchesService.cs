@@ -10,7 +10,7 @@ namespace Maq3ad.Platform.Api.Matches;
 
 /// <summary>The public catalogue: matches with what is left of them, and the lists behind the filters.</summary>
 public sealed class MatchesService(
-    PlatformDbContext db, SeatMaps seatMaps, StadiumLayouts layouts, IOptions<TicketingOptions> ticketing, TimeProvider time)
+    PlatformDbContext db, SeatMaps seatMaps, IOptions<TicketingOptions> ticketing, TimeProvider time)
 {
     /// <summary>
     /// A match with everything a summary shows. Read-only. One query on purpose: a layout has a
@@ -74,25 +74,6 @@ public sealed class MatchesService(
 
     public async Task<IReadOnlyList<CompetitionInfo>> CompetitionsAsync(CancellationToken cancellationToken) =>
         [.. (await db.Competitions.AsNoTracking().OrderBy(row => row.Slug).ToListAsync(cancellationToken)).Select(CompetitionInfo.From)];
-
-    public async Task<IReadOnlyList<PanelStadium>> StadiumsAsync(CancellationToken cancellationToken)
-    {
-        var stadiums = await db.Stadiums.AsNoTracking().Include(row => row.Layout).ThenInclude(layout => layout.Categories)
-            .OrderBy(row => row.Slug).ToListAsync(cancellationToken);
-        var described = new List<PanelStadium>(stadiums.Count);
-        foreach (var stadium in stadiums)
-        {
-            var layout = await layouts.GetAsync(db, stadium.LayoutKey, stadium.LayoutVersion, cancellationToken);
-            described.Add(new PanelStadium(
-                stadium.Id, stadium.Slug, stadium.Name, stadium.City, stadium.TimeZone,
-                [
-                    .. stadium.Layout.Categories.OrderBy(category => category.CategoryId).Select(category => new PanelSeatCategory(
-                        category.CategoryId, category.Name, category.Color, layout.SeatsByCategory.GetValueOrDefault(category.CategoryId))),
-                ]));
-        }
-
-        return described;
-    }
 
     /// <summary>Summaries of the given matches, for orders and calendars. Cancelled and past ones included.</summary>
     public async Task<IReadOnlyDictionary<Guid, MatchSummary>> SummariesAsync(

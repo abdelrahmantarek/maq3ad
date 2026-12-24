@@ -8,11 +8,12 @@ public sealed record PanelMatch : MatchSummary
 {
     [SetsRequiredMembers]
     public PanelMatch(
-        MatchSummary summary, IReadOnlyList<MatchCategory> categories, bool salesPaused, int sold, int held,
+        MatchSummary summary, IReadOnlyList<MatchCategory> categories, string layoutVersion, bool salesPaused, int sold, int held,
         long revenueMinor, int version)
         : base(summary)
     {
         Categories = categories;
+        LayoutVersion = layoutVersion;
         SalesPaused = salesPaused;
         Sold = sold;
         Held = held;
@@ -21,6 +22,9 @@ public sealed record PanelMatch : MatchSummary
     }
 
     public IReadOnlyList<MatchCategory> Categories { get; }
+
+    /// <summary>The layout the match was planned with. The stadium may have a newer one.</summary>
+    public string LayoutVersion { get; }
 
     public bool SalesPaused { get; }
 
@@ -34,12 +38,6 @@ public sealed record PanelMatch : MatchSummary
 
     public int Version { get; }
 }
-
-/// <summary>A stadium with its price categories, which the form of a new match asks a price for.</summary>
-public sealed record PanelStadium(
-    Guid Id, string Slug, Localized Name, Localized City, string TimeZone, IReadOnlyList<PanelSeatCategory> Categories);
-
-public sealed record PanelSeatCategory(int Id, Localized Name, string Color, int Seats);
 
 public sealed record PriceInput(int? CategoryId = null, long? PriceMinor = null);
 
