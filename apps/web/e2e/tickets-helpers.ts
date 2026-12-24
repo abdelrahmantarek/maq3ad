@@ -1,5 +1,7 @@
 import { expect as playwrightExpect, type Locator, type Page } from "@playwright/test";
-import layout from "@maq3ad/seatmap/layouts/grand-oasis.json" with { type: "json" };
+import blueCoral from "@maq3ad/seatmap/layouts/blue-coral.json" with { type: "json" };
+import grandOasis from "@maq3ad/seatmap/layouts/grand-oasis.json" with { type: "json" };
+import whiteSail from "@maq3ad/seatmap/layouts/white-sail.json" with { type: "json" };
 import arCommon from "../src/i18n/ar/common";
 import arMatches from "../src/i18n/ar/matches";
 import arTickets from "../src/i18n/ar/tickets";
@@ -144,14 +146,22 @@ export async function pickWithFinger(page: Page, seats: number): Promise<void> {
   await expect(picks).toHaveCount(seats);
 }
 
+async function layoutOf(page: Page, slug: string) {
+  const layouts = { "grand-oasis": grandOasis, "blue-coral": blueCoral, "white-sail": whiteSail };
+  const { layoutKey } = await (await page.request.get(`/api/app/v1/matches/${slug}`)).json();
+  return layouts[layoutKey as keyof typeof layouts];
+}
+
 export type Ticked = { seat: number; name: string };
 
 /**
  * Opens the list and ticks the first free seats of a row, without keeping them. The row is
- * one in the middle of a stand, or any at random when others use the same match.
+ * one in the middle of a stand, or any at random when others use the same match: that is on
+ * the real server, whose matches are played in more than one stadium.
  */
 export async function tickSeats(page: Page, lang: Lang, slug: string, seats: number, random = false): Promise<Ticked[]> {
   const { list, seatLine } = texts[lang].tickets;
+  const layout = random ? await layoutOf(page, slug) : grandOasis;
   await page.goto(`/${lang}/matches/${slug}/seats?view=list`);
   const chosen: number[] = [];
   for (const name of [list.block, list.row]) {
