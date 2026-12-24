@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Block, Layout } from '../domain/layout';
+import { palette } from './palette';
 
 export type SeatMark = 'none' | 'check' | 'selected' | 'dot';
 
@@ -43,7 +44,7 @@ export function chairGeometry(): THREE.BufferGeometry {
   });
   baseGeo.translate(0, 0, -0.12);
 
-  return mergeGeometries([shade(backGeo, 1.25), shade(baseGeo, 1.02)]);
+  return mergeGeometries([shade(backGeo, palette.chair.backLevel), shade(baseGeo, palette.chair.baseLevel)]);
 }
 
 function markTexture(mark: SeatMark): THREE.CanvasTexture {
@@ -53,26 +54,26 @@ function markTexture(mark: SeatMark): THREE.CanvasTexture {
   const g = canvas.getContext('2d') as CanvasRenderingContext2D;
   g.lineCap = g.lineJoin = 'round';
   if (mark === 'dot') {
-    g.fillStyle = '#fb7185';
+    g.fillStyle = palette.mark.dot;
     g.beginPath();
     g.arc(64, 64, 26, 0, Math.PI * 2);
     g.fill();
   } else {
     if (mark === 'selected') {
-      g.fillStyle = '#5eead4';
+      g.fillStyle = palette.mark.selected.edge;
       g.beginPath();
       g.roundRect(2, 2, 124, 124, 30);
       g.fill();
-      g.fillStyle = '#0b3b39';
+      g.fillStyle = palette.mark.selected.gap;
       g.beginPath();
       g.roundRect(9, 9, 110, 110, 24);
       g.fill();
-      g.fillStyle = '#14c8b4';
+      g.fillStyle = palette.mark.selected.fill;
       g.beginPath();
       g.roundRect(16, 16, 96, 96, 18);
       g.fill();
     }
-    g.strokeStyle = '#062f2d';
+    g.strokeStyle = palette.mark.tick;
     g.lineWidth = 13;
     g.beginPath();
     g.moveTo(42, 66);
@@ -99,13 +100,12 @@ export class SeatDetail {
   private readonly chairs: THREE.InstancedMesh;
   private readonly marks: Record<Exclude<SeatMark, 'none'>, THREE.InstancedMesh>;
   private readonly labels: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
+  private readonly layout: Layout;
+  private readonly place: Place;
 
-  constructor(
-    private readonly layout: Layout,
-    chair: THREE.BufferGeometry,
-    private readonly place: Place,
-    capacity: number,
-  ) {
+  constructor(layout: Layout, chair: THREE.BufferGeometry, place: Place, capacity: number) {
+    this.layout = layout;
+    this.place = place;
     this.chairs = new THREE.InstancedMesh(chair, new THREE.MeshLambertMaterial({ vertexColors: true }), capacity);
     const mark = (name: SeatMark, width: number, height: number, max: number) => {
       const geo = new THREE.PlaneGeometry(width, height);
@@ -174,11 +174,11 @@ export class SeatDetail {
     const parts: THREE.BufferGeometry[] = [];
     const { pos, rotY } = this.layout;
     block.rows.forEach(({ row, seatStart, count }, k) => {
-      g.fillStyle = 'rgba(51, 65, 85, 0.85)';
+      g.fillStyle = palette.rowLabel.base;
       g.beginPath();
       g.roundRect(4, k * cell.h + 6, cell.w - 8, cell.h - 12, 12);
       g.fill();
-      g.fillStyle = '#dbe4ee';
+      g.fillStyle = palette.rowLabel.text;
       g.fillText(nameOf(row), cell.w / 2, (k + 0.5) * cell.h + 2);
 
       for (const [seat, next] of [
