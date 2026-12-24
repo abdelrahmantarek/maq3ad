@@ -48,8 +48,10 @@ function Browser({ season, filters: inAddress }: { season: Season; filters: Matc
   });
   const [view, setView] = useState<"list" | "calendar">("list");
   const [turnedTo, setTurnedTo] = useState<string | null>(null);
-  /** What is being typed, ahead of the address while the visitor is still typing. */
-  const [typed, setTyped] = useState<string | null>(null);
+  /** What is typed in the search, ahead of the address. `left`: the visitor is done typing. */
+  const [typed, setTyped] = useState<{ text: string; left: boolean } | null>(null);
+  // Let go of only once the address says the same: before that, the list would show every match for a moment.
+  if (typed?.left && inAddress.q === (typed.text.trim() || null)) setTyped(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const { list, hold } = useShuffle<HTMLDivElement>();
 
@@ -76,7 +78,7 @@ function Browser({ season, filters: inAddress }: { season: Season; filters: Matc
     );
   }
 
-  const filters: MatchFilters = { ...inAddress, q: typed === null ? inAddress.q : typed || null };
+  const filters: MatchFilters = { ...inAddress, q: typed ? typed.text || null : inAddress.q };
 
   // Replaces rather than adds: "back" leaves the page instead of undoing one choice at a time.
   const change = (next: Partial<MatchFilters>) => {
@@ -86,7 +88,7 @@ function Browser({ season, filters: inAddress }: { season: Season; filters: Matc
   };
   const type = (q: string) => {
     hold();
-    setTyped(q);
+    setTyped({ text: q, left: false });
     clearTimeout(timer.current);
     timer.current = setTimeout(() => change({ q, day: null }), typingPause);
   };
@@ -114,9 +116,9 @@ function Browser({ season, filters: inAddress }: { season: Season; filters: Matc
           found={shown.length}
           onType={type}
           onTyped={() => {
-            if (typed === null) return;
+            if (!typed || typed.left) return;
             change({ day: null });
-            setTyped(null);
+            setTyped({ ...typed, left: true });
           }}
           onChange={(next) => {
             if ("month" in next) setTurnedTo(null);

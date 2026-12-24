@@ -85,31 +85,34 @@ export function MatchView({
             intro={<span className="max-md:hidden">{t.detail.categoriesIntro}</span>}
             action={<span className="text-xs text-muted md:hidden">{common.inclusive}</span>}
           >
-            {/* The stadium stands beside its prices at every width, so that both are seen at once. */}
-            <Card padded={false} className="flex items-center gap-3 p-3 md:gap-8 md:p-6">
-              <ul className="grid min-w-0 flex-1 divide-y divide-dashed divide-line">
-                {match.categories.map((category) => (
-                  <li key={category.id} className="flex items-center gap-2 py-1 first:pt-0 last:pb-0 md:gap-3.5 md:py-3.5">
-                    <CategoryIcon color={category.color} />
-                    <span className="grid min-w-0 flex-1 grid-cols-[1fr_auto] items-center gap-x-2">
-                      <span className="font-bold md:text-lg">{category.name[locale]}</span>
-                      <Price
-                        minor={category.totalMinor}
-                        currency={match.currency}
-                        locale={locale}
-                        className="font-bold text-green md:justify-self-end md:text-xl"
-                      />
-                      {status === "onSale" ? (
-                        <span className="text-xs text-muted max-md:col-span-2">
-                          {plural(locale, category.seatsLeft, zeroed(t.seatsLeft, category.seatsLeft))}
-                        </span>
-                      ) : null}
-                      <span className="col-start-2 hidden text-xs text-muted md:block">{common.short}</span>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-              <div className="w-[36%] shrink-0 empty:hidden md:w-[46%]">{plan}</div>
+            {/* The stadium stands beside its prices, so that both are seen at once; above them only
+                where large text on a small phone leaves no room for the two. */}
+            <Card padded={false} className="@container p-3 md:p-6">
+              <div className="flex flex-col-reverse gap-3 @min-[16rem]:flex-row @min-[16rem]:items-center md:gap-8">
+                <ul className="grid min-w-0 flex-1 divide-y divide-dashed divide-line">
+                  {match.categories.map((category) => (
+                    <li key={category.id} className="flex items-center gap-2 py-1 first:pt-0 last:pb-0 md:gap-3.5 md:py-3.5">
+                      <CategoryIcon color={category.color} />
+                      <span className="grid min-w-0 flex-1 grid-cols-[1fr_auto] items-center gap-x-2">
+                        <span className="font-bold md:text-lg">{category.name[locale]}</span>
+                        <Price
+                          minor={category.totalMinor}
+                          currency={match.currency}
+                          locale={locale}
+                          className="font-bold text-green md:justify-self-end md:text-xl"
+                        />
+                        {status === "onSale" ? (
+                          <span className="text-xs text-muted max-md:col-span-2">
+                            {plural(locale, category.seatsLeft, zeroed(t.seatsLeft, category.seatsLeft))}
+                          </span>
+                        ) : null}
+                        <span className="col-start-2 hidden text-xs text-muted md:block">{common.short}</span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <div className="mx-auto w-[60%] shrink-0 empty:hidden @min-[16rem]:w-[30%] @min-[18rem]:w-[36%] md:w-[46%]!">{plan}</div>
+              </div>
             </Card>
           </Section>
 

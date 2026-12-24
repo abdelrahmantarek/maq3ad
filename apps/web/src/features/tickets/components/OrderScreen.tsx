@@ -127,7 +127,7 @@ function OrderView({
     <div className="flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm">
       <p className="text-muted">
         {t.code}{" "}
-        <bdi dir="ltr" className="font-bold tracking-wide text-text">
+        <bdi dir="ltr" className="font-bold tracking-wide whitespace-nowrap text-text">
           {order.code}
         </bdi>
       </p>

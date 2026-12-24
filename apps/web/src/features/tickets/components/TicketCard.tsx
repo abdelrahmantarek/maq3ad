@@ -50,7 +50,7 @@ export function TicketCard({ ticket }: { ticket: Ticket }) {
         {status === "cancelled" ? (
           <p className="text-sm">
             <span className="text-muted">{t.ticketCode}</span>{" "}
-            <bdi dir="ltr" className="font-bold tracking-wide">
+            <bdi dir="ltr" className="font-bold tracking-wide whitespace-nowrap">
               {ticket.code}
             </bdi>
           </p>

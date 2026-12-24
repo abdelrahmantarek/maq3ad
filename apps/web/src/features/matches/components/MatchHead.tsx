@@ -40,10 +40,10 @@ export function MatchHead({
   const locale = useLocale();
   const { stadium, kickoffAt } = match;
   return (
-    <Card as="section" padded={false} className="grid gap-2.5 p-3 md:gap-6 md:px-8 md:py-8">
+    <Card as="section" padded={false} className="grid grid-cols-1 gap-2.5 p-3 md:gap-6 md:px-8 md:py-8">
       {children}
       <p className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs text-muted md:text-sm">
-        <Badge icon={<CalendarIcon className="size-3.5 md:size-4.5" />} className="md:min-h-9 md:px-4.5 md:text-sm">
+        <Badge icon={<CalendarIcon className="size-3.5 md:size-4.5" />} className="whitespace-normal! md:min-h-9 md:px-4.5 md:text-sm">
           <DateTime iso={kickoffAt} timeZone={stadium.timeZone} locale={locale} format="dateTimeLong" />
         </Badge>
         {zoneName(stadium.timeZone, locale)}
@@ -65,10 +65,12 @@ export function MatchHead({
         ) : null}
       </p>
       {counting ? (
-        // One line on a phone: what is counted, and the count.
-        <div className="mx-auto grid w-full max-w-88 grid-cols-[minmax(0,1fr)_minmax(0,11rem)] items-center gap-3 md:grid-cols-1 md:gap-2 md:text-center">
-          <p className="text-sm text-muted">{counting}</p>
-          <Countdown key={kickoffAt} to={kickoffAt} variant="board" className="md:mx-auto" />
+        // One line on a phone, unless its text is large: what is counted, and the count.
+        <div className="mx-auto flex w-full max-w-88 flex-wrap items-center gap-x-3 gap-y-2 md:grid md:text-center">
+          <p className="min-w-18 flex-1 text-sm text-muted">{counting}</p>
+          <div className="w-44 max-w-full md:w-full">
+            <Countdown key={kickoffAt} to={kickoffAt} variant="board" className="md:mx-auto" />
+          </div>
         </div>
       ) : null}
     </Card>
