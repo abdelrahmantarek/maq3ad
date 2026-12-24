@@ -325,3 +325,27 @@ for (const lang of ["ar", "en"] as const) {
     });
   });
 }
+
+test.describe("a button pressed straight from a field", () => {
+  test("gets its click although leaving the field puts a message above it", async ({ page }) => {
+    await seed(page, { user: null, config: { demo: false } });
+    await page.goto("/en/register");
+    const main = page.locator("#main");
+    // The field right above the button: a message under one further up scrolls the page instead.
+    await main.getByLabel("Password", { exact: true }).fill("abc");
+    const button = main.getByRole("button", { name: "Create account" });
+    await button.scrollIntoViewIfNeeded();
+    const box = await button.boundingBox();
+    if (!box) throw new Error("The button is not on the page.");
+
+    // A press as a hand makes it: the field is left on the way down, the click comes on the way up.
+    // Near the button's upper edge, where the height of one line of text is enough to lose it.
+    await page.mouse.move(box.x + box.width / 2, box.y + 6);
+    await page.mouse.down();
+    await page.mouse.up();
+
+    // Only the button's own check asks for the name, which was never touched.
+    await expect(main.getByLabel("Name")).toBeFocused();
+    await expect(main.getByLabel("Password", { exact: true })).toHaveAttribute("aria-invalid", "true");
+  });
+});

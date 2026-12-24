@@ -15,14 +15,23 @@ export type FieldProps = {
   error?: string | null;
   /** Adds "optional" next to the label. Fields are required unless they say so. */
   optional?: boolean;
-  /** Keeps the label for screen readers only (a search box next to its icon). */
-  hideLabel?: boolean;
+  /**
+   * Keeps the label for screen readers only (a search box next to its icon). `"phone"` does so
+   * below `md` only: for a filter that names itself by its first choice, where a row of labels
+   * would cost a phone a third of its screen.
+   */
+  hideLabel?: boolean | "phone";
 };
+
+function labelClass(hideLabel: FieldProps["hideLabel"], look: string): string {
+  if (hideLabel === true) return "sr-only";
+  return hideLabel === "phone" ? `max-md:sr-only ${look}` : look;
+}
 
 /* What is exported here besides the fields is for a field with a module of its own (phone-input.tsx). */
 
 export const control =
-  "w-full min-h-12 rounded-control border bg-bg-raised px-3.5 py-2.5 text-base text-text " +
+  "w-full min-h-11 rounded-control border bg-bg-raised px-3.5 py-2 text-base text-text md:min-h-12 md:py-2.5 " +
   "placeholder:text-subtle transition-[border-color,background-color] " +
   "hover:border-muted disabled:opacity-60";
 
@@ -71,7 +80,7 @@ export function FieldShell({
   const t = useMessages("common").ui;
   return (
     <div data-wrong={error ? "" : undefined} className="grid content-start gap-1.5">
-      <label htmlFor={id} className={hideLabel ? "sr-only" : "text-sm font-bold text-text"}>
+      <label htmlFor={id} className={labelClass(hideLabel, "text-sm font-bold text-text")}>
         {label}
         {optional ? <span className="ms-1.5 font-normal text-subtle">({t.optional})</span> : null}
       </label>
@@ -268,7 +277,7 @@ export function RadioGroup<T extends string>({
   const { id, aria } = useField({ hint, error });
   return (
     <fieldset aria-describedby={aria["aria-describedby"]} className="grid gap-2">
-      <legend className={hideLabel ? "sr-only" : "mb-1.5 text-sm font-bold text-text"}>{label}</legend>
+      <legend className={labelClass(hideLabel, "mb-1.5 text-sm font-bold text-text")}>{label}</legend>
       {options.map((option) => (
         <label
           key={option.value}

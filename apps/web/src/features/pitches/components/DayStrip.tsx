@@ -17,7 +17,9 @@ const strip =
   "scroll-smooth motion-reduce:scroll-auto [scrollbar-width:none] " +
   "md:-mx-1 md:scroll-px-1 md:px-1 @min-[33rem]:mx-0 @min-[33rem]:grid @min-[33rem]:grid-cols-7 " +
   "@min-[33rem]:overflow-visible @min-[33rem]:px-0";
-const tile = "grid min-h-21 w-17 shrink-0 snap-start content-center justify-items-center gap-0.5 rounded-control border @min-[33rem]:w-auto";
+const tile =
+  "grid min-h-19 w-17 shrink-0 snap-start content-center justify-items-center gap-0.5 rounded-control border " +
+  "md:min-h-21 @min-[33rem]:w-auto";
 
 /** The days that can be booked. It is a radio group: arrow keys move between the days. */
 export function DayStrip({

@@ -99,17 +99,39 @@
 
   /* Layout */
   --mq-gutter: clamp(1rem, 0.5rem + 2.2vw, 2.5rem);
-  --mq-header-row: 3.5rem;
+  --mq-header-row: 3.25rem;
   /* What sticks below the header starts here: with the bar for no connection and, inside a page, the payment bar. */
   --mq-header-h: calc(var(--mq-header-row) + var(--mq-offline-h));
   --mq-offline-h: 0rem;
-  --mq-pending-h: 3.5rem;
+  --mq-pending-h: 3rem;
   /* The phone's bar is a capsule that floats this far above the edge of the screen. */
-  --mq-nav-bar: 3.75rem;
-  --mq-nav-gap: 0.625rem;
+  --mq-nav-bar: 3.125rem;
+  --mq-nav-gap: 0.375rem;
   --mq-nav-h: calc(var(--mq-nav-bar) + var(--mq-nav-gap));
   /* Space it takes; sticky things sit on top of it. */
   --mq-bottom-inset: calc(var(--mq-nav-h) + env(safe-area-inset-bottom));
+
+  /*
+   * Type. A phone is held close and shows little: it gets the sizes of an app, a step below the
+   * ones of a page read on a desk, which start at the tablet. Arabic needs more leading than
+   * Latin; headings tighten as they grow. The scale stops at 12px.
+   */
+  --mq-text-xs: 0.75rem;
+  --mq-leading-xs: 1.55;
+  --mq-text-sm: 0.8125rem;
+  --mq-leading-sm: 1.6;
+  --mq-text-base: 0.875rem;
+  --mq-leading-base: 1.65;
+  --mq-text-lg: 0.9375rem;
+  --mq-leading-lg: 1.6;
+  --mq-text-xl: 1rem;
+  --mq-leading-xl: 1.5;
+  --mq-text-2xl: 1.125rem;
+  --mq-leading-2xl: 1.4;
+  --mq-text-3xl: 1.25rem;
+  --mq-leading-3xl: 1.35;
+  --mq-text-4xl: clamp(1.375rem, 1rem + 2vw, 1.625rem);
+  --mq-leading-4xl: 1.25;
 
   /*
    * Motion. By what it is for: a finger goes down (instant), something answers (fast), a state
@@ -164,10 +186,28 @@
 @media (width >= 48rem) {
   :root {
     --mq-header-row: 4.25rem;
+    --mq-pending-h: 3.5rem;
     --mq-nav-h: 0rem;
     --mq-bottom-inset: 0rem;
     --mq-notch: 0.75rem;
     --mq-board: var(--mq-green);
+
+    --mq-text-xs: 0.75rem;
+    --mq-leading-xs: 1.55;
+    --mq-text-sm: 0.875rem;
+    --mq-leading-sm: 1.6;
+    --mq-text-base: 1rem;
+    --mq-leading-base: 1.7;
+    --mq-text-lg: 1.0625rem;
+    --mq-leading-lg: 1.55;
+    --mq-text-xl: clamp(1.125rem, 1.04rem + 0.35vw, 1.3125rem);
+    --mq-leading-xl: 1.45;
+    --mq-text-2xl: clamp(1.25rem, 1.13rem + 0.5vw, 1.5rem);
+    --mq-leading-2xl: 1.4;
+    --mq-text-3xl: clamp(1.5rem, 1.27rem + 0.95vw, 2.125rem);
+    --mq-leading-3xl: 1.32;
+    --mq-text-4xl: clamp(1.75rem, 1.35rem + 1.75vw, 2.875rem);
+    --mq-leading-4xl: 1.25;
   }
 }
 
@@ -249,24 +289,24 @@
   --font-weight-normal: 400;
   --font-weight-bold: 700;
 
-  /* Arabic needs more leading than Latin; headings tighten as they grow. */
+  /* The sizes themselves are the --mq-text-* above: they change with the width. */
   --text-*: initial;
-  --text-xs: 0.75rem;
-  --text-xs--line-height: 1.55;
-  --text-sm: 0.875rem;
-  --text-sm--line-height: 1.6;
-  --text-base: 1rem;
-  --text-base--line-height: 1.7;
-  --text-lg: 1.0625rem;
-  --text-lg--line-height: 1.55;
-  --text-xl: clamp(1.125rem, 1.04rem + 0.35vw, 1.3125rem);
-  --text-xl--line-height: 1.45;
-  --text-2xl: clamp(1.25rem, 1.13rem + 0.5vw, 1.5rem);
-  --text-2xl--line-height: 1.4;
-  --text-3xl: clamp(1.5rem, 1.27rem + 0.95vw, 2.125rem);
-  --text-3xl--line-height: 1.32;
-  --text-4xl: clamp(1.75rem, 1.35rem + 1.75vw, 2.875rem);
-  --text-4xl--line-height: 1.25;
+  --text-xs: var(--mq-text-xs);
+  --text-xs--line-height: var(--mq-leading-xs);
+  --text-sm: var(--mq-text-sm);
+  --text-sm--line-height: var(--mq-leading-sm);
+  --text-base: var(--mq-text-base);
+  --text-base--line-height: var(--mq-leading-base);
+  --text-lg: var(--mq-text-lg);
+  --text-lg--line-height: var(--mq-leading-lg);
+  --text-xl: var(--mq-text-xl);
+  --text-xl--line-height: var(--mq-leading-xl);
+  --text-2xl: var(--mq-text-2xl);
+  --text-2xl--line-height: var(--mq-leading-2xl);
+  --text-3xl: var(--mq-text-3xl);
+  --text-3xl--line-height: var(--mq-leading-3xl);
+  --text-4xl: var(--mq-text-4xl);
+  --text-4xl--line-height: var(--mq-leading-4xl);
 
   --radius-*: initial;
   --radius-xs: var(--mq-radius-xs);

@@ -4,6 +4,7 @@ import { useId, useLayoutEffect, useState } from "react";
 import { useErrorText } from "@/components/ui/error-state";
 import { ApiError } from "@/lib/api";
 import { useMessages } from "@/lib/messages";
+import { afterPress } from "@/lib/press";
 import type { FieldProblem } from "../domain/validation";
 
 type Checks<F extends string> = Record<F, (values: Record<F, string>) => FieldProblem | null>;
@@ -120,7 +121,10 @@ export function useForm<F extends string>({
         if (errors[name]) setErrors({ ...errors, [name]: problemOf(name, next) });
       },
       onBlur() {
-        if (values[name]) setErrors({ ...errors, [name]: problemOf(name, values) });
+        if (!values[name]) return;
+        const problem = problemOf(name, values);
+        // Not under a button that is being pressed: the message would move it away from the click.
+        afterPress(() => setErrors((shown) => ({ ...shown, [name]: problem })));
       },
     }),
     fill(next) {

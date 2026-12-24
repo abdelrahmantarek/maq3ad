@@ -15,7 +15,7 @@ import { useLabels } from "../hooks/use-labels";
 
 /* Columns follow the text size: enlarged text gets fewer, wider hours. */
 const grid = "grid grid-cols-[repeat(auto-fill,minmax(5.25rem,1fr))] gap-2 md:grid-cols-[repeat(auto-fill,minmax(6rem,1fr))]";
-const cell = "min-h-16 rounded-seat border";
+const cell = "min-h-14 rounded-seat border md:min-h-16";
 
 type Look = SlotStatus | "selected";
 

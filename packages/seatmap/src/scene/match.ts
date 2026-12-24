@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { PITCH } from './builders';
+import { palette } from './palette';
 
 interface Player {
   team: 0 | 1;
@@ -44,11 +45,11 @@ export class MatchSim {
       m.frustumCulled = false;
       this.group.add(m);
     }
-    this.referee = new THREE.Mesh(body, new THREE.MeshLambertMaterial({ color: 0x111111 }));
+    this.referee = new THREE.Mesh(body, new THREE.MeshLambertMaterial({ color: palette.referee }));
     this.group.add(this.referee);
     this.ball = new THREE.Mesh(
       new THREE.SphereGeometry(0.32, 12, 12),
-      new THREE.MeshBasicMaterial({ color: 0xffffff }),
+      new THREE.MeshBasicMaterial({ color: palette.ball }),
     );
     this.group.add(this.ball);
 

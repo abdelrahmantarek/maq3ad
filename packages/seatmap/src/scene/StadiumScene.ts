@@ -1,24 +1,42 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SEAT_FREE, SEAT_MINE, SEAT_SOLD, type Block, type Layout } from '../domain/layout';
 import { hash01 } from '../domain/rng';
 import type { BowlShape } from '../domain/shape';
+import { ledTexture, Scoreboard } from './builders';
+import { ellipseBand } from './curveBand';
+import { buildEnvironment } from './environment';
 import {
-  ellipseBand,
-  facadeTexture,
-  goal,
-  ledTexture,
-  PITCH,
-  pitchPlaneSize,
-  pitchTexture,
-  Scoreboard,
-  starField,
-} from './builders';
+  BLOCK_LIMITS,
+  BLOCK_NEAREST,
+  blockApproach,
+  blockDistance,
+  blockRadius,
+  BOWL_HALF_WIDTH,
+  extentOf,
+  EYE_HEIGHT,
+  fingerDistance,
+  HOME_LOOK,
+  homeDistanceFor,
+  homePosition,
+  nearPlane,
+  ORBIT_FOV,
+  PUSH_ZOOM,
+  pushShare,
+  SEAT_FOV_MAX,
+  SEAT_FOV_MIN,
+  seatFov,
+  stadiumLimits,
+  tourPosition,
+  zoomBetween,
+  type ViewMode,
+} from './framing';
 import { MatchSim } from './match';
+import { palette } from './palette';
 import { chairGeometry, SeatDetail, type SeatMark } from './seatDetail';
+import { buildLedRibbon, buildPitch, buildScoreboards, buildStands } from './structure';
 
-export type ViewMode = 'stadium' | 'block' | 'seat';
+export type { ViewMode };
 
 export interface SceneTeam {
   /** Letters for the scoreboard. */
@@ -59,50 +77,22 @@ interface Tween {
   done: () => void;
 }
 
-const EYE_HEIGHT = 1.25;
-const HOME_LOOK = new THREE.Vector3(0, 8, 0);
-const ORBIT_FOV = 50;
-const SEAT_FOV_MIN = 28;
-const SEAT_FOV_MAX = 80;
-/** Half the width that has to fit on screen to see the whole bowl (m). */
-const BOWL_HALF_WIDTH = 122;
-/** Camera distance when a block opens, and the closest it can get (m). */
-const BLOCK_DISTANCE = { min: 26, max: 43 };
-const BLOCK_NEAREST = 7;
-/** Gap on screen between neighbouring seats that a finger can tell apart (px). */
-const FINGER_SEAT = 36;
-/** 0 at the distance a view opens at, 1 as close as it goes. */
-const zoomBetween = (opening: number, nearest: number, distance: number) =>
-  THREE.MathUtils.clamp((opening - distance) / (opening - nearest), 0, 1);
-/** How much of its reach a view can be pushed by: little from afar, all of it from halfway in. */
-const pushShare = (zoom: number) => THREE.MathUtils.lerp(0.35, 1, Math.min(1, zoom * 2));
-/** How steeply the camera looks down at a block, so that rows don't overlap. */
-const BLOCK_ELEVATION = THREE.MathUtils.degToRad(38);
 /** Blocks this close to the open one are drawn with real chairs (m). */
 const DETAIL_RADIUS = 27;
 const DETAIL_SEATS = 4000;
 /** Supporters who can still arrive while the stadium is open. */
 const SPARE_CROWD = 4096;
-/** How much closer than the opening view one finger starts pushing, not turning. */
-const PUSH_ZOOM = 0.2;
 
-/**
- * How brightly the crowd is lit. From above, supporters recede into the dark
- * so that free seats are the only coloured ones; from a seat they are back at
- * full colour. In front of a block they are hidden, to leave the seats clear.
- */
-const CROWD_LIGHT: Record<ViewMode, number> = { stadium: 0.3, block: 0.3, seat: 1 };
-
-const COLOR_SOLD = new THREE.Color('#262c38');
-const COLOR_DIM = new THREE.Color('#1a202b');
-const COLOR_MINE = new THREE.Color('#fb7185');
-const COLOR_BASKET = new THREE.Color('#ffffff');
+const COLOR_SOLD = new THREE.Color(palette.seat.sold);
+const COLOR_DIM = new THREE.Color(palette.seat.dim);
+const COLOR_MINE = new THREE.Color(palette.seat.mine);
+const COLOR_BASKET = new THREE.Color(palette.seat.basket);
 /** Chairs up close; the colours above are for boxes seen from afar. */
-const CHAIR_SOLD = new THREE.Color('#4d586a');
-const CHAIR_CHOSEN = new THREE.Color('#19cdb8');
-const CHAIR_MINE = new THREE.Color('#9f3350');
+const CHAIR_SOLD = new THREE.Color(palette.chair.sold);
+const CHAIR_CHOSEN = new THREE.Color(palette.chair.chosen);
+const CHAIR_MINE = new THREE.Color(palette.chair.mine);
 
-const SKIN = ['#f1c7a5', '#d9a47a', '#b97f56', '#8a5a3b', '#5f3d28'].map((c) => new THREE.Color(c));
+const SKIN = palette.crowd.skin.map((c) => new THREE.Color(c));
 
 /** A box standing on y, without the bottom face nobody can see. */
 function openBox(w: number, h: number, d: number, y: number): THREE.BufferGeometry {
@@ -124,6 +114,11 @@ export class StadiumScene {
   /** Resolves once the stadium has been drawn and can be clicked. */
   readonly ready: Promise<void>;
 
+  private readonly container: HTMLElement;
+  private readonly layout: Layout;
+  private readonly venue: SceneConfig;
+  private readonly status: Uint8Array;
+  private readonly events: SceneEvents;
   private readonly renderer: THREE.WebGLRenderer;
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(50, 1, 0.3, 4000);
@@ -163,7 +158,7 @@ export class StadiumScene {
   private reach = BOWL_HALF_WIDTH;
   /** Pointers currently held down on the stadium. */
   private readonly held = new Map<number, { x: number; y: number }>();
-  private crowdLight = CROWD_LIGHT.stadium;
+  private crowdLight = palette.crowd.light.stadium;
   /** Pixels covered by panels at the top and bottom of the screen. */
   private insets = { top: 0, bottom: 0 };
   /** How far down the picture's centre belongs, to sit between the panels (px). */
@@ -174,22 +169,18 @@ export class StadiumScene {
   private disposed = false;
   private frame = 0;
 
-  constructor(
-    private readonly container: HTMLElement,
-    private readonly layout: Layout,
-    private readonly venue: SceneConfig,
-    private readonly status: Uint8Array,
-    private readonly events: SceneEvents,
-  ) {
+  constructor(container: HTMLElement, layout: Layout, venue: SceneConfig, status: Uint8Array, events: SceneEvents) {
+    this.container = container;
+    this.layout = layout;
+    this.venue = venue;
+    this.status = status;
+    this.events = events;
     this.reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.autoRotate = !this.reducedMotion;
 
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     container.appendChild(this.renderer.domElement);
-
-    this.scene.background = new THREE.Color('#05080f');
-    this.scene.fog = new THREE.Fog('#05080f', 600, 1900);
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.enableDamping = true;
@@ -202,10 +193,11 @@ export class StadiumScene {
       this.filter.add(c.id);
     }
 
-    this.buildEnvironment();
-    this.buildStands();
+    buildEnvironment(this.scene, extentOf(layout));
+    buildPitch(this.scene, venue);
+    buildStands(this.scene, venue);
     this.seats = this.buildSeats();
-    this.crowdColors = [venue.home.colors, venue.away.colors, ['#cbd5e1', '#64748b', '#e2e8f0', '#94a3b8']].map((set) =>
+    this.crowdColors = [venue.home.colors, venue.away.colors, palette.crowd.neutral].map((set) =>
       set.map((c) => new THREE.Color(c)),
     );
     this.crowd = this.buildCrowd();
@@ -231,16 +223,16 @@ export class StadiumScene {
       homeColor: venue.home.colors[0],
       awayColor: venue.away.colors[0],
     });
-    this.buildScoreboards();
+    buildScoreboards(this.scene, venue, this.scoreboard.texture);
 
     this.led = ledTexture('MAQ3AD', venue.home.colors[0]);
-    this.buildLedRibbon();
+    buildLedRibbon(this.scene, venue, this.led);
 
     this.bindPointer();
     this.resizeObserver = new ResizeObserver(() => this.resize());
     this.resizeObserver.observe(container);
     this.resize();
-    this.camera.position.copy(this.homePosition());
+    this.camera.position.copy(homePosition(this.camera.aspect, this.homeDistance));
     this.controls.target.copy(HOME_LOOK);
     this.controls.update();
     this.ready = this.start();
@@ -259,135 +251,6 @@ export class StadiumScene {
   }
 
   // ---------------------------------------------------------------- building
-
-  private buildEnvironment(): void {
-    const { a, b } = this.venue.bowl;
-    this.scene.add(new THREE.AmbientLight(0xffffff, 1.25));
-    this.scene.add(new THREE.HemisphereLight(0xcfe0ff, 0x18202c, 1.0));
-    const sun = new THREE.DirectionalLight(0xffffff, 1.4);
-    sun.position.set(60, 180, 40);
-    this.scene.add(sun);
-
-    const ground = new THREE.Mesh(
-      new THREE.CircleGeometry(1500, 64),
-      new THREE.MeshBasicMaterial({ color: 0x090d15 }),
-    );
-    ground.rotation.x = -Math.PI / 2;
-    ground.position.y = -0.2;
-    this.scene.add(ground);
-
-    const apron = new THREE.Mesh(
-      ellipseBand(0.01, 0.01, 0, a + 0.4, b + 0.4, 0),
-      new THREE.MeshBasicMaterial({ color: 0x1b3a2a, side: THREE.DoubleSide }),
-    );
-    this.scene.add(apron);
-
-    const [pw, ph] = pitchPlaneSize();
-    const pitchGeo = new THREE.PlaneGeometry(pw, ph);
-    pitchGeo.rotateX(-Math.PI / 2);
-    const pitch = new THREE.Mesh(pitchGeo, new THREE.MeshBasicMaterial({ map: pitchTexture() }));
-    pitch.position.y = 0.03;
-    this.scene.add(pitch);
-
-    this.scene.add(goal(PITCH.length / 2, -1), goal(-PITCH.length / 2, 1));
-    this.scene.add(starField());
-  }
-
-  private buildStands(): void {
-    const { a, b } = this.venue.bowl;
-    const concrete = new THREE.MeshLambertMaterial({ color: 0x2a3140, side: THREE.DoubleSide });
-    const wall = new THREE.MeshLambertMaterial({ color: 0x1a202c, side: THREE.DoubleSide });
-
-    for (const tier of this.venue.tiers) {
-      const inner = tier.innerOffset - 0.6;
-      const outer = tier.innerOffset + tier.rows * tier.rowDepth + 0.4;
-      const y0 = tier.baseY;
-      const y1 = tier.baseY + tier.rows * tier.rowRise;
-      // One step per row: the tread the seats stand on, and the riser behind it.
-      const steps: THREE.BufferGeometry[] = [];
-      for (let r = 0; r < tier.rows; r++) {
-        const y = tier.baseY + r * tier.rowRise;
-        const near = r === 0 ? inner : tier.innerOffset + r * tier.rowDepth;
-        const far = r === tier.rows - 1 ? outer : tier.innerOffset + (r + 1) * tier.rowDepth;
-        steps.push(ellipseBand(a + near, b + near, y, a + far, b + far, y));
-        steps.push(ellipseBand(a + far, b + far, y, a + far, b + far, y + tier.rowRise));
-      }
-      this.scene.add(new THREE.Mesh(mergeGeometries(steps), concrete));
-      const floor = tier.id === 1 ? 0 : y0 - 2.4;
-      this.scene.add(new THREE.Mesh(ellipseBand(a + inner, b + inner, floor, a + inner, b + inner, y0), wall));
-      this.scene.add(new THREE.Mesh(ellipseBand(a + outer, b + outer, y1 - 3, a + outer, b + outer, y1 + 1.1), wall));
-    }
-
-    const top = this.venue.tiers[this.venue.tiers.length - 1];
-    const rim = top.innerOffset + top.rows * top.rowDepth + 0.4;
-    const rimY = top.baseY + top.rows * top.rowRise;
-    const facadeOff = rim + 5;
-    this.scene.add(
-      new THREE.Mesh(ellipseBand(a + rim, b + rim, rimY - 0.2, a + facadeOff, b + facadeOff, rimY - 0.2), concrete),
-    );
-    this.scene.add(
-      new THREE.Mesh(
-        ellipseBand(a + facadeOff, b + facadeOff, 0, a + facadeOff, b + facadeOff, rimY + 5),
-        new THREE.MeshBasicMaterial({ map: facadeTexture(), side: THREE.DoubleSide }),
-      ),
-    );
-
-    const roofOuter = facadeOff + 1;
-    const roofInner = rim - 15;
-    this.scene.add(
-      new THREE.Mesh(
-        ellipseBand(a + roofOuter, b + roofOuter, rimY + 5.5, a + roofInner, b + roofInner, rimY + 9.5),
-        new THREE.MeshBasicMaterial({
-          color: 0xdfe9f5,
-          transparent: true,
-          opacity: 0.14,
-          side: THREE.DoubleSide,
-          depthWrite: false,
-        }),
-      ),
-    );
-    this.scene.add(
-      new THREE.Mesh(
-        ellipseBand(a + roofInner, b + roofInner, rimY + 9.5, a + roofInner - 0.45, b + roofInner - 0.45, rimY + 9.35),
-        new THREE.MeshBasicMaterial({
-          color: 0xffffff,
-          side: THREE.DoubleSide,
-          fog: false,
-          transparent: true,
-          opacity: 0.55,
-          depthWrite: false,
-        }),
-      ),
-    );
-  }
-
-  private buildLedRibbon(): void {
-    const { a, b } = this.venue.bowl;
-    const tier = this.venue.tiers[1];
-    const off = tier.innerOffset - 0.68;
-    const y = tier.baseY - 0.3;
-    this.led.repeat.set(6, 1);
-    this.scene.add(
-      new THREE.Mesh(
-        ellipseBand(a + off, b + off, y - 1.5, a + off, b + off, y, 0, Math.PI * 2, 200, 1),
-        new THREE.MeshBasicMaterial({ map: this.led, side: THREE.DoubleSide, fog: false }),
-      ),
-    );
-  }
-
-  private buildScoreboards(): void {
-    const { a } = this.venue.bowl;
-    const top = this.venue.tiers[this.venue.tiers.length - 1];
-    const x = a + top.innerOffset + top.rows * top.rowDepth - 6;
-    const y = top.baseY + top.rows * top.rowRise + 3.5;
-    const mat = new THREE.MeshBasicMaterial({ map: this.scoreboard.texture, fog: false });
-    for (const side of [1, -1]) {
-      const board = new THREE.Mesh(new THREE.PlaneGeometry(30, 11.25), mat);
-      board.position.set(x * side, y, 0);
-      board.rotation.y = (-Math.PI / 2) * side;
-      this.scene.add(board);
-    }
-  }
 
   /**
    * Puts instance k in a seat, facing the pitch. Writes the matrix directly:
@@ -492,7 +355,7 @@ export class StadiumScene {
       const mesh = new THREE.Mesh(
         geo,
         new THREE.MeshBasicMaterial({
-          color: 0xffffff,
+          color: palette.blockHover.color,
           transparent: true,
           opacity: 0,
           depthWrite: false,
@@ -598,56 +461,30 @@ export class StadiumScene {
   private applyControlLimits(): void {
     const c = this.controls;
     if (this.mode === 'stadium') {
-      c.minDistance = 110;
-      c.maxDistance = Math.max(470, this.homeDistance * 1.15);
-      c.minPolarAngle = 0.08;
-      c.maxPolarAngle = 1.12;
+      Object.assign(c, stadiumLimits(this.homeDistance));
       c.autoRotate = this.autoRotate;
       c.cursor.copy(HOME_LOOK);
       c.screenSpacePanning = false;
       this.reach = BOWL_HALF_WIDTH;
     } else {
-      c.minDistance = BLOCK_NEAREST;
-      c.maxDistance = 75;
-      c.minPolarAngle = 0.2;
-      c.maxPolarAngle = 1.5;
+      Object.assign(c, BLOCK_LIMITS);
       c.autoRotate = false;
       const block = this.layout.blocks[this.activeBlock];
       if (block) {
         c.cursor.set(...block.center);
-        this.reach = this.blockRadius(block);
+        this.reach = blockRadius(this.layout, block);
       }
       // A stand faces the camera, so it is pushed like a picture on a wall.
       c.screenSpacePanning = true;
     }
   }
 
-  /** Close enough to fill the screen's width with the block, within reason. */
   private blockDistance(): number {
-    const block = this.layout.blocks[this.activeBlock];
-    if (!block) return BLOCK_DISTANCE.min;
-    const { pos } = this.layout;
-    const { seatStart, count } = block.rows[block.rows.length >> 1];
-    const last = seatStart + count - 1;
-    const width = Math.hypot(pos[seatStart * 3] - pos[last * 3], pos[seatStart * 3 + 2] - pos[last * 3 + 2]) + 2 * this.venue.bowl.aisle + 1.6;
-    const fit = width / (2 * Math.tan(THREE.MathUtils.degToRad(ORBIT_FOV / 2)) * this.camera.aspect);
-    return THREE.MathUtils.clamp(fit, BLOCK_DISTANCE.min, BLOCK_DISTANCE.max);
+    return blockDistance(this.layout, this.layout.blocks[this.activeBlock], this.venue.bowl.aisle, this.camera.aspect);
   }
 
-  /** From this far, neighbouring seats are a finger apart on this screen. */
   private fingerDistance(): number {
-    const perMetre = FINGER_SEAT / this.venue.bowl.seatWidth;
-    const fit = this.container.clientHeight / (2 * Math.tan(THREE.MathUtils.degToRad(ORBIT_FOV / 2)) * perMetre);
-    return THREE.MathUtils.clamp(fit, BLOCK_NEAREST, this.blockDistance());
-  }
-
-  private blockRadius({ center, seatStart, seatCount }: Block): number {
-    const { pos } = this.layout;
-    let max = 0;
-    for (let i = seatStart; i < seatStart + seatCount; i++) {
-      max = Math.max(max, Math.hypot(pos[i * 3] - center[0], pos[i * 3 + 1] - center[1], pos[i * 3 + 2] - center[2]));
-    }
-    return max;
+    return fingerDistance(this.venue.bowl.seatWidth, this.container.clientHeight, this.blockDistance());
   }
 
   /**
@@ -672,18 +509,6 @@ export class StadiumScene {
   private lookDir(): THREE.Vector3 {
     const cp = Math.cos(this.pitch);
     return new THREE.Vector3(Math.sin(this.yaw) * cp, Math.sin(this.pitch), Math.cos(this.yaw) * cp);
-  }
-
-  /** Far enough to see the whole bowl, and steeper on tall narrow screens. */
-  private homePosition(): THREE.Vector3 {
-    const elevation = THREE.MathUtils.degToRad(this.camera.aspect < 1 ? 52 : 39.5);
-    return new THREE.Vector3(0, Math.sin(elevation), Math.cos(elevation))
-      .multiplyScalar(this.homeDistance)
-      .add(HOME_LOOK);
-  }
-
-  private seatFov(): number {
-    return this.camera.aspect < 1 ? 76 : 62;
   }
 
   /** Keeps the subject centred in the part of the screen panels don't cover. */
@@ -726,7 +551,7 @@ export class StadiumScene {
     this.selection = [];
     this.clearHover();
     this.crowdGroup.visible = true;
-    this.flyTo(this.homePosition(), HOME_LOOK.clone(), ORBIT_FOV, () => {
+    this.flyTo(homePosition(this.camera.aspect, this.homeDistance), HOME_LOOK.clone(), ORBIT_FOV, () => {
       this.showDetail(-1);
       this.settleOrbit(HOME_LOOK);
     });
@@ -752,14 +577,11 @@ export class StadiumScene {
     const look = new THREE.Vector3(...block.center);
     if (focus >= 0) {
       // No further than the view can be pushed from there, or it would jump back on arrival.
-      const room = this.blockRadius(block) * pushShare(zoomBetween(opening, BLOCK_NEAREST, distance));
+      const room = blockRadius(this.layout, block) * pushShare(zoomBetween(opening, BLOCK_NEAREST, distance));
       const centre = look.clone();
       look.set(pos[focus * 3], pos[focus * 3 + 1], pos[focus * 3 + 2]).sub(centre).clampLength(0, room).add(centre);
     }
-    const flat = Math.cos(BLOCK_ELEVATION);
-    const from = new THREE.Vector3(-block.normal[0] * flat, Math.sin(BLOCK_ELEVATION), -block.normal[1] * flat);
-    from.setLength(distance);
-    this.flyTo(look.clone().add(from), look, ORBIT_FOV, () => this.settleOrbit(look), duration);
+    this.flyTo(look.clone().add(blockApproach(block, distance)), look, ORBIT_FOV, () => this.settleOrbit(look), duration);
   }
 
   /**
@@ -778,7 +600,7 @@ export class StadiumScene {
     this.clearHover();
     const zoom = zoomBetween(this.blockDistance(), BLOCK_NEAREST, this.controls.getDistance());
     const centre = new THREE.Vector3(...block.center);
-    const look = this.controls.target.clone().sub(centre).clampLength(0, this.blockRadius(block) * pushShare(zoom)).add(centre);
+    const look = this.controls.target.clone().sub(centre).clampLength(0, blockRadius(this.layout, block) * pushShare(zoom)).add(centre);
     const shift = look.clone().sub(this.controls.target);
     if (shift.length() < 0.05) this.settleOrbit(look);
     else {
@@ -812,7 +634,7 @@ export class StadiumScene {
     this.yaw = Math.atan2(toPitch.x, toPitch.z);
     this.pitch = Math.atan2(toPitch.y, Math.hypot(toPitch.x, toPitch.z));
     const look = eye.clone().add(this.lookDir().multiplyScalar(20));
-    this.flyTo(eye, look, this.seatFov(), () => undefined);
+    this.flyTo(eye, look, seatFov(this.camera.aspect), () => undefined);
   }
 
   setAutoRotate(on: boolean): void {
@@ -990,7 +812,7 @@ export class StadiumScene {
     if (index === this.hoverBlock) return;
     if (this.hoverBlock >= 0) (this.blockHits[this.hoverBlock].material as THREE.MeshBasicMaterial).opacity = 0;
     this.hoverBlock = index;
-    if (index >= 0) (this.blockHits[index].material as THREE.MeshBasicMaterial).opacity = 0.3;
+    if (index >= 0) (this.blockHits[index].material as THREE.MeshBasicMaterial).opacity = palette.blockHover.opacity;
   }
 
   private setHoverSeat(index: number): void {
@@ -1063,8 +885,7 @@ export class StadiumScene {
     this.camera.updateProjectionMatrix();
 
     const before = this.homeDistance;
-    const halfFov = Math.tan(THREE.MathUtils.degToRad(ORBIT_FOV / 2));
-    this.homeDistance = Math.max(278, BOWL_HALF_WIDTH / (halfFov * this.camera.aspect));
+    this.homeDistance = homeDistanceFor(this.camera.aspect);
     this.applyControlLimits();
     // Rotating the device keeps the visitor's zoom relative to the new framing.
     if (before > 0 && this.mode === 'stadium' && !this.tween) {
@@ -1076,7 +897,7 @@ export class StadiumScene {
   /** Eases towards the current framing and crowd lighting. */
   private updateAmbience(dt: number): void {
     const k = this.reducedMotion ? 1 : 1 - Math.exp(-dt * 5);
-    this.crowdLight += (CROWD_LIGHT[this.mode] - this.crowdLight) * k;
+    this.crowdLight += (palette.crowd.light[this.mode] - this.crowdLight) * k;
     this.crowdMaterial.color.setScalar(this.crowdLight);
 
     // In a block the picture only moves when the visitor or a flight moves it:
@@ -1086,10 +907,7 @@ export class StadiumScene {
       this.reframe = false;
     }
     this.viewShift += (this.framing - this.viewShift) * k;
-    // From far away, a distant near plane keeps the pitch from flickering
-    // through the ground underneath it.
-    const outside = this.camera.position.length() - BOWL_HALF_WIDTH - 20;
-    this.camera.near = THREE.MathUtils.clamp(outside * 0.5, 0.3, 30);
+    this.camera.near = nearPlane(this.camera.position.length());
     this.camera.updateProjectionMatrix();
 
     const w = Math.max(1, this.container.clientWidth);
@@ -1119,11 +937,7 @@ export class StadiumScene {
       }
     } else if (this.touring) {
       this.tourAngle += (dt * Math.PI * 2) / 18;
-      const angle = this.tourStart + this.tourAngle;
-      const f = this.tourAngle / (Math.PI * 2);
-      const radius = 215 - 60 * Math.sin(Math.PI * f);
-      const height = 150 - 95 * Math.sin(Math.PI * f);
-      this.camera.position.set(Math.cos(angle) * radius, height, Math.sin(angle) * radius);
+      this.camera.position.copy(tourPosition(this.tourStart, this.tourAngle));
       this.camera.lookAt(HOME_LOOK);
       if (this.tourAngle >= Math.PI * 2) this.flyToStadium();
     } else if (this.mode === 'seat') {

@@ -22,8 +22,11 @@ export interface KeyValueStore {
 }
 
 export class SeatUnavailableError extends Error {
-  constructor(public readonly seatIds: string[]) {
+  readonly seatIds: string[];
+
+  constructor(seatIds: string[]) {
     super(`Seats already booked: ${seatIds.join(', ')}`);
+    this.seatIds = seatIds;
     this.name = 'SeatUnavailableError';
   }
 }
@@ -54,12 +57,14 @@ function secureRandom(): number {
 
 /** Demo persistence in the visitor's own browser. Not shared between devices. */
 export class LocalBookingRepository implements BookingRepository {
-  constructor(
-    private readonly store: KeyValueStore | null,
-    private readonly key = 'maq3ad.bookings.v1',
-  ) {}
-
+  private readonly store: KeyValueStore | null;
+  private readonly key: string;
   private memory: Booking[] = [];
+
+  constructor(store: KeyValueStore | null, key = 'maq3ad.bookings.v1') {
+    this.store = store;
+    this.key = key;
+  }
 
   private read(): Booking[] {
     if (!this.store) return this.memory;

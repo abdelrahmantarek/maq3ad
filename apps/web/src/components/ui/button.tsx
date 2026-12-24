@@ -18,11 +18,17 @@ const variants: Record<ButtonVariant, string> = {
   danger: "bg-danger-solid text-accent-ink hover:bg-danger-hover active:bg-danger-press",
 };
 
-/* `sm` looks smaller but keeps a 44px touch area through its invisible ::after. */
+/*
+ * `sm`, and `md` on a phone, look smaller but keep a 44px touch area through their invisible
+ * ::after. It has a height of its own: an inset would count from inside a border. A phone draws
+ * `md` 40px high and `lg` 44px; from `md` up they are 44px and 48px.
+ */
 const sizes: Record<ButtonSize, string> = {
-  sm: "min-h-9 px-3 py-1 text-sm after:absolute after:inset-x-0 after:-inset-y-1",
-  md: "min-h-11 px-5 py-2 text-base",
-  lg: "min-h-12 px-6 py-2 text-base",
+  sm: "min-h-9 px-3 py-1 text-sm after:absolute after:inset-x-0 after:top-1/2 after:h-11 after:-translate-y-1/2",
+  md:
+    "min-h-10 px-4 py-1.5 text-base max-md:after:absolute max-md:after:inset-x-0 max-md:after:top-1/2 " +
+    "max-md:after:h-11 max-md:after:-translate-y-1/2 md:min-h-11 md:px-5 md:py-2",
+  lg: "min-h-11 px-5 py-2 text-lg md:min-h-12 md:px-6 md:text-base",
 };
 
 const shared =

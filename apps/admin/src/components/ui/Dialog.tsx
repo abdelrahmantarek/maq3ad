@@ -10,6 +10,16 @@ type Common = {
   footer?: ReactNode
 }
 
+/** Goes to the first field a form marked as wrong, or to its message: in a long form either can be out of sight. */
+function showFirstProblem(form: ParentNode) {
+  const field = form.querySelector<HTMLElement>('[aria-invalid="true"]')
+  if (field) {
+    field.focus({ preventScroll: true })
+    // In the middle, so that its label and its message show with it.
+    field.scrollIntoView({ block: 'center' })
+  } else form.querySelector('[data-problem], [role="alert"]')?.scrollIntoView({ block: 'nearest' })
+}
+
 /** Keeps a native dialog open for as long as the component is mounted and returns the focus after it. */
 function useModal(modal: boolean, onClose: () => void) {
   const ref = useRef<HTMLDialogElement>(null)
@@ -55,7 +65,7 @@ export function Dialog({
   footer,
   wide,
   onSubmit,
-}: Common & { wide?: boolean; onSubmit?: () => void }) {
+}: Common & { wide?: boolean; onSubmit?: () => void | Promise<unknown> }) {
   const ref = useModal(true, onClose)
   const id = useId()
   const { t } = useText()
@@ -90,7 +100,12 @@ export function Dialog({
           className={layout}
           onSubmit={(event) => {
             event.preventDefault()
-            onSubmit()
+            const form = event.currentTarget
+            const show = () => requestAnimationFrame(() => showFirstProblem(form))
+            const sent = onSubmit()
+            // Once for what the form checks itself, and once more for what the server answers.
+            show()
+            void sent?.then(show, show)
           }}
         >
           {content}

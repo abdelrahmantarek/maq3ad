@@ -17,7 +17,7 @@ const turn = (d: number) => ({ "--d": d }) as CSSProperties;
  */
 export function Hero({ locale, title, t }: { locale: Locale; title: string; t: Dictionary["home"]["hero"] }) {
   return (
-    <div className="shell pt-4 md:pt-6">
+    <div className="shell pt-3 md:pt-6">
       <div className="mq-hero relative flex flex-col rounded-panel border border-line bg-surface md:justify-center md:border-0 md:bg-green">
         <div className="mq-hero-art max-md:scallop-x">
           <div className="mq-hero-frame">
@@ -28,9 +28,9 @@ export function Hero({ locale, title, t }: { locale: Locale; title: string; t: D
           aria-hidden="true"
           className="cut-x md:absolute md:inset-x-0 md:top-1/2 md:[--mq-cut-dash:transparent] md:[--mq-cut-edge:transparent]"
         />
-        <div className="relative grid justify-items-center gap-5 px-4 pt-4 pb-5 text-center sm:px-6 md:mx-auto md:max-w-240 md:gap-6 md:px-12 md:py-10 md:text-green-ink md:short:gap-4 md:short:py-5">
-          <div className="grid justify-items-center gap-2 md:gap-3">
-            <h1 className="text-3xl md:text-4xl md:max-lg:max-w-160 md:short:max-w-none md:short:text-2xl" data-load="words" style={turn(0)}>
+        <div className="relative grid justify-items-center gap-4 px-3.5 pt-2 pb-4 text-center md:mx-auto md:max-w-240 md:gap-6 md:px-12 md:py-10 md:text-green-ink md:short:gap-4 md:short:py-5">
+          <div className="grid justify-items-center gap-1.5 md:gap-3">
+            <h1 className="text-4xl md:max-lg:max-w-160 md:short:max-w-none md:short:text-2xl" data-load="words" style={turn(0)}>
               <Words text={title} />
             </h1>
             <p className="max-w-136 text-sm text-muted md:text-base md:text-green-ink" data-load="up" style={turn(4)}>
@@ -38,7 +38,7 @@ export function Hero({ locale, title, t }: { locale: Locale; title: string; t: D
             </p>
           </div>
           <div
-            className="flex w-full max-w-104 flex-wrap justify-center gap-3 [&>*]:flex-1 [&>*]:basis-32 [&>*]:px-2"
+            className="flex w-full max-w-104 flex-wrap justify-center gap-2.5 md:gap-3 [&>*]:flex-1 [&>*]:basis-32 [&>*]:px-2"
             data-load="up"
             style={turn(6)}
           >

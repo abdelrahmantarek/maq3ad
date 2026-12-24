@@ -94,6 +94,9 @@ const sameSeats = (a: readonly number[], b: readonly number[]) =>
  * Shared by every way of choosing seats, so that they always agree.
  */
 export class SeatSession {
+  readonly seatCount: number;
+  private readonly source: SeatSource;
+  private readonly options: SeatSessionOptions;
   private readonly status: Uint8Array;
   private readonly listeners = new Set<(event: SeatEvent) => void>();
   private readonly pollMs: number;
@@ -110,11 +113,10 @@ export class SeatSession {
   private pollTimer: ReturnType<typeof setTimeout> | undefined;
   private expiryTimer: ReturnType<typeof setTimeout> | undefined;
 
-  constructor(
-    readonly seatCount: number,
-    private readonly source: SeatSource,
-    private readonly options: SeatSessionOptions,
-  ) {
+  constructor(seatCount: number, source: SeatSource, options: SeatSessionOptions) {
+    this.seatCount = seatCount;
+    this.source = source;
+    this.options = options;
     this.status = new Uint8Array(seatCount);
     this.pollMs = options.pollMs ?? 8000;
     this.now = options.now ?? Date.now;

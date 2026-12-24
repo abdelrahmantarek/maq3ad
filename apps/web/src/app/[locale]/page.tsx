@@ -22,10 +22,10 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
   return (
     <Page width="bleed">
       <Hero locale={locale} title={common.tagline} t={home.hero} />
-      <div className="shell pt-6 pb-16 md:pt-10 md:pb-24">
+      <div className="shell pt-5 pb-12 md:pt-10 md:pb-24">
         {/* Ready with the page: behind a <Suspense> a large slot arrives late and pushes the rest down. */}
         <HomeNextUp locale={locale} />
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-14 md:gap-20">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-10 md:gap-20">
           <HomeMatches locale={locale} />
           <HomePitches locale={locale} />
           <HowItWorks locale={locale} t={home.how} />

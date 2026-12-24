@@ -38,7 +38,7 @@ export function FaceOff({
   return (
     <Heading
       className={cx(
-        "grid grid-cols-[1fr_auto_1fr] items-center gap-3 text-center sm:gap-6",
+        "grid grid-cols-[1fr_auto_1fr] items-center gap-2 text-center sm:gap-6",
         size === "lg" ? "text-xl sm:text-2xl" : "text-lg",
       )}
     >
@@ -69,13 +69,13 @@ function Side({
   return (
     <span
       className={cx(
-        "flex min-w-0 flex-col items-center gap-3 self-start",
+        "flex min-w-0 flex-col items-center gap-1.5 self-start md:gap-3",
         beside && cx("lg:justify-end lg:gap-4 lg:self-center", beside),
       )}
       {...motion}
     >
       <Shared name={shared}>
-        <TeamCrest team={team} locale={locale} className={size === "lg" ? "size-16 sm:size-24" : "size-14 sm:size-16"} />
+        <TeamCrest team={team} locale={locale} className={size === "lg" ? "size-14 sm:size-24" : "size-12 sm:size-16"} />
       </Shared>
       <span>{team.name[locale]}</span>
     </span>

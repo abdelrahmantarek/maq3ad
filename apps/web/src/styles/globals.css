@@ -21,8 +21,8 @@
     display: flex;
     flex-direction: column;
     font-family: var(--font-sans);
-    font-size: var(--text-base);
-    line-height: var(--text-base--line-height);
+    font-size: var(--mq-text-base);
+    line-height: var(--mq-leading-base);
     font-synthesis: none;
     -webkit-font-smoothing: antialiased;
     overflow-wrap: break-word;
@@ -81,6 +81,21 @@
   /* A modal dialog freezes the page behind it, and releases it however it closes. */
   html:has(dialog:modal) {
     overflow: hidden;
+  }
+}
+
+/*
+ * Safari on the iPhone zooms the whole page into a field whose text is under 16px, and does not
+ * zoom back. Only there the fields keep that size; elsewhere they follow the phone's type scale.
+ * Outside every layer, so that no utility class makes the text smaller again.
+ */
+@supports (-webkit-touch-callout: none) {
+  @media (width < 48rem) {
+    input:not([type="checkbox"], [type="radio"]),
+    select,
+    textarea {
+      font-size: 1rem;
+    }
   }
 }
 
@@ -358,6 +373,8 @@ body:has(:read-write:focus:not([style*="display: none"] *)) [data-shell="bottom-
   /* Over the ticket's own border on three sides: the picture is its edge there. */
   margin: -1px -1px 0;
   aspect-ratio: 25 / 14;
+  /* The first screen is for the words and the two ways in: a third of it at most is picture. */
+  max-height: 32svh;
   background: var(--mq-green);
   border-radius: var(--mq-radius-panel) var(--mq-radius-panel) 0 0;
 }
@@ -379,6 +396,7 @@ body:has(:read-write:focus:not([style*="display: none"] *)) [data-shell="bottom-
     inset: 0;
     margin: 0;
     aspect-ratio: auto;
+    max-height: none;
     border-radius: var(--mq-radius-panel);
   }
 
