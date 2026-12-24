@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { LinkButton } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Countdown } from "@/components/ui/countdown";
@@ -28,6 +28,18 @@ import { Fact } from "./Fact";
 import { FaceOff } from "./FaceOff";
 import { SaleState } from "./SaleState";
 
+const never = () => () => undefined;
+
+/**
+ * Whether the page came with this in it, rather than being opened from another page of the
+ * site: only then do the teams walk on. From a card of the match their crests travel instead.
+ */
+function useFirstPage(): boolean {
+  const prerendered = useSyncExternalStore(never, () => false, () => true);
+  const [first] = useState(prerendered);
+  return first;
+}
+
 /** Everything about one match before choosing seats. `plan` is drawn on the server. */
 export function MatchView({
   slug,
@@ -41,6 +53,7 @@ export function MatchView({
   const t = useMessages("matches");
   const locale = useLocale();
   const now = useNow();
+  const firstPage = useFirstPage();
   const { data: match, error, busy, reload } = useLatest(snapshot, () => matchesApi.getMatch(slug));
 
   if (!match) return error ? <ErrorState error={error} onRetry={reload} busy={busy} /> : <MatchSkeleton />;
@@ -60,7 +73,12 @@ export function MatchView({
       </div>
       <section className="grid gap-6 rounded-panel border border-line-soft bg-surface px-4 py-7 sm:px-8 sm:py-10">
         <p className="text-center text-sm text-muted">{roundName(match, locale, t)}</p>
-        <FaceOff match={match} locale={locale} versus={fill(t.versus, { home: "", away: "" }).trim()} />
+        <FaceOff
+          match={match}
+          locale={locale}
+          versus={fill(t.versus, { home: "", away: "" }).trim()}
+          entrance={firstPage ? "load" : undefined}
+        />
         <div className="mx-auto grid w-full max-w-88 gap-2 text-center">
           {upcoming ? (
             <>
@@ -153,7 +171,7 @@ export function MatchSkeleton() {
       </div>
       <LoadingRegion label={common.ui.loading} className="grid gap-8">
         <Skeleton className="h-112 w-full rounded-panel" />
-        <Skeleton className="h-96 w-full rounded-card" />
+        <Skeleton turn={1} className="h-96 w-full rounded-card" />
       </LoadingRegion>
     </div>
   );
@@ -204,10 +222,10 @@ function Buy({ match, status }: { match: MatchDetail; status: SalesStatus }) {
           {plural(locale, match.seatsLeft ?? 0, zeroed(t.seatsLeft, match.seatsLeft ?? 0))}
         </p>
       </div>
-      <LinkButton href={path} icon={<SeatIcon />} className="md:min-h-13 md:text-lg">
+      <LinkButton href={path} transitionTypes={["forward"]} icon={<SeatIcon />} className="md:min-h-13 md:text-lg">
         {t.detail.choose}
       </LinkButton>
-      <Link href={`${path}?view=list`} className="link text-center text-sm max-md:hidden">
+      <Link href={`${path}?view=list`} transitionTypes={["forward"]} className="link text-center text-sm max-md:hidden">
         {t.detail.chooseFromList}
       </Link>
     </div>

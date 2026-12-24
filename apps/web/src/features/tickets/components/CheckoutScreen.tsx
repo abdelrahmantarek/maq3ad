@@ -7,6 +7,7 @@ import { ConsentCheckbox, useConsentForm } from "@/components/booking/consent-ch
 import { ContactFields, useContactForm } from "@/components/booking/contact-fields";
 import { DemoPayPanel, type PayOutcome } from "@/components/booking/demo-pay-panel";
 import { HoldTimer } from "@/components/booking/hold-timer";
+import { rememberPaid } from "@/components/booking/just-paid";
 import { PriceSummary } from "@/components/booking/price-summary";
 import { LinkButton } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -21,6 +22,7 @@ import { matchesApi, type MatchDetail } from "@/features/matches/api";
 import { BackLink } from "@/features/matches/components/BackLink";
 import { useLatest, type Snapshot } from "@/features/matches/use-latest";
 import { isApiError } from "@/lib/api";
+import { cx } from "@/lib/cx";
 import { useLocale, useMessages } from "@/lib/messages";
 import { formatPhone } from "@/lib/phone";
 import { localePath } from "@/lib/routes";
@@ -140,7 +142,7 @@ export function CheckoutFallback() {
       <PageHeader title={t.title} />
       <LoadingRegion label={common.loading} className="grid gap-6 lg:grid-cols-[1fr_23rem]">
         <Skeleton className="h-112 w-full rounded-card" />
-        <Skeleton className="h-80 w-full rounded-card" />
+        <Skeleton turn={1} className="h-80 w-full rounded-card" />
       </LoadingRegion>
     </Page>
   );
@@ -170,6 +172,7 @@ function CheckoutForm({
   const contact = useContactForm();
   const consent = useConsentForm();
   const [endedAt, setEndedAt] = useState<string | null>(null);
+  const [startedWith] = useState(order);
 
   const deal = order ?? hold;
   const deadline = order ? order.paymentDueAt : hold?.expiresAt;
@@ -200,6 +203,7 @@ function CheckoutForm({
       const { declined } = await ticketsApi.payDemo(current.payment.id, { outcome, requestId });
       if (declined) return "declined";
       toast({ message: t.paid, tone: "success" });
+      rememberPaid(current.id);
       router.replace(orderHref(current.id));
       return "paid";
     } catch (error) {
@@ -227,7 +231,7 @@ function CheckoutForm({
         }
       />
       {/* One column on phones, where the time left stays in view on the way to the pay button. */}
-      <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[1fr_23rem] lg:items-start lg:gap-10">
+      <div className="arrive flex flex-col gap-6 lg:grid lg:grid-cols-[1fr_23rem] lg:items-start lg:gap-10">
         <aside
           aria-label={t.summary}
           className="max-lg:contents lg:sticky lg:top-[calc(var(--mq-header-h)+1.5rem)] lg:order-last lg:grid lg:gap-4"
@@ -262,7 +266,7 @@ function CheckoutForm({
 
         <div className="grid gap-8">
           {order ? (
-            <section className="grid gap-4">
+            <section className={cx("grid gap-4", startedWith === null && "arrive")}>
               {over ? null : <Notice>{fill(t.pendingNote, { code: order.code })}</Notice>}
               <ContactLines name={order.contact.name} phone={order.contact.phone} />
             </section>

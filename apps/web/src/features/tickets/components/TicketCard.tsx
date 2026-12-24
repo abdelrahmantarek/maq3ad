@@ -56,7 +56,7 @@ export function TicketCard({ ticket }: { ticket: Ticket }) {
         <div className="grid content-center justify-items-center gap-2.5 border-t border-dashed border-line bg-surface-2 p-5 sm:w-56 sm:border-s sm:border-t-0">
           <button
             type="button"
-            className="rounded-control"
+            className="rounded-control press"
             aria-label={fill(t.enlarge, { seat: name })}
             onClick={() => setOpen(true)}
           >
@@ -113,7 +113,7 @@ function TicketCode({ ticket, className }: { ticket: Ticket; className: string }
           width={288}
           height={288}
           unoptimized
-          className="size-full"
+          className="arrive size-full"
           onError={() => setFailed(true)}
         />
       ) : (

@@ -9,6 +9,7 @@ import { ErrorState } from "@/components/ui/error-state";
 import { SeatIcon } from "@/components/ui/icons";
 import { Notice } from "@/components/ui/notice";
 import { Page, PageHeader } from "@/components/ui/page";
+import { LoadingRegion, Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/components/ui/toast";
 import { matchesApi, type MatchDetail } from "@/features/matches/api";
@@ -76,6 +77,27 @@ function Loading() {
       <Spinner className="size-8 text-accent-text" />
       <span className="sr-only">{t.loading}</span>
     </div>
+  );
+}
+
+/** The list's own shape: the categories, the block and the row, and the basket beside them. */
+function SeatListSkeleton() {
+  const t = useMessages("common").ui;
+  return (
+    <LoadingRegion label={t.loading} className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_23rem] lg:items-start">
+      <div className="grid gap-6">
+        <div className="grid gap-2">
+          {[0, 1, 2].map((n) => (
+            <Skeleton key={n} turn={n} className="h-17 rounded-control" />
+          ))}
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Skeleton turn={3} className="h-12 rounded-control" />
+          <Skeleton turn={3} className="h-12 rounded-control" />
+        </div>
+      </div>
+      <Skeleton turn={1} className="h-32 rounded-card" />
+    </LoadingRegion>
   );
 }
 
@@ -188,8 +210,8 @@ function Screen({ slug, snapshot, view }: Omit<Props, "intro"> & { view: View })
               match={match}
               layout={world.layout}
               session={world.session}
-              onCheckout={() => router.push(checkoutHref)}
-              onExit={() => router.push(matchHref)}
+              onCheckout={() => router.push(checkoutHref, { transitionTypes: ["forward"] })}
+              onExit={() => router.push(matchHref, { transitionTypes: ["back"] })}
               onList={() => show("list")}
               onFailure={(reason) => {
                 // "data" is the session's own failure and is shown above.
@@ -237,9 +259,7 @@ function Screen({ slug, snapshot, view }: Omit<Props, "intro"> & { view: View })
       {match && world?.ready ? (
         <SeatList match={match} layout={world.layout} session={world.session} checkoutHref={checkoutHref} />
       ) : (
-        <div className="relative h-96">
-          <Loading />
-        </div>
+        <SeatListSkeleton />
       )}
     </Page>
   );

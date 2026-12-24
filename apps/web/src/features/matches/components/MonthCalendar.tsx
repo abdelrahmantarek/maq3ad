@@ -1,5 +1,7 @@
 "use client";
 
+import { settle } from "@/components/motion/play";
+import { useTurn } from "@/components/motion/use-motion";
 import { IconButton } from "@/components/ui/button";
 import { ChevronEndIcon, ChevronStartIcon } from "@/components/ui/icons";
 import { useNow } from "@/lib/clock";
@@ -38,6 +40,7 @@ export function MonthCalendar({
   const now = useNow();
   const today = now === null ? null : localDateOf(new Date(now).toISOString(), timeZone);
   const weeks = monthWeeks(month);
+  const page = useTurn<HTMLTableElement>(month);
 
   return (
     <section aria-label={t.calendar.title} className="grid gap-3 rounded-card border border-line-soft bg-surface p-3 sm:p-4">
@@ -58,7 +61,7 @@ export function MonthCalendar({
           onClick={() => onMonth(addMonths(month, 1))}
         />
       </div>
-      <table className="w-full table-fixed border-separate border-spacing-1 text-center">
+      <table ref={page} className="w-full table-fixed border-separate border-spacing-1 text-center">
         <thead>
           <tr>
             {weeks[0]!.map(({ date }) => (
@@ -87,9 +90,12 @@ export function MonthCalendar({
                           date: formatDay(date, locale, "dateLong"),
                           count: plural(locale, count, t.filters.count),
                         })}
-                        onClick={() => onDay(date === day ? null : date)}
+                        onClick={(event) => {
+                          settle(event.currentTarget);
+                          onDay(date === day ? null : date);
+                        }}
                         className={cx(
-                          "h-11 w-full rounded-seat text-sm font-bold transition-colors",
+                          "h-11 w-full rounded-seat text-sm font-bold press",
                           date === day
                             ? "bg-accent text-accent-ink"
                             : "border border-accent-line bg-accent-soft text-accent-text hover:bg-surface-3",
