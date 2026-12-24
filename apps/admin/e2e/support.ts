@@ -2,7 +2,7 @@ import { test as base, expect, type Locator, type Page } from '@playwright/test'
 import { dictionaries } from '../src/i18n'
 import { stadiumTexts } from '../src/i18n/stadiums'
 import type { Lang } from '../src/lib/format'
-import { fill, formatAmount, formatInstant, localDigits } from '../src/lib/format'
+import { fill, formatAmount, formatCount, formatInstant, localDigits, type PluralForms } from '../src/lib/format'
 
 export type PanelOptions = { lang: Lang; theme: 'dark' | 'light' }
 
@@ -116,6 +116,7 @@ export class Panel {
   /** An amount as it reads on screen, beside the sign. */
   money = (minor: number) => `${formatAmount(minor, this.lang)} ${this.t.money.currency}`
   time = (instant: number, style: 'time' | 'dateTime' = 'time') => formatInstant(instant, 'Asia/Riyadh', this.lang, style)
+  count = (count: number, forms: PluralForms) => formatCount(count, forms, this.lang)
   digits = (text: string) => localDigits(text, this.lang)
   fill = fill
 }

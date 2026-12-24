@@ -94,6 +94,7 @@ public sealed class OrdersPanelService(
             RefundableMinor = TicketingRules.Refundable(summary.Status, order.TotalMinor, CancelDecision.Allowed),
             RefundedMinor = order.RefundedMinor,
             Tickets = OrderDescriptions.TicketsOf(order),
+            UsedTickets = UsedTickets(order),
             History =
             [
                 .. order.History.OrderBy(entry => entry.Id).Select(entry => new OrderHistoryEntry(
@@ -105,7 +106,8 @@ public sealed class OrdersPanelService(
 
     /// <summary>
     /// Cancels an unpaid or confirmed order at any time, with everything that was paid given back,
-    /// and tells the customer why.
+    /// and tells the customer why. When somebody already went in with its tickets, staff have to say
+    /// that they know.
     /// </summary>
     public async Task<Result<PanelTicketOrderDetail>> CancelAsync(
         Guid orderId, StaffCancelOrderRequest request, CancellationToken cancellationToken)
@@ -129,7 +131,8 @@ public sealed class OrdersPanelService(
 
             var staffId = current.RequiredId;
             var claim = await requests.ClaimAsync(
-                staffId, "panel.ticketOrder.cancel", request.RequestId, RequestIds.Fingerprint(orderId, reason), orderId, token);
+                staffId, "panel.ticketOrder.cancel", request.RequestId,
+                RequestIds.Fingerprint(orderId, reason, request.AcknowledgeUsed == true), orderId, token);
             if (claim.Failed)
             {
                 return claim.Error;
@@ -152,11 +155,19 @@ public sealed class OrdersPanelService(
                 return TicketingErrors.OrderNotCancellable;
             }
 
+            // Checking in does not change the version of the order, so this also covers a ticket that was
+            // used after the panel showed the order.
+            var used = UsedTickets(order);
+            if (used > 0 && request.AcknowledgeUsed != true)
+            {
+                return TicketingErrors.TicketsUsed.With(("used", used));
+            }
+
             await lifecycle.CancelAsync(
                 order, OrderActor.Staff(staffId, reason), OrderNotices.CancelledByStaff(reason, now), token);
             await audit.RecordAsync(
                 "ticketOrder.cancel", Subject, orderId, order.Code,
-                $"{order.Seats.Count} seats, {Money.Text(order.RefundedMinor ?? 0)} refunded", token);
+                $"{order.Seats.Count} seats, {Money.Text(order.TotalMinor)}{UsedNote(used)}", token);
             await ledger.TouchAsync(order.MatchId, token);
             return true;
         }, cancellationToken);
@@ -225,6 +236,15 @@ public sealed class OrdersPanelService(
         }, cancellationToken);
         return corrected.Failed ? corrected.Error : await FindAsync(orderId, cancellationToken);
     }
+
+    private static int UsedTickets(TicketOrder order) => order.Tickets.Count(ticket => ticket.UsedAt is not null);
+
+    private static string UsedNote(int used) => used switch
+    {
+        0 => "",
+        1 => ", 1 ticket already used",
+        _ => $", {used} tickets already used",
+    };
 
     private IQueryable<TicketOrder> Orders => db.TicketOrders.AsNoTracking()
         .Include(order => order.Seats)

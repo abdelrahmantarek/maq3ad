@@ -26,7 +26,8 @@ public sealed class ScheduleApp() : TestApp(new TestAppSettings
             new Localized("الدوري، الجولة 3", "League, round 3"),
             new SchedulePlace(new Localized("استاد الواحة", "Oasis Stadium"), new Localized("الرياض", "Riyadh")),
             start, start.AddHours(hours), "Asia/Riyadh", 2, 25_000, "SAR",
-            deadlineInMinutes is { } minutes ? Now.AddMinutes(minutes) : null, notice, $"/bookings/tickets/{id}");
+            deadlineInMinutes is { } minutes ? Now.AddMinutes(minutes) : null,
+            status is ScheduleStatuses.Confirmed or ScheduleStatuses.Completed ? start.AddDays(-1) : null, notice, $"/bookings/tickets/{id}");
         Services.GetRequiredService<FakeBookings>().Items.Add((client.UserId, item));
         return item;
     }

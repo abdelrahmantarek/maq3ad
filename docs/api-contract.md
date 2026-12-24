@@ -16,9 +16,11 @@ the file is changed first. Types are written in TypeScript notation.
   (`timeZone`, an IANA id). The server is the clock: every response that carries a deadline
   also carries `serverTime`, and clients count down against it, not against the device clock.
 - Money is an integer in the smallest currency unit (`…Minor`, halalas) plus `currency`
-  (`"SAR"`). No decimals anywhere. The server computes every price; a client never sends one
+  (`"SAR"`). No decimals anywhere. The server computes every price; a client never sets one
   and never adds prices up. Wherever a price is shown to a customer the figure to show is the
-  **total** (`totalMinor` = price + service fee); the split is secondary detail.
+  **total** (`totalMinor` = price + service fee); the split is secondary detail. The one amount a
+  client sends is the total the customer agreed to when ordering seats (section 3): the server
+  compares it with its own and refuses when they differ, it never charges it.
 - Ids are UUID strings. Human references use the alphabet `ABCDEFGHJKLMNPQRSTUVWXYZ23456789`:
   ticket orders `MQ-XXXX-XXXX`, pitch bookings `ML-XXXX-XXXX`, tickets `TK-XXXX-XXXX`.
 - Catalogue text is `Localized = { ar: string; en: string }`; the client picks.
@@ -274,7 +276,7 @@ seat. Two customers can never hold or own the same seat of a match: the database
 
 | Method and path | Body | Result |
 |---|---|---|
-| `POST /ticket-orders` | `{ matchId, requestId, contact: Contact, acceptance }` | `201 TicketOrder` (`pendingPayment`); turns the whole hold into an order |
+| `POST /ticket-orders` | `{ matchId, requestId, seats: number[], totalMinor: number, contact: Contact, acceptance }` | `201 TicketOrder` (`pendingPayment`); turns the whole hold into an order, if it is still the one the customer saw |
 | `GET /ticket-orders?page=&pageSize=` | – | `Paged<TicketOrder>` of the customer |
 | `GET /ticket-orders/{id}` | – | `TicketOrder` |
 | `POST /ticket-orders/{id}/cancel` | `{ requestId, reason?: string }` | `TicketOrder` |
@@ -320,7 +322,17 @@ or `no_pending_change`. Staff may cancel at any time. Cancelling a paid order al
 the **whole** total, fee included; the payment becomes `refunded`, the seats are released and
 the tickets become `cancelled`. When staff reschedule or cancel a match, every confirmed order
 gets a `changeNotice` (a cancelled match is refunded automatically).
-Codes: `hold_not_found` 409, `hold_expired` 409, `cancel_window_closed` 409,
+
+An order is for what the customer was looking at. `seats` are the seats of the summary, in any
+order, and `totalMinor` is the amount on the button that was pressed; both are required. When the
+hold has other seats or another total by then, because it was changed in another tab or on another
+device, the answer is `hold_changed` 409 with the hold as it is now in `params.seats` and
+`params.totalMinor`. Nothing is ordered and the hold stays: show the customer the new summary and
+let them press again. A hold that was emptied meanwhile answers `hold_not_found`. `seats` that are
+empty, repeated or negative and a `totalMinor` that is not positive are `invalid`. Repeating a
+`requestId` gives the order it made, whatever has become of the hold since.
+
+Codes: `hold_not_found` 409, `hold_expired` 409, `hold_changed` 409, `cancel_window_closed` 409,
 `order_not_cancellable` 409, `no_pending_change` 409.
 
 The QR encodes an opaque signed token (`MQT1.<id>.<signature>`) with no personal data; only
@@ -458,6 +470,7 @@ type ScheduleItem = {
   quantity: number;            // tickets or slots
   totalMinor: number; currency: 'SAR';
   deadlineAt: string | null;   // hold or payment deadline while unpaid
+  confirmedAt: string | null;  // when it was confirmed; stays after a cancellation, null when it never was
   notice: ChangeNotice['kind'] | null;   // a new date only while it needs an answer; a cancellation by staff stays
   path: string;                // site path without the locale, e.g. "/bookings/tickets/<id>"
 };
@@ -483,6 +496,8 @@ Guests have a schedule too: everything here works with any session. Site paths u
 - `upcoming` is everything that has not ended yet, whatever its status, so a booking that
   staff cancelled stays there with its notice until its time has passed. `next` is the
   nearest confirmed item that has not started.
+- `cancelled` with `confirmedAt: null` and no notice is a hold that its owner gave up. It was
+  never a booking: the site shows it as not completed, without an amount.
 - The `.ics` downloads take `?lang=ar|en`, because a plain link cannot send the site's
   language; without it `Accept-Language` decides. A downloaded file holds the confirmed
   items to come; the subscription link also keeps what ended in the last 30 days, so that
@@ -721,6 +736,7 @@ type PanelTicketOrder = {
 type PanelTicketOrderDetail = PanelTicketOrder & {
   seatLines: SeatLine[]; pricing: Pricing; payment: PaymentInfo | null;
   refundableMinor: number; refundedMinor: number | null; tickets: Ticket[];
+  usedTickets: number;                      // that let somebody in, also after the order was cancelled
   history: { at: string; from: OrderStatus | null; to: OrderStatus;
              actor: 'customer' | 'staff' | 'system'; actorName: string | null; reason: string | null }[];
 };
@@ -745,7 +761,7 @@ type CheckInResult = {
 | `GET /stadiums` | – | `PanelStadium[]`, see section 8; the form offers the `active` ones |
 | `POST /ticket-orders/search` | `{ q?, status?: OrderStatus[], matchId?, page?, pageSize? }` | `Paged<PanelTicketOrder>` |
 | `GET /ticket-orders/{id}` | – | `PanelTicketOrderDetail` |
-| `POST /ticket-orders/{id}/cancel` | `{ reason, version, requestId }` | `PanelTicketOrderDetail`; full refund, `changeNotice` |
+| `POST /ticket-orders/{id}/cancel` | `{ reason, version, requestId, acknowledgeUsed?: boolean }` | `PanelTicketOrderDetail`; full refund, `changeNotice`. An order with used tickets needs `acknowledgeUsed: true` |
 | `PATCH /ticket-orders/{id}/contact` | `{ name, phone, version }` | `PanelTicketOrderDetail`; corrects the contact at the customer's request (audited, without the values) |
 | `POST /ticket-orders/{id}/reveal-phone` | – | `{ phone: string }` (audited) |
 | `POST /check-in` | `{ code: string; matchId?: string }` (a ticket code or the scanned token) | `CheckInResult`, always `200` |
@@ -763,9 +779,18 @@ order may be in any state. Its tickets and their codes stay the same, the custom
 values on the order, and the account of a member is not touched. `contact_erased` 409: the
 personal data of the order was erased, and it is never linked to a person again.
 
+Staff may cancel an order whose tickets were used at the gate already, for a match that was called
+off after the gates opened or to make up for something, but not by accident: without
+`acknowledgeUsed: true` the answer is `tickets_used` 409 with their number in `params.used`. The
+refund is the whole total as always, and the audit log says how many tickets had been used.
+
+`check-in/stats` counts people. `admitted` is every ticket that let somebody in, `total` those and
+the tickets that still can. Whoever is inside stays counted in both when their order is cancelled
+afterwards; the ticket itself reads `cancelled` everywhere and keeps its `usedAt`.
+
 Codes: `stadium_busy` 409 (two matches in one stadium need 120 minutes between their
-kick-offs), `match_not_editable` 409 (finished or cancelled). Writing matches is for
-`admin`; orders and the gate are for every member of staff. The gate opens
+kick-offs), `match_not_editable` 409 (finished or cancelled), `tickets_used` 409. Writing matches
+is for `admin`; orders and the gate are for every member of staff. The gate opens
 `gatesOpenHoursBefore` before kick-off.
 
 ### Customers, audit and staff (admin only)

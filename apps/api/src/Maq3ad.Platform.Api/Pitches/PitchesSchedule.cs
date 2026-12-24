@@ -60,6 +60,7 @@ internal sealed class PitchesSchedule(PlatformDbContext db, TimeProvider time) :
             booking.TotalMinor,
             Money.Currency,
             PitchBookingStatus.IsUnpaid(status) ? booking.DeadlineAt : null,
+            booking.ConfirmedAt,
             // A move is news for as long as the customer can answer it; a cancellation by staff stays news.
             booking.NoticeKind == ChangeNoticeKinds.CancelledByStaff || booking.AwaitsAnswerAt(now) ? booking.NoticeKind : null,
             $"/bookings/pitches/{booking.Id}");

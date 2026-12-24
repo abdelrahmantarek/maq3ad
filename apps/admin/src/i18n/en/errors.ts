@@ -21,6 +21,7 @@ export const errors: typeof ar = {
   booking_not_payable: 'A payment cannot be recorded for this booking as it stands.',
   booking_not_cancellable: 'This booking cannot be cancelled as it stands.',
   order_not_cancellable: 'This order cannot be cancelled as it stands.',
+  tickets_used: 'Tickets of this order were used after you opened it. Check how many, acknowledge it, then cancel.',
   booking_not_movable: 'Only a confirmed booking that has not started can be moved.',
   attendance_not_open: 'Attendance is recorded once, from the start of the booking until 24 hours after its end.',
   contact_erased: 'The personal details were erased here and cannot be put back.',

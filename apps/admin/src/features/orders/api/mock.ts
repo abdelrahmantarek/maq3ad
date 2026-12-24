@@ -1,6 +1,6 @@
 import { latinDigits } from '../../../lib/format'
 import { checkVersion, fail, found, mockCall, once, pageOf, writeAudit } from '../../../mock/db'
-import { cancelOrder, settleOrders, toOrder, toOrderDetail } from '../../../mock/matchDesk'
+import { cancelOrder, settleOrders, toOrder, toOrderDetail, usedIn } from '../../../mock/matchDesk'
 import { amountNote, contactProblems, phoneMatches } from '../../../mock/rules'
 import type { StoredOrder } from '../../../mock/state'
 import type { OrdersApi } from './types'
@@ -35,8 +35,11 @@ export const mock: OrdersApi = {
         checkVersion(order.version, input.version)
         if (!input.reason.trim()) fail(400, 'validation_failed')
         if (order.status !== 'confirmed' && order.status !== 'pendingPayment') fail(409, 'order_not_cancellable')
+        const used = usedIn(order)
+        if (used > 0 && !input.acknowledgeUsed) fail(409, 'tickets_used', { used })
         const updated = cancelOrder(db, order, actor.name, input.reason)
-        writeAudit(db, actor, 'ticketOrder.cancel', subject(updated), `${updated.seatLines.length} seats, ${amountNote(updated.refundedMinor ?? 0)} refunded`)
+        const usedNote = used === 0 ? '' : `, ${used} ${used === 1 ? 'ticket' : 'tickets'} already used`
+        writeAudit(db, actor, 'ticketOrder.cancel', subject(updated), `${updated.seatLines.length} seats, ${amountNote(updated.pricing.totalMinor)}${usedNote}`)
         return toOrderDetail(db, updated)
       }),
     ),

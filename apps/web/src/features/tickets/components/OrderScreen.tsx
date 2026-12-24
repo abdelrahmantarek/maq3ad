@@ -29,6 +29,7 @@ import { useLocale, useMessages } from "@/lib/messages";
 import { localePath } from "@/lib/routes";
 import { fill } from "@/lib/text";
 import { ticketsApi, type TicketOrder } from "../api";
+import { neverConfirmed } from "../domain/order";
 import { seatText } from "../domain/seats";
 import { useOrder } from "../use-order";
 import { CancelDialog, CancelRules } from "./CancelOrder";
@@ -117,6 +118,7 @@ function OrderView({
   const { stadium } = match;
   const upcoming = now === null || Date.parse(match.kickoffAt) > now;
   const live = status === "confirmed" || status === "pendingPayment";
+  const incomplete = neverConfirmed(order);
   const cancellable = usePresence(live);
   const changed = status !== openedAs;
   const again = localePath(locale, match.salesStatus === "onSale" ? `/matches/${match.slug}/seats` : "/matches");
@@ -142,7 +144,11 @@ function OrderView({
             {t.expiredText}
           </Notice>
         ) : null}
-        {status === "cancelled" ? (
+        {status === "cancelled" && incomplete ? (
+          <Notice title={t.incompleteTitle} className={changed ? "drop" : undefined} action={<BookAgain href={again} />}>
+            {t.incompleteText}
+          </Notice>
+        ) : status === "cancelled" ? (
           <Notice title={t.cancelledTitle} className={changed ? "drop" : undefined} action={<BookAgain href={again} />}>
             {order.cancelledAt ? (
               <p>
@@ -175,7 +181,7 @@ function OrderView({
             </p>
             <BookingStatusPill
               key={status}
-              status={status}
+              status={incomplete ? "expired" : status}
               className={changed ? "pick" : justPaid ? "stamp [--d:8]" : undefined}
             />
           </div>
@@ -204,56 +210,62 @@ function OrderView({
           </dl>
         </section>
 
-        <div className="grid gap-6 lg:grid-cols-[1fr_23rem] lg:items-start lg:gap-10">
-          <div className="grid gap-8">
-            {status === "pendingPayment" && order.paymentDueAt ? (
-              <section className="grid gap-4">
-                <div className="grid gap-1">
-                  <h2 className="text-xl">{t.pendingTitle}</h2>
-                  <p className="text-sm text-muted">{t.pendingText}</p>
-                </div>
-                <HoldTimer expiresAt={order.paymentDueAt} kind="payment" onExpire={onOutdated} />
-                <LinkButton
-                  href={`${localePath(locale, `/checkout/tickets/${match.slug}`)}?order=${encodeURIComponent(order.id)}`}
-                  size="lg"
-                  block
-                >
-                  {t.pay}
-                </LinkButton>
-                <Button variant="ghost" className="justify-self-center" onClick={() => setCancelling(true)}>
-                  {t.cancel.button}
-                </Button>
-              </section>
-            ) : null}
-            {order.tickets.length > 0 ? (
-              <section className="grid gap-4">
-                <h2 className="text-xl">{t.tickets}</h2>
-                <ul className="grid gap-4">
-                  {order.tickets.map((ticket) => (
-                    <li key={ticket.id}>
-                      <TicketCard ticket={ticket} />
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ) : null}
-            {status === "confirmed" && upcoming ? (
-              <CancelRules order={order} onCancel={() => setCancelling(true)} />
-            ) : null}
-          </div>
+        {/* Nothing but its details is left of an order that was never completed: no second column. */}
+        <div className={cx("grid gap-6", !incomplete && "lg:grid-cols-[1fr_23rem] lg:items-start lg:gap-10")}>
+          {incomplete ? null : (
+            <div className="grid gap-8">
+              {status === "pendingPayment" && order.paymentDueAt ? (
+                <section className="grid gap-4">
+                  <div className="grid gap-1">
+                    <h2 className="text-xl">{t.pendingTitle}</h2>
+                    <p className="text-sm text-muted">{t.pendingText}</p>
+                  </div>
+                  <HoldTimer expiresAt={order.paymentDueAt} kind="payment" onExpire={onOutdated} />
+                  <LinkButton
+                    href={`${localePath(locale, `/checkout/tickets/${match.slug}`)}?order=${encodeURIComponent(order.id)}`}
+                    size="lg"
+                    block
+                  >
+                    {t.pay}
+                  </LinkButton>
+                  <Button variant="ghost" className="justify-self-center" onClick={() => setCancelling(true)}>
+                    {t.cancel.button}
+                  </Button>
+                </section>
+              ) : null}
+              {order.tickets.length > 0 ? (
+                <section className="grid gap-4">
+                  <h2 className="text-xl">{t.tickets}</h2>
+                  <ul className="grid gap-4">
+                    {order.tickets.map((ticket) => (
+                      <li key={ticket.id}>
+                        <TicketCard ticket={ticket} />
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ) : null}
+              {status === "confirmed" && upcoming ? (
+                <CancelRules order={order} onCancel={() => setCancelling(true)} />
+              ) : null}
+            </div>
+          )}
 
           <aside aria-label={t.contact} className="grid gap-4">
             {status === "confirmed" && upcoming ? <CalendarLink orderId={order.id} version={order.version} /> : null}
             <Card className="grid gap-6">
-              <PriceSummary
-                pricing={pricing}
-                lines={order.seats.map((line) => ({
-                  key: String(line.seat),
-                  label: seatText(messages.seatLine, line, locale),
-                  totalMinor: line.totalMinor,
-                }))}
-              />
-              <section className="grid gap-3 border-t border-line pt-5">
+              {/* An amount beside an order that was never completed would read as money paid. */}
+              {incomplete ? null : (
+                <PriceSummary
+                  pricing={pricing}
+                  lines={order.seats.map((line) => ({
+                    key: String(line.seat),
+                    label: seatText(messages.seatLine, line, locale),
+                    totalMinor: line.totalMinor,
+                  }))}
+                />
+              )}
+              <section className={cx("grid gap-3", !incomplete && "border-t border-line pt-5")}>
                 <h2 className="text-lg">{t.contact}</h2>
                 <ContactLines name={order.contact.name} phone={order.contact.phone} />
                 <p className="text-sm">
@@ -290,11 +302,12 @@ function BookAgain({ href }: { href: string }) {
 /** The match for the visitor's own calendar app; a new file after every change. */
 function CalendarLink({ orderId, version }: { orderId: string; version: number }) {
   const t = useMessages("tickets").order;
+  const locale = useLocale();
   const [href, setHref] = useState<string | null>(null);
 
   useEffect(() => {
     let live = true;
-    ticketsApi.calendarHref(orderId).then(
+    ticketsApi.calendarHref(orderId, locale).then(
       (next) => {
         if (live) setHref(next);
       },
@@ -304,7 +317,7 @@ function CalendarLink({ orderId, version }: { orderId: string; version: number }
     return () => {
       live = false;
     };
-  }, [orderId, version]);
+  }, [orderId, version, locale]);
 
   return href ? (
     <a href={href} download="maq3ad.ics" className={buttonClass("secondary", "md", "arrive w-full")}>

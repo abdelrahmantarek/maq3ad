@@ -7,6 +7,7 @@ import {
   groupByDay,
   isPending,
   needingAttention,
+  neverConfirmed,
   nowIndex,
   phaseOf,
   splitUpcoming,
@@ -35,6 +36,7 @@ describe("schedule items from bookings", () => {
       quantity: 2,
       totalMinor: 52_500,
       deadlineAt: null,
+      confirmedAt: "2026-12-22T09:20:00Z",
       notice: null,
       path: "/bookings/tickets/00000001-0000-4000-8000-000000000001",
     });
@@ -46,6 +48,7 @@ describe("schedule items from bookings", () => {
       status: "held",
       quantity: 2,
       deadlineAt: "2026-12-23T11:28:00Z",
+      confirmedAt: null,
       path: "/bookings/pitches/00000002-0000-4000-8000-000000000002",
     });
   });
@@ -100,6 +103,29 @@ describe("past and cancelled bookings", () => {
     const codes = withCalledOff([], items, now).map((item) => item.code);
     expect(codes).toEqual([called.code]);
     expect(splitUpcoming([called], now)).toEqual({ next: null, rest: [] });
+  });
+});
+
+describe("holds that never became a booking", () => {
+  const givenUp = { ...ticketOrders[1]!, status: "cancelled" as const };
+  const cancelled = byCode("ML-SMPL-BBB6");
+
+  it("are those that ran out and those that their owner gave up", () => {
+    expect(items.filter(neverConfirmed).map((item) => item.code)).toEqual(["MQ-SMPL-AAA7"]);
+    expect(neverConfirmed(fromTicketOrder(givenUp, now))).toBe(true);
+    expect(neverConfirmed(fromPitchBooking({ ...pitchBookings[1]!, status: "cancelled" }, now))).toBe(true);
+  });
+
+  it("are not the bookings that were confirmed first", () => {
+    expect(cancelled).toMatchObject({ status: "cancelled", confirmedAt: expect.any(String) });
+    expect(neverConfirmed(cancelled)).toBe(false);
+  });
+
+  it("are not those that staff ended: their owner has to hear of it", () => {
+    const item = fromTicketOrder(givenUp, now);
+    expect(neverConfirmed({ ...item, notice: "cancelledByStaff" })).toBe(false);
+    expect(neverConfirmed({ ...item, notice: "matchCancelled" })).toBe(false);
+    expect(neverConfirmed({ ...item, status: "pendingPayment" })).toBe(false);
   });
 });
 

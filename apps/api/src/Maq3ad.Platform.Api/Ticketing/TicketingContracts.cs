@@ -38,8 +38,17 @@ public sealed record TicketHold(
     bool CancellableAfterPayment,
     DateTimeOffset ServerTime);
 
+/// <param name="Seats">The seats of the summary the customer was looking at, in any order.</param>
+/// <param name="TotalMinor">
+/// The amount on the button that was pressed. It is compared with the server's own and never charged.
+/// </param>
 public sealed record CreateOrderRequest(
-    Guid? MatchId = null, string? RequestId = null, Contact? Contact = null, Acceptance? Acceptance = null);
+    Guid? MatchId = null,
+    string? RequestId = null,
+    IReadOnlyList<int>? Seats = null,
+    long? TotalMinor = null,
+    Contact? Contact = null,
+    Acceptance? Acceptance = null);
 
 public sealed record CancelOrderRequest(string? RequestId = null, string? Reason = null);
 

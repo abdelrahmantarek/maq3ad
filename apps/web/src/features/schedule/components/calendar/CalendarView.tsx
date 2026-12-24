@@ -13,7 +13,7 @@ import { cx } from "@/lib/cx";
 import { formatDay } from "@/lib/format";
 import { useLocale, useMessages } from "@/lib/messages";
 import { fill } from "@/lib/text";
-import { dayOf, groupByDay } from "../../domain/agenda";
+import { dayOf, groupByDay, neverConfirmed } from "../../domain/agenda";
 import { PLACE_TIME_ZONE, addDays, addMonths, localParts, monthGrid, monthOf, weekDates } from "../../domain/dates";
 import { monthTitle, weekTitle } from "../../domain/labels";
 import { useFrom, useNextItem, useRange } from "../../lib/queries";
@@ -69,8 +69,8 @@ function CalendarBoard({ now }: { now: number }) {
   const next = useNextItem().data?.item ?? undefined;
   const source = span ? range : list;
   const items = (span ? range.data : list.data?.items) ?? [];
-  // A hold nobody paid for was never an appointment; "My bookings" keeps its record.
-  const days = groupByDay(items.filter((item) => item.status !== "expired"));
+  // A hold nobody confirmed was never an appointment; "My bookings" keeps its record.
+  const days = groupByDay(items.filter((item) => !neverConfirmed(item)));
   const more = (list.data?.total ?? 0) > pages * PAGE_SIZE;
   const byDay = new Map(days.map((day) => [day.date, day.items]));
   const opened = calendar.item;

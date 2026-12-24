@@ -60,6 +60,10 @@ public sealed class GateService(
         }, cancellationToken);
     }
 
+    /// <summary>
+    /// How many are inside, of how many who can be. Somebody who went in stays counted after the
+    /// order was cancelled: the ticket is void then, and the person still in the stadium.
+    /// </summary>
     public async Task<Result<CheckInStats>> StatsAsync(Guid? matchId, CancellationToken cancellationToken)
     {
         if (matchId is null)
@@ -73,11 +77,11 @@ public sealed class GateService(
         }
 
         var counts = await db.Tickets
-            .Where(ticket => ticket.MatchId == matchId && ticket.Status != TicketStatuses.Cancelled)
-            .GroupBy(ticket => ticket.Status)
-            .Select(group => new { group.Key, Count = group.Count() })
-            .ToDictionaryAsync(group => group.Key, group => group.Count, cancellationToken);
-        return new CheckInStats(counts.GetValueOrDefault(TicketStatuses.Used), counts.Values.Sum());
+            .Where(ticket => ticket.MatchId == matchId && (ticket.UsedAt != null || ticket.Status != TicketStatuses.Cancelled))
+            .GroupBy(ticket => ticket.UsedAt != null)
+            .Select(group => new { Admitted = group.Key, Count = group.Count() })
+            .ToDictionaryAsync(group => group.Admitted, group => group.Count, cancellationToken);
+        return new CheckInStats(counts.GetValueOrDefault(true), counts.Values.Sum());
     }
 
     private async Task<Scanned?> FindAsync(string code, CancellationToken cancellationToken)

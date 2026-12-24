@@ -51,6 +51,42 @@ public sealed class TicketScheduleTests(TicketingApp app) : IClassFixture<Ticket
     }
 
     [Fact]
+    public async Task The_time_of_confirming_tells_a_cancelled_booking_from_one_that_was_given_up()
+    {
+        var guest = await app.GuestAsync();
+        var match = await app.MatchAsync();
+        (await app.HoldAsync(guest, await app.MatchAsync(), 9)).Expect(200);
+        Assert.Null(Assert.Single(await ListAsync(guest, new(["held"]))).ConfirmedAt);
+
+        var paid = await app.BuyAsync(guest, match, 1);
+        var unpaid = await app.OrderAsync(guest, match, 2);
+        async Task<(string, DateTimeOffset?, string?)> StateAsync(Guid id)
+        {
+            var item = (await FindAsync(guest, id))!;
+            return (item.Status, TicketingApp.Sent(item.ConfirmedAt), item.Notice);
+        }
+
+        Assert.NotNull(paid.ConfirmedAt);
+        Assert.Equal(("confirmed", paid.ConfirmedAt, null), await StateAsync(paid.Id));
+        Assert.Equal(("pendingPayment", null, null), await StateAsync(unpaid.Id));
+
+        (await app.CancelAsync(guest, paid.Id)).Expect(200);
+        (await app.CancelAsync(guest, unpaid.Id)).Expect(200);
+        Assert.Equal(("cancelled", paid.ConfirmedAt, null), await StateAsync(paid.Id));
+        Assert.Equal(("cancelled", null, null), await StateAsync(unpaid.Id));
+
+        // Staff end one that waits: it was never confirmed either, and says who ended it.
+        var ended = await app.OrderAsync(guest, match, 3);
+        (await (await app.StaffAsync()).PostAsync(
+            $"ticket-orders/{ended.Id}/cancel", new { reason = "Asked by phone", version = ended.Version, requestId = TestClient.NewRequestId() })).Expect(200);
+        Assert.Equal(("cancelled", null, "cancelledByStaff"), await StateAsync(ended.Id));
+
+        // What the customer's site reads says the same.
+        var sent = (await guest.GetAsync("me/schedule?scope=all")).Read<SchedulePage>().Items.ToDictionary(item => item.Id, item => item.ConfirmedAt);
+        Assert.Equal((paid.ConfirmedAt, null, null), (sent[paid.Id], sent[unpaid.Id], sent[ended.Id]));
+    }
+
+    [Fact]
     public async Task Another_customers_booking_is_not_found()
     {
         var order = await app.BuyAsync(await app.GuestAsync(), await app.MatchAsync(), 1);

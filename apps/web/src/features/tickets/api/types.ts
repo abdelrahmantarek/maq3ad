@@ -84,6 +84,9 @@ export type TicketOrder = {
 export type NewTicketOrder = {
   matchId: string;
   requestId: string;
+  /** The seats of the summary on screen, in any order, and the amount on the button. */
+  seats: number[];
+  totalMinor: number;
   contact: Contact;
   acceptance: Acceptance;
 };
@@ -100,6 +103,7 @@ export type TicketsApi = {
   /** `seats` is the complete wanted set; all or nothing. */
   putHold(matchId: string, seats: number[]): Promise<TicketHold>;
   deleteHold(matchId: string): Promise<void>;
+  /** Refuses with `hold_changed` when the hold is no longer for these seats and this total. */
   createOrder(order: NewTicketOrder): Promise<TicketOrder>;
   listOrders(page?: number, pageSize?: number): Promise<Paged<TicketOrder>>;
   getOrder(id: string, signal?: AbortSignal): Promise<TicketOrder>;
@@ -109,6 +113,6 @@ export type TicketsApi = {
   payDemo(paymentId: string, body: { outcome: "succeed" | "decline"; requestId: string }): Promise<DemoPaymentResult>;
   /** Address of a ticket's QR image. */
   qrSrc(ticketId: string): Promise<string>;
-  /** Address of the order's iCalendar file. */
-  calendarHref(orderId: string): Promise<string>;
+  /** Address of the order's iCalendar file, in the language of the page. */
+  calendarHref(orderId: string, locale: "ar" | "en"): Promise<string>;
 };

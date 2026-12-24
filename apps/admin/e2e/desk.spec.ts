@@ -1,3 +1,4 @@
+import type { Panel } from './support'
 import { expect, NOW, test } from './support'
 
 test('bookings are filtered in the address and searched without it', async ({ page, panel, t }) => {
@@ -43,6 +44,85 @@ test('an order is cancelled with its reason and its tickets stop working', async
   await panel.toast(panel.fill(t.orders.cancel.done, { code: ticket.order }))
   await expect(details).toContainText(t.orders.statuses.cancelled)
   expect((await panel.read()).tickets.filter((x) => x.order === ticket.order).every((x) => x.status === 'cancelled')).toBe(true)
+})
+
+/** The orders for the next match, whose gates are open: each as its tickets. */
+async function ordersTonight(panel: Panel) {
+  const { tickets, matches } = await panel.read()
+  const tonight = matches.filter((m) => !m.cancelled && m.kickoff > Date.parse(NOW)).sort((a, b) => a.kickoff - b.kickoff)[0]
+  const valid = tickets.filter((x) => x.matchId === tonight.id && x.status === 'valid')
+  const orders = [...new Set(valid.map((x) => x.order))].map((code) => valid.filter((x) => x.order === code))
+  return { tonight, orders }
+}
+
+test('an order with used tickets is cancelled only by somebody who says they know', async ({ page, panel, t }) => {
+  await panel.signIn('staff', '/gate')
+  const inside = page.locator('[data-admitted]')
+  await expect(inside).toHaveAttribute('data-admitted', /\d+/)
+  const before = Number(await inside.getAttribute('data-admitted'))
+  const { tonight, orders } = await ordersTonight(panel)
+  const order = orders.find((tickets) => tickets.length === 2)!
+  const [{ order: code, orderMinor }] = order
+  for (const [i, ticket] of order.entries()) {
+    await page.getByLabel(t.gate.code, { exact: true }).fill(ticket.code)
+    await panel.button(t.gate.submit).click()
+    await expect(inside).toHaveAttribute('data-admitted', String(before + i + 1))
+  }
+  const counted = (await inside.textContent())!
+
+  await panel.go('/orders')
+  await page.getByRole('searchbox').fill(code)
+  const found = page.getByRole('table', { name: t.orders.title }).locator('tbody tr')
+  await expect(found).toHaveCount(1)
+  await found.getByRole('button').click()
+  const details = panel.dialog(t.orders.panel.title)
+  await panel.button(t.orders.cancel.action, details).click()
+  const dialog = panel.dialog(t.orders.cancel.title)
+  const submit = panel.button(t.orders.cancel.submit, dialog)
+  const known = dialog.getByLabel(t.orders.cancel.acknowledge)
+  await expect(dialog).toContainText(panel.count(2, t.orders.cancel.used))
+  await expect(dialog).toContainText(panel.money(orderMinor))
+  await panel.button(t.orders.cancel.reasons[0], dialog).click()
+  await expect(submit).toBeDisabled()
+  await known.check()
+  await expect(submit).toBeEnabled()
+  await known.uncheck()
+  await expect(submit).toBeDisabled()
+  await known.check()
+  await submit.click()
+  await panel.toast(panel.fill(t.orders.cancel.done, { code }))
+  await expect(details).toContainText(t.orders.statuses.cancelled)
+  expect((await panel.read()).audit).toContainEqual({
+    action: 'ticketOrder.cancel',
+    summary: `2 seats, ${(orderMinor / 100).toFixed(2)} SAR, 2 tickets already used`,
+  })
+
+  // Whoever went in is still counted, in both numbers.
+  await panel.go(`/gate?match=${tonight.id}`)
+  await expect(inside).toHaveAttribute('data-admitted', String(before + 2))
+  await expect(inside).toHaveText(counted)
+})
+
+test('a ticket used while the order is being cancelled is told before anything happens', async ({ page, panel, t }) => {
+  await panel.signIn('staff', '/orders?status=confirmed')
+  const [[ticket]] = (await ordersTonight(panel)).orders
+  await page.getByRole('searchbox').fill(ticket.code)
+  const found = page.getByRole('table', { name: t.orders.title }).locator('tbody tr')
+  await expect(found).toHaveCount(1)
+  await found.getByRole('button').click()
+  await panel.button(t.orders.cancel.action, panel.dialog(t.orders.panel.title)).click()
+  const dialog = panel.dialog(t.orders.cancel.title)
+  await panel.button(t.orders.cancel.reasons[0], dialog).click()
+  await expect(dialog.getByLabel(t.orders.cancel.acknowledge)).toHaveCount(0)
+  await page.evaluate((code) => window.__mqMock!.admit(code), ticket.code)
+  await panel.button(t.orders.cancel.submit, dialog).click()
+  await expect(dialog).toContainText(t.errors.tickets_used)
+  await expect(dialog).toContainText(panel.count(1, t.orders.cancel.used))
+  await expect(panel.button(t.orders.cancel.submit, dialog)).toBeDisabled()
+  expect((await panel.read()).tickets.find((x) => x.code === ticket.code)!.status).toBe('used')
+  await dialog.getByLabel(t.orders.cancel.acknowledge).check()
+  await panel.button(t.orders.cancel.submit, dialog).click()
+  await panel.toast(panel.fill(t.orders.cancel.done, { code: ticket.order }))
 })
 
 test('a new price shows with its fee and leaves old bookings alone', async ({ page, panel, t }) => {

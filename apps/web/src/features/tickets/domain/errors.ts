@@ -11,6 +11,7 @@ const texts: Partial<Record<string, keyof Texts>> = {
   sales_closed: "salesClosed",
   hold_expired: "holdGone",
   hold_not_found: "holdGone",
+  hold_changed: "holdChanged",
   payment_expired: "paymentExpired",
   payment_not_pending: "changed",
   order_not_payable: "changed",

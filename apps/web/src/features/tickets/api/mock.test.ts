@@ -4,7 +4,7 @@ import { ApiError, mockClear, mockKeys, mockWrite, newRequestId } from "@/lib/ap
 import { mockMatches as matches } from "@/features/matches/api/mock";
 import type { MatchDetail } from "@/features/matches/api";
 import { mockControls, mockTickets as api } from "./mock";
-import type { Acceptance, Contact, TicketOrder } from "./types";
+import type { Acceptance, Contact, TicketHold, TicketOrder } from "./types";
 
 const minute = 60_000;
 const hour = 60 * minute;
@@ -28,7 +28,19 @@ const refusal = async (call: Promise<unknown>) => {
   return { status: error.status, code: error.code, params: error.params };
 };
 
-const order = (requestId = newRequestId()) => api.createOrder({ matchId: match.id, requestId, contact, acceptance });
+type Seen = { seats: number[]; totalMinor: number };
+/** What the summary of the checkout shows. */
+const seenOf = (deal: Pick<TicketHold, "seats" | "pricing">): Seen => ({
+  seats: deal.seats.map((line) => line.seat),
+  totalMinor: deal.pricing.totalMinor,
+});
+const orderSeen = (seen: Seen, requestId = newRequestId()) =>
+  api.createOrder({ matchId: match.id, requestId, ...seen, contact, acceptance });
+/** Orders the basket as it is. */
+const order = async (requestId?: string) => {
+  const hold = await api.getHold(match.id);
+  return orderSeen(hold ? seenOf(hold) : { seats: [free[0]!], totalMinor: 1 }, requestId);
+};
 const pay = (made: TicketOrder, outcome: "succeed" | "decline" = "succeed", requestId = newRequestId()) =>
   api.payDemo(made.payment!.id, { outcome, requestId });
 
@@ -200,14 +212,37 @@ describe("orders", () => {
   });
 
   it("are not made twice by the same request", async () => {
-    await api.putHold(match.id, [free[0]!]);
+    const seen = seenOf(await api.putHold(match.id, [free[0]!]));
     const requestId = newRequestId();
-    const [first, second] = [await order(requestId), await order(requestId)];
+    const [first, second] = [await orderSeen(seen, requestId), await orderSeen(seen, requestId)];
     expect(second.id).toBe(first.id);
     expect((await api.listOrders()).total).toBe(1);
     const other = await matches.getMatch("harbour-waves-dune-tigers");
-    const reused = api.createOrder({ matchId: other.id, requestId, contact, acceptance });
+    const reused = api.createOrder({ matchId: other.id, requestId, ...seen, contact, acceptance });
     expect((await refusal(reused)).code).toBe("request_mismatch");
+  });
+
+  it("are for the seats and the total that were on screen, or not made", async () => {
+    const seen = seenOf(await api.putHold(match.id, free.slice(0, 3)));
+    mockControls.basket(match.slug, (seats) => seats.slice(0, 2));
+    const now = seenOf((await api.getHold(match.id))!);
+    expect(now.seats).toEqual(free.slice(0, 2));
+    expect(await refusal(orderSeen(seen))).toEqual({ status: 409, code: "hold_changed", params: now });
+    expect((await refusal(orderSeen({ ...now, totalMinor: seen.totalMinor }))).code).toBe("hold_changed");
+    expect((await api.listOrders()).total).toBe(0);
+    expect((await orderSeen({ ...now, seats: now.seats.toReversed() })).pricing.totalMinor).toBe(now.totalMinor);
+
+    await api.putHold(match.id, free.slice(4, 5));
+    mockControls.basket(match.slug, () => []);
+    expect((await refusal(orderSeen(now))).code).toBe("hold_not_found");
+  });
+
+  it.each(["ar", "en"] as const)("have a calendar file in the language of the page: %s", async (locale) => {
+    const made = await bought();
+    const file = decodeURIComponent((await api.calendarHref(made.id, locale)).split(",").slice(1).join(","));
+    const text = file.replaceAll("\r\n ", "");
+    expect(text).toContain(`${made.match.home.name[locale]} ${locale === "ar" ? "×" : "v"} ${made.match.away.name[locale]}`);
+    expect(text).toMatch(new RegExp(`^URL:.*/${locale}/bookings/tickets/${made.id}\r$`, "m"));
   });
 
   it("need a live hold", async () => {

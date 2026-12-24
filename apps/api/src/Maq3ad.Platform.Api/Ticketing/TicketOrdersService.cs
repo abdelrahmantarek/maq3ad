@@ -25,13 +25,20 @@ public sealed class TicketOrdersService(
     IOptions<TicketingOptions> options,
     TimeProvider time)
 {
-    /// <summary>Turns the customer's whole hold into an order that waits for its payment.</summary>
+    /// <summary>
+    /// Turns the customer's whole hold into an order that waits for its payment, if it is still the
+    /// one they saw: another tab may have changed it, and nobody pays for something unseen.
+    /// </summary>
     public async Task<Result<TicketOrderInfo>> CreateAsync(
         Guid userId, string language, CreateOrderRequest request, CancellationToken cancellationToken)
     {
         var checks = new InputChecks()
             .RequestId(request.RequestId)
-            .That(request.MatchId is not null, "matchId", FieldErrors.Required);
+            .That(request.MatchId is not null, "matchId", FieldErrors.Required)
+            .That(request.Seats is not null, "seats", FieldErrors.Required)
+            .That(IsSeatSet(request.Seats), "seats", FieldErrors.Invalid)
+            .That(request.TotalMinor is not null, "totalMinor", FieldErrors.Required)
+            .That(request.TotalMinor > 0, "totalMinor", FieldErrors.Invalid);
         if (checks.Failed(out var invalid))
         {
             return invalid;
@@ -50,7 +57,9 @@ public sealed class TicketOrdersService(
         }
 
         var matchId = request.MatchId!.Value;
-        var fingerprint = RequestIds.Fingerprint(matchId, tokens.Blind(typed.Value.Name, typed.Value.Phone));
+        var seen = new SeenSummary([.. request.Seats!.Order()], request.TotalMinor!.Value);
+        var fingerprint = RequestIds.Fingerprint(
+            matchId, seen.Seats, seen.TotalMinor, tokens.Blind(typed.Value.Name, typed.Value.Phone));
         var orderId = Guid.CreateVersion7(time.Now());
         var created = await db.ChangeSeatsAsync<Guid>(async token =>
         {
@@ -67,7 +76,7 @@ public sealed class TicketOrdersService(
 
             await ledger.LockBasketAsync(matchId, userId, token);
             await ledger.LockMatchAsync(matchId, token);
-            return await PlaceAsync(orderId, matchId, userId, language, typed.Value, request.Acceptance, token) is { } error
+            return await PlaceAsync(orderId, matchId, userId, language, seen, typed.Value, request.Acceptance, token) is { } error
                 ? error
                 : orderId;
         }, cancellationToken);
@@ -190,7 +199,7 @@ public sealed class TicketOrdersService(
             : null;
 
     private async Task<Error?> PlaceAsync(
-        Guid orderId, Guid matchId, Guid userId, string language, Contact typed, Acceptance? acceptance,
+        Guid orderId, Guid matchId, Guid userId, string language, SeenSummary seen, Contact typed, Acceptance? acceptance,
         CancellationToken cancellationToken)
     {
         var now = time.Now();
@@ -212,6 +221,13 @@ public sealed class TicketOrdersService(
             return TicketingErrors.HoldExpired;
         }
 
+        var pricing = Pricing.Of(claims.Sum(claim => claim.PriceMinor), claims.Sum(claim => claim.FeeMinor));
+        if (pricing.TotalMinor != seen.TotalMinor || !claims.Select(claim => claim.Seat).SequenceEqual(seen.Seats))
+        {
+            return TicketingErrors.HoldChanged.With(
+                ("seats", claims.Select(claim => claim.Seat).ToArray()), ("totalMinor", pricing.TotalMinor));
+        }
+
         // A guest's basket can move to a member who already has seats for this match.
         var policy = options.Value;
         var owned = await ledger.CountOrderedAsync(matchId, userId, now, cancellationToken);
@@ -229,7 +245,6 @@ public sealed class TicketOrdersService(
         var match = await db.Matches.AsNoTracking().SingleAsync(row => row.Id == matchId, cancellationToken);
         var layout = await layouts.GetAsync(db, match.LayoutKey, match.LayoutVersion, cancellationToken);
         var contact = demo.Contact(typed, language);
-        var pricing = Pricing.Of(claims.Sum(claim => claim.PriceMinor), claims.Sum(claim => claim.FeeMinor));
         var dueAt = now.AddMinutes(policy.PaymentMinutes);
         var order = new TicketOrder
         {
@@ -278,6 +293,12 @@ public sealed class TicketOrdersService(
         return null;
     }
 
+    private static bool IsSeatSet(IReadOnlyList<int>? seats) =>
+        seats is { Count: > 0 } && seats.All(seat => seat >= 0) && seats.Distinct().Count() == seats.Count;
+
     private async Task<Result<TicketOrderInfo>> ReadAsync(Guid userId, Guid orderId, CancellationToken cancellationToken) =>
         await descriptions.FindAsync(userId, orderId, cancellationToken) is { } order ? order : CommonErrors.NotFound;
+
+    /// <param name="Seats">In ascending order.</param>
+    private sealed record SeenSummary(int[] Seats, long TotalMinor);
 }

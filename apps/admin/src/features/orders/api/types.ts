@@ -39,6 +39,8 @@ export type PanelTicketOrderDetail = PanelTicketOrder & {
   payment: PaymentInfo | null
   refundableMinor: number
   refundedMinor: number | null
+  /** Tickets that let somebody in, whatever became of the order since. */
+  usedTickets: number
   tickets: Ticket[]
   history: HistoryEntry<OrderStatus>[]
 }
@@ -48,7 +50,11 @@ export type OrderSearch = { q?: string; status?: OrderStatus[]; matchId?: string
 export interface OrdersApi {
   search(input: OrderSearch, signal?: AbortSignal): Promise<Paged<PanelTicketOrder>>
   get(id: string, signal?: AbortSignal): Promise<PanelTicketOrderDetail>
-  cancel(id: string, input: { reason: string; version: number; requestId: string }): Promise<PanelTicketOrderDetail>
+  /** Refuses with `tickets_used` unless `acknowledgeUsed` says that somebody already entered. */
+  cancel(
+    id: string,
+    input: { reason: string; version: number; requestId: string; acknowledgeUsed?: boolean },
+  ): Promise<PanelTicketOrderDetail>
   revealPhone(id: string): Promise<{ phone: string }>
   correctContact(id: string, change: Contact & { version: number }): Promise<PanelTicketOrderDetail>
 }

@@ -79,6 +79,14 @@ export function calledOff(item: Pick<ScheduleItem, "status" | "notice">): boolea
 }
 
 /**
+ * A hold that ended before it became a booking: its time ran out, or its owner gave it up. One
+ * that staff called off is a cancellation like any other, whatever it was before.
+ */
+export function neverConfirmed(item: Pick<ScheduleItem, "status" | "notice" | "confirmedAt">): boolean {
+  return item.status === "expired" || (item.status === "cancelled" && item.confirmedAt === null && !calledOff(item));
+}
+
+/**
  * The past and cancelled bookings, latest first, with those staff called off among them. The
  * server leaves these out of the past until their time is over, because it counts them as
  * upcoming with a notice; `around` is where they come from.

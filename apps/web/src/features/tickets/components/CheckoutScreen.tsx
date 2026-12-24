@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useEffectEvent, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
 import { CancellationNotice } from "@/components/booking/cancellation-notice";
 import { ConsentCheckbox, useConsentForm } from "@/components/booking/consent-checkbox";
 import { ContactFields, useContactForm } from "@/components/booking/contact-fields";
@@ -21,7 +21,7 @@ import { toast } from "@/components/ui/toast";
 import { matchesApi, type MatchDetail } from "@/features/matches/api";
 import { BackLink } from "@/features/matches/components/BackLink";
 import { useLatest, type Snapshot } from "@/features/matches/use-latest";
-import { isApiError } from "@/lib/api";
+import { ApiError, isApiError } from "@/lib/api";
 import { cx } from "@/lib/cx";
 import { useLocale, useMessages } from "@/lib/messages";
 import { formatPhone } from "@/lib/phone";
@@ -29,9 +29,9 @@ import { localePath } from "@/lib/routes";
 import { getSession, subscribeSession } from "@/lib/session-store";
 import { fill, plural } from "@/lib/text";
 import { ticketsApi, type TicketHold, type TicketOrder } from "../api";
+import { buy, type Deal } from "../domain/buy";
 import { findCheckout, type Checkout } from "../domain/checkout";
 import { ticketErrorText, worded } from "../domain/errors";
-import { forgetRequest, requestIdFor } from "../domain/intent";
 import { seatText } from "../domain/seats";
 import { MatchStrip } from "./MatchStrip";
 
@@ -55,7 +55,8 @@ function hasVisitor(): Promise<boolean> {
 
 /** From kept seats to a paid booking: `?order=` picks up one that still waits for payment. */
 export function CheckoutScreen({ slug, snapshot }: { slug: string; snapshot: Snapshot<MatchDetail> | null }) {
-  const t = useMessages("tickets").checkout;
+  const messages = useMessages("tickets");
+  const t = messages.checkout;
   const locale = useLocale();
   const router = useRouter();
   const orderId = useSearchParams().get("order");
@@ -63,10 +64,13 @@ export function CheckoutScreen({ slug, snapshot }: { slug: string; snapshot: Sna
   const [found, setFound] = useState<Checkout | null>(null);
   const [failure, setFailure] = useState<{ error: unknown } | null>(null);
   const [attempt, setAttempt] = useState(0);
+  /** How often the basket turned out to be another one, and whether that still has to be said. */
+  const [changes, setChanges] = useState({ count: 0, told: true });
 
   const matchId = match?.id;
   const seatsHref = localePath(locale, `/matches/${slug}/seats`);
-  const openOrder = useEffectEvent((id: string) => router.replace(localePath(locale, `/bookings/tickets/${id}`)));
+  const orderHref = (id: string) => localePath(locale, `/bookings/tickets/${id}`);
+  const openOrder = useEffectEvent((id: string) => router.replace(orderHref(id)));
 
   useEffect(() => {
     if (!matchId) return;
@@ -90,6 +94,24 @@ export function CheckoutScreen({ slug, snapshot }: { slug: string; snapshot: Sna
   }, [matchId, orderId, attempt]);
 
   const again = () => setAttempt((n) => n + 1);
+
+  /**
+   * The basket was changed in another tab or on another device while this page showed it as it
+   * was. The page takes over what is there now, and keeps what the visitor typed.
+   */
+  async function takeOver(id: string): Promise<void> {
+    const next = await findCheckout(ticketsApi, id, orderId, hasVisitor);
+    if (next.kind === "settled") {
+      toast({ message: messages.errors.changed });
+      router.replace(orderHref(next.order.id));
+    } else if (next.kind === "none") {
+      toast({ message: t.emptied, tone: "danger" });
+      router.replace(seatsHref);
+    } else {
+      setFound(next);
+      setChanges(({ count }) => ({ count: count + 1, told: false }));
+    }
+  }
 
   if (error || failure) {
     return (
@@ -118,7 +140,13 @@ export function CheckoutScreen({ slug, snapshot }: { slug: string; snapshot: Sna
       hold={found.kind === "hold" ? found.hold : null}
       order={found.kind === "order" ? found.order : null}
       seatsHref={seatsHref}
-      onOrder={(order) => setFound({ kind: "order", order })}
+      changes={changes.count}
+      changed={!changes.told}
+      onOrder={(order) => {
+        setFound({ kind: "order", order });
+        setChanges(({ count }) => ({ count, told: true }));
+      }}
+      onChanged={() => takeOver(match.id)}
       onOutdated={again}
     />
   );
@@ -153,7 +181,10 @@ function CheckoutForm({
   hold,
   order,
   seatsHref,
+  changes,
+  changed,
   onOrder,
+  onChanged,
   onOutdated,
 }: {
   match: MatchDetail;
@@ -161,7 +192,13 @@ function CheckoutForm({
   hold: TicketHold | null;
   order: TicketOrder | null;
   seatsHref: string;
+  /** Counts how often the basket was replaced by another one while this form was open. */
+  changes: number;
+  /** The seats and the amount are not the ones the visitor saw first, and that has to be said. */
+  changed: boolean;
   onOrder: (order: TicketOrder) => void;
+  /** Resolves once the page shows the basket as it is now, or is on its way elsewhere. */
+  onChanged: () => Promise<void>;
   onOutdated: () => void;
 }) {
   const messages = useMessages("tickets");
@@ -180,31 +217,29 @@ function CheckoutForm({
   const over = deadline !== undefined && endedAt === deadline;
   const orderHref = (id: string) => localePath(locale, `/bookings/tickets/${id}`);
 
-  /** Makes the order unless there is one, then pays for it. */
+  /** What the visitor agrees to by pressing the button now. */
+  function onScreen(): Deal {
+    if (order) return { kind: "order", order };
+    const person = contact.validate();
+    const acceptance = consent.validate();
+    if (!hold || !person || !acceptance) throw new Error("The form was checked before the payment began");
+    return { kind: "hold", hold, contact: person, acceptance };
+  }
+
   async function pay(outcome: PayOutcome, requestId: string): Promise<"paid" | "declined"> {
     try {
-      let current = order;
-      if (!current) {
-        const person = contact.validate();
-        const acceptance = consent.validate();
-        if (!hold || !person || !acceptance) throw new Error("The form was checked before the payment began");
-        const wish = [match.id, hold.expiresAt, hold.seats.map((line) => line.seat), person];
-        current = await ticketsApi.createOrder({
-          matchId: match.id,
-          requestId: await requestIdFor(wish),
-          contact: person,
-          acceptance,
-        });
-        forgetRequest();
+      const result = await buy(ticketsApi, onScreen(), { outcome, requestId }, (made) => {
         contact.clear();
-        onOrder(current);
+        onOrder(made);
+      });
+      if (result.kind === "changed") {
+        await onChanged();
+        throw new ApiError({ status: 409, code: "hold_changed", message: messages.errors.holdChanged });
       }
-      if (!current.payment) throw new Error("An order without a payment cannot be paid for");
-      const { declined } = await ticketsApi.payDemo(current.payment.id, { outcome, requestId });
-      if (declined) return "declined";
+      if (result.kind === "declined") return "declined";
       toast({ message: t.paid, tone: "success" });
-      rememberPaid(current.id);
-      router.replace(orderHref(current.id));
+      rememberPaid(result.order.id);
+      router.replace(orderHref(result.order.id));
       return "paid";
     } catch (error) {
       const text = ticketErrorText(error, messages.errors, common.errors);
@@ -250,6 +285,11 @@ function CheckoutForm({
               }
             />
           ) : null}
+          {changed ? (
+            <ChangedBasket key={changes} label={messages.errors.holdChanged} title={t.changedTitle}>
+              {t.changedText}
+            </ChangedBasket>
+          ) : null}
           <Card className="grid gap-5">
             <MatchStrip match={match} />
             <PriceSummary
@@ -294,6 +334,8 @@ function CheckoutForm({
             <p className="-mb-4 text-sm text-muted">{plural(locale, match.policy.paymentMinutes, t.payWindow)}</p>
           )}
           <ConfirmPanel
+            // Another basket is another payment: what was said about the last one does not count for it.
+            key={changes}
             totalMinor={deal.pricing.totalMinor}
             currency={deal.pricing.currency}
             disabled={over}
@@ -308,6 +350,32 @@ function CheckoutForm({
         </div>
       </div>
     </Page>
+  );
+}
+
+/**
+ * Stands above the new summary and takes the focus: the button that was pressed no longer has
+ * the amount on it that the visitor agreed to.
+ */
+function ChangedBasket({ label, title, children }: { label: string; title: string; children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    box.current?.focus({ preventScroll: true });
+    box.current?.scrollIntoView({ block: "nearest" });
+  }, []);
+  return (
+    <div
+      ref={box}
+      role="group"
+      aria-label={label}
+      tabIndex={-1}
+      // On phones the header and the time left stay on top of the page.
+      className="rounded-card max-lg:scroll-mt-[calc(var(--mq-header-h)+4.5rem)] max-lg:scroll-mb-24"
+    >
+      <Notice tone="warn" title={title}>
+        {children}
+      </Notice>
+    </div>
   );
 }
 

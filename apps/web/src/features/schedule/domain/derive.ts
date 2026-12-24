@@ -51,6 +51,7 @@ export function fromTicketOrder(order: TicketOrder, nowMs: number): ScheduleItem
     totalMinor: order.pricing.totalMinor,
     currency: "SAR",
     deadlineAt: status === "pendingPayment" ? order.paymentDueAt : null,
+    confirmedAt: order.confirmedAt,
     notice: noticeOf(order),
     path: `/bookings/tickets/${order.id}`,
   };
@@ -81,6 +82,7 @@ export function fromPitchBooking(booking: PitchBooking, nowMs: number): Schedule
     totalMinor: booking.pricing.totalMinor,
     currency: "SAR",
     deadlineAt: status === "expired" ? null : deadline,
+    confirmedAt: booking.confirmedAt,
     notice: noticeOf(booking),
     path: `/bookings/pitches/${booking.id}`,
   };

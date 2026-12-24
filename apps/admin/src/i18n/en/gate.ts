@@ -19,7 +19,7 @@ export const gate: typeof ar = {
   results: {
     admitted: { title: 'Let them in', text: 'The ticket is valid and entry is recorded.' },
     alreadyUsed: { title: 'Already used', text: 'This ticket was used {time}.' },
-    cancelled: { title: 'Cancelled ticket', text: 'The order of this ticket was cancelled and refunded.' },
+    cancelled: { title: 'Cancelled ticket', text: 'The order of this ticket was cancelled, so it does not admit anyone.' },
     wrongMatch: { title: 'Another match', text: 'This ticket is for {match}, {time}.' },
     notYetOpen: { title: 'Gates are not open', text: 'The ticket is valid but the gates are still closed. Kick-off is {time}.' },
     invalid: { title: 'Not a valid code', text: 'No ticket has this code. Check the letters and try again.' },

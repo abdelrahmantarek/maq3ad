@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Maq3ad.Platform.Api.Auth;
 using Maq3ad.Platform.Api.Common;
 using Maq3ad.Platform.Api.Data;
@@ -20,6 +21,9 @@ public class TicketingApp : TestApp, IAsyncLifetime
 
     /// <summary>The first seat of a block of category 1; the 24 after it are in the same row.</summary>
     public const int FirstClass = 2504;
+
+    /// <summary>The basket each customer was shown last, for requests that are sent when it is gone.</summary>
+    private readonly ConcurrentDictionary<(TestClient Customer, Guid MatchId), Summary> shown = new();
 
     private Stadium stadium = null!;
     private Guid competitionId;
@@ -100,14 +104,39 @@ public class TicketingApp : TestApp, IAsyncLifetime
         return match.Id;
     }
 
-    public Task<ApiResponse> HoldAsync(TestClient customer, Guid matchId, params int[] seats) =>
-        customer.PutAsync($"matches/{matchId}/hold", new { seats });
+    public async Task<ApiResponse> HoldAsync(TestClient customer, Guid matchId, params int[] seats) =>
+        Show(customer, matchId, await customer.PutAsync($"matches/{matchId}/hold", new { seats }));
 
-    public Task<ApiResponse> PlaceAsync(TestClient customer, Guid matchId, string? requestId = null, object? contact = null) =>
+    /// <summary>Orders what the summary shows: the basket as it is now, or the last one seen when it is gone.</summary>
+    public async Task<ApiResponse> PlaceAsync(TestClient customer, Guid matchId, string? requestId = null, object? contact = null)
+    {
+        Show(customer, matchId, await customer.GetAsync($"matches/{matchId}/hold"));
+        return await PlaceAsync(
+            customer, matchId, shown.GetValueOrDefault((customer, matchId)) ?? new Summary([1], 42_000), requestId, contact);
+    }
+
+    /// <summary>Orders these seats for this amount, whatever is in the basket by now.</summary>
+    public Task<ApiResponse> PlaceAsync(
+        TestClient customer, Guid matchId, Summary seen, string? requestId = null, object? contact = null) =>
         customer.PostAsync("ticket-orders", new
         {
-            matchId, requestId = requestId ?? TestClient.NewRequestId(), contact = contact ?? Contact, acceptance = Acceptance,
+            matchId,
+            requestId = requestId ?? TestClient.NewRequestId(),
+            seats = seen.Seats,
+            totalMinor = seen.TotalMinor,
+            contact = contact ?? Contact,
+            acceptance = Acceptance,
         });
+
+    private ApiResponse Show(TestClient customer, Guid matchId, ApiResponse answer)
+    {
+        if (answer.Status == 200)
+        {
+            shown[(customer, matchId)] = Summary.Of(answer.Read<TicketHold>());
+        }
+
+        return answer;
+    }
 
     public Task<ApiResponse> PayAsync(TestClient customer, TicketOrderInfo order, string outcome = "succeed") =>
         customer.PostAsync($"payments/{order.Payment!.Id}/demo", new { outcome, requestId = TestClient.NewRequestId() });
@@ -154,6 +183,14 @@ public class TicketingApp : TestApp, IAsyncLifetime
 
     public Task<T> MatchRowAsync<T>(Guid matchId, System.Linq.Expressions.Expression<Func<Match, T>> select) =>
         DbAsync(db => db.Matches.Where(match => match.Id == matchId).Select(select).SingleAsync());
+}
+
+/// <summary>What a customer agrees to by pressing the button: the seats and the amount on it.</summary>
+public sealed record Summary(int[] Seats, long TotalMinor)
+{
+    public static Summary Of(TicketHold hold) => new([.. hold.Seats.Select(line => line.Seat)], hold.Pricing.TotalMinor);
+
+    public static Summary Of(TicketOrderInfo order) => new([.. order.Seats.Select(line => line.Seat)], order.Pricing.TotalMinor);
 }
 
 /// <summary>A seat map as a client reads it: least significant bit first.</summary>
