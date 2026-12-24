@@ -147,6 +147,8 @@ test.describe("navigation", () => {
           // Held at the point where the old page has gone and the new one is in.
           void transition.ready.then(() => {
             for (const animation of document.getAnimations()) {
+              const { pseudoElement } = animation.effect as KeyframeEffect;
+              if (!pseudoElement?.startsWith("::view-transition")) continue;
               animation.pause();
               animation.currentTime = 200;
             }

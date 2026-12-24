@@ -6,7 +6,7 @@ test.describe("registering in a demo", () => {
     await seed(page, { user: guest, bookings: true });
     await page.goto("/ar/register?next=%2Far%2Fcalendar%3Fview%3Dlist");
     const main = page.locator("#main");
-    await expect(main.getByText("لا تكتب بياناتك الحقيقية")).toBeVisible();
+    await expect(main.getByText("لا نطلب بياناتك الحقيقية")).toBeVisible();
     await expect(main.getByText("رقم الهاتف اختياري", { exact: false })).toBeVisible();
 
     // Name and phone are given and locked; both consents start empty.
@@ -30,7 +30,7 @@ test.describe("registering in a demo", () => {
     await expect(main.getByLabel("البريد الإلكتروني")).toHaveValue(/^visitor-\w+@example\.com$/);
     await expect(main.getByLabel("كلمة المرور", { exact: true })).toHaveAttribute("type", "text");
     // Said while the password can still be noted down.
-    await expect(main.getByText(/احتفظ بهما.*لا تُستعاد/)).toBeVisible();
+    await expect(main.getByText(/احتفظ بهما.*غير متاحة/)).toBeVisible();
 
     // The sample never ticks a consent: the terms still have to be accepted.
     await main.getByRole("button", { name: "إنشاء الحساب" }).click();
