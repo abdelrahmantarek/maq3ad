@@ -3,8 +3,9 @@
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Input, PhoneInput, Select } from "@/components/ui/field";
+import { Input, Select } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
+import { PhoneInput } from "@/components/ui/phone-input";
 import { toast } from "@/components/ui/toast";
 import { checkName, checkOptionalPhone, cleanText, limits } from "@/features/auth/domain/validation";
 import { useForm } from "@/features/auth/lib/use-form";

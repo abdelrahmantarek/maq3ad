@@ -157,6 +157,19 @@ test.describe("the select", () => {
 });
 
 test.describe("the phone field", () => {
+  test("its code comes only with the pages that have one", async ({ request }) => {
+    /** Whether a script the page itself asks for holds the button of the countries. */
+    const brings = async (path: string) => {
+      const html = await (await request.get(path)).text();
+      const scripts = [...new Set([...html.matchAll(/<script[^>]+src="([^"]+)"/g)].map((match) => match[1]!))];
+      expect(scripts.length, path).toBeGreaterThan(0);
+      const code = await Promise.all(scripts.map(async (src) => (await request.get(src)).text()));
+      return code.some((text) => text.includes("mqc-country"));
+    };
+    expect(await brings("/ar/register")).toBe(true);
+    for (const path of ["/ar", "/ar/matches", "/ar/pitches"]) expect(await brings(path), path).toBe(false);
+  });
+
   test("lists every country, the two home ones first, and finds one by name or code", async ({ page }) => {
     for (const lang of ["ar", "en"] as const) {
       const { number, country } = await openPhone(page, lang);

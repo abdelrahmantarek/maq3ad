@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useId, useState, useSyncExternalStore } from "react";
-import { Input, PhoneInput } from "@/components/ui/field";
+import { Input } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
+import { PhoneInput } from "@/components/ui/phone-input";
 import { RichText } from "@/components/ui/rich-text";
 import type { Dictionary } from "@/i18n";
 import { ApiError } from "@/lib/api/problem";
