@@ -1,6 +1,7 @@
 import { isApiError } from '../lib/api'
 import { useText } from '../lib/prefs'
 import { TextField } from './ui/Field'
+import { PhoneField } from './ui/PhoneField'
 import type { useContact } from './useContact'
 
 /** The two fields of somebody booked for, with what the form or the server has against them. */
@@ -21,7 +22,7 @@ export function ContactFields({
   const { t } = useText()
   const refused = (field: string) => isApiError(error) && error.fieldErrors.some((e) => e.field === path + field)
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
+    <div className="grid gap-4">
       <TextField
         label={t.contact.name}
         autoComplete="off"
@@ -31,17 +32,12 @@ export function ContactFields({
         onChange={(e) => contact.setName(e.target.value)}
         error={(checked && !contact.name.trim()) || refused('name') ? t.form.required : null}
       />
-      <TextField
+      <PhoneField
         label={t.contact.phone}
-        hint={phoneHint}
-        type="tel"
-        dir="ltr"
-        inputClassName="text-start"
-        autoComplete="off"
-        maxLength={24}
+        hint={phoneHint ?? t.phone.hint}
         disabled={contact.demo}
         value={contact.phone}
-        onChange={(e) => contact.setPhone(e.target.value)}
+        onChange={contact.setPhone}
         error={(checked && !contact.e164) || refused('phone') ? t.form.invalidPhone : null}
       />
     </div>

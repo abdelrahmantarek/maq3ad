@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import '@maq3ad/controls/styles.css' layer(components);
 
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
@@ -70,6 +71,16 @@
   --court-clay: #bf6238;
   --court-wood: #b98647;
   --court-line: #ffffff;
+
+  /* The lists of selects and countries look like the panel's own menus, in both themes. */
+  --mqc-surface: var(--surface);
+  --mqc-line: var(--line);
+  --mqc-text: var(--ink);
+  --mqc-muted: var(--muted);
+  --mqc-accent: var(--accent-text);
+  --mqc-hover: var(--raised);
+  --mqc-overlay: var(--scrim);
+  --mqc-shadow: var(--shadow);
 }
 
 :root[data-theme='dark'] {

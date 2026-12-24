@@ -30,9 +30,11 @@ test('staff correct the contact of a booking after checking who is asking', asyn
   await panel.button(t.contact.submit, form).click()
   await expect(form.getByText(t.form.invalidPhone)).toBeVisible()
   await panel.button(t.actions.reveal, form).click()
-  await expect(phone).toHaveValue(old)
+  // The stored number stands in the field as its country writes it, beside the country's code.
+  const digits = old.replace('+20', '0').replace(/ /g, '')
+  await expect(phone).toHaveValue(new RegExp(`^${[...digits].join(' ?')}$`))
   await name.fill('Sample Corrected')
-  await phone.fill('٠١٠٠٠٠٠٤٣٢١')
+  await phone.fill('٠١٠٠ ٠٠٠ ٤٣٢١')
 
   await page.evaluate((id) => window.__mqMock!.touchBooking(id), booking.id)
   await panel.button(t.contact.submit, form).click()
@@ -100,7 +102,7 @@ test('staff correct the contact of a ticket order', async ({ page, panel, t }) =
   await panel.button(t.contact.correct, details).click()
   const form = panel.dialog(t.contact.correct)
   await form.getByLabel(t.contact.name, { exact: true }).fill('Sample Corrected')
-  await form.getByLabel(t.contact.phone, { exact: true }).fill('01000004321')
+  await form.getByLabel(t.contact.phone, { exact: true }).fill('+20 100 000 4321')
   await panel.button(t.contact.submit, form).click()
   await panel.toast(t.contact.corrected)
   await expect(details).toContainText('Sample Corrected')
@@ -134,7 +136,7 @@ test('moving offers pitches of the same sport and says that nobody is told', asy
     await expect(form).toContainText(contact === 'guest' ? t.form.reasonStaffOnly : t.form.reasonHint)
     const sport = pitches.find((p) => p.id === booking.pitchId)!.sport
     const same = pitches.filter((p) => p.sport === sport).map((p) => p.id)
-    const options = form.getByLabel(t.bookings.create.pitch, { exact: true }).locator('option')
+    const options = panel.options(t.bookings.create.pitch, form)
     await expect(options).toHaveCount(same.length)
     const offered = await options.evaluateAll((all) => all.map((option) => (option as HTMLOptionElement).value))
     expect(offered.sort()).toEqual(same.sort())

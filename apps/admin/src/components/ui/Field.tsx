@@ -1,13 +1,12 @@
-import { useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes, type Ref } from 'react'
+import { SelectControl, type SelectControlProps } from '@maq3ad/controls/select'
+import { useId, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes, type Ref } from 'react'
 import { useText } from '../../lib/prefs'
+import { box, describe, useListLabels, type FieldProps } from './fieldParts'
 import { Icon } from './Icon'
 
-const control =
-  'w-full min-h-11 rounded-lg border bg-surface px-3 text-ink placeholder:text-muted disabled:bg-raised disabled:text-muted aria-[invalid=true]:border-bad'
+const control = `${box} w-full rounded-lg px-3`
 
-type FieldProps = { label: string; hint?: ReactNode; error?: string | null; optional?: boolean; className?: string }
-
-function Frame({
+export function Frame({
   id,
   label,
   hint,
@@ -39,8 +38,6 @@ function Frame({
     </div>
   )
 }
-
-const describe = (id: string, hint: unknown, error: unknown) => (error ? `${id}-error` : hint ? `${id}-hint` : undefined)
 
 export function TextField({
   label, hint, error, optional, className, inputClassName = '', ...rest
@@ -77,43 +74,42 @@ export function TextArea({
   )
 }
 
-export function SelectField({
-  label, hint, error, optional, className, children, ...rest
-}: FieldProps & SelectHTMLAttributes<HTMLSelectElement>) {
+/** Written like a native select: `<option>` children and the usual change event. */
+type SelectProps = Omit<
+  SelectControlProps,
+  'id' | 'className' | 'rootClassName' | 'title' | 'labels' | 'aria-label' | 'aria-labelledby' | 'aria-describedby' | 'aria-invalid'
+>
+
+export function SelectField({ label, hint, error, optional, className, ...rest }: FieldProps & SelectProps) {
   const id = useId()
+  const labels = useListLabels()
   return (
     <Frame {...{ id, label, hint, error, optional, className }}>
-      <span className="relative block">
-        <select
-          {...rest}
-          id={id}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={describe(id, hint, error)}
-          className={`${control} appearance-none truncate border-line-strong/70 pe-9`}
-        >
-          {children}
-        </select>
-        <Icon name="down" className="pointer-events-none absolute end-2.5 top-1/2 size-4 -translate-y-1/2 text-muted" />
-      </span>
+      <SelectControl
+        {...rest}
+        id={id}
+        title={label}
+        labels={labels}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={describe(id, hint, error)}
+        className={`${control} border-line-strong/70`}
+      />
     </Frame>
   )
 }
 
 /** A select for toolbars: the label is read out but not shown. */
-export function CompactSelect({
-  label, className = '', children, ...rest
-}: SelectHTMLAttributes<HTMLSelectElement> & { label: string }) {
+export function CompactSelect({ label, className = '', ...rest }: SelectProps & { label: string; className?: string }) {
+  const labels = useListLabels()
   return (
-    <span className={`relative block min-w-0 ${className}`}>
-      <select
-        {...rest}
-        aria-label={label}
-        className="min-h-10 w-full appearance-none truncate rounded-lg border border-line-strong/70 bg-surface ps-3 pe-8 text-sm text-ink"
-      >
-        {children}
-      </select>
-      <Icon name="down" className="pointer-events-none absolute end-2 top-1/2 size-4 -translate-y-1/2 text-muted" />
-    </span>
+    <SelectControl
+      {...rest}
+      title={label}
+      labels={labels}
+      aria-label={label}
+      rootClassName={className}
+      className="min-h-10 rounded-lg border border-line-strong/70 bg-surface ps-3 pe-2 text-sm text-ink"
+    />
   )
 }
 
