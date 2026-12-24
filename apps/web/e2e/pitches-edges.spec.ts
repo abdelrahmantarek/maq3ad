@@ -285,6 +285,7 @@ test.describe("checkout", () => {
     const main = page.locator("#main:visible");
     await page.goto(`/ar/bookings/pitches/${id}`);
     await expect(main.getByText("لم يكتمل", { exact: true })).toBeVisible();
+    await expect(main.getByRole("heading", { level: 1, name: "لم يكتمل هذا الحجز" })).toBeVisible();
     await expect(main.getByText("ريال سعودي")).toHaveCount(0);
     await page.goto("/ar/bookings?tab=past");
     const row = main.getByRole("article");

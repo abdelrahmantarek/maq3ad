@@ -239,6 +239,8 @@ const pitches = {
     cancelledTitle: "أُلغي هذا الحجز",
     cancelledRefund: "أُعيد المبلغ كاملًا: {total} (تجريبي).",
     cancelledFree: "لم يُخصم أي مبلغ.",
+    incompleteTitle: "لم يكتمل هذا الحجز",
+    incompleteText: "أُلغي قبل تأكيده، فعاد الوقت متاحًا ولم يُخصم أي مبلغ.",
     expiredTitle: "انتهت مهلة هذا الحجز",
     expiredText: "لم يكتمل الحجز في مهلته، فعاد الوقت متاحًا ولم يُخصم أي مبلغ.",
     heldTitle: "أكمل حجزك",

@@ -196,12 +196,14 @@ function Heading({
       ),
     },
   };
-  const { title, text } = words[status];
+  const incomplete = neverConfirmed(booking);
+  const { title, text } =
+    incomplete && status === "cancelled" ? { title: t.incompleteTitle, text: t.incompleteText } : words[status];
 
   return (
     <header className="grid gap-4">
       <div className="grid justify-items-start gap-2">
-        <BookingStatusPill status={neverConfirmed(booking) ? "expired" : status} />
+        <BookingStatusPill status={incomplete ? "expired" : status} />
         <h1 ref={heading} tabIndex={-1} className="text-3xl outline-none">
           {title}
         </h1>
