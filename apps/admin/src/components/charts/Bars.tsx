@@ -1,9 +1,28 @@
-import { useId, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
-import { useMedia } from '../../lib/useMedia'
+import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { useText } from '../../lib/prefs'
 import { labelled, ticksFor } from './scale'
 
 export type Bar = { key: string; /** Under the axis. */ tick: string; /** In the tooltip and the table. */ label: string; value: number }
+
+/** How many labels stand side by side under the bars, by the width and the letters they really have. */
+function useRoom(bars: Bar[]) {
+  const axis = useRef<HTMLDivElement>(null)
+  const [room, setRoom] = useState(5)
+  useLayoutEffect(() => {
+    const row = axis.current
+    if (!row) return
+    const measure = () => {
+      const labels = [...row.querySelectorAll<HTMLElement>('[data-tick]')].map((label) => label.offsetWidth)
+      const gap = parseFloat(getComputedStyle(row).fontSize)
+      setRoom(Math.min(5, Math.max(1, Math.floor(row.clientWidth / (Math.max(...labels, 1) + gap)))))
+    }
+    measure()
+    const watch = new ResizeObserver(measure)
+    watch.observe(row)
+    return () => watch.disconnect()
+  }, [bars.length])
+  return { axis, room }
+}
 
 /**
  * One measure over days or hours. The nearest bar answers to the pointer or to the arrow keys,
@@ -29,11 +48,11 @@ export function Bars({
 }) {
   const { t, lang } = useText()
   const id = useId()
-  const roomy = useMedia('(min-width: 48rem)')
+  const { axis: axisRow, room } = useRoom(bars)
   const [active, setActive] = useState<number | null>(null)
   const ticks = ticksFor(Math.max(0, ...bars.map((b) => b.value)))
   const top = ticks[ticks.length - 1]
-  const shows = labelled(bars.length, roomy ? 5 : 4)
+  const shows = labelled(bars.length, room)
   // Many thin bars: the label starts under its bar, so the last one does not run out of the chart.
   const centred = bars.length <= 12
   const focus = active === null ? null : bars[active]
@@ -114,11 +133,11 @@ export function Bars({
           )}
         </div>
         <div />
-        <div className="mt-1.5 flex h-5 text-xs text-muted" aria-hidden="true">
+        <div ref={axisRow} className="mt-1.5 flex h-5 text-xs text-muted" aria-hidden="true">
           {bars.map((bar, i) => (
             <span key={bar.key} className="relative min-w-0 flex-1">
               {shows(i) && (
-                <span className={`absolute whitespace-nowrap ${centred ? 'start-1/2 -translate-x-1/2 rtl:translate-x-1/2' : 'start-0'}`}>{bar.tick}</span>
+                <span data-tick="" className={`absolute whitespace-nowrap ${centred ? 'start-1/2 -translate-x-1/2 rtl:translate-x-1/2' : 'start-0'}`}>{bar.tick}</span>
               )}
             </span>
           ))}
