@@ -194,7 +194,9 @@ test.describe("slots of the site's frame", () => {
     await expect(page.locator("#home-next-up")).toHaveCount(0);
     expect(await page.evaluate(() => localStorage.getItem("mq-mock:user"))).toBe("null");
     await page.locator("button[aria-controls=account-menu]").click();
-    await expect(page.locator("#account-menu").getByRole("link")).toHaveText(["دخول", "إنشاء حساب"]);
+    // On a phone the menu also holds the other language.
+    const ways = page.locator("#account-menu").getByRole("link").filter({ hasNotText: "English" });
+    await expect(ways).toHaveText(["دخول", "إنشاء حساب"]);
     await page.keyboard.press("Escape");
     await expect(page.locator("#account-menu")).toHaveCount(0);
   });

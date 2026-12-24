@@ -95,6 +95,8 @@ test("an hour that cannot be booked says why and does not join the choice", asyn
   const taken = seen(page, "[data-status=taken]").first();
   await expect(taken).toContainText("Booked");
   await expect(taken).toHaveAttribute("aria-disabled", "true");
+  // Clear of the bar at the bottom, which a forced click would hit instead.
+  await taken.evaluate((slot) => slot.scrollIntoView({ block: "center" }));
   await taken.click({ force: true });
   await expect(page.getByRole("status").filter({ hasText: "This hour is booked." })).toBeVisible();
   await expect(seen(page, "[aria-pressed=true]")).toHaveCount(0);
