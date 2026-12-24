@@ -13,11 +13,11 @@ Contents: [Look](#look) · [Font and pictures](#font-and-pictures) · [Page fram
 
 ## Look
 
-"Matchday": a printed match programme. Warm paper, flat blocks of grass green, cards cut like
-tickets, figures from a scoreboard. Orange is the booked seat, so use it for the next thing to do
-and for what was chosen, and for nothing else. Green carries the rest: a ticket's strip, the
-second button, the chosen tab, links, the footer. One primary button per view. Nothing glows,
-blurs or fades into the dark; depth is a hard edge below a thing, as if it were printed twice.
+Warm cream paper with a breath of mint in one corner and sand in the other, white cards on a soft
+shadow, and one deep teal: for the next thing to do, for what was chosen, for a title's coloured
+words and for figures. Buttons, pills and labels are capsules. A line inside a card is dashed, as
+where a ticket is torn. One primary button per view; a heading of a section has a short teal bar
+before it. Amber says that something waits, red that something ended or is deleted.
 
 The site has this one appearance. All raw values live in `src/styles/tokens.css`. Only the
 project's own scale compiles:
@@ -27,55 +27,51 @@ project's own scale compiles:
 | Surfaces | `bg-bg` (paper) `bg-surface` `bg-bg-raised` (white) `bg-card` `bg-surface-2` `bg-surface-3` |
 | Text | `text-text` `text-muted` `text-subtle` |
 | Lines | `border-line-soft` `border-line` (hairlines) `border-line-control` (borders that alone show a control) `border-line-strong` |
-| Green | `bg-green` `bg-green-hover` `bg-green-press`, on it `text-green-ink` `text-green-muted`; `on-green` for a whole block |
-| Accent | `bg-accent` `bg-accent-hover` `bg-accent-press`, on it `text-accent-ink`; `text-accent-text` on paper; `bg-accent-soft` `border-accent-line`; `bg-accent-bright` for areas and drawings without text |
+| Teal | `bg-green` `text-green`, on it `text-green-ink` `text-green-muted`; `on-green` for a whole block; `action` for what is pressed or chosen: the light from its corner, its hover and its switched-off look |
+| Accent | The same teal by its job: `text-accent-text`, `bg-accent-soft` (mint) with `border-accent-line`; `bg-accent-bright` for marks and pictures without text |
 | Pitch | `bg-pitch` `text-pitch-text` `bg-pitch-soft` |
-| States | `warn` `danger` `success` `info`, each with `-soft`; `warn-line` `danger-line`; filled: `warn-solid` (dark text) `danger-solid` (white text) |
-| Scoreboard | `bg-board` `text-board-ink` `font-score` (digits only) |
+| States | `warn` `danger` `success` `info`, each with `-soft`; `warn-line` `danger-line`; filled: `warn-solid` `danger-solid` (white text) |
+| Over a picture | `bg-glass` with `border-glass-line` and white text |
+| Countdown | `bg-board` `text-board-ink` |
 | Type | `text-xs` to `text-4xl`: a phone's scale below `md`, the page's from `md` up; `font-normal` and `font-bold` only |
-| Corners | `rounded-xs` 4 `rounded-control` 8 `rounded-card` 12 `rounded-panel` 16 `rounded-sheet` 20 `rounded-full` |
-| Shadows | `shadow-raised` (the phone's bar) `shadow-print` (a card under the mouse) `shadow-overlay` (dialogs, menus) |
-| Focus | `outline-focus`: green on paper, white inside `on-green` |
+| Corners | `rounded-xs` 8 `rounded-control` 12, 15 from `md` `rounded-card` 18, 22 `rounded-panel` 20, 26 `rounded-sheet` 28 `rounded-full` |
+| Shadows | `shadow-raised` (a card) `shadow-print` (a card under the mouse) `shadow-action` (a teal button) `shadow-pill` (a pill in a row that scrolls) `shadow-nav` (the phone's bar) `shadow-overlay` (dialogs, menus) |
+| Focus | `outline-focus`: teal on paper, white inside `on-green` |
 | Breakpoints | `sm` 480, `md` 768 (header replaces the bottom bar), `lg` 1024, `xl` 1280 |
 
 Contrast, measured. Text needs 4.5, a border that alone shows a control 3:
 
 | Pair | Ratio |
 |---|---|
-| `text` on paper | 16.1 |
-| `muted` on paper, `surface-2`, `surface-3` | 5.8, 5.5, 4.9 |
-| `subtle` on paper, `surface-2` | 5.0, 4.8 (not on `surface-3`: 4.3) |
-| `accent-text` on paper, white, `accent-soft` | 5.5, 6.2, 5.2 |
-| `success` and `pitch-text` on paper, on their `soft` | 5.9, 5.3 |
-| `warn` on paper, on `warn-soft` | 6.7, 6.3 |
-| `danger` on paper, on `danger-soft` | 6.0, 5.5 |
-| white on `accent`, hover, press | 4.6, 5.3, 6.5 |
-| white on `green`, hover | 10.8, 8.0 |
-| `green-muted` on `green` | 7.2 |
-| white on `danger-solid`, `success` | 5.5, 6.6 |
-| `text` on `warn-solid` | 9.9 |
-| `line-control` on paper, white, `surface-2` | 3.5, 3.9, 3.3 |
-| `accent-bright` on paper, on `green` | 2.8, 3.5: never for text |
-| white on the hero's picture, brightest 1% of what is behind it | 6.8 |
+| `text` on paper, `surface-2` | 14.8, 13.8 |
+| `muted` on paper, white, `card`, `surface-2` and mint | 4.9, 5.3, 5.0, 4.5 (not on `surface-3`: 4.4) |
+| `subtle` on paper, white | 4.5, 4.9 (not on `surface-2`: 4.2) |
+| `green` on paper, white, mint and `surface-2` | 7.2, 7.8, 6.7 |
+| white on `action`, from its dark to its light end; on its hover | 7.8 to 5.8; 4.5 at the lightest |
+| `green-muted` on `action` | 6.4 to 4.7 |
+| the words of a switched-off `action` | 4.6 |
+| `warn` on paper, `warn-soft` | 5.3, 5.1 |
+| `danger` on paper, `danger-soft`; white on it | 5.2, 4.8; 5.6 |
+| `line-control` on paper, white, `card` | 3.0, 3.3, 3.1 |
+| `accent-bright` on paper, white | 2.3, 2.5: never for text, nor alone for a control |
 
 A phone is held close and shows little, so below `md` everything takes the sizes of an app. From
 `md` up the same classes give the sizes of a page read on a desk:
 
 | | Below `md` | From `md` up |
 |---|---|---|
-| Running text (`text-base`), small print (`sm`, `xs`) | 14, 13, 12 | 16, 14, 12 |
-| Headings (`lg` `xl` `2xl` `3xl`), the largest (`4xl`) | 15, 16, 18, 20, then 22 to 26 | 17, 18 to 21, 20 to 24, 24 to 34, then 28 to 46 |
-| Button `sm`, `md`, `lg` | 36, 40, 44 | 36, 44, 48 |
-| Field, segment, filter chip | 44, 36, 36 | 48, 40, 40 |
-| Header row, payment bar, bottom bar with its gap | 52, 48, 56 | 68, 56, none |
-| Digits of the scoreboard | 22 | 32 |
-| Ticket: its strip, the padding of its parts | 32, 14 | 36, 16 to 24 |
+| Running text (`text-base`), small print (`sm`, `xs`) | 13, 12, 11.5 | 16, 14, 13 |
+| Headings (`lg` `xl` `2xl` `3xl`), the largest (`4xl`) | 14, 15, 16, 19, then 23 | 17, 19 to 21, 23 to 28, 30 to 44, then 38 to 58 |
+| Button `sm`, `md`, `lg` | 32, 36, 40 | 36, 46, 54 |
+| Field, segment, filter chip | 40, 32, 32 | 52, 44, 44 |
+| Header row, payment bar, bottom bar | 46, 42, 50 | 76, 56, none |
+| The padding of a card | 12 | 20 to 24 |
 
-What follows from it, on a phone: no running text over 14px, no heading over 26, no button over 44,
+What follows from it, on a phone: no running text over 13px, no heading over 23, no button over 40,
 and no picture over a third of the first screen. The two scales are the `--mq-text-*` and
 `--mq-leading-*` variables in `tokens.css`; a size is never written into a component, and
 `text-[…]` is only for a label that must not grow with the scale. Paddings and gaps are written
-for the phone first, and `md:` gives the page's (`p-3.5 md:p-5`): `sm:` is for columns, not for
+for the phone first, and `md:` gives the page's (`p-3 md:p-5`): `sm:` is for columns, not for
 sizes, since a phone's scale runs up to `md`. What a finger presses stays 44px or more on every
 width, even where the control is drawn smaller (a segment, a button): its room to press reaches
 past its edge. A test in `core-shell.spec.ts` holds the pages to this.
@@ -95,34 +91,36 @@ RTL: write `ms-` `me-` `ps-` `pe-` `start-` `end-` `text-start`, never left and 
 
 ## Font and pictures
 
-**Alexandria**, one family drawn for Arabic and Latin together, by Mohamed Gaber and Julieta
-Ulanovsky. Copyright 2022 The Alexandria Project Authors, under the
-[SIL Open Font License 1.1](https://github.com/google/fonts/blob/main/ofl/alexandria/OFL.txt),
+**IBM Plex Sans Arabic**, one family drawn for Arabic and Latin together, in Regular and Bold.
+Copyright 2017 IBM Corp., under the
+[SIL Open Font License 1.1](https://github.com/google/fonts/blob/main/ofl/ibmplexsansarabic/OFL.txt),
 which allows commercial use and serving it from our own address (checked on 2026-12-24).
 `next/font` downloads it from Google Fonts while building; the font files are not in the
-repository, and visitors get them from this site only.
+repository, and visitors get them from this site only. All its digits are equally wide, so a
+countdown or a total does not tremble as it changes, and no second family is needed for them.
 
-**Barlow Condensed** Bold, by Jeremy Tribby, for the digits of a scoreboard only (`font-score`):
-the countdown, the time left on a hold, the numbered steps. Copyright 2017 The Barlow Project
-Authors, under the
-[SIL Open Font License 1.1](https://github.com/google/fonts/blob/main/ofl/barlowcondensed/OFL.txt)
-(checked on 2026-12-24), served the same way. Its digits are all equally wide, so a running
-clock does not tremble. It has no Arabic letters: never set words in it. It is not preloaded,
-because no first screen waits for it.
-
-Until they arrive the page is drawn in a font the device already has, scaled in
-`styles/fallback-fonts.css` to their widths, so that lines break in the same places and nothing
-moves. Those numbers belong to these fonts and weights: a new font or weight needs new ones.
+Until it arrives the page is drawn in a font the device already has, scaled in
+`styles/fallback-fonts.css` to its widths, so that lines break in the same places and nothing
+moves. Those numbers belong to this font and its weights: a new font or weight needs new ones.
 `e2e/core-font.spec.ts` watches over it.
 
 **Digits are Latin in both languages** (1, 2, 3), set once in `formatLocale` (`i18n/config.ts`).
 Text from the API may hold Arabic ones ("الجولة ٣"): pass it through `siteDigits()`.
 
-**The pictures** are our own, drawn with three.js: the stadium of the home page
-(`src/assets/hero-stadium*.jpg`) and of shared links (`public/og`) from the geometry of the
-made-up stadium in `packages/seatmap`, with one orange seat; the pitches
-(`src/assets/pitches`) from simple models of each sport's court. No photograph, no real venue
-and nothing by anybody else is in them. `PitchArt` shows the picture of a sport and its floor.
+**The logo** was supplied by the project's owner: a seat above a stand's arc and a corner of the
+pitch, with the name written under it. `components/shell/logo.tsx` draws it: `LogoTile` (the seat
+on a teal tile), `LogoMark` (the seat alone, on teal only) and `LogoName` (the written name, in
+the colour of the text around it). It is one logo in both languages, so the Arabic name stands on
+English pages too, with "Maq3ad" said next to it for who cannot see it. Never set the name in the
+site's font in its place, recolour the arc or stretch it. The site's icons (`src/app/icon.svg`,
+`apple-icon.png`, `public/icon-*.png`) and the pictures of shared links (`public/og`) are made
+from the same shapes: change them together.
+
+**The photographs** of the stadium and the pitches (`public/photos`) were supplied by the project's
+owner. A pitch shows the one with its slug, and one without gets a photograph of its sport:
+`photoOf` in `features/pitches/domain/photo.ts`, drawn by `PitchArt`. All of them go through
+Next's image optimiser with honest `sizes`; the home page's stadium alone is loaded at once and
+with high priority, since it is the largest thing on the first screen.
 
 **The sign of the Saudi riyal** (`src/components/ui/riyal-sign.tsx`) is the icon `saudi-riyal` of
 [Lucide 0.500.0](https://github.com/lucide-icons/lucide/blob/0.500.0/icons/saudi-riyal.svg), with a
@@ -144,7 +142,7 @@ slightly heavier line. Its licence asks for this notice in every copy:
 
 ## Page frame
 
-The root layout provides header, bottom bar, footer, demo strip, the bar for no connection, toasts, session and the
+The root layout provides header, bottom bar, footer, the bar for no connection, toasts, session and the
 `common` texts. A page returns exactly one `<Page>`:
 
 ```tsx
@@ -158,13 +156,13 @@ import { Page, PageHeader, Section } from "@/components/ui/page";
 
 | Component | Props |
 |---|---|
-| `Page` | `width`: `"shell"` (default), `"prose"`, `"narrow"` (one form), `"bleed"`; `immersive` hides footer, bottom bar and demo strip (the "Demo" badge stays) and is meant for the 3D picker |
+| `Page` | `width`: `"shell"` (default), `"prose"`, `"narrow"` (one form), `"bleed"`; `immersive` hides footer and bottom bar and is meant for the 3D picker |
 | `PageHeader` | `title` (the only `h1`), `intro`, `action`, `back` |
-| `Section` | `title` (`h2`), `intro`, `action`, `id` |
+| `Section` | `title` (`h2`), `intro`, `action`, `id`. `SectionLink` is the "Show all" at the far end of its heading |
 | `ActionBar` | Total and main button: sticks above the bottom bar on phones, an ordinary block from `md` up |
 
-Sizes to respect: sticky things start at `top-(--mq-header-h)`; the phone's bottom bar, a capsule
-that floats over the page, takes `--mq-bottom-inset` with the gap under it. The header row, the
+Sizes to respect: sticky things start at `top-(--mq-header-h)`; the phone's bottom bar, at the edge
+of the screen, takes `--mq-bottom-inset` with the safe area under it. The header row, the
 payment bar and the bottom bar are lower on a phone (`--mq-header-row`, `--mq-pending-h`,
 `--mq-nav-h`): use the variables, never their numbers. What sticks to the bottom needs a tall box
 around it, the whole page's best (`max-md:contents` on the boxes between), or it starts too low.
@@ -179,6 +177,11 @@ reserved, so nothing moves. Pages change softly inside the site only (`PageTrans
 Wide screens are designed as a website: columns, a side column for the summary, dialogs in
 the centre. Do not stretch the phone layout.
 
+**The city** in the header narrows what is listed, on the home page and on the two lists. It is a
+choice of this browser (`lib/city.ts`, listed on /cookies) and no request carries it. A list calls
+`useCity()`, keeps what `inCity(place, city)` lets through, and shows `NoneInCity` when nothing is
+left. A page is built with all cities, so the first paint never waits for the choice.
+
 The slots `AccountMenu` (header) and `PendingBar` (hangs under the header) are already placed;
 fill the file in your feature. Both may render `null`. `AccountMenu` should keep a fixed size
 (`size-11`) while the session loads so the header does not shift.
@@ -192,8 +195,7 @@ On the home page `HomeNextUp`, `HomeMatches` and `HomePitches` stand in this ord
 hero and "How it works". They are part of the prerendered page: read public data in a
 `"use cache"` function and the visitor's in the browser. There is no `<Suspense>` around them,
 because a large one is sent after the rest of the page and pushes it down when it arrives.
-`HomePitches` renders a `Section` and `HomeMatches` a ticket whose strip is its heading; the space
-between them comes from the page.
+`HomePitches` and `HomeMatches` render `Section`s; the space between them comes from the page.
 `HomeNextUp` brings its own bottom margin, because most visitors never see it, and holds its
 height while it loads for visitors who have a session.
 
@@ -206,14 +208,14 @@ All of it is CSS and the Web Animations API, in `styles/motion.css` and
 |---|---|---|
 | Load | what is on screen when a page opens | `data-load="up"`, `start`, `end`, `scale`, `pop` or `words`, with `--d` as its turn, counted in steps. CSS only. |
 | Reveal | what starts below the screen | `data-reveal` with the same kinds and `draw`, `--i` as its turn. `data-reveal-group` on a parent makes its pieces enter together. `MotionRoot` holds them and plays them once. |
-| Scroll-linked | the hero coming closer, the four steps taking their colour | view timelines in `motion.css`, inside `@supports`. |
+| Scroll-linked | the hero coming closer | view timelines in `motion.css`, inside `@supports`. |
 | Feedback | answering a finger, a choice or a new state | The utilities and hooks below, and `<Digits>` for numbers that change. |
 
 Feedback comes ready. A screen puts these together and never writes a keyframe of its own:
 
 | For | Use |
 |---|---|
-| Something pressable | `press` instead of `transition-colors`; `press-card` for a large one, which a mouse also lifts off its printed edge. Buttons and `CardLink` have them. |
+| Something pressable | `press` instead of `transition-colors`; `press-card` for a large one, which a mouse also lifts off the page. Buttons and `CardLink` have them. |
 | A choice among a few | one mark that slides: `data-thumb` in the chosen item and `useSlidingThumb(value)` on the row. `Segmented`, `SegmentedLinks`, `Tabs` and the navigation have it. |
 | A picked hour, or a next step that appears | `pick`, with `--i` when several are picked at once |
 | A picked day, month or seat, where one may be chosen when the page opens | `settle(element)` in the handler |
@@ -229,6 +231,8 @@ Feedback comes ready. A screen puts these together and never writes a keyframe o
 | One thing on two pages | `<Shared name>` around it on both (`ui/page-transition`) |
 | Deeper or back | `transitionTypes={["forward"]}` or `["back"]` on the link |
 | A line that draws itself | `draw` |
+| The button that goes on to a booking | `<GoOn />` from `ui/go-on` after its words: three chevrons that light up and a light that crosses it. One on a page |
+| A picture or a card that follows the mouse a little | `data-pointer="lean"` or `"drift"`; nothing happens under a finger |
 | Something was paid for | `printed` on the ticket, `stamp` on its state, `settle-in` on its picture, on the page that `useJustPaid(id)` (`components/booking`) knows was opened from the payment. Success only: nothing else is playful. |
 
 What CSS cannot know, such as where a thing was before, is played with `play()` from
@@ -251,7 +255,8 @@ What CSS cannot know, such as where a thing was before, is played with `play()` 
   (lists, booking, checkout, account) play no entrance on their content: motion there answers an
   action or shows that a state changed.
 - `<Words text>` cuts a heading into words for `words`. Never cut inside a word: Arabic letters
-  join.
+  join. In a text, `[brackets]` hold the words drawn in teal and a line break breaks the line;
+  `<Title>` draws the same without moving, `plainTitle()` is the text alone.
 - `transform-origin` and `translate` take no logical side: use `--mq-start`, `--mq-end` and
   `--mq-dir`.
 - A scroll-driven animation needs `view-timeline-inset: 0px`, because the page has scroll
@@ -269,9 +274,9 @@ What CSS cannot know, such as where a thing was before, is played with `play()` 
 <IconButton label={t.close} icon={<CloseIcon />} onClick={close} />
 ```
 
-`variant`: `primary` (default, orange), `green` (the other main way, next to it), `secondary`
-(outlined, everything else), `ghost`, `danger`. `size`: `sm` (36px), `md` (40px on a phone, 44px
-from `md` up), `lg` (44px on a phone, 48px from `md` up). What is drawn under 44px still takes a
+`variant`: `primary` (default, teal), `secondary` (outlined in mint, everything else), `ghost`,
+`danger`. `size`: `sm`, `md`, `lg`, drawn 32, 36 and 40px high on a phone and 36, 46 and 54 from
+`md` up. What is drawn under 44px still takes a
 finger on 44px. An `IconButton` is `ghost`, `secondary` or `on-green`.
 `block` fills the width. `busy` shows a spinner, keeps size and focus, and ignores presses.
 Use `LinkButton` whenever the address changes. `buttonClass(variant, size)` dresses other
@@ -290,7 +295,7 @@ elements. `type` is `"button"` unless you pass `type="submit"`.
 
 `label` is required on all; `hideLabel` keeps it for screen readers only. Filters that name
 themselves by their first choice ("All teams") hide it, so that a row of them stays short on a
-phone. Fields are 44px high on a phone and 48px from `md` up; on the iPhone their text stays at
+phone. Fields are 40px high on a phone, where the label above adds to what a finger can press, and 52px from `md` up; on the iPhone their text stays at
 16px, because Safari zooms the page into a smaller field and does not zoom back. `error` marks the
 field, ties the message to it and announces it. Fields are required unless `optional`.
 `start` puts an icon inside an `Input`, `end` one `<IconButton>` (show the password, clear the
@@ -331,26 +336,17 @@ the visitor leaves the page are handled. First button in `footer` is the main on
 
 ```tsx
 <Ticket as="article">
-  <TicketHeader><h2 className="text-sm">{t.title}</h2><span>{round}</span></TicketHeader>
-  <div className="p-5">…</div>
+  <div className="p-3 md:p-5">…</div>
   <TicketCut />
-  <div className="p-5">price and button</div>
+  <div className="p-3 md:p-5">price and button</div>
 </Ticket>
 ```
 
-A card in two parts with a line to tear along and a bite out of each of its ends. `TicketHeader`
-is the green strip and is optional. `<TicketCut from="md" />` stands up from that width on, for a
-stub at the side; lay the ticket out with `md:flex-row` or a grid. A `CardLink` with
-`padded={false}` takes a `TicketCut` as well, and a picture on top with `-mx-px -mt-px
-rounded-t-card`. `TicketSkeleton` holds the place.
-
-The line is an element, not a mask over the card, so the focus ring and the printed edge stay
-whole. Two things follow: never give a ticket `overflow-hidden`, and the bites are drawn in the
-colour behind the ticket. That is the paper; on a white surface set
-`[--mq-behind:var(--mq-surface)]` on what holds it (dialogs do).
-
-In plain CSS the shapes are `cut-x`, `cut-y`, `scallop-x` (small bites down both sides) and
-`scallop-t` (along the top), in `styles/ticket.css`.
+A card in two parts with a dashed line between them. `<TicketCut from="md" />` stands up from that
+width on, for a part at the side; lay the ticket out with `md:flex-row` or a grid. A `CardLink`
+with `padded={false}` takes a `TicketCut` as well, and a picture on top with `-mx-px -mt-px
+rounded-t-card`. `TicketSkeleton` holds the place. In plain CSS the line is `cut-x` or `cut-y`, in
+`styles/ticket.css`.
 
 ### Showing things
 
@@ -359,18 +355,18 @@ In plain CSS the shapes are `cut-x`, `cut-y`, `scallop-x` (small bites down both
 | `Card`, `CardLink` from `ui/card` | `Card` takes `as` and `padded`; `CardLink` is one link, with nothing pressable inside |
 | `Ticket` and its parts from `ui/ticket` | See [Ticket](#ticket--uiticket) |
 | `Chip`, `ChipToggle` from `ui/chip` | One of several chosen things, `tone` `accent` (a seat) `green` (a filter) `plain`, with `onRemove` and `removeLabel`; a filter that is on or off |
-| `Badge`, `StatusPill` from `ui/badge` | `Badge` is a fact, on a soft ground; `StatusPill` is the state of something, filled. `tone`: `neutral` `accent` `success` `warn` `danger` `info` `pitch` |
+| `Badge`, `StatusPill` from `ui/badge` | `Badge` is a fact, on a soft ground; `StatusPill` is the state of something, with a dot of its colour. `tone`: `neutral` `accent` `success` `warn` `danger` `info` `pitch` |
 | `Price` from `ui/price` | `minor`, `currency`, `locale`. Always the total, fee included. Draws the riyal's sign left of the figure in both languages, a third of its height away from it, as the central bank's rules for the sign ask; a currency other than SAR is written out. Every price on screen goes through it, inside a sentence with `RichText`. `formatMoney` is for labels, titles and options only |
 | `DateTime` from `ui/date-time` | `iso`, `timeZone` (of the venue), `locale`, `format`, `showZone` for deadlines |
 | `RichText` from `ui/rich-text` | A sentence with components in its placeholders: `<RichText text={t.x} values={{ total: <Price …/> }} />` |
-| `Countdown` from `ui/countdown` | `to`, `variant`: `"clock"` or `"board"` (a scoreboard, left to right in both languages), `onEnd`, `announce` |
+| `Countdown` from `ui/countdown` | `to`, `variant`: `"clock"` or `"board"` (cells for days to seconds, left to right in both languages), `onEnd`, `announce` |
 | `Segmented`, `SegmentedLinks`, `Tabs` from `ui/segmented` | Values in place; addresses; panels of one subject |
 | `Pagination` from `ui/pagination` | `path`, `query`, `page`, `pageSize`, `total`. Works from a server component |
 | `Skeleton`, `LoadingRegion` from `ui/skeleton` | See [Loading](#loading-empty-error) |
 | Icons from `ui/icons` | 1.25rem unless given a size class. Decorative: the words next to them carry the meaning |
 
-There is no image content in the API, so there is no image viewer. If photos of pitches are
-ever added, build one shared viewer here first.
+The photographs show what kind of place it is and are not content of their own, so there is no
+image viewer. If a pitch ever has pictures to look through, build one shared viewer here first.
 
 ## Booking parts
 
@@ -403,12 +399,12 @@ async function submit() {
 
 | Component | Props and behaviour |
 |---|---|
-| `useContactForm()` + `ContactFields` | Demo mode: no fields, only a notice that the booking gets a sample name and phone picked by the server; `validate()` returns a stand-in. Otherwise prefilled from the user and kept for the tab until `clear()`. `validate()` returns the phone in E.164 |
+| `useContactForm()` + `ContactFields` | When the server gives the details (`demo`): no fields, only a notice that the name and phone are filled in; `validate()` returns a stand-in. Otherwise prefilled from the user and kept for the tab until `clear()`. `validate()` returns the phone in E.164 |
 | `useConsentForm()` + `ConsentCheckbox` | Empty box for terms, cancellation and age; a second one when `legal.transferConsentRequired`. `validate()` returns the contract's `acceptance`. Registration uses it too |
-| `CancellationNotice` | `kind`: `"tickets"` or `"pitch"`, `totalMinor`, `deadline` (`cancelDeadlineAt`), `timeZone`, `cancellable` (`cancellableAfterPayment`), `hoursBefore` (pitches). Place it right above the pay button |
+| `CancellationNotice` | `kind`: `"tickets"` or `"pitch"`, `totalMinor`, `deadline` (`cancelDeadlineAt`), `timeZone`, `cancellable` (`cancellableAfterPayment`), `hoursBefore` (pitches). Place it right above the button that confirms |
 | `PriceSummary` | `lines: { key, label, detail, totalMinor }[]`, `pricing` from the API, `title` |
 | `HoldTimer` | `expiresAt`, `kind`: `"hold"` or `"payment"`, `onExpire`, `expiredAction`, `compact`. Turns into an explanation at the end |
-| `DemoPayPanel` | `totalMinor`, `onPay(outcome, requestId)` resolving to `"paid"` or `"declined"`, `beforePay`, `disabled`. A retry after a lost answer reuses the same `requestId`; double presses are ignored |
+| `ConfirmPanel` | `totalMinor`, `onPay(outcome, requestId)` resolving to `"paid"` or `"declined"`, `beforePay`, `disabled`. A retry after a lost answer reuses the same `requestId`; double presses are ignored. The button that tries a refusal exists in development and mock mode only |
 | `BookingStatusPill` | `status` of an order or a booking |
 
 Rules: nothing here has, or may get, a card field or a payment logo. Figures come from the
@@ -418,6 +414,13 @@ API; components never add prices up.
 
 Texts live in `src/i18n/{ar,en}/<namespace>.ts`; the English file is typed as the Arabic one,
 so a missing text does not compile. No text inside components.
+
+The site speaks as a service that is running. No text calls it a demo, a sample or a trial, and
+none says what is not true: nothing is "paid", "charged" or "sent back to your card" while no
+payment provider is connected. A booking is confirmed, with its total, or cancelled. One sentence
+in the terms says that the service has not launched yet, and it stays until it has. What only
+applies while the server gives the details (`demo` in the session) is worded as such and hangs on
+that answer.
 
 Server components read the dictionary:
 
@@ -504,7 +507,7 @@ go inside `<bdi dir="ltr">`.
   box 440 px wide from `md` up. What they say instead of a form is an `AuthAnswer`, which is a card
   only where there is no box; the way to another of these pages is an `OtherWay` at the foot.
 - **No connection** is a bar at the very top (`shell/offline-bar`), placed once in the header, and
-  `useOnline()` from `lib/online` for what must not be pressed then: `DemoPayPanel` uses it.
+  `useOnline()` from `lib/online` for what must not be pressed then: `ConfirmPanel` uses it.
 - A refetch keeps the old content on screen; skeletons are for the first load only.
 
 `app/[locale]/error.tsx`, `not-found.tsx` and the catch-all route give every feature a crash
