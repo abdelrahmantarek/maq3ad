@@ -8,6 +8,7 @@ import { ReasonField } from '../../../components/ReasonField'
 import { RevealPhone } from '../../../components/RevealPhone'
 import { Button } from '../../../components/ui/Button'
 import { Dialog, SidePanel } from '../../../components/ui/Dialog'
+import { Checkbox } from '../../../components/ui/Field'
 import { ActionError, Badge, Fact, Facts, LoadError, Note, SkeletonRows } from '../../../components/ui/States'
 import { toast } from '../../../components/ui/toast'
 import { paymentText } from '../../../lib/paymentText'
@@ -83,11 +84,6 @@ export function OrderPanel({ id, onClose, onChanged }: { id: string; onClose: ()
                 </span>
               </Fact>
               <Fact term={t.bookings.columns.payment}>{paymentText(order.payment, { t, join })}</Fact>
-              {order.refundedMinor !== null && (
-                <Fact term={t.payment.refunded}>
-                  <Money minor={order.refundedMinor} />
-                </Fact>
-              )}
               <Fact term={t.orders.columns.created}>{instant(order.createdAt, zone, 'dateTimeFull')}</Fact>
             </Facts>
             {order.customer && (
@@ -158,18 +154,26 @@ function CancelOrder({
   onDone: (order: PanelTicketOrderDetail) => void
   onFailed: () => void
 }) {
-  const { t, fill } = useText()
+  const { t, fill, count } = useText()
   const [reason, setReason] = useState('')
+  const [acknowledged, setAcknowledged] = useState(false)
   const [checked, setChecked] = useState(false)
+  // A ticket may also be used while this dialog is open: the server then refuses, and `order` is read again.
+  const used = order.usedTickets > 0
   const cancel = useAction(
-    (_: void, requestId) => ordersApi.cancel(order.id, { reason: reason.trim(), version: order.version, requestId }),
+    (_: void, requestId) =>
+      ordersApi.cancel(order.id, {
+        reason: reason.trim(),
+        version: order.version,
+        requestId,
+        ...(used && { acknowledgeUsed: acknowledged }),
+      }),
     onFailed,
   )
-  const amount = <Money minor={order.refundableMinor} />
-  const refund = order.refundableMinor > 0
+  const confirmed = order.status === 'confirmed'
   async function submit() {
     setChecked(true)
-    if (!reason.trim()) return
+    if (!reason.trim() || (used && !acknowledged)) return
     const result = await cancel.start()
     if (!result) return
     toast(fill(t.orders.cancel.done, { code: result.code }))
@@ -183,8 +187,8 @@ function CancelOrder({
       footer={
         <>
           <Button onClick={onClose}>{t.actions.cancel}</Button>
-          <Button type="submit" variant="danger" busy={cancel.busy}>
-            {refund ? <Filled text={t.orders.cancel.submit} values={{ amount }} /> : t.orders.cancel.submitFree}
+          <Button type="submit" variant="danger" busy={cancel.busy} disabled={used && !acknowledged}>
+            {t.orders.cancel.submit}
           </Button>
         </>
       }
@@ -193,8 +197,17 @@ function CancelOrder({
         <p>
           <bdi className="font-semibold">{order.customer?.name ?? t.customer.anonymous}</bdi> <span className="code text-ink-2">{order.code}</span>
         </p>
-        <Note tone={refund ? 'warn' : 'plain'} icon="coin">
-          {refund ? <Filled text={t.orders.cancel.refund} values={{ amount }} /> : t.orders.cancel.noRefund}
+        {used && (
+          <Note tone="warn" icon="warning">
+            {count(order.usedTickets, t.orders.cancel.used)}
+          </Note>
+        )}
+        <Note tone={confirmed && !used ? 'warn' : 'plain'} icon="ticket">
+          {confirmed ? (
+            <Filled text={t.orders.cancel.whole} values={{ amount: <Money minor={order.pricing.totalMinor} /> }} />
+          ) : (
+            t.orders.cancel.unconfirmed
+          )}
         </Note>
         <ReasonField
           value={reason}
@@ -202,6 +215,11 @@ function CancelOrder({
           suggestions={t.orders.cancel.reasons}
           error={checked && !reason.trim() ? t.form.reasonRequired : null}
         />
+        {used && (
+          <Checkbox checked={acknowledged} onChange={(e) => setAcknowledged(e.target.checked)}>
+            {t.orders.cancel.acknowledge}
+          </Checkbox>
+        )}
         {cancel.error !== null && !cancel.busy && <ActionError error={cancel.error} />}
       </div>
     </Dialog>

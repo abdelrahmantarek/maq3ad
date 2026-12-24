@@ -1,5 +1,5 @@
 import { found, isoOf, mockCall, writeAudit } from '../../../mock/db'
-import { admittedOf, gatesOpenAt, salesOf, titleOf } from '../../../mock/matchDesk'
+import { admittedOf, gatesOpenAt, salesOf, titleOf, usedIn } from '../../../mock/matchDesk'
 import { GATES_OPEN_HOURS } from '../../../mock/rules'
 import { layoutOf } from '../../../mock/stadiumDesk'
 import type { CheckInOutcome, GateApi } from './types'
@@ -44,6 +44,9 @@ export const mock: GateApi = {
   stats: (matchId, signal) =>
     mockCall('staff', (db) => {
       const match = found(db.matches.get(matchId))
-      return { admitted: admittedOf(db, match), total: salesOf(db, match).reduce((n, c) => n + c.sold, 0) }
+      // Whoever went in is inside, also after their order was cancelled.
+      const left = db.orders.all().filter((o) => o.matchId === matchId && o.status === 'cancelled')
+      const inside = left.reduce((n, o) => n + usedIn(o), 0)
+      return { admitted: admittedOf(db, match) + inside, total: salesOf(db, match).reduce((n, c) => n + c.sold, inside) }
     }, signal),
 }

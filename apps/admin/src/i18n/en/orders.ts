@@ -7,7 +7,7 @@ export const orders: typeof ar = {
   anyMatch: 'All matches',
   status: 'Status',
   anyStatus: 'Any status',
-  statuses: { pendingPayment: 'Awaiting payment', confirmed: 'Confirmed', cancelled: 'Cancelled', expired: 'Expired' },
+  statuses: { pendingPayment: 'Awaiting confirmation', confirmed: 'Confirmed', cancelled: 'Cancelled', expired: 'Expired' },
   columns: { code: 'Order', customer: 'Customer', match: 'Match', seats: 'Seats', status: 'Status', total: 'Total', created: 'Created' },
   seats: { zero: 'No seats', one: '{n} seat', other: '{n} seats' },
   panel: { title: 'Order details', tickets: 'Tickets', seat: 'Block {block}, row {row}, seat {number}', kickoff: 'Kick-off', used: 'Entered {time}' },
@@ -15,11 +15,15 @@ export const orders: typeof ar = {
   cancel: {
     action: 'Cancel order…',
     title: 'Cancel order',
-    refund: 'The customer gets {amount} back in full, service fee included, and the tickets stop working.',
-    noRefund: 'This order is not paid yet, so there is nothing to refund. The seats go back on sale.',
+    whole: 'The whole order is cancelled, {amount} in total. Its tickets stop working and its seats go back on sale.',
+    unconfirmed: 'This order is not confirmed yet. It is cancelled and its seats go back on sale.',
+    used: {
+      one: '{n} ticket of this order was used to enter.',
+      other: '{n} tickets of this order were used to enter.',
+    },
+    acknowledge: 'I know that tickets of this order were used to enter, and I want to cancel all of it.',
     reasons: ['Asked by the customer', 'Booked by mistake', 'Breaks the terms of sale'],
-    submit: 'Cancel and refund {amount}',
-    submitFree: 'Cancel order',
+    submit: 'Cancel order',
     done: 'Order {code} cancelled',
   },
 }

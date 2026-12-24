@@ -129,10 +129,14 @@ export function toOrderDetail(db: MockDb, order: StoredOrder): PanelTicketOrderD
     payment: order.payment,
     refundableMinor: order.status === 'confirmed' && order.payment?.status === 'succeeded' ? order.pricing.totalMinor : 0,
     refundedMinor: order.refundedMinor,
+    usedTickets: usedIn(order),
     tickets: order.tickets,
     history: order.history,
   }
 }
+
+/** Tickets that let somebody in: cancelling an order does not undo that. */
+export const usedIn = (order: StoredOrder): number => order.tickets.filter((t) => t.usedAt !== null).length
 
 /** Cancels one order the way the server does: whole refund, tickets void. */
 export function cancelOrder(db: MockDb, order: StoredOrder, actorName: string, reason: string): StoredOrder {

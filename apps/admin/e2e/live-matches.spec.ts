@@ -143,3 +143,48 @@ test('the gate tells its six answers apart on real tickets', async ({ page, pane
     await desk.post(`/matches/${tonight.id}/cancel`, { reason: 'End of the test', version, requestId: requestId() })
   }
 })
+
+test('an order whose tickets were used is cancelled knowingly, and the gate goes on counting them', async ({ page, panel, t, desk }) => {
+  const tonight = await matchTonight(desk)
+  try {
+    const customer = await Customer.arrive()
+    const { id, code, tickets } = await customer.buyTickets(tonight.id, 2)
+    await page.goto(`/gate?match=${tonight.id}`)
+    const inside = page.locator('[data-admitted]')
+    const twoOfTwo = [panel.digits('2'), t.gate.admitted, panel.fill(t.gate.ofTotal, { total: panel.digits('2') })].join('')
+    for (const [i, ticket] of tickets.entries()) {
+      await page.getByLabel(t.gate.code, { exact: true }).fill(ticket.code)
+      await panel.button(t.gate.submit).click()
+      await expect(inside).toHaveAttribute('data-admitted', String(i + 1))
+    }
+    await expect(inside).toHaveText(twoOfTwo)
+
+    // Without the acknowledgement the server refuses, whatever a client sends.
+    const { version, usedTickets } = await desk.get<{ version: number; usedTickets: number }>(`/ticket-orders/${id}`)
+    expect(usedTickets).toBe(2)
+    await expect(desk.post(`/ticket-orders/${id}/cancel`, { reason: 'Unaware', version, requestId: requestId() })).rejects.toThrow(/409.*tickets_used/)
+
+    await panel.go('/orders')
+    await page.getByRole('searchbox').fill(code)
+    await page.getByRole('button', { name: new RegExp(code) }).click()
+    const details = panel.dialog(t.orders.panel.title)
+    await panel.button(t.orders.cancel.action, details).click()
+    const dialog = panel.dialog(t.orders.cancel.title)
+    await expect(dialog).toContainText(panel.count(2, t.orders.cancel.used))
+    await panel.button(t.orders.cancel.reasons[0], dialog).click()
+    const submit = panel.button(t.orders.cancel.submit, dialog)
+    await expect(submit).toBeDisabled()
+    await dialog.getByLabel(t.orders.cancel.acknowledge).check()
+    await submit.click()
+    await panel.toast(panel.fill(t.orders.cancel.done, { code }))
+    await expect(details).toContainText(t.orders.statuses.cancelled)
+
+    const seen = await customer.seeOrder(id)
+    expect([seen.status, ...seen.tickets.map((ticket) => ticket.status)]).toEqual(['cancelled', 'cancelled', 'cancelled'])
+    await panel.go(`/gate?match=${tonight.id}`)
+    await expect(inside).toHaveText(twoOfTwo)
+  } finally {
+    const { version } = await desk.get<Match>(`/matches/${tonight.id}`)
+    await desk.post(`/matches/${tonight.id}/cancel`, { reason: 'End of the test', version, requestId: requestId() })
+  }
+})

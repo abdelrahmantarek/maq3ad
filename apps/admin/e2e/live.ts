@@ -113,13 +113,16 @@ export class Customer {
       const seat = (first + i) % seatCount
       if (!((bits[seat >> 3] >> (seat & 7)) & 1)) free.push(seat)
     }
-    await this.server.call('PUT', `/matches/${matchId}/hold`, { seats: free })
+    const { pricing } = await this.server.call<{ pricing: { totalMinor: number } }>('PUT', `/matches/${matchId}/hold`, { seats: free })
     const order = await this.server.post<TicketOrder & Payment>('/ticket-orders', {
-      matchId, contact: this.contact, acceptance: this.acceptance, requestId: requestId(),
+      matchId, seats: free, totalMinor: pricing.totalMinor, contact: this.contact, acceptance: this.acceptance, requestId: requestId(),
     })
     await this.pay(order)
-    return this.server.get<TicketOrder>(`/ticket-orders/${order.id}`)
+    return this.seeOrder(order.id)
   }
+
+  /** The order as the site shows it to its customer. */
+  seeOrder = (id: string) => this.server.get<TicketOrder>(`/ticket-orders/${id}`)
 
   /** Takes an hour of a pitch: only for the few minutes of a hold, or paid for. */
   async takeHour(pitchId: string, startsAt: string, paid = false): Promise<{ id: string; code: string }> {

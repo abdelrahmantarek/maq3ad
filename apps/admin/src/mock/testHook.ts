@@ -1,7 +1,7 @@
 import { newRequestId } from '../lib/api/client'
 import type { PitchBookingStatus } from '../features/bookings/api/types'
 import { HOUR } from '../lib/time'
-import { callsInFlight, database, failNextWrite, resetDatabase } from './db'
+import { callsInFlight, database, failNextWrite, isoOf, resetDatabase } from './db'
 import { reference } from './hash'
 import { priceOf } from './rules'
 import type { StoredBooking } from './state'
@@ -19,7 +19,7 @@ const hook = {
       })),
       stadiums: db.stadiums.all(),
       matches: db.matches.all().map(({ id, kickoff, cancelled, stadiumId, layoutVersion }) => ({ id, kickoff, cancelled, stadiumId, layoutVersion })),
-      tickets: db.orders.all().flatMap((o) => o.tickets.map((t) => ({ code: t.code, status: t.status, matchId: o.matchId, order: o.code }))),
+      tickets: db.orders.all().flatMap((o) => o.tickets.map((t) => ({ code: t.code, status: t.status, matchId: o.matchId, order: o.code, orderMinor: o.pricing.totalMinor }))),
       audit: db.audit.all().map(({ action, summary }) => ({ action, summary })),
     }
   },
@@ -61,6 +61,14 @@ const hook = {
     const db = database()
     const booking = db.bookings.get(id)
     if (booking) db.bookings.put({ ...booking, note: 'Changed elsewhere', version: booking.version + 1 })
+  },
+  /** The gate lets somebody in while another desk has their order open. */
+  admit(code: string): void {
+    const db = database()
+    const order = db.orders.all().find((o) => o.tickets.some((t) => t.code === code))
+    if (!order) throw new Error('No such ticket')
+    const usedAt = isoOf(Date.now())
+    db.orders.put({ ...order, tickets: order.tickets.map((t) => (t.code === code ? { ...t, status: 'used', usedAt } : t)) })
   },
   /** An account gets a temporary password while its owner is signed in. */
   handPassword(email: string): void {
