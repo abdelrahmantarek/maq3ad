@@ -44,8 +44,8 @@ export async function pageMetadata({
       title: shareTitle,
       description: text,
       url: localePath(locale, path),
-      locale: locale === "ar" ? "ar_EG" : "en_GB",
-      images: [{ url: `/og/${locale}.jpg`, width: 1200, height: 630, alt: common.tagline }],
+      locale: locale === "ar" ? "ar_SA" : "en_GB",
+      images: [{ url: `/og/${locale}.jpg`, width: 1200, height: 630, alt: `${common.siteName}, ${common.brandLine}` }],
     },
     twitter: { card: "summary_large_image" },
   };

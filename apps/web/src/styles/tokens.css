@@ -58,6 +58,9 @@
   --mq-accent-soft: #e3f0ec;
   --mq-accent-line: #cbe4dc;
 
+  /* The stand's arc in the logo, on teal only. */
+  --mq-logo-arc: #68ebca;
+
   /* A pitch, and a seat that is free. */
   --mq-pitch: #0e7268;
   --mq-pitch-text: #0b5c57;
@@ -282,6 +285,7 @@
   --color-accent-ink: var(--mq-accent-ink);
   --color-accent-soft: var(--mq-accent-soft);
   --color-accent-line: var(--mq-accent-line);
+  --color-logo-arc: var(--mq-logo-arc);
   --color-pitch: var(--mq-pitch);
   --color-pitch-text: var(--mq-pitch-text);
   --color-pitch-soft: var(--mq-pitch-soft);

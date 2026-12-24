@@ -3,7 +3,7 @@ import type ar from "../ar/common";
 const common: typeof ar = {
   siteName: "Maq3ad",
   tagline: "Your seat at the stadium, your pitch by the hour",
-  brandLine: "Booking made easy",
+  brandLine: "Sports booking",
   description: "Book your seat at a match from the stadium map, or a pitch for your team by the hour, at a final price with the service fee included.",
   skipToContent: "Skip to content",
 

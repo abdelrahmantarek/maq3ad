@@ -1,8 +1,8 @@
 import Link from "next/link";
 import type { Dictionary, Locale } from "@/i18n";
 import { localePath } from "@/lib/routes";
-import { SeatMark } from "./brand";
 import { LanguageSwitch } from "./language-switch";
+import { LogoName, LogoTile } from "./logo";
 
 export function Footer({ locale, t }: { locale: Locale; t: Dictionary["common"] }) {
   const groups = [
@@ -37,9 +37,10 @@ export function Footer({ locale, t }: { locale: Locale; t: Dictionary["common"] 
       <div className="shell">
         <div className="grid gap-6 border-t border-line pt-7 pb-8 md:gap-10 md:pt-12 md:pb-14 lg:grid-cols-[1.3fr_2fr]">
           <div className="grid content-start gap-2.5 md:gap-3">
-            <p className="flex items-center gap-2.5 text-xl font-bold text-green">
-              <SeatMark className="size-9 rounded-[0.6875rem]" />
-              {t.siteName}
+            <p className="flex items-center gap-2.5 text-green">
+              <LogoTile className="size-9 rounded-[0.6875rem] md:size-12 md:rounded-control" />
+              <LogoName className="h-6 md:h-8" />
+              <span className="sr-only">{t.siteName}</span>
             </p>
             <p className="max-w-80 text-sm text-muted">{t.footer.note}</p>
             <LanguageSwitch className="link -my-1 inline-flex min-h-11 items-center gap-2 justify-self-start text-sm" />
