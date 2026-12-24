@@ -239,8 +239,10 @@ const contact = useContactForm();
 const consent = useConsentForm();
 
 async function submit() {
-  const who = contact.validate();        // shows and focuses mistakes
-  const acceptance = who && consent.validate();
+  // Both, so that every mistake shows at once; the contact last, so that the focus ends up
+  // on the first field that is wrong.
+  const acceptance = consent.validate();
+  const who = contact.validate();
   if (!who || !acceptance) return;
   try {
     await ensureSession();
@@ -260,12 +262,12 @@ async function submit() {
 | Component | Props and behaviour |
 |---|---|
 | `useContactForm()` + `ContactFields` | Demo mode: no fields, only a notice that the booking gets a sample name and phone picked by the server; `validate()` returns a stand-in. Otherwise prefilled from the user and kept for the tab until `clear()`. `validate()` returns the phone in E.164 |
-| `useConsentForm()` + `ConsentCheckbox` | Empty box for terms, cancellation and age; a second one when `legal.transferConsentRequired`. `validate()` returns the contract's `acceptance`. Registration uses it too |
+| `useConsentForm()` + `ConsentCheckbox` | Empty box for terms, cancellation and age; a second one when `legal.transferConsentRequired`. `validate()` returns the contract's `acceptance`. Registration uses it too, through `alsoCheck` of `useForm` |
 | `CancellationNotice` | `kind`: `"tickets"` or `"pitch"`, `totalMinor`, `deadline` (`cancelDeadlineAt`), `timeZone`, `cancellable` (`cancellableAfterPayment`), `hoursBefore` (pitches). Place it right above the pay button |
 | `PriceSummary` | `lines: { key, label, detail, totalMinor }[]`, `pricing` from the API, `title` |
 | `HoldTimer` | `expiresAt`, `kind`: `"hold"` or `"payment"`, `onExpire`, `expiredAction`, `compact`. Turns into an explanation at the end |
 | `DemoPayPanel` | `totalMinor`, `onPay(outcome, requestId)` resolving to `"paid"` or `"declined"`, `beforePay`, `disabled`. A retry after a lost answer reuses the same `requestId`; double presses are ignored |
-| `BookingStatusPill` | `status` of an order or a booking |
+| `BookingStatusPill` | `status` of an order or a booking. A hold that ended before it was confirmed is `expired` ("Not completed") even when the server calls it `cancelled`, and no amount stands beside it |
 
 Rules: nothing here has, or may get, a card field or a payment logo. Figures come from the
 API; components never add prices up.
