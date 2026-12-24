@@ -30,9 +30,9 @@ export function EmailStatus({ user }: { user: User }) {
   }
 
   return (
-    <div className="grid gap-4">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <bdi dir="ltr" className="font-bold break-all">
+    <div className="grid gap-2 md:gap-3">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+        <bdi dir="ltr" className="text-sm break-all md:text-base">
           {user.email}
         </bdi>
         <StatusPill tone={user.emailVerified ? "success" : demo ? "neutral" : "warn"}>
@@ -44,7 +44,7 @@ export function EmailStatus({ user }: { user: User }) {
       ) : (
         <>
           <div>
-            <Button variant="secondary" busy={busy} onClick={() => void resend()}>
+            <Button size="sm" variant="secondary" busy={busy} onClick={() => void resend()}>
               {t.resend}
             </Button>
           </div>

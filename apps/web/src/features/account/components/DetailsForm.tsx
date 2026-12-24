@@ -56,10 +56,10 @@ export function DetailsForm({ user }: { user: User }) {
 
   const phone = form.field("phone");
   return (
-    <form noValidate onSubmit={form.onSubmit} className="grid gap-4">
+    <form noValidate onSubmit={form.onSubmit} className="grid gap-3 md:gap-4">
       <p className="text-sm text-muted">{t.lead}</p>
       {/* Two columns only where a whole phone number fits in one. */}
-      <div className="grid gap-4 grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))]">
+      <div className="grid gap-3 md:gap-4 grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))]">
         <Input
           {...form.field("name")}
           autoComplete="name"

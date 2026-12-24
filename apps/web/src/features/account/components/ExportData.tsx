@@ -8,6 +8,7 @@ import { toast } from "@/components/ui/toast";
 import { saveBlob } from "@/features/schedule/lib/save-blob";
 import { useMessages } from "@/lib/messages";
 import { accountApi } from "../api";
+import { ActionPart } from "./parts";
 
 export function ExportData() {
   const t = useMessages("account").data;
@@ -26,13 +27,10 @@ export function ExportData() {
   }
 
   return (
-    <>
-      <p className="text-sm text-muted">{t.body}</p>
-      <div>
-        <Button variant="secondary" icon={<DownloadIcon />} busy={busy} onClick={() => void download()}>
-          {busy ? t.preparing : t.action}
-        </Button>
-      </div>
-    </>
+    <ActionPart id="account-data" title={t.title} body={t.body}>
+      <Button size="sm" variant="secondary" icon={<DownloadIcon />} busy={busy} onClick={() => void download()}>
+        {busy ? t.preparing : t.action}
+      </Button>
+    </ActionPart>
   );
 }

@@ -9,6 +9,7 @@ import { toast } from "@/components/ui/toast";
 import { signOut } from "@/features/auth/lib/sign-out";
 import { useLocale, useMessages } from "@/lib/messages";
 import { localePath } from "@/lib/routes";
+import { ActionPart } from "./parts";
 
 export function SignOut() {
   const router = useRouter();
@@ -31,13 +32,10 @@ export function SignOut() {
   }
 
   return (
-    <>
-      <p className="text-sm text-muted">{t.body}</p>
-      <div>
-        <Button variant="secondary" icon={<LogOutIcon />} busy={busy} onClick={() => void leave()}>
-          {t.action}
-        </Button>
-      </div>
-    </>
+    <ActionPart id="account-logout" title={t.title} body={t.body}>
+      <Button size="sm" variant="secondary" icon={<LogOutIcon />} busy={busy} onClick={() => void leave()}>
+        {t.action}
+      </Button>
+    </ActionPart>
   );
 }

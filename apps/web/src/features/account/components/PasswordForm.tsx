@@ -33,22 +33,24 @@ export function PasswordForm({ email }: { email: string }) {
   const wrong = isApiError(form.failure?.error, "invalid_credentials");
   const current = form.field("currentPassword");
   return (
-    <form noValidate onSubmit={form.onSubmit} className="grid gap-4">
+    <form noValidate onSubmit={form.onSubmit} className="grid gap-3 md:gap-4">
       <p className="text-sm text-muted">{t.lead}</p>
       {/* Lets password managers know whose password changes. */}
       <input type="text" name="username" autoComplete="username" value={email} readOnly hidden />
-      <PasswordInput
-        {...current}
-        error={wrong ? t.wrong : current.error}
-        autoComplete="current-password"
-        label={auth.fields.currentPassword}
-      />
-      <PasswordInput
-        {...form.field("newPassword")}
-        autoComplete="new-password"
-        label={auth.fields.newPassword}
-        hint={auth.fields.passwordHint}
-      />
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))] items-start gap-3 md:gap-4">
+        <PasswordInput
+          {...current}
+          error={wrong ? t.wrong : current.error}
+          autoComplete="current-password"
+          label={auth.fields.currentPassword}
+        />
+        <PasswordInput
+          {...form.field("newPassword")}
+          autoComplete="new-password"
+          label={auth.fields.newPassword}
+          hint={auth.fields.passwordHint}
+        />
+      </div>
       {form.failure && !wrong ? (
         <Notice tone="danger" live>
           {form.failure.text}
