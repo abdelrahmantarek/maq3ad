@@ -55,7 +55,7 @@ export function MatchesOverviewPanel({ days }: { days: OverviewDays }) {
           {data.byMatch.map((row) => (
             <li key={row.matchId}>
               <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                <Link to={`/matches/${row.matchId}`} className="inline-flex min-h-9 items-center font-medium underline decoration-line-strong underline-offset-4">
+                <Link to={`/matches/${row.matchId}`} className="inline-flex min-h-9 items-center font-medium pointer-coarse:max-lg:min-h-11 underline decoration-line-strong underline-offset-4">
                   {of(row.title)}
                 </Link>
                 <Money minor={row.revenueMinor} />

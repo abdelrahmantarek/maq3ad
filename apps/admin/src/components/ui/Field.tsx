@@ -57,7 +57,7 @@ export function CompactSelect({ label, className = '', ...rest }: SelectProps & 
       labels={labels}
       aria-label={label}
       rootClassName={className}
-      className="min-h-10 rounded-lg border border-line-strong/70 bg-surface ps-3 pe-2 text-sm text-ink"
+      className="touch-area min-h-10 rounded-lg border border-line-strong/70 bg-surface ps-3 pe-2 text-sm text-ink"
     />
   )
 }
@@ -96,7 +96,7 @@ export function Segmented<T extends string | number>({
           type="button"
           aria-pressed={option.value === value}
           onClick={() => onChange(option.value)}
-          className={`min-h-9 flex-1 rounded-md px-3 text-sm whitespace-nowrap transition-colors ${
+          className={`touch-area min-h-9 flex-1 rounded-md px-3 pointer-coarse:max-lg:min-w-11 text-sm whitespace-nowrap transition-colors ${
             option.value === value ? 'bg-surface font-semibold text-ink shadow-sm dark:bg-line' : 'font-medium text-ink-2 hover:text-ink'
           }`}
         >

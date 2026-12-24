@@ -137,7 +137,7 @@ export default function CalendarPage() {
       {place.view !== 'month' && calendar.error !== null && frame && (
         <p role="status" className="border-b border-line bg-warn-soft px-4 py-2 text-sm text-warn">
           {t.states.offline}{' '}
-          <button type="button" className="min-h-6 font-semibold underline underline-offset-4" onClick={calendar.refresh}>
+          <button type="button" className="touch-area min-h-6 font-semibold underline underline-offset-4" onClick={calendar.refresh}>
             {t.actions.retry}
           </button>
         </p>
@@ -184,7 +184,7 @@ export default function CalendarPage() {
           {board.night.length > 0 && (
             <p className="flex flex-wrap items-center gap-x-2 border-b border-line bg-info-soft px-4 py-1.5 text-sm text-info">
               {count(board.night.length, t.calendar.nightNote)}
-              <button type="button" className="min-h-9 font-semibold underline underline-offset-4" onClick={() => openDay(addDays(place.date, -1))}>
+              <button type="button" className="touch-area min-h-9 font-semibold underline underline-offset-4" onClick={() => openDay(addDays(place.date, -1))}>
                 {t.calendar.nightLink}
               </button>
             </p>

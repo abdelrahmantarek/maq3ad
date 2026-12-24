@@ -54,7 +54,7 @@ export function MonthView({
         role="grid"
         aria-label={day(`${month}-01`, 'month')}
         aria-busy={query.loading}
-        className="overflow-hidden rounded-xl border border-line bg-surface"
+        className="overflow-hidden rounded-xl border border-line bg-surface max-[21rem]:-mx-2"
       >
         <div role="row" className="grid grid-cols-7 border-b border-line text-center text-[min(0.875rem,3.4vw)] text-ink-2">
           {weeks[0].map((date) => (
@@ -83,7 +83,7 @@ export function MonthView({
                         info && money(info.revenueMinor),
                         !!info && info.blocks > 0 && count(info.blocks, t.calendar.month.blocks),
                       )}
-                      className="flex h-full min-h-18 w-full flex-col items-stretch gap-1 p-1.5 text-start hover:bg-raised md:min-h-26 md:p-2.5"
+                      className="touch-area flex h-full min-h-18 w-full flex-col items-stretch gap-1 p-1.5 text-start hover:bg-raised md:min-h-26 md:p-2.5"
                     >
                       <span className="flex items-center justify-between gap-1">
                         <span

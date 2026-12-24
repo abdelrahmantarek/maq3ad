@@ -138,7 +138,7 @@ export function Shell() {
               aria-haspopup="menu"
               aria-label={`${t.nav.account}: ${user.name}`}
               onClick={(e) => account(e.currentTarget, prefs.current?.offsetParent === null)}
-              className="flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-medium hover:bg-raised"
+              className="flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg px-2 text-sm font-medium hover:bg-raised"
             >
               <Icon name="user" className="size-5 text-ink-2" />
               <span className="max-w-32 truncate @max-[78rem]/top:sr-only">{user.name}</span>

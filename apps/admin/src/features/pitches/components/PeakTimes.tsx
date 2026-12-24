@@ -33,7 +33,7 @@ export function PeakTimes({
           const problem = checked ? ruleProblem(rule) : null
           return (
             <li key={index} className="grid gap-3 rounded-xl border border-line p-3">
-              <div className="flex flex-wrap gap-1.5" role="group" aria-label={t.pitches.edit.peak}>
+              <div className="flex flex-wrap gap-x-1.5 gap-y-2" role="group" aria-label={t.pitches.edit.peak}>
                 {WEEK_ORDER.map((weekday) => {
                   const on = rule.weekdays.includes(weekday)
                   return (
@@ -47,7 +47,7 @@ export function PeakTimes({
                           weekdays: on ? rule.weekdays.filter((w) => w !== weekday) : [...rule.weekdays, weekday].sort((a, b) => a - b),
                         })
                       }
-                      className={`min-h-9 rounded-lg border px-2.5 text-sm ${
+                      className={`touch-area min-h-9 rounded-lg border px-2.5 text-sm ${
                         on ? 'border-accent bg-accent-soft font-medium text-accent-text' : 'border-line text-ink-2 hover:bg-raised'
                       }`}
                     >

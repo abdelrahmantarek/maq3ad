@@ -245,6 +245,20 @@
   white-space: nowrap;
 }
 
+/* Gives a finger 44px to land on, around a control that is drawn smaller; what is drawn stays as it is. */
+@utility touch-area {
+  position: relative;
+
+  @media (pointer: coarse) and (width < 64rem) {
+    &::after {
+      content: '';
+      position: absolute;
+      inset-inline: min(0px, (100% - 2.75rem) / 2);
+      inset-block: min(0px, (100% - 2.75rem) / 2);
+    }
+  }
+}
+
 @utility hatch {
   background-image: repeating-linear-gradient(-45deg, var(--hatch) 0 6px, transparent 6px 12px);
 }

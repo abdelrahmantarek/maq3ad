@@ -37,7 +37,7 @@ export default function CustomerPage() {
 
   const value = (full: string | null | undefined, masked: string | null, link: 'mailto' | 'tel') =>
     full ? (
-      <a href={`${link}:${full}`} className="code text-accent-text underline underline-offset-4">
+      <a href={`${link}:${full}`} className="code inline-flex items-center text-accent-text underline pointer-coarse:max-lg:min-h-11 underline-offset-4">
         {link === 'tel' ? displayPhone(full) : full}
       </a>
     ) : masked ? (

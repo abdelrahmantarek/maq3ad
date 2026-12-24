@@ -20,7 +20,7 @@ export function RevealPhone({
   const action = useAction(reveal)
   if (phone) {
     return (
-      <a href={`tel:${phone}`} className="code font-semibold text-accent-text underline underline-offset-4">
+      <a href={`tel:${phone}`} className="code touch-area inline-block font-semibold text-accent-text underline underline-offset-4">
         {displayPhone(phone)}
       </a>
     )

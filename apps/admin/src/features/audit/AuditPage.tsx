@@ -75,7 +75,7 @@ export default function AuditPage() {
           <Link
             to={path(e.subject.id)}
             aria-label={fill(t.audit.open, { code: `${kind} ${label}` })}
-            className="inline-flex min-h-6 items-center underline decoration-line-strong underline-offset-4 hover:decoration-accent"
+            className="touch-area inline-flex min-h-6 items-center underline decoration-line-strong underline-offset-4 hover:decoration-accent"
           >
             {reference}
           </Link>

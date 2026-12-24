@@ -162,7 +162,7 @@ export function Numbers({ title, head, rows }: { title: string; head: string[]; 
   const { t } = useText()
   return (
     <details className="mt-2 text-sm">
-      <summary className="inline-flex min-h-9 items-center rounded-lg text-ink-2 underline decoration-line-strong underline-offset-4 hover:text-ink">
+      <summary className="touch-area inline-flex min-h-9 items-center rounded-lg text-ink-2 underline decoration-line-strong underline-offset-4 hover:text-ink">
         {t.chart.table}
       </summary>
       <div className="mt-1 max-h-72 overflow-auto rounded-lg border border-line">
