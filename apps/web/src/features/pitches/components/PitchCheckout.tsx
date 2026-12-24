@@ -12,7 +12,9 @@ import { CheckIcon, ClockIcon } from "@/components/ui/icons";
 import { Notice } from "@/components/ui/notice";
 import { Price } from "@/components/ui/price";
 import { RichText } from "@/components/ui/rich-text";
+import { zoneName } from "@/i18n/zones";
 import { cx } from "@/lib/cx";
+import { formatDay } from "@/lib/format";
 import { useLocale, useMessages } from "@/lib/messages";
 import { formatPhone } from "@/lib/phone";
 import { localePath } from "@/lib/routes";
@@ -23,7 +25,7 @@ import { outdatedQuote, rememberBooking, useBooking } from "../hooks/use-booking
 import { useLabels } from "../hooks/use-labels";
 import { useStepStart } from "../hooks/use-step-start";
 import { BookingFallback } from "./BookingFallback";
-import { BookingPrice, BookingTime, Fact } from "./BookingFacts";
+import { BookingRows, Row } from "./BookingFacts";
 import { CheckoutDetails } from "./CheckoutDetails";
 import { CheckoutPayment } from "./CheckoutPayment";
 import { ReleaseDialog } from "./ReleaseDialog";
@@ -64,7 +66,7 @@ export function PitchCheckout({ bookingId }: { bookingId: string }) {
 
   const deadline = unpaidDeadline(booking);
   return (
-    <div className={cx("grid gap-6", waited && "arrive")}>
+    <div className={cx("grid gap-3.5 md:gap-6", waited && "arrive")}>
       <Steps current={step} />
       {deadline ? (
         <HoldTimer kind={step === "details" ? "hold" : "payment"} expiresAt={deadline} onExpire={state.settle} />
@@ -116,12 +118,12 @@ function Steps({ current }: { current: "details" | "payment" }) {
   const at = current === "details" ? 0 : 1;
   const row = useSlidingThumb<HTMLOListElement>(current);
   return (
-    <ol ref={row} aria-label={t.steps} className="isolate flex flex-wrap gap-x-5 gap-y-2 text-sm">
+    <ol ref={row} aria-label={t.steps} className="isolate flex flex-wrap gap-x-3.5 gap-y-2 text-xs md:gap-x-5 md:text-sm">
       {[t.stepDetails, t.stepPayment, t.stepDone].map((label, index) => (
         <li
           key={label}
           aria-current={index === at ? "step" : undefined}
-          className={cx("flex items-center gap-2", index === at ? "font-bold text-text" : "text-muted")}
+          className={cx("flex items-center gap-1.5 md:gap-2", index === at ? "font-bold text-text" : "text-muted")}
         >
           <span
             aria-hidden="true"
@@ -152,27 +154,28 @@ function Summary({ booking, onChange }: { booking: PitchBooking; onChange: Retur
   const { contact } = booking;
 
   return (
-    <Card className="grid gap-4">
-      <div className="grid gap-1">
-        <h2 className="text-lg">{booking.pitch.name[locale]}</h2>
-        <p>
-          <BookingTime booking={booking} />
-        </p>
+    <Card className="grid gap-2.5 md:gap-4">
+      <div className="grid gap-0.5">
+        <h2 className="text-lg">{t.summary}</h2>
+        <p className="text-sm text-muted">{t.allYouPay}</p>
       </div>
-      {contact ? (
-        <dl>
-          <Fact label={t.bookingFor}>
-            {contact.name}{" "}
-            <bdi dir="ltr" className="text-sm text-muted">
+      <BookingRows booking={booking}>
+        <Row label={t.pitch}>{booking.pitch.name[locale]}</Row>
+        <Row label={t.day}>{formatDay(labels.dayOf(booking.startsAt), locale, "dateLong")}</Row>
+        <Row label={t.time}>
+          {labels.range(booking.startsAt, booking.endsAt)}
+          <span className="block text-xs font-normal text-muted">{zoneName(booking.timeZone, locale)}</span>
+        </Row>
+        {contact ? (
+          <Row label={t.bookingFor}>
+            {contact.name}
+            <bdi dir="ltr" className="block text-xs font-normal text-muted">
               {formatPhone(contact.phone)}
             </bdi>
-          </Fact>
-        </dl>
-      ) : null}
-      <div className="border-t border-line-soft pt-4">
-        <BookingPrice booking={booking} title={t.lines} />
-      </div>
-      <div className="flex flex-wrap gap-2 border-t border-line-soft pt-3">
+          </Row>
+        ) : null}
+      </BookingRows>
+      <div className="flex flex-wrap gap-2 border-t border-dashed border-line pt-2.5">
         {booking.status === "held" ? (
           <LinkButton
             variant="secondary"
@@ -182,7 +185,7 @@ function Summary({ booking, onChange }: { booking: PitchBooking; onChange: Retur
             {t.changeTime}
           </LinkButton>
         ) : null}
-        <Button variant="ghost" size="sm" className="text-muted!" onClick={() => setGivingUp(true)}>
+        <Button variant="ghost" size="sm" className={cx("text-muted!", booking.status !== "held" && "-ms-3.5 md:-ms-4")} onClick={() => setGivingUp(true)}>
           {t.giveUp}
         </Button>
       </div>

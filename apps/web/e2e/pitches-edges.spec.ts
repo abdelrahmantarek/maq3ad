@@ -334,7 +334,7 @@ test.describe("checkout", () => {
     await payButton(page, "en").click();
     await expect(page.getByRole("heading", { level: 1, name: words.en.booked })).toBeVisible();
     const titles = await page.evaluate(() => [...new Set((window as unknown as { seenTitles: string[] }).seenTitles)]);
-    expect(titles.filter((title) => !["Finish your pitch booking", words.en.booked].includes(title))).toEqual([]);
+    expect(titles.filter((title) => !["Finish your pitch booking", `${words.en.booked}!`].includes(title))).toEqual([]);
   });
 
   test("an unknown booking says so on both pages", async ({ page }) => {
@@ -349,7 +349,7 @@ test.describe("a confirmed booking", () => {
   test("is cancelled with one confirmation that names the refund", async ({ page }) => {
     await openPitch(page, "en");
     await bookPitch(page, "en", 2);
-    const total = (await seen(page, "dd").filter({ hasText: "Saudi riyals" }).first().textContent())!;
+    const total = (await seen(page, "[data-total]").textContent())!;
     await page.getByRole("button", { name: words.en.cancel }).click();
     const dialog = page.getByRole("dialog");
     await expect(dialog).toContainText(total);

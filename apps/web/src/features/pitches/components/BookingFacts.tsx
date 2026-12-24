@@ -1,18 +1,19 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { PriceSummary } from "@/components/booking/price-summary";
+import { Price } from "@/components/ui/price";
 import { zoneName } from "@/i18n/zones";
 import { formatDay } from "@/lib/format";
 import { useLocale, useMessages } from "@/lib/messages";
 import type { PitchBooking } from "../api";
 import { useLabels } from "../hooks/use-labels";
 
-export function Fact({ label, children }: { label: string; children: ReactNode }) {
+/** Name and value on one line, and a dashed line before the next. */
+export function Row({ label, children }: { label: ReactNode; children: ReactNode }) {
   return (
-    <div className="grid content-start gap-0.5">
+    <div className="flex items-baseline justify-between gap-4 border-b border-dashed border-line py-2 md:py-2.5">
       <dt className="text-sm text-muted">{label}</dt>
-      <dd>{children}</dd>
+      <dd className="min-w-0 text-end font-bold">{children}</dd>
     </div>
   );
 }
@@ -32,20 +33,58 @@ export function BookingTime({ booking }: { booking: PitchBooking }) {
   );
 }
 
-/** The booking's hours and totals, exactly as the server priced them. */
-export function BookingPrice({ booking, title }: { booking: PitchBooking; title: string }) {
-  const t = useMessages("pitches").schedule;
+/**
+ * What was booked, row by row (`children`), then its hours and its total exactly as the server
+ * priced them: nothing is added up here.
+ */
+export function BookingRows({
+  booking,
+  priced = true,
+  children,
+}: {
+  booking: PitchBooking;
+  /** False for a booking that never came about: it cost nothing. */
+  priced?: boolean;
+  children: ReactNode;
+}) {
+  const locale = useLocale();
+  const t = useMessages("common").price;
+  const { peak } = useMessages("pitches").schedule;
   const labels = useLabels(booking.timeZone);
+  const { totalMinor, subtotalMinor, feesMinor, currency } = booking.pricing;
+  if (!priced) return <dl className="-mb-2 *:last:border-b-0">{children}</dl>;
   return (
-    <PriceSummary
-      title={title}
-      pricing={booking.pricing}
-      lines={booking.lines.map((line) => ({
-        key: line.startsAt,
-        label: labels.time(line.startsAt),
-        detail: line.peak ? t.peak : undefined,
-        totalMinor: line.totalMinor,
-      }))}
-    />
+    <div className="grid gap-0.5">
+      <dl>
+        {children}
+        {booking.lines.map((line) => (
+          <Row
+            key={line.startsAt}
+            label={
+              <>
+                {labels.time(line.startsAt)}
+                {line.peak ? <span className="text-xs font-bold text-warn"> {peak}</span> : null}
+              </>
+            }
+          >
+            <Price minor={line.totalMinor} currency={currency} locale={locale} />
+          </Row>
+        ))}
+        <div className="flex items-baseline justify-between gap-4 pt-2.5 md:pt-3.5">
+          <dt className="font-bold">{t.total}</dt>
+          <dd data-total="" className="text-3xl leading-tight font-bold text-success md:text-2xl">
+            <Price minor={totalMinor} currency={currency} locale={locale} />
+          </dd>
+        </div>
+      </dl>
+      <p className="flex flex-wrap justify-between gap-x-4 text-xs text-muted">
+        <span>
+          {t.subtotal} <Price minor={subtotalMinor} currency={currency} locale={locale} />
+        </span>
+        <span>
+          {t.fees} <Price minor={feesMinor} currency={currency} locale={locale} />
+        </span>
+      </p>
+    </div>
   );
 }

@@ -83,7 +83,7 @@ export function CancelDialog({
     >
       <div className="grid gap-4">
         {/* First, so that it is in sight on the smallest phone with large text. */}
-        <p className="flex flex-wrap items-baseline justify-between gap-x-4 border-b border-line-soft pb-3">
+        <p className="flex flex-wrap items-baseline justify-between gap-x-4 border-b border-dashed border-line pb-3">
           {booking.refundableMinor > 0 ? (
             <>
               <span>{t.cancelRefund}</span>
