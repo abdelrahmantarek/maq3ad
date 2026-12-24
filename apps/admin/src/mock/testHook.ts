@@ -13,8 +13,8 @@ const hook = {
     const db = database()
     return {
       pitches: db.pitches.all(),
-      bookings: db.bookings.all().map(({ id, code, pitchId, status, start, end, slots, version, person }) => ({
-        id, code, pitchId, status, start, end, slots, version,
+      bookings: db.bookings.all().map(({ id, code, pitchId, status, start, end, slots, version, person, payment }) => ({
+        id, code, pitchId, status, start, end, slots, version, paid: payment?.status === 'succeeded',
         contact: !person ? 'none' : person.id === null ? 'guest' : 'account',
       })),
       stadiums: db.stadiums.all(),
@@ -61,6 +61,14 @@ const hook = {
     const db = database()
     const booking = db.bookings.get(id)
     if (booking) db.bookings.put({ ...booking, note: 'Changed elsewhere', version: booking.version + 1 })
+  },
+  /** The customer agrees on the site to the time staff moved their booking to. */
+  acceptChange(id: string): void {
+    const db = database()
+    const booking = db.bookings.get(id)
+    if (!booking) throw new Error('No such booking')
+    const step = { at: new Date().toISOString(), from: booking.status, to: booking.status, actor: 'customer', actorName: null, reason: null, event: 'changeAccepted' } as const
+    db.bookings.put({ ...booking, history: [...booking.history, step], version: booking.version + 1 })
   },
   /** An account gets a temporary password while its owner is signed in. */
   handPassword(email: string): void {

@@ -1,4 +1,4 @@
-import { expect, test } from './support'
+import { expect, NOW, test } from './support'
 
 test('bookings are filtered in the address and searched without it', async ({ page, panel, t }) => {
   await panel.signIn('staff', '/bookings')
@@ -79,5 +79,77 @@ test('the riyal sign stands on the left of every amount and is read out as a wor
   for (const { left, text } of places) {
     expect(left).toBe(true)
     expect(text).toMatch(new RegExp(`^[\\d٠-٩.,٫٬]+ ${t.money.currency}$`))
+  }
+})
+
+test('the history of a booking tells what changed no status', async ({ page, panel, t }) => {
+  await panel.signIn('staff', '/bookings')
+  const { bookings } = await panel.read()
+  const booking = bookings.find((b) => b.status === 'confirmed' && b.start > Date.parse(NOW) + 3_600_000 && b.contact === 'guest' && !b.paid)!
+  await panel.go(`/bookings?open=${booking.id}`)
+  const details = panel.dialog(t.bookings.panel.title)
+  const history = details.locator('section').filter({ has: page.getByRole('heading', { name: t.history }) })
+  await expect(history.locator('li').first()).toBeVisible()
+  const steps = await history.locator('li').count()
+
+  await panel.button(t.contact.correct, details).click()
+  const form = panel.dialog(t.contact.correct)
+  await form.getByLabel(t.contact.name, { exact: true }).fill('Nadia Example')
+  await form.getByLabel(t.contact.phone, { exact: true }).fill('+201000004321')
+  await panel.button(t.contact.submit, form).click()
+  await expect(form).toHaveCount(0)
+  await panel.button(t.bookings.actions.markPaid, details).click()
+  await panel.button(t.bookings.paid.submit, panel.dialog(t.bookings.paid.title)).click()
+  await panel.toast(t.bookings.paid.done)
+  await page.evaluate((id) => window.__mqMock!.acceptChange(id), booking.id)
+  await panel.go('/bookings')
+  await expect(details).toHaveCount(0)
+  await panel.go(`/bookings?open=${booking.id}`)
+
+  const { events } = t.bookings.panel
+  await expect(history.locator('li')).toHaveCount(steps + 3)
+  // Newest first, and never which name or number it was.
+  for (const [i, text] of [events.changeAccepted, events.paid, events.contactCorrected].entries()) {
+    await expect(history.locator('li').nth(i)).toContainText(text)
+  }
+  await expect(history).not.toContainText('Nadia')
+})
+
+test('a chart of money says riyals once, in its title, and keeps its numbers inside the card', async ({ page, panel, t }) => {
+  await panel.signIn('admin', '/overview')
+  const inWords = panel.lang === 'ar' ? /ر\.س|ريال/ : /SAR|riyal/i
+  for (const [address, title] of [
+    ['/overview', t.overview.pitches.revenueByDay],
+    ['/overview?of=matches', t.overview.matches.revenueByDay],
+  ]) {
+    await panel.go(address)
+    const chart = page.getByRole('figure').filter({ has: page.getByText(title) })
+    await expect(chart.locator('figcaption svg')).toHaveCount(1)
+    await expect(chart.locator('figcaption')).toContainText(t.money.currency)
+    const labels = chart.locator('[data-axis] span')
+    for (const text of await labels.allTextContents()) expect(text).not.toMatch(inWords)
+    const outside = await chart.evaluate((figure) => {
+      const edge = figure.getBoundingClientRect()
+      return [...figure.querySelectorAll('[data-axis] span')].filter((label) => {
+        const box = label.getBoundingClientRect()
+        return box.left < edge.left - 0.5 || box.right > edge.right + 0.5
+      }).length
+    })
+    expect(outside).toBe(0)
+  }
+})
+
+test('days in the wrong order say so on the field, in the bookings and in the audit log', async ({ page, panel, t }) => {
+  await panel.signIn('admin', '/bookings')
+  for (const [path, list] of [['/bookings', t.bookings.title], ['/audit', t.audit.title]]) {
+    await panel.go(`${path}?from=2026-12-27&to=2026-12-20`)
+    const from = page.getByLabel(t.form.from, { exact: true })
+    await expect(from).toHaveAccessibleDescription(t.form.datesReversed)
+    await expect(from).toHaveAttribute('aria-invalid', 'true')
+    await expect(page.getByText(t.states.empty, { exact: true })).toHaveCount(0)
+    await expect(page.getByRole('table')).toHaveCount(0)
+    await from.fill('2026-12-10')
+    await expect(page.getByText(t.form.datesReversed)).toHaveCount(0)
+    await expect(page.getByRole('table', { name: list }).locator('tbody tr').first()).toBeVisible()
   }
 })

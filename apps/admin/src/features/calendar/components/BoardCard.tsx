@@ -43,7 +43,7 @@ export function BookingCard({
       aria-pressed={selected}
       {...events}
       style={lookStyle(look)}
-      className={`flex h-full w-full flex-col justify-start overflow-hidden rounded-lg border px-2 py-1 text-start leading-tight transition-[opacity,box-shadow] select-none ${
+      className={`flex h-full w-full scroll-m-1 flex-col justify-start overflow-hidden rounded-lg border px-2 py-1 text-start leading-tight transition-[opacity,box-shadow] select-none ${
         dimmed ? 'opacity-35' : 'hover:shadow-md'
       } ${selected ? 'ring-2 ring-accent ring-offset-1 ring-offset-surface' : ''} ${grabbable ? 'cursor-grab' : ''}`}
     >

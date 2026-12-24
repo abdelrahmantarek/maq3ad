@@ -555,7 +555,8 @@ type PanelCalendar = {
 };
 type BookingHistory = { at: string; from: PitchBookingStatus | null; to: PitchBookingStatus;
                         actor: 'customer' | 'staff' | 'system'; actorName: string | null;
-                        reason: string | null }[];
+                        reason: string | null;
+                        event: 'paid' | 'contactCorrected' | 'changeAccepted' | null }[];
 type PanelBooking = PanelBookingEvent & {
   pitch: { id: string; name: Localized; facility: Localized }; timeZone: string;
   pricing: Pricing; players: number | null; payment: PaymentInfo | null;
@@ -596,9 +597,14 @@ Attendance (`complete`, `no-show`) is recorded once by a member of staff, from t
 confirmed booking until 24 hours after its end, and never touches the payment. A booking that
 became `completed` by itself at its end still counts as not recorded: `no-show` turns it into
 `noShow`, `complete` keeps it `completed` as the decision of staff. `attendanceOpenUntil` is
-the only thing a client needs to look at to offer the two. In `history`, a row whose `from`
-equals its `to` is a move when both are `confirmed`, and attendance confirmed by staff when
-both are `completed`.
+the only thing a client needs to look at to offer the two.
+
+In `history`, a row with an `event` tells something that changed no status: money taken at the
+desk later on (`paid`), a corrected contact (`contactCorrected`, without any values) or the
+customer agreeing to a time staff had moved the booking to (`changeAccepted`). Its `from` and
+`to` are the status of that moment. Any other row whose `from` equals its `to` is a move when
+both are `confirmed`, and attendance confirmed by staff when both are `completed`. The first two
+events come from the audit log and stay as long as its entries do.
 
 Data rights at the desk, for people who booked without an account or have lost their session.
 `PATCH …/contact` corrects the name and phone of this one booking, whatever its status; the
@@ -776,7 +782,7 @@ type PanelCustomerDetail = PanelCustomer & {
 type AuditEntry = {
   id: string; at: string; actor: { id: string; name: string; role: 'admin' | 'staff' };
   action: string;                                       // e.g. "pitchBooking.move", "customer.revealPhone"
-  subject: { kind: string; id: string; code: string | null };   // ids, never names
+  subject: { kind: string; id: string; code: string | null; name: Localized | null };
   summary: string | null;                               // plain English; amounts read "3150.00 SAR"
 };
 type PanelStaff = { id: string; name: string; email: string; role: 'admin' | 'staff'; active: boolean;
@@ -794,6 +800,26 @@ type PanelStaff = { id: string; name: string; email: string; role: 'admin' | 'st
 | `GET /staff` | – | `PanelStaff[]` |
 | `POST /staff` | `{ name, email, role }` | `{ staff: PanelStaff; temporaryPassword: string }`; the password is shown once, see "Temporary passwords" |
 | `PATCH /staff/{id}` | `{ role?, active?, resetTwoFactor?: true }` | `PanelStaff`; `last_admin` 409 when it would leave no active admin |
+
+The subject of an entry has a `code` when it has a reference (bookings, orders and tickets) and a
+`name` when staff know it by one: a match by its teams, a stadium, pitch, facility or area, blocked
+time by its pitch, a colleague. It is the name of today, and null when the thing is gone. A customer
+is only ever an id. Ids begin with the time they were made, so a client that has to shorten one shows
+its last characters. Times in `summary` are local times, like those of the filters.
+
+The actions there are:
+
+| Subject | Actions |
+|---|---|
+| `staff` | `staff.signIn`, `staff.signInRecovery`, `staff.enableTwoFactor`, `staff.changePassword`, `staff.create`, `staff.changeRole`, `staff.activate`, `staff.deactivate`, `staff.resetTwoFactor` |
+| `customer` | `customer.view`, `customer.reveal`, `customer.export`, `customer.erase` |
+| `stadium` | `stadium.create`, `stadium.update`, `stadium.layout` |
+| `match` | `match.create`, `match.update`, `match.reschedule`, `match.pauseSales`, `match.resumeSales`, `match.cancel` |
+| `ticketOrder` | `ticketOrder.cancel`, `ticketOrder.revealPhone`, `ticketOrder.correctContact` |
+| `ticket` | `ticket.checkIn` |
+| `area`, `facility`, `pitch` | `area.create`, `area.update`, `facility.create`, `facility.update`, `pitch.create`, `pitch.update` |
+| `pitchBooking` | `pitchBooking.create`, `pitchBooking.move`, `pitchBooking.cancel`, `pitchBooking.markPaid`, `pitchBooking.complete`, `pitchBooking.noShow`, `pitchBooking.revealPhone`, `pitchBooking.correctContact`, `pitchBooking.eraseContact` |
+| `pitchBlock` | `pitchBlock.create`, `pitchBlock.delete` |
 
 `POST /customers/search` finds `q` anywhere in a name. An e-mail matches only as the whole address,
 in upper or lower case. A phone number matches in two cases only: the whole number, written locally

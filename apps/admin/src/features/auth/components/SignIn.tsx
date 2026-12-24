@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Button, Spinner } from '../../../components/ui/Button'
-import { Checkbox, TextField } from '../../../components/ui/Input'
+import { Form } from '../../../components/ui/Form'
+import { Checkbox, PasswordField, TextField } from '../../../components/ui/Input'
 import { ActionError, Note } from '../../../components/ui/States'
 import { isApiError, isMock } from '../../../lib/api'
 import { serverNow, useNow } from '../../../lib/clock'
@@ -41,11 +42,6 @@ export function SignIn({ ended, onSignedIn }: { ended: boolean; onSignedIn: () =
   }
 }
 
-const submitting = (run: () => void) => (event: FormEvent) => {
-  event.preventDefault()
-  run()
-}
-
 function PasswordStep({
   ended,
   email,
@@ -80,7 +76,7 @@ function PasswordStep({
 
   return (
     <EntryFrame title={t.auth.title} intro={t.auth.intro}>
-      <form noValidate className="grid gap-4" onSubmit={submitting(submit)}>
+      <Form className="grid gap-4" onSubmit={submit}>
         {ended && <Note icon="clock">{t.auth.signedOut}</Note>}
         <TextField
           label={t.auth.email}
@@ -93,12 +89,10 @@ function PasswordStep({
           onChange={(e) => onEmail(e.target.value)}
           error={checked && !email.trim() ? t.form.required : null}
         />
-        <TextField
+        <PasswordField
           label={t.auth.password}
-          type="password"
           name="password"
           autoComplete="current-password"
-          dir="ltr"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           error={checked && !password && !login.busy && !login.error ? t.form.required : null}
@@ -109,7 +103,7 @@ function PasswordStep({
         <Button type="submit" variant="primary" busy={login.busy} disabled={waiting > 0}>
           {t.auth.submit}
         </Button>
-      </form>
+      </Form>
     </EntryFrame>
   )
 }
@@ -167,7 +161,7 @@ function CodeStep({ email, onDone, onRestart }: { email: string; onDone: () => v
 
   return (
     <EntryFrame title={t.auth.code.title} intro={recovery ? t.auth.code.recoveryIntro : t.auth.code.intro}>
-      <form noValidate className="grid gap-4" onSubmit={submitting(() => void send(code))}>
+      <Form className="grid gap-4" onSubmit={() => send(code)}>
         {recovery ? (
           <TextField
             key="recovery"
@@ -217,7 +211,7 @@ function CodeStep({ email, onDone, onRestart }: { email: string; onDone: () => v
             }}
           />
         </div>
-      </form>
+      </Form>
     </EntryFrame>
   )
 }
@@ -269,7 +263,7 @@ function SetupStep({
       )}
       {!setup && begin.busy && <Spinner className="mx-auto my-10 size-7" />}
       {setup && (
-        <form noValidate className="grid gap-5" onSubmit={submitting(() => void send(code))}>
+        <Form className="grid gap-5" onSubmit={() => send(code)}>
           <div className="grid justify-items-center gap-2">
             <p className="justify-self-start font-medium">{t.auth.setup.scan}</p>
             {/* As an image the drawing cannot run anything, whatever it contains. */}
@@ -298,7 +292,7 @@ function SetupStep({
             </Button>
             <DevelopmentCode email={email} onCode={setCode} />
           </div>
-        </form>
+        </Form>
       )}
     </EntryFrame>
   )

@@ -51,7 +51,7 @@ export function CorrectContact<Result>({
     <Dialog
       title={t.contact.correct}
       onClose={onClose}
-      onSubmit={() => void submit()}
+      onSubmit={submit}
       footer={
         <>
           <Button onClick={onClose}>{t.actions.cancel}</Button>

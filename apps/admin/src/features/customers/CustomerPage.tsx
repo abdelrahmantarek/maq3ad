@@ -7,6 +7,7 @@ import { Button } from '../../components/ui/Button'
 import { Icon } from '../../components/ui/Icon'
 import { ActionError, Badge, Fact, Facts, LoadError, SkeletonRows } from '../../components/ui/States'
 import { toast } from '../../components/ui/toast'
+import { shortId } from '../../lib/format'
 import { useText, useTitle } from '../../lib/prefs'
 import { DEFAULT_ZONE } from '../../lib/time'
 import { useAction } from '../../lib/useAction'
@@ -36,7 +37,7 @@ export default function CustomerPage() {
 
   const value = (full: string | null | undefined, masked: string | null, link: 'mailto' | 'tel') =>
     full ? (
-      <a href={`${link}:${full}`} className="code text-accent-text underline underline-offset-4">
+      <a href={`${link}:${full}`} className="code inline-flex items-center text-accent-text underline pointer-coarse:max-lg:min-h-11 underline-offset-4">
         {link === 'tel' ? displayPhone(full) : full}
       </a>
     ) : masked ? (
@@ -94,7 +95,7 @@ export default function CustomerPage() {
                   onClick={async () => {
                     const data = await exporting.start()
                     if (!data) return
-                    downloadJson(`customer-${id.slice(0, 8)}.json`, data)
+                    downloadJson(`customer-${shortId(id)}.json`, data)
                     toast(t.customers.exported)
                   }}
                 >

@@ -46,7 +46,7 @@ export function EraseDialog<Result>({
     <Dialog
       title={texts.title}
       onClose={onClose}
-      onSubmit={() => void submit()}
+      onSubmit={submit}
       footer={
         <>
           <Button onClick={onClose}>{t.actions.cancel}</Button>

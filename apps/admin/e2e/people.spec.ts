@@ -46,7 +46,8 @@ test('a customer is masked until shown, exported on request and erased for good'
   const download = page.waitForEvent('download')
   await panel.button(t.customers.export).click()
   const file = await download
-  expect(file.suggestedFilename()).toMatch(/^customer-[\w]{8}\.json$/)
+  // Ids begin with the time they were made: only the end of one tells two customers apart.
+  expect(file.suggestedFilename()).toBe(`customer-${new URL(page.url()).pathname.slice(-8)}.json`)
   expect(JSON.parse(await readFile(await file.path(), 'utf8'))).toBeTruthy()
 
   await panel.button(t.customers.erase.action).click()
@@ -103,4 +104,24 @@ test('the audit log is read by person, action and day', async ({ page, panel, t 
   await expect(page).toHaveURL(/action=staff\.signIn/)
   await expect(table.locator('tbody tr').first()).toContainText(t.audit.actions['staff.signIn'])
   await expect(table.getByText(t.audit.actions['pitchBooking.create'])).toHaveCount(0)
+})
+
+test('the audit log tells two matches of the same minute apart', async ({ page, panel, t }) => {
+  await panel.signIn('admin', '/matches')
+  const { matches } = await panel.read()
+  const open = matches.filter((m) => !m.cancelled && m.kickoff > Date.now()).slice(0, 2)
+  const titles: string[] = []
+  for (const match of open) {
+    await panel.go(`/matches/${match.id}`)
+    await panel.button(t.matches.actions.pause).click()
+    await expect(panel.button(t.matches.actions.resume)).toBeVisible()
+    titles.push((await page.getByRole('heading', { level: 1 }).textContent())!)
+  }
+  expect(new Set(titles).size).toBe(2)
+  await panel.go('/audit?action=match.pauseSales')
+  for (const [i, title] of titles.entries()) {
+    const link = page.getByRole('link', { name: panel.fill(t.audit.open, { code: `${t.audit.kinds.match} ${title}` }) })
+    await expect(link).toHaveText(title)
+    await expect(link).toHaveAttribute('href', `/matches/${open[i].id}`)
+  }
 })

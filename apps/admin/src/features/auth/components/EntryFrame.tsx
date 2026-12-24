@@ -1,11 +1,12 @@
 import type { ReactNode } from 'react'
-import { DemoBadge, Mark } from '../../../components/Brand'
+import { Mark } from '../../../components/Brand'
 import { PrefButtons } from '../../../components/PrefButtons'
-import { useText } from '../../../lib/prefs'
+import { useText, useTitle } from '../../../lib/prefs'
 
 /** The only screens seen without a session: a half-pitch behind a single form. */
 export function EntryFrame({ title, intro, children }: { title: string; intro?: string; children: ReactNode }) {
   const { t } = useText()
+  useTitle(title)
   return (
     <div className="relative flex min-h-dvh flex-col overflow-hidden">
       <svg
@@ -26,7 +27,6 @@ export function EntryFrame({ title, intro, children }: { title: string; intro?: 
           <span className="block font-semibold">{t.app.name}</span>
           <span className="text-sm whitespace-nowrap text-ink-2">{t.app.panel}</span>
         </p>
-        <DemoBadge />
         <span className="ms-auto flex items-center">
           <PrefButtons />
         </span>

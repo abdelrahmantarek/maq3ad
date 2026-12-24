@@ -1,4 +1,4 @@
-import { useId, type InputHTMLAttributes, type ReactNode, type Ref } from 'react'
+import { useId, useState, type InputHTMLAttributes, type ReactNode, type Ref } from 'react'
 import { useText } from '../../lib/prefs'
 import { control, describe, type FieldProps } from './fieldParts'
 import { Icon } from './Icon'
@@ -50,6 +50,40 @@ export function TextField({
         aria-describedby={describe(id, hint, error)}
         className={`${control} border-line-strong/70 ${inputClassName}`}
       />
+    </Frame>
+  )
+}
+
+/** A password can be read back while it is typed. The two states are named, not pressed: reading is not a change to a form. */
+export function PasswordField({
+  label, hint, error, optional, className, ...rest
+}: FieldProps & Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'dir'>) {
+  const { t } = useText()
+  const id = useId()
+  const [shown, setShown] = useState(false)
+  return (
+    <Frame {...{ id, label, hint, error, optional, className }}>
+      <div dir="ltr" className="relative">
+        <input
+          {...rest}
+          id={id}
+          type={shown ? 'text' : 'password'}
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={describe(id, hint, error)}
+          className={`${control} border-line-strong/70 pe-12`}
+        />
+        <button
+          type="button"
+          aria-label={shown ? t.actions.hidePassword : t.actions.showPassword}
+          onClick={() => setShown(!shown)}
+          className="absolute inset-y-0 end-0 grid w-11 place-content-center rounded-lg text-ink-2 hover:text-ink"
+        >
+          <Icon name={shown ? 'eyeOff' : 'eye'} />
+        </button>
+      </div>
     </Frame>
   )
 }

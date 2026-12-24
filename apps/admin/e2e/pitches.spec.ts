@@ -157,6 +157,7 @@ test('a new pitch that is sent with nothing in it goes to its first field', asyn
   await expect(facility).toHaveAccessibleDescription(t.form.required)
   await panel.choose(t.pitches.facility.label, { index: 1 }, form)
   await page.keyboard.press('Escape')
+  await panel.button(t.form.unsaved.discard).click()
   await expect(form).toHaveCount(0)
 })
 

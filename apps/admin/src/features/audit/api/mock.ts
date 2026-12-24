@@ -1,6 +1,28 @@
 import { DEFAULT_ZONE, localDate } from '../../../lib/time'
-import { mockCall, pageOf } from '../../../mock/db'
-import type { AuditApi } from './types'
+import { mockCall, pageOf, type MockDb } from '../../../mock/db'
+import { titleOf } from '../../../mock/matchDesk'
+import type { StoredAudit } from '../../../mock/state'
+import type { AuditApi, AuditEntry } from './types'
+
+/** What staff call the thing an entry is about, as the server looks it up. */
+function named(db: MockDb, entry: StoredAudit): AuditEntry {
+  const { kind, id } = entry.subject
+  const nameOf = (): AuditEntry['subject']['name'] => {
+    if (kind === 'match') {
+      const match = db.matches.get(id)
+      return match ? titleOf(match) : null
+    }
+    if (kind === 'staff') {
+      const name = db.staff.get(id)?.name
+      return name ? { ar: name, en: name } : null
+    }
+    // A block is known by its pitch, which the summary starts with: the block itself may be gone.
+    if (kind === 'pitchBlock') return db.pitches.all().find((p) => p.slug === entry.summary?.split(' ')[0])?.name ?? null
+    const rows = { stadium: db.stadiums, pitch: db.pitches, facility: db.facilities, area: db.areas }[kind]
+    return rows?.get(id)?.name ?? null
+  }
+  return { ...entry, subject: { ...entry.subject, name: nameOf() } }
+}
 
 export const mock: AuditApi = {
   list: (q, signal) =>
@@ -17,6 +39,7 @@ export const mock: AuditApi = {
           )
         })
         .sort((a, b) => b.at.localeCompare(a.at))
-      return pageOf(items, q.page, q.pageSize)
+      const page = pageOf(items, q.page, q.pageSize)
+      return { ...page, items: page.items.map((entry) => named(db, entry)) }
     }, signal),
 }

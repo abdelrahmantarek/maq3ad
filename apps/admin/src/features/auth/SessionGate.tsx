@@ -3,7 +3,7 @@ import { Button, Spinner } from '../../components/ui/Button'
 import { errorText } from '../../lib/errorText'
 import { isAbort, onSessionRefused } from '../../lib/api'
 import { syncClock } from '../../lib/clock'
-import { useText } from '../../lib/prefs'
+import { useText, useTitle } from '../../lib/prefs'
 import { authApi, type PanelSession } from './api'
 import { EntryFrame } from './components/EntryFrame'
 import { ReplacePassword } from './components/ReplacePassword'
@@ -113,6 +113,12 @@ export function SessionGate({ children }: { children: ReactNode }) {
       </EntryFrame>
     )
   }
+  return <Checking />
+}
+
+function Checking() {
+  const { t } = useText()
+  useTitle(t.app.panel)
   return (
     <div role="status" className="grid min-h-dvh place-content-center justify-items-center gap-3 text-ink-2">
       <Spinner className="size-7" />

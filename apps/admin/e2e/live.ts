@@ -131,6 +131,9 @@ export class Customer {
     }
     return booking
   }
+
+  /** Agrees to the time a desk moved their booking to. */
+  accept = (bookingId: string) => this.server.post(`/pitch-bookings/${bookingId}/accept-change`, { requestId: requestId() })
 }
 
 type Slot = { startsAt: string; endsAt: string; localStart: string; status: string }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fill, formatAmount, formatCount, formatCountdown, formatMoney, parseMoney } from './format'
+import { fill, formatAmount, formatCount, formatCountdown, formatMoney, parseMoney, shortId } from './format'
 
 describe('typed values', () => {
   it('reads amounts in both kinds of digits', () => {
@@ -29,6 +29,11 @@ describe('written values', () => {
   it('counts down in whole seconds and stops at zero', () => {
     expect(formatCountdown(61_000, 'en')).toBe('1:01')
     expect(formatCountdown(-5, 'en')).toBe('0:00')
+  })
+
+  it('tells ids made at the same moment apart', () => {
+    const [first, second] = ['01a2a64b-7c10-7d11-8a01-5b2f9c0e4d17', '01a2a64b-7c10-7d12-9f44-c81a03e6b925']
+    expect([shortId(first), shortId(second)]).toEqual(['9c0e4d17', '03e6b925'])
   })
 
   it('leaves unknown placeholders alone', () => {

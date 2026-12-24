@@ -1,15 +1,17 @@
 import { useState } from 'react'
+import { DateRange } from '../../components/DateRange'
 import { Money } from '../../components/Money'
 import { Button } from '../../components/ui/Button'
 import { DataTable } from '../../components/ui/DataTable'
-import { SelectField, TextField } from '../../components/ui/Field'
+import { SelectField } from '../../components/ui/Field'
 import { OwnText } from '../../components/ui/OwnText'
 import { Results } from '../../components/ui/Results'
 import { SearchBox } from '../../components/ui/SearchBox'
 import { Page } from '../../components/ui/States'
 import { serverNow } from '../../lib/clock'
+import { dateRangeOf } from '../../lib/dateRange'
 import { useText, useTitle } from '../../lib/prefs'
-import { DEFAULT_ZONE, isDateKey, localDate } from '../../lib/time'
+import { DEFAULT_ZONE, localDate } from '../../lib/time'
 import { useDebounced } from '../../lib/useDebounced'
 import { useFilters } from '../../lib/useFilters'
 import { useQuery } from '../../lib/useQuery'
@@ -33,11 +35,11 @@ export default function BookingsPage() {
   const typed = useDebounced(text.trim())
   const status = statuses.find((s) => s === filters.get('status'))
   const pitchId = filters.get('pitch') ?? undefined
-  const from = isDateKey(filters.get('from')) ? (filters.get('from') as string) : undefined
-  const to = isDateKey(filters.get('to')) ? (filters.get('to') as string) : undefined
+  const dates = dateRangeOf(filters)
+  const { from, to } = dates
   const open = filters.get('open')
   const search = { q: typed || undefined, status: status && [status], pitchId, from, to, page: filters.page }
-  const query = useQuery(JSON.stringify(search), (signal) => bookingsApi.search(search, signal), { keep: true })
+  const query = useQuery(dates.reversed ? null : JSON.stringify(search), (signal) => bookingsApi.search(search, signal), { keep: true })
 
   const pitchOf = (id: string) => pitches.data?.find((p) => p.id === id)
   const nameOf = (id: string) => of(pitchOf(id)?.name ?? { ar: '', en: '' })
@@ -82,8 +84,7 @@ export default function BookingsPage() {
             </option>
           ))}
         </SelectField>
-        <TextField label={t.bookings.from} type="date" max={to} value={from ?? ''} onChange={(e) => filters.set({ from: e.target.value })} />
-        <TextField label={t.bookings.to} type="date" min={from} value={to ?? ''} onChange={(e) => filters.set({ to: e.target.value })} />
+        <DateRange value={dates} onChange={filters.set} />
       </div>
       {filtered && (
         <Button
@@ -100,70 +101,72 @@ export default function BookingsPage() {
         </Button>
       )}
 
-      <Results query={query} onPage={(page) => filters.set({ page: String(page) })}>
-        {(rows, busy) => (
-          <DataTable
-            label={t.bookings.title}
-            rows={rows}
-            busy={busy}
-            selected={open}
-            open={(row) => filters.set({ open: row.id })}
-            openLabel={(row) => join(t.actions.details, who(row), row.code)}
-            columns={[
-              {
-                key: 'customer',
-                head: t.bookings.columns.customer,
-                cell: (b) => (
-                  <>
-                    <OwnText className="max-w-48 font-semibold">{who(b)}</OwnText>
+      {!dates.reversed && (
+        <Results query={query} onPage={(page) => filters.set({ page: String(page) })}>
+          {(rows, busy) => (
+            <DataTable
+              label={t.bookings.title}
+              rows={rows}
+              busy={busy}
+              selected={open}
+              open={(row) => filters.set({ open: row.id })}
+              openLabel={(row) => join(t.actions.details, who(row), row.code)}
+              columns={[
+                {
+                  key: 'customer',
+                  head: t.bookings.columns.customer,
+                  cell: (b) => (
+                    <>
+                      <OwnText className="max-w-48 font-semibold">{who(b)}</OwnText>
+                      <span className="code text-sm text-ink-2">{b.code}</span>
+                    </>
+                  ),
+                },
+                {
+                  key: 'when',
+                  head: t.bookings.columns.when,
+                  className: 'whitespace-nowrap',
+                  cell: (b) => (
+                    <>
+                      <span className="block">{instant(b.startsAt, zoneOf(b.pitchId), 'date')}</span>
+                      <span className="text-sm text-ink-2">{range(b.startsAt, b.endsAt, zoneOf(b.pitchId))}</span>
+                    </>
+                  ),
+                },
+                { key: 'pitch', head: t.bookings.columns.pitch, cell: (b) => nameOf(b.pitchId) },
+                { key: 'status', head: t.bookings.columns.status, cell: (b) => <BookingBadge booking={b} /> },
+                {
+                  key: 'source',
+                  head: t.bookings.panel.source,
+                  className: 'max-lg:hidden whitespace-nowrap',
+                  cell: (b) => t.bookings.source[b.source],
+                },
+                {
+                  key: 'total',
+                  head: t.bookings.columns.total,
+                  className: 'text-end tabular whitespace-nowrap font-medium',
+                  cell: (b) => <Money minor={b.totalMinor} />,
+                },
+              ]}
+              phone={(b) => (
+                <div className="grid grid-cols-1 gap-1.5">
+                  <div className="flex items-start justify-between gap-3">
+                    <OwnText className="min-w-0 font-semibold">{who(b)}</OwnText>
+                    <Money minor={b.totalMinor} className="font-medium" />
+                  </div>
+                  <p className="text-sm text-ink-2">
+                    {join(nameOf(b.pitchId), instant(b.startsAt, zoneOf(b.pitchId), 'dayMonth'), range(b.startsAt, b.endsAt, zoneOf(b.pitchId)))}
+                  </p>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <BookingBadge booking={b} />
                     <span className="code text-sm text-ink-2">{b.code}</span>
-                  </>
-                ),
-              },
-              {
-                key: 'when',
-                head: t.bookings.columns.when,
-                className: 'whitespace-nowrap',
-                cell: (b) => (
-                  <>
-                    <span className="block">{instant(b.startsAt, zoneOf(b.pitchId), 'date')}</span>
-                    <span className="text-sm text-ink-2">{range(b.startsAt, b.endsAt, zoneOf(b.pitchId))}</span>
-                  </>
-                ),
-              },
-              { key: 'pitch', head: t.bookings.columns.pitch, cell: (b) => nameOf(b.pitchId) },
-              { key: 'status', head: t.bookings.columns.status, cell: (b) => <BookingBadge booking={b} /> },
-              {
-                key: 'source',
-                head: t.bookings.panel.source,
-                className: 'max-lg:hidden whitespace-nowrap',
-                cell: (b) => t.bookings.source[b.source],
-              },
-              {
-                key: 'total',
-                head: t.bookings.columns.total,
-                className: 'text-end tabular whitespace-nowrap font-medium',
-                cell: (b) => <Money minor={b.totalMinor} />,
-              },
-            ]}
-            phone={(b) => (
-              <div className="grid grid-cols-1 gap-1.5">
-                <div className="flex items-start justify-between gap-3">
-                  <OwnText className="min-w-0 font-semibold">{who(b)}</OwnText>
-                  <Money minor={b.totalMinor} className="font-medium" />
+                  </div>
                 </div>
-                <p className="text-sm text-ink-2">
-                  {join(nameOf(b.pitchId), instant(b.startsAt, zoneOf(b.pitchId), 'dayMonth'), range(b.startsAt, b.endsAt, zoneOf(b.pitchId)))}
-                </p>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <BookingBadge booking={b} />
-                  <span className="code text-sm text-ink-2">{b.code}</span>
-                </div>
-              </div>
-            )}
-          />
-        )}
-      </Results>
+              )}
+            />
+          )}
+        </Results>
+      )}
 
       {open && <BookingPanel key={open} id={open} onClose={() => filters.set({ open: null })} onChanged={query.reload} />}
       {creating && (

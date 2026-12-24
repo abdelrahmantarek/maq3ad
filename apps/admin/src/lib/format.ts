@@ -47,6 +47,9 @@ const styles = {
 
 export type DateStyle = keyof typeof styles
 
+/** The part of an id that tells two things apart. Ids begin with the time they were made, not with their own number. */
+export const shortId = (id: string): string => id.slice(-8)
+
 /** Formats an instant in the time zone of the place it happens in, never the device's. */
 export function formatInstant(instant: string | number, timeZone: string, lang: Lang, style: DateStyle): string {
   return dateFormat(lang, timeZone, style).format(typeof instant === 'number' ? instant : Date.parse(instant))
@@ -66,7 +69,7 @@ function decimals(minor: number): Intl.NumberFormatOptions {
   return { minimumFractionDigits: digits, maximumFractionDigits: digits }
 }
 
-/** An amount with its currency in letters, where the sign cannot be drawn: labels, options and axes. */
+/** An amount with its currency in letters, where the sign cannot be drawn: labels and options. */
 export function formatMoney(minor: number, lang: Lang): string {
   return numberFormat(lang, { ...currency, ...decimals(minor) }).format(minor / 100)
 }
@@ -74,11 +77,6 @@ export function formatMoney(minor: number, lang: Lang): string {
 /** The number of an amount alone, for beside the sign. */
 export function formatAmount(minor: number, lang: Lang): string {
   return numberFormat(lang, decimals(minor)).format(minor / 100)
-}
-
-/** 12.9K-style money for axis ticks. */
-export function formatMoneyCompact(minor: number, lang: Lang): string {
-  return numberFormat(lang, { ...currency, ...compact }).format(minor / 100)
 }
 
 export function formatNumber(value: number, lang: Lang): string {

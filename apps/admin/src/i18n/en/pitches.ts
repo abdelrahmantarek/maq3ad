@@ -16,6 +16,7 @@ export const pitches: typeof ar = {
   inactive: 'Not bookable',
   hours: 'Opening hours',
   everyDay: 'Every day',
+  allDay: 'All day',
   closed: 'Closed',
   surfaces: { turf: 'Artificial turf', hard: 'Hard court', clay: 'Clay', wood: 'Hardwood' },
   amenities: {

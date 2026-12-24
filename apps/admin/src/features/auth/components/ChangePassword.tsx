@@ -16,7 +16,7 @@ export function ChangePassword({ onClose }: { onClose: () => void }) {
     <Dialog
       title={t.auth.change.title}
       onClose={onClose}
-      onSubmit={() => void form.submit()}
+      onSubmit={form.submit}
       footer={
         <>
           <Button onClick={onClose}>{t.actions.cancel}</Button>

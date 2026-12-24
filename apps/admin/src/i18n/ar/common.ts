@@ -1,7 +1,7 @@
 import type { PluralForms } from '../../lib/format'
 
 export const common = {
-  app: { name: 'مقعد', panel: 'لوحة الموظفين', demo: 'تجريبي', demoNote: 'منصة تجريبية: الأندية والملاعب خيالية ولا يُخصم أي مبلغ.' },
+  app: { name: 'مقعد', panel: 'لوحة الموظفين' },
   nav: {
     main: 'أقسام اللوحة',
     skip: 'انتقل إلى المحتوى',
@@ -34,6 +34,8 @@ export const common = {
     remove: 'إزالة',
     copy: 'نسخ',
     copied: 'تم النسخ',
+    showPassword: 'إظهار كلمة المرور',
+    hidePassword: 'إخفاء كلمة المرور',
     reveal: 'إظهار الرقم',
     previous: 'السابق',
     next: 'التالي',
@@ -54,6 +56,9 @@ export const common = {
   form: {
     required: 'هذا الحقل مطلوب',
     optional: 'اختياري',
+    from: 'من تاريخ',
+    to: 'إلى تاريخ',
+    datesReversed: '«من تاريخ» يأتي بعد «إلى تاريخ». بدّلهما أو غيّر أحدهما.',
     invalidPhone: 'الرقم غير صحيح. اختر الدولة ثم اكتب الرقم كما يُكتب داخلها.',
     invalidMoney: 'اكتب مبلغًا أكبر من صفر، بخانتين عشريتين على الأكثر',
     invalidEmail: 'اكتب بريدًا صحيحًا',
@@ -61,10 +66,16 @@ export const common = {
     reasonHint: 'يظهر هذا السبب للعميل كما تكتبه.',
     reasonStaffOnly: 'يراه الموظفون فقط، فهذا الحجز بلا حساب.',
     reasonRequired: 'اكتب السبب أولًا',
+    unsaved: {
+      title: 'لم تُحفظ تغييراتك',
+      text: 'إذا أغلقت النموذج الآن ضاع ما كتبته فيه.',
+      stay: 'متابعة التعديل',
+      discard: 'إغلاق بلا حفظ',
+    },
   },
   sports: { football5: 'كرة خماسية', football7: 'كرة سباعية', padel: 'بادل', tennis: 'تنس', basketball: 'كرة سلة' },
   actors: { customer: 'العميل', staff: 'الموظف', system: 'النظام' },
-  payment: { paid: 'مدفوع', unpaid: 'غير مدفوع', refunded: 'أُعيد المبلغ', demo: 'دفع تجريبي', onSite: 'دفع في الموقع', pending: 'بانتظار الدفع', none: 'لم يُسجَّل دفع' },
+  payment: { paid: 'مدفوع', unpaid: 'غير مدفوع', refunded: 'أُعيد المبلغ', online: 'مؤكد إلكترونيًا', onSite: 'دفع في الموقع', pending: 'بانتظار الدفع', none: 'لم يُسجَّل دفع' },
   chart: { hint: 'حرّك المؤشر أو استخدم الأسهم لقراءة القيم', table: 'عرض الأرقام في جدول' },
   money: { currency: 'ريال سعودي', price: 'السعر', fee: 'رسوم الخدمة', total: 'الإجمالي', withFee: 'شامل رسوم الخدمة ({fee})' },
   customer: { anonymous: 'بلا بيانات شخصية', phone: 'الهاتف', phoneSearch: 'الهاتف: الرقم كاملًا أو آخر ٤ أرقام.', name: 'الاسم', file: 'فتح ملف العميل' },
@@ -79,8 +90,8 @@ export const common = {
     scope: 'يتغير الاسم والهاتف هنا فقط، لا في حساب العميل ولا في حجوزاته الأخرى.',
     submit: 'حفظ التصحيح',
     corrected: 'صُحّحت بيانات التواصل',
-    demoName: 'لاعب تجريبي',
-    demoNote: 'وضع العرض مفعّل: تُحفظ بيانات تجريبية بدل بيانات العميل.',
+    demoName: 'اسم بديل',
+    demoNote: 'الخادم لا يحفظ بيانات العملاء الآن: يُحفظ اسم ورقم بديلان.',
   },
   phone: {
     hint: 'اختر الدولة ثم اكتب الرقم كما يُكتب داخلها.',

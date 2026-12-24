@@ -43,7 +43,7 @@ public sealed class PitchesPanelBookings(
 
         var history = await HistoryAsync(bookingId, cancellationToken);
         var payment = await payments.FindAsync(PaymentSubjectKinds.Pitch, bookingId, cancellationToken);
-        return booking.ToPanelView(payment, history, options.Value, time.Now());
+        return booking.ToPanelView(payment, history, await AuditedAsync(bookingId, cancellationToken), options.Value, time.Now());
     }
 
     /// <summary>A booking taken at the desk or on the phone. It is confirmed at once, paid or not.</summary>
@@ -416,6 +416,18 @@ public sealed class PitchesPanelBookings(
     private async Task<IReadOnlyList<PitchBookingHistory>> HistoryAsync(Guid bookingId, CancellationToken cancellationToken) =>
         await db.PitchBookingHistory.AsNoTracking()
             .Where(row => row.BookingId == bookingId).OrderBy(row => row.Id).ToListAsync(cancellationToken);
+
+    /// <summary>What staff did that changed no status, from the audit log: who and when, never which values.</summary>
+    private async Task<IReadOnlyList<AuditedStep>> AuditedAsync(Guid bookingId, CancellationToken cancellationToken)
+    {
+        var (id, actions) = (bookingId.ToString(), BookingEvents.Audited.Keys.ToList());
+        return await (
+            from entry in db.AuditEntries.AsNoTracking()
+            join staff in db.Users on entry.ActorId equals staff.Id
+            where entry.SubjectKind == Subject && entry.SubjectId == id && actions.Contains(entry.Action)
+            orderby entry.At, entry.Id
+            select new AuditedStep(entry.At, entry.Action, staff.Name)).ToListAsync(cancellationToken);
+    }
 
     private static void Notify(
         PitchBooking booking, string kind, string reason, DateTimeOffset? previousStartsAt, bool needsAnswer, DateTimeOffset now)

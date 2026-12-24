@@ -236,6 +236,7 @@ export function BookingPanel({
               entries={booking.history}
               zone={booking.timeZone}
               name={(entry) => {
+                if (entry.event) return t.bookings.panel.events[entry.event]
                 if (entry.from !== entry.to) return t.bookings.statuses[entry.to]
                 return entry.to === 'completed' ? t.bookings.attended.completed : t.bookings.panel.moved
               }}

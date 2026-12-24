@@ -23,7 +23,7 @@ export const matches: typeof ar = {
     byDay: 'Tickets sold each day',
     category: 'Category',
     seats: 'Seats',
-    price: 'Current price',
+    price: 'Current price with fee',
     window: 'Sales window',
     windowText: 'From {from} to {to}',
     orders: 'Orders for this match',

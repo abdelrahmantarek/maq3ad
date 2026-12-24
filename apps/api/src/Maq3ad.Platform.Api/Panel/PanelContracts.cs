@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using Maq3ad.Platform.Api.Auth;
+using Maq3ad.Platform.Api.Common;
 
 namespace Maq3ad.Platform.Api.Panel;
 
@@ -79,7 +80,11 @@ public sealed record CustomerEraseRequest([Required] string Confirm, [Required, 
 
 public sealed record AuditActor(Guid Id, string Name, string Role);
 
-public sealed record AuditSubject(string Kind, string Id, string? Code);
+/// <param name="Kind">E.g. <c>match</c>.</param>
+/// <param name="Id">Its id.</param>
+/// <param name="Code">Its reference (<c>ML-…</c>), if it has one.</param>
+/// <param name="Name">What staff call it today: a match, a place or a colleague. Never a customer, who is only an id here.</param>
+public sealed record AuditSubject(string Kind, string Id, string? Code, Localized? Name = null);
 
 public sealed record AuditItem(
     Guid Id, DateTimeOffset At, AuditActor Actor, string Action, AuditSubject Subject, string? Summary);

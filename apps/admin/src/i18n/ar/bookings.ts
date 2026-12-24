@@ -3,8 +3,6 @@ export const bookings = {
   searchLabel: 'رقم الحجز أو الاسم أو الهاتف',
   status: 'الحالة',
   anyStatus: 'كل الحالات',
-  from: 'من تاريخ',
-  to: 'إلى تاريخ',
   statuses: {
     held: 'محجوز مؤقتًا',
     pendingPayment: 'بانتظار الدفع',
@@ -28,6 +26,7 @@ export const bookings = {
     attendBy: 'سجّل الحضور أو الغياب حتى {time}. إن لم يُسجَّل بقي الحجز مكتملًا.',
     openInCalendar: 'فتح في الكاليندر',
     moved: 'نُقل الموعد',
+    events: { paid: 'سُجّل الدفع', contactCorrected: 'صُحّحت بيانات التواصل', changeAccepted: 'قبل العميل الموعد الجديد' },
     refunded: 'أُعيد للعميل {amount}',
   },
   actions: {
@@ -52,7 +51,7 @@ export const bookings = {
     normalRate: 'سعر عادي {price} للساعة، شامل الرسوم',
     peakRate: 'سعر الذروة {price} للساعة، شامل الرسوم',
     totalNote: 'يحسب الخادم الإجمالي ويظهر بعد الحفظ.',
-    demoNote: 'وضع العرض مفعّل: يُحفظ الحجز ببيانات تجريبية بدل بيانات العميل.',
+    demoNote: 'الخادم لا يحفظ بيانات العملاء الآن: يُحفظ الحجز باسم ورقم بديلين.',
     submit: 'تأكيد الحجز',
     done: 'تم الحجز {code} بإجمالي {total}',
   },

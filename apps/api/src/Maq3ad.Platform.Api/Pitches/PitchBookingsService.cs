@@ -180,6 +180,7 @@ public sealed class PitchBookingsService(
             }
 
             booking.NoticeNeedsAnswer = false;
+            timetable.Record(booking, null, booking.Status, BookingActor.Customer, null);
             return Task.FromResult(Result.Ok);
         }, cancellationToken);
 

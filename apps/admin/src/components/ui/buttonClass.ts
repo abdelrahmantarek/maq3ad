@@ -10,6 +10,6 @@ const variants: Record<ButtonVariant, string> = {
 
 export function buttonClass(variant: ButtonVariant = 'secondary', small = false): string {
   return `inline-flex items-center justify-center gap-2 rounded-lg text-center transition-colors disabled:opacity-50 ${
-    small ? 'min-h-9 px-3 text-sm' : 'min-h-11 px-4'
+    small ? 'touch-area min-h-9 px-3 text-sm' : 'min-h-11 px-4'
   } ${variants[variant]}`
 }

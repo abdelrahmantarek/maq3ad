@@ -147,7 +147,7 @@ export function Toolbar(props: Props) {
           {pitchOptions}
         </CompactSelect>
         {view !== 'month' && (
-          <label className="flex min-h-10 items-center gap-2 rounded-lg px-2 text-sm text-ink-2 hover:text-ink">
+          <label className="touch-area flex min-h-10 items-center gap-2 rounded-lg px-2 text-sm text-ink-2 hover:text-ink">
             <input
               type="checkbox"
               className="size-4 accent-(--accent)"

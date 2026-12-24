@@ -1,6 +1,6 @@
 import { Bars } from '../../../components/charts/Bars'
 import { Meter, Stat, Stats } from '../../../components/charts/Meter'
-import { Money } from '../../../components/Money'
+import { Money, Riyals } from '../../../components/Money'
 import { LoadError, SkeletonRows } from '../../../components/ui/States'
 import { useText } from '../../../lib/prefs'
 import { useQuery } from '../../../lib/useQuery'
@@ -8,7 +8,7 @@ import { overviewApi, type OverviewDays } from '../api'
 import { Card } from './Card'
 
 export function PitchesOverviewPanel({ days }: { days: OverviewDays }) {
-  const { t, of, fill, day, clock, money, moneyCompact, number, compact, percent } = useText()
+  const { t, of, fill, day, clock, money, amountCompact, number, compact, percent } = useText()
   const query = useQuery(`pitches:${days}`, (signal) => overviewApi.pitches(days, signal), { keep: true })
   const { data } = query
   if (query.error !== null) return <LoadError error={query.error} onRetry={query.reload} />
@@ -33,19 +33,21 @@ export function PitchesOverviewPanel({ days }: { days: OverviewDays }) {
       <Card>
         <Bars
           title={p.revenueByDay}
+          unit={<Riyals />}
           head={[t.overview.date, p.revenue]}
           bars={byDay('revenueMinor')}
           format={money}
-          axis={moneyCompact}
+          axis={amountCompact}
           show={(minor) => <Money minor={minor} />}
         />
       </Card>
       <Card>
         <Bars title={p.bookingsByDay} head={[t.overview.date, p.bookings]} bars={byDay('bookings')} format={number} axis={compact} />
       </Card>
-      <Card>
+      {/* A list as long as there are pitches: beside it any other card would be mostly empty. */}
+      <Card className="lg:col-span-2">
         <h2 className="mb-3 font-semibold">{p.byPitch}</h2>
-        <ul className="grid gap-4">
+        <ul className="grid gap-x-10 gap-y-4 lg:grid-cols-2">
           {data.byPitch.map((row) => (
             <li key={row.pitchId}>
               <div className="flex flex-wrap items-baseline justify-between gap-x-3">
@@ -65,7 +67,7 @@ export function PitchesOverviewPanel({ days }: { days: OverviewDays }) {
           ))}
         </ul>
       </Card>
-      <Card>
+      <Card className="lg:col-span-2">
         <Bars
           title={p.byHour}
           head={[p.hour, p.bookings]}

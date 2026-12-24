@@ -431,7 +431,7 @@ function noteOf(action: string, b: StoredBooking): string | null {
 function audit(now: number, team: StoredStaff[], list: StoredBooking[], buyers: StoredOrder[], people: StoredCustomer[]): StoredAudit[] {
   const recent = list.filter((b) => b.source === 'panel' && b.createdAt > now - 10 * 24 * HOUR).slice(0, 70)
   const entries: StoredAudit[] = recent.map((b, i) => {
-    const action = ['pitchBooking.create', 'pitchBooking.markPaid', 'pitchBooking.revealPhone', 'pitchBooking.move', 'pitchBooking.view'][i % 5]
+    const action = ['pitchBooking.create', 'pitchBooking.markPaid', 'pitchBooking.revealPhone', 'pitchBooking.move', 'pitchBooking.correctContact'][i % 5]
     const actor = team[i % 3 === 0 ? 0 : 1]
     return {
       id: uuid(`audit:${i}`),
@@ -448,7 +448,7 @@ function audit(now: number, team: StoredStaff[], list: StoredBooking[], buyers: 
       id: uuid(`audit:order:${i}`),
       at: iso(now - (i * 9 + 5) * HOUR),
       actor: admin,
-      action: i % 2 ? 'ticketOrder.revealPhone' : 'ticketOrder.view',
+      action: i % 2 ? 'ticketOrder.revealPhone' : 'ticketOrder.correctContact',
       subject: { kind: 'ticketOrder', id: o.id, code: o.code },
       summary: null,
     }),

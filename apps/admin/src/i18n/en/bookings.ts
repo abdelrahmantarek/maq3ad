@@ -5,8 +5,6 @@ export const bookings: typeof ar = {
   searchLabel: 'Booking number, name or phone',
   status: 'Status',
   anyStatus: 'Any status',
-  from: 'From date',
-  to: 'To date',
   statuses: {
     held: 'On hold',
     pendingPayment: 'Awaiting payment',
@@ -30,6 +28,7 @@ export const bookings: typeof ar = {
     attendBy: 'Record whether they came until {time}. Left alone, the booking counts as completed.',
     openInCalendar: 'Open in the calendar',
     moved: 'Time changed',
+    events: { paid: 'Payment recorded', contactCorrected: 'Contact corrected', changeAccepted: 'Customer accepted the new time' },
     refunded: '{amount} refunded to the customer',
   },
   actions: {
@@ -54,7 +53,7 @@ export const bookings: typeof ar = {
     normalRate: 'Normal rate {price} an hour, fee included',
     peakRate: 'Peak rate {price} an hour, fee included',
     totalNote: 'The server works out the total and shows it after saving.',
-    demoNote: "Demo mode is on: the booking is saved with sample details instead of the customer's.",
+    demoNote: 'The server keeps no customer details for now: the booking is saved with a substitute name and number.',
     submit: 'Confirm booking',
     done: 'Booked {code}, total {total}',
   },

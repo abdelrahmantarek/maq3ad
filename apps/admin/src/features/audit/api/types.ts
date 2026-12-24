@@ -1,11 +1,12 @@
-import type { Paged, Role } from '../../../lib/contract'
+import type { Localized, Paged, Role } from '../../../lib/contract'
 
 export type AuditEntry = {
   id: string
   at: string
   actor: { id: string; name: string; role: Role }
   action: string
-  subject: { kind: string; id: string; code: string | null }
+  /** A reference, or a name where staff know it by one. Customers have neither, and neither does what is gone. */
+  subject: { kind: string; id: string; code: string | null; name: Localized | null }
   summary: string | null
 }
 

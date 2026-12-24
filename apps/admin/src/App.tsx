@@ -56,9 +56,13 @@ function Crashed() {
 
 /** Hides what the server would refuse anyway. */
 function AdminOnly({ children }: { children: ReactNode }) {
-  const { t } = useText()
   const { user } = useSession()
-  if (user.role === 'admin') return children
+  return user.role === 'admin' ? children : <Forbidden />
+}
+
+function Forbidden() {
+  const { t } = useText()
+  useTitle(t.forbidden.title)
   return <Empty icon="shield" title={t.forbidden.title} text={t.forbidden.text} />
 }
 

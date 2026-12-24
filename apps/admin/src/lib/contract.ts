@@ -30,4 +30,6 @@ export type HistoryEntry<Status> = {
   actor: HistoryActor
   actorName: string | null
   reason: string | null
+  /** Something that changed no status; only bookings have these. */
+  event?: 'paid' | 'contactCorrected' | 'changeAccepted' | null
 }

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import contract from '../../../../docs/api-contract.md?raw'
 import { dictionaries as shared } from '.'
 import { stadiumTexts } from './stadiums'
 
@@ -27,7 +28,19 @@ describe('the two languages', () => {
 
   it('have words for every audit action in both languages', () => {
     expect(Object.keys(dictionaries.en.audit.actions).sort()).toEqual(Object.keys(dictionaries.ar.audit.actions).sort())
+    // The filter offers these, so an action the server never records would always find nothing.
+    const table = contract.split('The actions there are:')[1].split('`POST /customers/search` finds')[0]
+    const recorded = [...table.matchAll(/`(\w+\.\w+)`/g)].map((m) => m[1])
+    expect(Object.keys(dictionaries.ar.audit.actions).sort()).toEqual(recorded.sort())
     expect(Object.keys(dictionaries.en.errors).sort()).toEqual(Object.keys(dictionaries.ar.errors).sort())
+  })
+
+  it('never call the panel a demo', () => {
+    const wrong: string[] = []
+    walk(dictionaries.ar, dictionaries.en, '', (ar, en, path) => {
+      if (/تجريب|خيالي|وضع العرض|demo|sample|fictional/i.test(`${ar} ${en}`)) wrong.push(path)
+    })
+    expect(wrong).toEqual([])
   })
 
   it('leave no Arabic in the English texts', () => {

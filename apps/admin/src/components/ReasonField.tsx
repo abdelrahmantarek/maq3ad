@@ -35,7 +35,7 @@ export function ReasonField({
             type="button"
             aria-pressed={value === text}
             onClick={() => onChange(text)}
-            className={`min-h-9 rounded-lg border px-3 text-sm ${
+            className={`touch-area min-h-9 rounded-lg border px-3 text-sm ${
               value === text ? 'border-accent bg-accent-soft text-accent-text' : 'border-line text-ink-2 hover:bg-raised'
             }`}
           >

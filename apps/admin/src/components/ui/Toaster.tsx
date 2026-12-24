@@ -36,7 +36,7 @@ export function Toaster() {
               type="button"
               aria-label={t.actions.close}
               onClick={() => dismissToast(item.id)}
-              className="-me-2 -mt-1.5 flex size-9 flex-none items-center justify-center rounded-lg text-muted hover:text-ink"
+              className="touch-area -me-2 -mt-1.5 flex size-9 flex-none items-center justify-center rounded-lg text-muted hover:text-ink"
             >
               <Icon name="close" className="size-4" />
             </button>

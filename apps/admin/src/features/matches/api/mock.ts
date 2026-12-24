@@ -1,5 +1,5 @@
 import { newRequestId } from '../../../lib/api/client'
-import { addDays, DEFAULT_ZONE, HOUR, localDate } from '../../../lib/time'
+import { addDays, DEFAULT_ZONE, HOUR, localDate, localMinutes, timeText } from '../../../lib/time'
 import { competitions, teams } from '../../../mock/catalogue'
 import { checkVersion, fail, found, mockCall, once, pageOf, writeAudit, type MockDb } from '../../../mock/db'
 import { chance } from '../../../mock/hash'
@@ -85,7 +85,7 @@ export const mock: MatchesApi = {
         prices: input.prices.map((p) => ({ ...p, soldAtMinor: p.priceMinor, seededSold: 0, held: 0 })),
         version: 1,
       })
-      writeAudit(db, actor, 'match.create', subject(match.id))
+      writeAudit(db, actor, 'match.create', subject(match.id), `${localDate(kickoff, DEFAULT_ZONE)} ${timeText(localMinutes(kickoff, DEFAULT_ZONE))}`)
       return toPanelMatch(db, match)
     }),
 

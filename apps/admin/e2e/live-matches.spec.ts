@@ -3,7 +3,7 @@ import { Customer, expect, HOUR, NEEDS_SERVER, requestId, test, type Server } fr
 
 test.skip(...NEEDS_SERVER)
 
-type Match = { id: string; stadium: { slug: string }; kickoffAt: string; salesStatus: string; version: number; seatsAvailable?: number; prices?: unknown }
+type Match = { id: string; home: { name: Localized }; away: { name: Localized }; stadium: { slug: string }; kickoffAt: string; salesStatus: string; version: number; seatsAvailable?: number; prices?: unknown }
 type Named = { id: string }
 
 const iso = (at: number) => new Date(Math.floor(at / 60_000) * 60_000).toISOString().replace('.000', '')
@@ -79,6 +79,14 @@ test('an admin plans a match, moves it, stops its sales and calls it off', async
   await page.getByRole('searchbox').fill(order.code)
   await page.getByRole('button', { name: new RegExp(order.code) }).click()
   await expect(panel.dialog(t.orders.panel.title)).toContainText(t.orders.statuses.cancelled)
+
+  // The log says which match it was, with its times on the clock of the stadium.
+  await panel.go('/audit?action=match.reschedule')
+  const entry = page.locator('#main :is(tr, li)').filter({ has: page.locator(`a[href="/matches/${id}"]`), visible: true })
+  await expect(entry).toContainText(made.home.name[panel.lang])
+  await expect(entry).toContainText(made.away.name[panel.lang])
+  await expect(entry).toContainText(`${day(far + 1)} ${local(moved.kickoffAt, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}`)
+  await expect(entry).not.toContainText(/\d\dZ/)
 })
 
 /** A match whose gates are open now: there is none in the sample data most of the day. */

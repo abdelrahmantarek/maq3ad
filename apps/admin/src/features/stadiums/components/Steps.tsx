@@ -25,7 +25,7 @@ export function Steps({ step, open }: { step: Step; open: Step[] }) {
               <span className={current ? 'font-semibold' : 'max-md:sr-only'}>{s.steps[name]}</span>
             </>
           )
-          const look = 'inline-flex min-h-11 items-center gap-2 rounded-lg px-1.5 text-sm'
+          const look = 'inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg px-1.5 text-sm'
           return (
             <li key={name} className="flex items-center gap-1 sm:gap-2">
               {i > 0 && <span aria-hidden="true" className="h-px w-6 bg-line-strong max-sm:hidden" />}

@@ -77,6 +77,14 @@ export function Board({
   })
   const ghost: Ghost | null = drag ?? pending
 
+  /** Brings an item into view below the header, which is as tall as the longest name in it. */
+  function reveal(element: Element | null | undefined) {
+    const scroller = root.current
+    if (!scroller || !element) return
+    scroller.style.scrollPaddingTop = `${scroller.querySelector<HTMLElement>('[data-head]')?.offsetHeight ?? 0}px`
+    element.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }
+
   // Open on what matters now, not on an empty morning.
   const target = useMemo(() => {
     const current = columns.find((c) => c.date === today)
@@ -93,6 +101,12 @@ export function Board({
     element.scrollTop = offset
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [place])
+
+  // The details open beside the board and make it narrower; what they are about stays in view.
+  const selectedShown = columns.some((c) => c.items.some((i) => i.id === selected))
+  useLayoutEffect(() => {
+    if (selectedShown) reveal(root.current?.querySelector('[data-item][aria-pressed=true]'))
+  }, [selected, selectedShown, place])
 
   const at = (minute: number): CSSProperties['top'] => `calc(${(minute - axis.start) / 60} * var(--hour))`
   const box = (item: { start: number; end: number; lane?: number; lanes?: number }): CSSProperties => ({
@@ -128,7 +142,7 @@ export function Board({
       next = same[same.findIndex((s) => s.element === from) + (event.key === 'ArrowDown' ? 1 : -1)]
     }
     next?.element.focus()
-    next?.element.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    reveal(next?.element)
   }
 
   /** One stop in the tab order for the whole board; the arrows do the rest. */
@@ -206,7 +220,7 @@ export function Board({
       aria-busy={loading}
       ref={root}
       onKeyDown={navigate}
-      className="min-h-0 flex-1 overflow-auto overscroll-contain bg-surface"
+      className={`min-h-0 flex-1 overflow-auto overscroll-contain bg-surface ${single ? '' : 'scroll-ps-15'}`}
     >
       <p id={help} className="sr-only">
         {t.calendar.gridHelp}
@@ -231,7 +245,7 @@ export function Board({
       >
         {!single && (
           <>
-            <div className="sticky start-0 top-0 z-[6] border-b border-line bg-surface" />
+            <div data-head className="sticky start-0 top-0 z-[6] border-b border-line bg-surface" />
             {columns.map((column) => (
               <div key={column.key} className="sticky top-0 z-[5] border-s border-b border-line bg-surface">
                 {mode === 'day' ? (
@@ -358,10 +372,10 @@ function PitchHead({ column, bookings }: { column: BoardColumn; bookings: string
     <div className="flex min-h-14 items-center gap-2 px-2 py-1.5">
       <CourtPlan sport={resource.sport} className="h-6 w-9.5" />
       <div className="min-w-0 leading-tight">
-        <p className="line-clamp-2 text-sm leading-snug font-semibold" title={of(resource.name)}>
+        <p className="text-sm leading-snug font-semibold break-words">
           {of(resource.name)}
         </p>
-        <p className="truncate text-xs text-ink-2">
+        <p className="text-xs break-words text-ink-2">
           {!resource.active ? t.calendar.inactive : facility !== of(resource.name) ? facility : bookings}
         </p>
       </div>

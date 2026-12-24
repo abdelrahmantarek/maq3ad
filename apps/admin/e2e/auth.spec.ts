@@ -136,3 +136,24 @@ test('the password can be changed from the account menu', async ({ page, panel, 
   await panel.toast(t.auth.change.done)
   await expect(dialog).toHaveCount(0)
 })
+
+test('the tab is named in the language of the panel, before and after signing in', async ({ page, panel, t }) => {
+  await page.goto('/bookings')
+  await expect(page).toHaveTitle(`${t.auth.title} | ${t.app.name}`)
+  await panel.signIn('staff', '/bookings')
+  await expect(page).toHaveTitle(`${t.bookings.title} | ${t.app.name}`)
+  await panel.go('/audit')
+  await expect(page).toHaveTitle(`${t.forbidden.title} | ${t.app.name}`)
+})
+
+test('a typed password can be shown and hidden again', async ({ page, panel, t }) => {
+  await page.goto('/')
+  const field = page.getByLabel(t.auth.password, { exact: true })
+  await field.fill(PASSWORD)
+  await expect(field).toHaveAttribute('type', 'password')
+  await panel.button(t.actions.showPassword).click()
+  await expect(field).toHaveAttribute('type', 'text')
+  await expect(field).toHaveValue(PASSWORD)
+  await panel.button(t.actions.hidePassword).click()
+  await expect(field).toHaveAttribute('type', 'password')
+})

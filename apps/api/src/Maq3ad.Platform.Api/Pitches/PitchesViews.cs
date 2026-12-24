@@ -139,7 +139,8 @@ internal static class PitchesViews
     }
 
     public static PanelBooking ToPanelView(
-        this PitchBooking booking, PaymentInfo? payment, IReadOnlyList<PitchBookingHistory> history, PitchesOptions options, DateTimeOffset now)
+        this PitchBooking booking, PaymentInfo? payment, IReadOnlyList<PitchBookingHistory> history, IReadOnlyList<AuditedStep> audited,
+        PitchesOptions options, DateTimeOffset now)
     {
         var summary = booking.ToEvent(now);
         return new PanelBooking(summary)
@@ -155,7 +156,24 @@ internal static class PitchesViews
             ConfirmedAt = booking.ConfirmedAt,
             CancelledAt = booking.CancelledAt,
             AttendanceOpenUntil = booking.AttendanceOpenUntil(history, options, now),
-            History = [.. history.Select(row => new BookingHistoryEntry(row.At, row.From, row.To, row.Actor, row.ActorName, row.Reason))],
+            History = Tell(history, audited),
         };
+    }
+
+    /// <summary>The steps of a booking with what happened between them, oldest first.</summary>
+    private static List<BookingHistoryEntry> Tell(IReadOnlyList<PitchBookingHistory> history, IReadOnlyList<AuditedStep> audited)
+    {
+        var steps = history.Select(row => row.AcceptsChange
+            ? new BookingHistoryEntry(row.At, row.To, row.To, row.Actor, row.ActorName, row.Reason, BookingEvents.ChangeAccepted)
+            : new BookingHistoryEntry(row.At, row.From, row.To, row.Actor, row.ActorName, row.Reason)).ToList();
+        foreach (var (at, action, actorName) in audited)
+        {
+            // Every booking starts with a step, so there is always one before it.
+            var next = steps.FindLastIndex(step => step.At <= at) + 1;
+            var status = steps[Math.Max(next - 1, 0)].To;
+            steps.Insert(next, new BookingHistoryEntry(at, status, status, Actors.Staff, actorName, null, BookingEvents.Audited[action]));
+        }
+
+        return steps;
     }
 }
