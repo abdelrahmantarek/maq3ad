@@ -119,6 +119,8 @@ export function useForm<F extends string>({
         const next = { ...values, [name]: event.target.value };
         setValues(next);
         if (errors[name]) setErrors({ ...errors, [name]: problemOf(name, next) });
+        // The refusal was about what stood here, not about what is being typed now.
+        if (failure && blame?.(failure.error) === name) setFailure(null);
       },
       onBlur() {
         if (!values[name]) return;

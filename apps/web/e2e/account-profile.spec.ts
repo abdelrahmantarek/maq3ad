@@ -31,7 +31,14 @@ test("the password changes only with the current one", async ({ page }) => {
   await main.getByLabel("Current password").fill("wrong-pass-1");
   await main.getByLabel("New password").fill("another-pass-2");
   await main.getByRole("button", { name: "Change password" }).click();
-  await expect(main.getByText("The current password is wrong.")).toBeVisible();
+  const wrong = main.getByText("The current password is wrong.");
+  await expect(wrong).toBeVisible();
+  // It was about the password sent, not about the one being typed now.
+  await main.getByLabel("New password").press("End");
+  await main.getByLabel("New password").pressSequentially("3");
+  await expect(wrong).toBeVisible();
+  await main.getByLabel("Current password").pressSequentially("2");
+  await expect(wrong).toHaveCount(0);
   await main.getByLabel("Current password").fill(memberPassword);
   await main.getByRole("button", { name: "Change password" }).click();
   await expect(page.getByText("Your password is changed")).toBeVisible();
