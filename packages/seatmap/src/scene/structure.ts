@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { isBowl, PITCH, type StadiumShape, type Stand, type StandId, type StandTier } from '../domain/shape';
 import { facadeTexture, goal, pitchPlaneSize, pitchTexture } from './builders';
-import { edgeBand, edgeLength, edgePoint, ellipseDisc, endWall, stretched, turnOf, type Rail } from './curveBand';
+import { edgeBand, edgeLength, edgePoint, ellipseDisc, endWall, ribbon, stretched, turnOf, type Rail } from './curveBand';
 import { palette } from './palette';
 
 const HALF = { x: PITCH.length / 2, z: PITCH.width / 2 };
@@ -23,6 +23,8 @@ const FACADE_PICTURE = { length: 19.1, parts: 8 };
 const LED_PICTURE = { length: 88.6, parts: 4 };
 /** Only spreads the numbers: how many LED pictures one unit of u stands for. */
 const LED_REPEAT = 6;
+/** In how many steps a shadow fades, and turns a corner. */
+const SHADOW_STEPS = 6;
 const BOARD = { width: 30, height: 11.25 };
 /** Room under a scoreboard that stands on posts (m). */
 const POST_HEIGHT = 4;
@@ -37,6 +39,11 @@ interface Deck {
   floor: number;
   y0: number;
   y1: number;
+}
+
+interface Spot {
+  x: number;
+  z: number;
 }
 
 interface Building {
@@ -201,6 +208,54 @@ function endWallsOf(buildings: readonly Building[], building: Building): THREE.B
   });
 }
 
+/** Its shadow on the ground: along the outside, and round the ends that stand in the open. */
+function shadowOf(buildings: readonly Building[], { stand }: Building, outside: number): THREE.BufferGeometry[] {
+  const { reach } = palette.shadow;
+  const strips = Array.from({ length: SHADOW_STEPS }, (_, i) => (i * reach) / SHADOW_STEPS);
+  const width = reach / SHADOW_STEPS;
+  /** A strip that is dark on the side of the building and lighter away from it. */
+  const shaded = (band: THREE.BufferGeometry, light: (corner: number) => number) => {
+    const shade = Array.from({ length: band.getAttribute('position').count }, (_, i) => [1, 1, 1, Math.max(0, light(i))]);
+    return band.setAttribute('color', new THREE.Float32BufferAttribute(shade.flat(), 4));
+  };
+  const y = -0.1;
+  // The corners of a band take turns: one on its near rail, one on its far rail.
+  const along = strips.map((from) =>
+    shaded(
+      edgeBand(stand.edge, { offset: outside + from, y }, { offset: outside + from + width, y }),
+      (i) => 1 - (from + (i % 2) * width) / reach,
+    ),
+  );
+  if (turnOf(stand.edge) === 1) return along;
+  const ends = ([0, 1] as const).flatMap((f) => {
+    if (neighbourOf(buildings.map((b) => b.stand), stand, f)) return [];
+    const a = edgePoint(stand.edge, 0, f);
+    const b = edgePoint(stand.edge, outside, f);
+    const out = { x: (b.x - a.x) / outside, z: (b.z - a.z) / outside };
+    // Away from the stand, along its edge.
+    const inside: Spot = edgePoint(stand.edge, 0, f === 0 ? 0.01 : 0.99);
+    const side = Math.sign((a.x - inside.x) * -out.z + (a.z - inside.z) * out.x);
+    const beyond = { x: -out.z * side, z: out.x * side };
+    return strips.map((from) => {
+      /** Round a corner, from facing one way to facing the other. */
+      const corner = (at: Spot, first: Spot, then: Spot, away: number) =>
+        Array.from({ length: SHADOW_STEPS + 1 }, (_, k) => {
+          const t = (k / SHADOW_STEPS) * (Math.PI / 2);
+          return {
+            x: at.x + (first.x * Math.cos(t) + then.x * Math.sin(t)) * away,
+            z: at.z + (first.z * Math.cos(t) + then.z * Math.sin(t)) * away,
+          };
+        });
+      const rails = [from, from + width].map((away) => [
+        ...corner(a, { x: -out.x, z: -out.z }, beyond, away),
+        ...corner(b, beyond, out, away),
+      ]);
+      return shaded(ribbon(rails[0], rails[1], y), (i) => 1 - (from + (i % 2) * width) / reach);
+    });
+  });
+  return [...along, ...ends];
+}
+
 /** Everything the seats stand on and under: steps, walls, the outside and the roof. */
 export function buildStands(scene: THREE.Scene, shape: StadiumShape): void {
   const buildings = buildingsOf(shape);
@@ -239,16 +294,10 @@ export function buildStands(scene: THREE.Scene, shape: StadiumShape): void {
   });
 
   // The building keeps some light from the ground around it, less and less further out.
-  const { color, opacity, reach } = palette.shadow;
+  const { color, opacity } = palette.shadow;
   add(
-    new THREE.MeshBasicMaterial({ color, vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide }),
-    (building) => {
-      const offset = outsideOf(building);
-      const band = edgeBand(building.stand.edge, { offset, y: -0.1 }, { offset: offset + reach, y: -0.1 });
-      // Its corners take turns: one at the wall, one out on the lawn.
-      const shade = Array.from({ length: band.getAttribute('position').count }, (_, i) => [1, 1, 1, i % 2 === 0 ? opacity : 0]);
-      return [band.setAttribute('color', new THREE.Float32BufferAttribute(shade.flat(), 4))];
-    },
+    new THREE.MeshBasicMaterial({ color, opacity, vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide }),
+    (building) => shadowOf(buildings, building, outsideOf(building)),
   );
 
   const glass = { transparent: true, side: THREE.DoubleSide, depthWrite: false } as const;
