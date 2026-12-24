@@ -151,6 +151,17 @@ export const stadiums: typeof ar = {
       suggestText: 'Every block goes back to the suggested category, and what you painted yourself is lost.',
       suggestSubmit: 'Share them out',
     },
+    view: {
+      label: 'How to show it',
+      map: 'Map',
+      picture: '3D',
+      loading: 'Preparing the picture…',
+      block: 'Block',
+      sit: 'Sit in this block',
+      overview: 'Whole stadium',
+      seated: 'This is the pitch from the middle of block {label}.',
+      failed: 'The 3D picture could not be shown on this device. The map shows the same layout, and you can save.',
+    },
     preview: {
       title: 'Check it, then save',
       names: 'Name and city of the stadium',

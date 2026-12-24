@@ -17,9 +17,10 @@ import { useUseText } from '../useUseText'
 import { BlockStep } from './BlockStep'
 import { BrushPicker } from './BrushPicker'
 import { CategoryList } from './CategoryList'
+import { PreviewMap } from './PreviewMap'
 import { PreviewStep } from './PreviewStep'
 import { SizeStep } from './SizeStep'
-import { AwayKey, StadiumPlan } from './StadiumPlan'
+import { StadiumPlan } from './StadiumPlan'
 import { Steps } from './Steps'
 import { TemplateStep } from './TemplateStep'
 
@@ -103,6 +104,7 @@ export function Builder({ stadium, onConflict }: { stadium?: PanelStadiumDetail;
     preview: { title: s.builder.preview.title, hint: null },
   }[step]
   const capacity = count(plan.seatCount, s.seats)
+  const mapLabel = fill(s.map.draft, { seats: capacity })
   const sizing = step === 'size'
   const painting = step === 'categories'
   const nothingNew = !!stadium && !work.changed
@@ -151,15 +153,18 @@ export function Builder({ stadium, onConflict }: { stadium?: PanelStadiumDetail;
               {/* The map stays beside the fields on a wide screen; on a small one only the brush does. */}
               <div className="contents lg:sticky lg:top-20 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:grid lg:gap-4">
                 <div className="mx-auto w-full max-w-2xl rounded-xl border border-line bg-surface p-3 sm:p-4 lg:max-w-none">
-                  <StadiumPlan
-                    map={plan.map}
-                    uses={sizing ? undefined : uses}
-                    categories={state.categories}
-                    label={fill(s.map.draft, { seats: capacity })}
-                    onPick={painting ? (block) => paint([block]) : undefined}
-                    className={painting ? 'lg:max-h-[calc(100dvh-20rem)]' : 'lg:max-h-[calc(100dvh-14rem)]'}
-                  />
-                  {step === 'preview' && <AwayKey uses={uses} />}
+                  {step === 'preview' ? (
+                    <PreviewMap plan={plan} uses={uses} categories={state.categories} label={mapLabel} />
+                  ) : (
+                    <StadiumPlan
+                      map={plan.map}
+                      uses={sizing ? undefined : uses}
+                      categories={state.categories}
+                      label={mapLabel}
+                      onPick={painting ? (block) => paint([block]) : undefined}
+                      className={painting ? 'lg:max-h-[calc(100dvh-20rem)]' : 'lg:max-h-[calc(100dvh-14rem)]'}
+                    />
+                  )}
                 </div>
                 {painting && (
                   <div className="min-w-0 rounded-xl border border-line bg-surface p-3 max-lg:sticky max-lg:top-16 max-lg:z-10 sm:p-4">

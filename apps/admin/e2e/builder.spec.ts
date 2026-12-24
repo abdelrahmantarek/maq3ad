@@ -46,6 +46,10 @@ test('a stadium is built, painted and saved, and a match in it asks for the pric
   await panel.button(t.actions.next).click()
   await expect(page.getByText(b.problems)).toBeInViewport()
   await expect(heading(page, b.size.title)).toBeVisible()
+  // Not even by way of the first step, which leads back here.
+  await panel.button(t.actions.previous).click()
+  await panel.button(t.actions.next).click()
+  await expect(page.getByText(b.problems)).toBeVisible()
   await blocks.fill(enough)
   await expect(page.getByText(b.problems)).toHaveCount(0)
   await panel.button(t.actions.next).click()

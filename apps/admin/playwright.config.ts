@@ -41,7 +41,7 @@ export default defineConfig<PanelOptions>({
       : [
           { name: 'ar-dark', testIgnore: /phone|layout|live-/, use: { ...desktop, lang: 'ar', theme: 'dark' } as const },
           { name: 'en-light', testIgnore: /phone|layout|live-/, use: { ...desktop, lang: 'en', theme: 'light' } as const },
-          { name: 'phone-ar-dark', testMatch: /phone|gate|controls|builder/, testIgnore: /live-/, use: { ...phone, lang: 'ar', theme: 'dark' } as const },
+          { name: 'phone-ar-dark', testMatch: /phone|gate|controls|builder|preview/, testIgnore: /live-/, use: { ...phone, lang: 'ar', theme: 'dark' } as const },
           { name: 'phone-en-light', testMatch: /phone|controls|builder/, use: { ...phone, lang: 'en', theme: 'light' } as const },
           { name: 'layout', testMatch: /layout/, use: { ...desktop, lang: 'ar', theme: 'dark' } as const },
         ]),

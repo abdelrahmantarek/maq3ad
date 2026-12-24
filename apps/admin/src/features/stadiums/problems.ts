@@ -5,7 +5,8 @@ import type { StadiumText } from './useStadiumText'
 /** Why the step after this one cannot be opened, in words. */
 export function problemsOf(step: Step, state: BuilderState, plan: Plan, sums: Map<number, Tally>, text: StadiumText): string[] {
   const { s, of, fill, join } = text
-  if (step === 'size' || step === 'template') return [...new Set(plan.problems.map((p) => inWords(p, text)))]
+  // From the template there is always a way on to the sizes, where these can be put right.
+  if (step === 'size') return [...new Set(plan.problems.map((p) => inWords(p, text)))]
   if (step !== 'categories') return []
   const { unnamed, unused } = categoryProblems(state, sums)
   const names = unused.map((c) => of(c.name).trim() || s.categoryNames[state.categories.indexOf(c)])

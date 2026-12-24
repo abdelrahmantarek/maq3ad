@@ -1,6 +1,7 @@
 # Maq3ad staff panel
 
-The daily desk of the platform: the pitch calendar, bookings, ticket orders, match sales and the gate.
+The daily desk of the platform: the pitch calendar, bookings, ticket orders, match sales, the gate and
+the stadiums.
 React, Vite, React Router and Tailwind. Arabic and English, dark and light, phones to wide screens.
 
 ```bash
@@ -25,6 +26,9 @@ second factor. Sample accounts:
 
 - `src/features/<name>`: one folder for each section. `api/types.ts` is the contract, `api/http.ts`
   calls the server and `api/mock.ts` answers from the sample database; `api/index.ts` picks one.
+- `src/features/stadiums`: the stadium builder. `builder.ts` holds its rules without any screen, and the
+  shapes, limits and the map come from `@maq3ad/seatmap/design`. The 3D picture is large, so only
+  `Preview3d.tsx` imports it, when somebody asks for it; keep it out of every other file.
 - `src/mock`: the sample database and the rules it shares between sections. A build with
   `VITE_API_MODE=live` leaves all of it out.
 - `src/i18n`: every text, in Arabic and English. The English files are typed by the Arabic ones.
@@ -62,8 +66,8 @@ E2E_API_URL=http://127.0.0.1:5320 MQ_STAFF_PASSWORD=... pnpm e2e
   the journeys against it.
 - `MQ_STAFF_PASSWORD`: the password of the sample staff accounts.
 
-They can be repeated on the same database, one run at a time: each makes its own bookings, matches
-and staff, and leaves them cancelled or switched off. The server's rate limits stay on, so a run
+They can be repeated on the same database, one run at a time: each makes its own bookings, matches,
+stadiums and staff, and leaves them cancelled or switched off. The server's rate limits stay on, so a run
 that signs in too often waits for the next minute.
 
 ## Serving it

@@ -79,7 +79,7 @@ export function builderOf(stadium: PanelStadiumDetail): BuilderState {
   }
 }
 
-function suggested(state: BuilderState, plan: Plan): Uses {
+function suggested(state: Painting, plan: Plan): Uses {
   const uses: Uses = new Map()
   // The suggestion counts categories from 1; ours keep their numbers when one of them goes.
   for (const [label, use] of suggestUse(plan.shape, state.categories.length)) {
@@ -88,8 +88,10 @@ function suggested(state: BuilderState, plan: Plan): Uses {
   return uses
 }
 
+type Painting = Pick<BuilderState, 'categories' | 'use' | 'touched'>
+
 /** What every block of the plan is used for. A block that is new to a painted plan takes the suggestion. */
-export function usesOf(state: BuilderState, plan: Plan): Uses {
+export function usesOf(state: Painting, plan: Plan): Uses {
   const uses = suggested(state, plan)
   if (state.touched) {
     for (const { label } of plan.blocks) {
@@ -195,13 +197,14 @@ export function reachable(state: BuilderState, plan: Plan, sums: Map<number, Tal
 
 export const canSave = (state: BuilderState, open: Step[]) => open.includes('preview') && namesComplete(state)
 
+export const blocksOf = (plan: Plan, uses: Uses) => plan.blocks.map((block) => ({ ...block, ...(uses.get(block.label) ?? { category: 0 }) }))
+
 /** What is sent. The server numbers the seats and names the version itself. */
 export function draftOf(state: BuilderState, plan: Plan): StadiumDraft {
-  const uses = usesOf(state, plan)
   return {
     shape: plan.shape,
     design: state.design,
     categories: state.categories.map(({ id, name, color }) => ({ id, name: { ar: name.ar.trim(), en: name.en.trim() }, color })),
-    blocks: plan.blocks.map((block) => ({ ...block, ...(uses.get(block.label) ?? { category: 0 }) })),
+    blocks: blocksOf(plan, usesOf(state, plan)),
   }
 }
