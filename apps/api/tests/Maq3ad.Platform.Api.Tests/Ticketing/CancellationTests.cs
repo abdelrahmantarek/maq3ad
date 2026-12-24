@@ -156,10 +156,10 @@ public sealed class CancellationTests(TicketingApp app) : IClassFixture<Ticketin
             entry => entry.Action == "match.cancel" && entry.SubjectId == match.ToString())));
     }
 
-    private static Task<ApiResponse> RescheduleAsync(TestClient admin, Guid match, DateTimeOffset kickoffAt, int version, string reason) =>
+    internal static Task<ApiResponse> RescheduleAsync(TestClient admin, Guid match, DateTimeOffset kickoffAt, int version, string reason) =>
         admin.PatchAsync($"matches/{match}", new { kickoffAt, version, reason });
 
-    private static Task<ApiResponse> AcceptAsync(TestClient customer, Guid order, int? version = null, string? requestId = null) =>
+    internal static Task<ApiResponse> AcceptAsync(TestClient customer, Guid order, int? version = null, string? requestId = null) =>
         customer.PostAsync($"ticket-orders/{order}/accept-change", new { requestId = requestId ?? TestClient.NewRequestId(), version });
 }
 

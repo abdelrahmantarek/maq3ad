@@ -145,6 +145,17 @@ public sealed class TicketOrder : IVersioned
             NoticeNeedsAnswer = value?.NeedsAnswer ?? false;
         }
     }
+
+    /// <summary>
+    /// Whether the customer can still answer a new date. <see cref="NoticeNeedsAnswer"/> only says that
+    /// they have not: nothing is written down when the match starts.
+    /// </summary>
+    public bool AwaitsAnswerAt(DateTimeOffset kickoffAt, DateTimeOffset now) => TicketingRules.AwaitsAnswer(
+        NoticeNeedsAnswer, TicketingRules.EffectiveStatus(Status, PaymentDueAt, now), kickoffAt, now);
+
+    /// <summary>The notice as its owner sees it at this moment.</summary>
+    public ChangeNotice? NoticeFor(DateTimeOffset kickoffAt, DateTimeOffset now) =>
+        Notice is { } notice ? notice with { NeedsAnswer = AwaitsAnswerAt(kickoffAt, now) } : null;
 }
 
 /// <summary>One seat of an order as it was sold.</summary>
