@@ -33,7 +33,7 @@ export type PitchSummary = {
   peak: SlotPrice;
   fromTotalMinor: number;
   feeRatePercent: number;
-  currency: "EGP";
+  currency: "SAR";
 };
 
 /** 0 = Sunday. */
@@ -78,14 +78,14 @@ export type Availability = {
 };
 
 export type Contact = { name: string; phone: string };
-export type Pricing = { subtotalMinor: number; feesMinor: number; totalMinor: number; currency: "EGP" };
+export type Pricing = { subtotalMinor: number; feesMinor: number; totalMinor: number; currency: "SAR" };
 export type Acceptance = { terms: true; termsVersion: string; dataTransfer?: boolean };
 export type PaymentInfo = {
   id: string;
   provider: "demo" | "onSite";
   status: "pending" | "succeeded" | "refunded" | "cancelled";
   amountMinor: number;
-  currency: "EGP";
+  currency: "SAR";
   attempts: number;
 };
 export type ChangeNotice = {

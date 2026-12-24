@@ -159,7 +159,7 @@ export function summaryOf(layout: StadiumLayout, item: Fixture): MatchSummary {
     salesCloseAt,
     fromTotalMinor: available.length > 0 ? Math.min(...available) : null,
     seatsLeft: salesStatus === "onSale" ? left : null,
-    currency: "EGP",
+    currency: "SAR",
   };
 }
 

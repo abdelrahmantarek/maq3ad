@@ -55,7 +55,7 @@ type Seed = {
   surface: Surface;
   indoor: boolean;
   players: number;
-  /** Pounds per hour before the fee. */
+  /** Riyals per hour before the fee. */
   price: number;
   peakPrice: number;
   opens: string;
@@ -244,7 +244,7 @@ const summaries: PitchSummary[] = seeds.map((seed, index) => {
     peak,
     fromTotalMinor: Math.min(offPeak.totalMinor, peak.totalMinor),
     feeRatePercent,
-    currency: "EGP",
+    currency: "SAR",
   };
 });
 

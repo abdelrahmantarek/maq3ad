@@ -144,6 +144,7 @@ const common = {
     inclusive: "شامل رسوم الخدمة",
     withFee: "{total} شامل رسوم الخدمة ({fee})",
     from: "من {total}",
+    riyals: "ريال سعودي",
   },
 
   pay: {

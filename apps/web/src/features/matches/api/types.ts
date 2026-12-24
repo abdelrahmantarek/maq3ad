@@ -27,7 +27,7 @@ export type MatchSummary = {
   fromTotalMinor: number | null;
   /** Null unless on sale. */
   seatsLeft: number | null;
-  currency: "EGP";
+  currency: "SAR";
 };
 
 export type MatchCategory = {

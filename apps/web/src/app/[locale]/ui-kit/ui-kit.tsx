@@ -310,7 +310,7 @@ function BookingParts({ s }: { s: Samples }) {
   const contact = useContactForm();
   const consent = useConsentForm();
   const [over, setOver] = useState(false);
-  const pricing = { subtotalMinor: 120000, feesMinor: 6000, totalMinor: 126000, currency: "EGP" };
+  const pricing = { subtotalMinor: 120000, feesMinor: 6000, totalMinor: 126000, currency: "SAR" };
 
   return (
     <Later seconds={9 * 60 + 42}>

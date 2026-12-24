@@ -310,7 +310,7 @@ test.describe("a confirmed booking", () => {
   test("is cancelled with one confirmation that names the refund", async ({ page }) => {
     await openPitch(page, "en");
     await bookPitch(page, "en", 2);
-    const total = await seen(page, "dd").filter({ hasText: "EGP" }).first().innerText();
+    const total = (await seen(page, "dd").filter({ hasText: "Saudi riyals" }).first().textContent())!;
     await page.getByRole("button", { name: words.en.cancel }).click();
     const dialog = page.getByRole("dialog");
     await expect(dialog).toContainText(total);

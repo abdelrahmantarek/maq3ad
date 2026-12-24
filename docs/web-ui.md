@@ -62,6 +62,24 @@ needs new ones. `e2e/core-font.spec.ts` watches over it.
 `packages/seatmap`, with one seat lit. No photograph, no real stadium and nothing by anybody
 else is in them.
 
+**The sign of the Saudi riyal** (`src/components/ui/riyal-sign.tsx`) is the icon `saudi-riyal` of
+[Lucide 0.500.0](https://github.com/lucide-icons/lucide/blob/0.500.0/icons/saudi-riyal.svg), with a
+slightly heavier line. Its licence asks for this notice in every copy:
+
+> ISC License. Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of
+> Feather (MIT). All other copyright (c) for Lucide are held by Lucide Contributors 2022.
+>
+> Permission to use, copy, modify, and/or distribute this software for any purpose with or without
+> fee is hereby granted, provided that the above copyright notice and this permission notice appear
+> in all copies.
+>
+> THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS
+> SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE
+> AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+> WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT,
+> NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE
+> OF THIS SOFTWARE.
+
 ## Page frame
 
 The root layout provides header, bottom bar, footer, demo strip, toasts, session and the
@@ -175,7 +193,7 @@ the visitor leaves the page are handled. First button in `footer` is the main on
 |---|---|
 | `Card`, `CardLink` from `ui/card` | `Card` takes `as` and `padded`; `CardLink` is one link, with nothing pressable inside |
 | `Badge`, `StatusPill` from `ui/badge` | `tone`: `neutral` `accent` `success` `warn` `danger` `info` `pitch` |
-| `Price` from `ui/price` | `minor`, `currency`, `locale`. Always the total, fee included |
+| `Price` from `ui/price` | `minor`, `currency`, `locale`. Always the total, fee included. Draws the riyal's sign left of the figure in both languages; a currency other than SAR is written out. Every price on screen goes through it, inside a sentence with `RichText`. `formatMoney` is for labels, titles and options only |
 | `DateTime` from `ui/date-time` | `iso`, `timeZone` (of the venue), `locale`, `format`, `showZone` for deadlines |
 | `RichText` from `ui/rich-text` | A sentence with components in its placeholders: `<RichText text={t.x} values={{ total: <Price …/> }} />` |
 | `Countdown` from `ui/countdown` | `to`, `variant`: `"clock"` or `"board"`, `onEnd`, `announce` |

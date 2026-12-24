@@ -11,12 +11,24 @@ function cached<T extends Intl.NumberFormat | Intl.DateTimeFormat>(key: string, 
   return made;
 }
 
+/** Money arrives in the smallest unit (halalas). Whole riyals drop the decimals. */
+const decimalsOf = (minor: number) => (minor % 100 === 0 ? 0 : 2);
+
+/** The figure alone, for <Price>, which draws the currency's sign next to it. */
+export function formatAmount(minor: number, locale: Locale): string {
+  const digits = decimalsOf(minor);
+  return cached(`amount:${locale}:${digits}`, () => {
+    return new Intl.NumberFormat(formatLocale[locale], { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  }).format(minor / 100);
+}
+
 /**
- * Money arrives in the smallest unit (piastres). Whole pounds drop the decimals.
- * The Arabic symbol loses its final dot ("ج.م"), so a price can end a sentence.
+ * An amount as plain text, for places that take no elements: labels, titles, options and
+ * metadata. Everywhere else a visitor sees <Price>. The Arabic symbol loses its final dot
+ * ("ر.س"), so a price can end a sentence.
  */
 export function formatMoney(minor: number, currency: string, locale: Locale): string {
-  const digits = minor % 100 === 0 ? 0 : 2;
+  const digits = decimalsOf(minor);
   const text = cached(`money:${locale}:${currency}:${digits}`, () => {
     return new Intl.NumberFormat(formatLocale[locale], {
       style: "currency",

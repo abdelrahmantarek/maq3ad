@@ -25,7 +25,7 @@ function booking(hours: number[], totalMinor: number) {
     startsAt: at(hours[0] ?? 0),
     slots: hours.length,
     lines: hours.map((hour) => slot(hour, "mine")),
-    pricing: { subtotalMinor: totalMinor, feesMinor: 0, totalMinor, currency: "EGP" as const },
+    pricing: { subtotalMinor: totalMinor, feesMinor: 0, totalMinor, currency: "SAR" as const },
   };
 }
 

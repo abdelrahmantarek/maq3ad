@@ -177,7 +177,7 @@ function pricingOf(lines: BookingLine[]): Pricing {
     subtotalMinor: sum((line) => line.priceMinor),
     feesMinor: sum((line) => line.feeMinor),
     totalMinor: sum((line) => line.totalMinor),
-    currency: "EGP",
+    currency: "SAR",
   };
 }
 
@@ -343,7 +343,7 @@ export const mockPitches: PitchesApi = {
         provider: "demo",
         status: "pending",
         amountMinor: booking.pricing.totalMinor,
-        currency: "EGP",
+        currency: "SAR",
         attempts: 0,
       },
       termsVersion: input.acceptance.termsVersion,

@@ -146,6 +146,7 @@ const common: typeof ar = {
     inclusive: "service fee included",
     withFee: "{total} including service fee ({fee})",
     from: "from {total}",
+    riyals: "Saudi riyals",
   },
 
   pay: {

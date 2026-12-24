@@ -69,7 +69,7 @@ export type Fixture = {
   paused: boolean;
   /** Share of the seats that other people have already. */
   sold: number;
-  /** Prices of the four categories, in piastres and before the fee. */
+  /** Prices of the four categories, in halalas and before the fee. */
   prices: [number, number, number, number];
 };
 
@@ -88,7 +88,7 @@ function fixture(
   extra: Extra = {},
 ): Fixture {
   const find = (slug: string) => teams.find((item) => item.slug === slug) as Team;
-  const price = (pounds: number) => Math.round((pounds * factor) / 10) * 1000;
+  const price = (riyals: number) => Math.round((riyals * factor) / 10) * 1000;
   return {
     id: uuid(24, ++count),
     slug: `${home}-${away}`,

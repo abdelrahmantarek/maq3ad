@@ -111,7 +111,7 @@ export const mockAccount: AccountApi = {
         startsAt: item.startsAt,
         refundMinor: item.status === "confirmed" ? refund : 0,
       }));
-    return { items, totalRefundMinor: items.reduce((sum, item) => sum + item.refundMinor, 0), currency: "EGP" };
+    return { items, totalRefundMinor: items.reduce((sum, item) => sum + item.refundMinor, 0), currency: "SAR" };
   },
 
   async deleteAccount({ password }) {

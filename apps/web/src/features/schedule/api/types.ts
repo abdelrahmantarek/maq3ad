@@ -28,7 +28,7 @@ export type ScheduleItem = {
   /** Tickets or slots. */
   quantity: number;
   totalMinor: number;
-  currency: "EGP";
+  currency: "SAR";
   /** Hold or payment deadline while unpaid. */
   deadlineAt: string | null;
   notice: ChangeNotice["kind"] | null;

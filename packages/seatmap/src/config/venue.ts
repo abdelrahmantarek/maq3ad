@@ -39,7 +39,7 @@ export const venue = {
       colors: ['#1e3a8a', '#fbbf24'],
     } as TeamConfig,
   },
-  currency: 'EGP',
+  currency: 'SAR',
   /** Service fee as a fraction of the seat price; always shown with the price. */
   serviceFeeRate: 0.05,
   maxSeatsPerOrder: 6,
